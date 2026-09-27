@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "petto-ai-app",
-    "slug": "petto-ai-app",
+    "name": "PETTO",
+    "slug": "petto",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "pettoaiapp",
+    "scheme": "petto",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
@@ -24,7 +24,12 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "apiRoutes": true
+        }
+      ],
       [
         "expo-splash-screen",
         {
