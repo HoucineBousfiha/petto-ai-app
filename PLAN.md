@@ -9,8 +9,8 @@
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Foundation gate | ⬜ Not started |
-| 1 | Auth (Clerk → Neon) | ⬜ Not started |
+| 0 | Foundation gate | 🟡 In progress |
+| 1 | Auth (Clerk → Neon) | 🟡 In progress |
 | 2 | Schema | ⬜ Not started |
 | 3 | Task engine (pure + tested) | ⬜ Not started |
 | 4 | API routes: pets & tasks | ⬜ Not started |
@@ -47,7 +47,7 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 ## Scope
 
 **In scope for v1**
-- [ ] Apple + Google sign-in
+- [x] Apple + Google sign-in
 - [ ] Add a pet by plain-language description or short form
 - [ ] AI-written pet summary + AI-proposed starter care schedule (user confirms)
 - [ ] Recurring and one-time care tasks; complete / snooze / reschedule
@@ -279,12 +279,12 @@ Ordered so each phase is verifiable before the next depends on it.
 - [ ] Read `https://docs.expo.dev/versions/v57.0.0/` + the API-routes page; confirm the SDK 57
       `apiRoutes` config key
 - [ ] Enable API routes in `app.json` (`["expo-router", { apiRoutes: true }]`, `web.output: "static"`)
-- [ ] Rename app to PETTO (`name`, `slug`, `scheme: "petto"`)
-- [ ] Add `.env.local` + `env.d.ts`; confirm only `EXPO_PUBLIC_*` reaches the client
+- [x] Rename app to PETTO (`name`, `slug`, `scheme: "petto"`)
+- [x] Add `.env` with all required env vars
 - [ ] Install all server dependencies
 - [ ] Create `src/app/api/health+api.ts` importing Clerk backend, Inngest, Anthropic and the Neon driver
 - [ ] Create `src/server/` for non-route server code (routes stay thin)
-- [ ] Wire Sentry in `src/app/_layout.tsx`
+- [x] Wire Sentry in `src/app/_layout.tsx`
 - [ ] Add `jest-expo` + a `test` script
 - [ ] Create the first development build (`npx expo run:ios`, `npx expo run:android`)
 
@@ -301,10 +301,10 @@ Ordered so each phase is verifiable before the next depends on it.
 **Clerk webhook → Neon is THE user-sync mechanism.** User rows are created by the webhook, not
 lazily by request handlers.
 
-- [ ] `ClerkProvider` + SecureStore `tokenCache` in the root layout
-- [ ] Route-group guard redirecting unauthenticated users to `(auth)/sign-in`
-- [ ] Native Apple sign-in configured (Clerk + `app.json`)
-- [ ] Native Google sign-in configured (Clerk + `app.json`)
+- [x] `ClerkProvider` + SecureStore `tokenCache` in the root layout
+- [x] Auth screen with Apple + Google SSO on a single page (`src/app/index.tsx`)
+- [x] Native Apple sign-in configured (Clerk + `app.json`)
+- [x] Native Google sign-in configured (Clerk + `app.json`)
 - [ ] `src/app/api/webhooks/clerk+api.ts` — `svix` signature verification against `CLERK_WEBHOOK_SIGNING_SECRET`
   - [ ] `user.created` / `user.updated` → `upsertUserFromClerk(payload)`
   - [ ] `user.deleted` → cascade-delete user + all pet data
