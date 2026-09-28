@@ -7,7 +7,9 @@
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo/ui": "~57.0.20",
     "@expo/vector-icons": "^15.0.2",
+    "@neondatabase/serverless": "^1.1.0",
     "@sentry/react-native": "~7.11.0",
+    "drizzle-orm": "^0.45.3",
     "expo": "~57.0.25",
     "expo-apple-authentication": "~57.0.2",
     "expo-auth-session": "~57.0.13",
@@ -27,6 +29,7 @@
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
     "expo-web-browser": "~57.0.3",
+    "inngest": "^4.21.0",
     "nativewind": "4.2.7",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -36,11 +39,13 @@
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
     "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.1"
+    "react-native-worklets": "0.10.1",
+    "svix": "^2.5.0"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
     "babel-preset-expo": "~57.0.0",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~57.0.2",
     "prettier-plugin-tailwindcss": "^0.5.11",
@@ -53,7 +58,10 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
   },
   "private": true
 }

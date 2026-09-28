@@ -1,8 +1,16 @@
-import { useAuth, useClerk, useSSO } from "@clerk/expo";
+import { useAuth, useClerk, useSSO, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type SSOStrategy = "oauth_google" | "oauth_apple";
@@ -10,8 +18,14 @@ type SSOStrategy = "oauth_google" | "oauth_apple";
 export default function Index() {
   const { isLoaded, isSignedIn } = useAuth();
   const { signOut } = useClerk();
+  const { user } = useUser();
   const { startSSOFlow } = useSSO();
   const [loadingStrategy, setLoadingStrategy] = useState<SSOStrategy | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleSSOSignIn = useCallback(
     async (strategy: SSOStrategy) => {
@@ -37,22 +51,166 @@ export default function Index() {
     [startSSOFlow],
   );
 
+  const handleStartEditing = useCallback(() => {
+    setFirstName(user?.firstName ?? "");
+    setLastName(user?.lastName ?? "");
+    setIsEditing(true);
+  }, [user]);
+
+  const handleSaveProfile = useCallback(async () => {
+    if (!user) return;
+    setIsSaving(true);
+    try {
+      await user.update({ firstName, lastName });
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Failed to update profile:", err);
+      Alert.alert("Error", "Could not update your profile. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [user, firstName, lastName]);
+
+  const handleDeleteAccount = useCallback(() => {
+    Alert.alert(
+      "Delete Account",
+      "This will permanently delete your account and all your data. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            if (!user) return;
+            setIsDeleting(true);
+            try {
+              await user.delete();
+            } catch (err) {
+              console.error("Failed to delete account:", err);
+              Alert.alert("Error", "Could not delete your account. Please try again.");
+              setIsDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  }, [user]);
+
   if (isLoaded && isSignedIn) {
+    const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "User";
+
     return (
-      <View className="flex-1 items-center justify-center gap-6 bg-background px-7">
+      <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
         <StatusBar style="dark" />
-        <Text className="text-xl font-medium text-text-primary">
-          You&apos;re signed in thanks to Clerk! You can now sign out using the button below.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sign out"
-          onPress={() => signOut()}
-          className="h-14 items-center justify-center rounded-full bg-black px-8 active:opacity-80"
-        >
-          <Text className="text-base font-semibold text-white">Sign out</Text>
-        </Pressable>
-      </View>
+        <View className="flex-1 px-7 pt-10">
+          <View className="items-center">
+            {user?.imageUrl ? (
+              <Image
+                source={{ uri: user.imageUrl }}
+                className="h-24 w-24 rounded-full"
+                accessibilityLabel="Profile photo"
+              />
+            ) : (
+              <View className="h-24 w-24 items-center justify-center rounded-full bg-surface">
+                <Ionicons name="person" size={40} color="#6B7280" />
+              </View>
+            )}
+            {!isEditing && (
+              <View className="mt-4 items-center">
+                <Text className="text-2xl font-bold text-text-primary">{displayName}</Text>
+                <Text className="mt-1 text-base text-text-secondary">
+                  {user?.primaryEmailAddress?.emailAddress}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {isEditing ? (
+            <View className="mt-8 gap-4">
+              <View>
+                <Text className="mb-1.5 text-sm font-medium text-text-secondary">First name</Text>
+                <TextInput
+                  value={firstName}
+                  onChangeText={setFirstName}
+                  placeholder="First name"
+                  autoFocus
+                  className="h-12 rounded-xl border border-border bg-white px-4 text-base text-text-primary"
+                />
+              </View>
+              <View>
+                <Text className="mb-1.5 text-sm font-medium text-text-secondary">Last name</Text>
+                <TextInput
+                  value={lastName}
+                  onChangeText={setLastName}
+                  placeholder="Last name"
+                  className="h-12 rounded-xl border border-border bg-white px-4 text-base text-text-primary"
+                />
+              </View>
+              <View className="mt-2 flex-row gap-3">
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setIsEditing(false)}
+                  disabled={isSaving}
+                  className="h-12 flex-1 items-center justify-center rounded-full border border-border active:opacity-80"
+                >
+                  <Text className="text-base font-semibold text-text-primary">Cancel</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleSaveProfile}
+                  disabled={isSaving}
+                  className="h-12 flex-1 items-center justify-center rounded-full bg-primary active:opacity-80"
+                >
+                  {isSaving ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text className="text-base font-semibold text-white">Save</Text>
+                  )}
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <View className="mt-10 gap-3">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+                onPress={handleStartEditing}
+                className="h-14 flex-row items-center justify-center gap-2 rounded-full border border-border bg-white active:opacity-80"
+              >
+                <Ionicons name="create-outline" size={20} color="#1F2937" />
+                <Text className="text-base font-semibold text-text-primary">Edit Profile</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Sign out"
+                onPress={() => signOut()}
+                className="h-14 items-center justify-center rounded-full bg-black active:opacity-80"
+              >
+                <Text className="text-base font-semibold text-white">Sign Out</Text>
+              </Pressable>
+            </View>
+          )}
+
+          <View className="flex-1" />
+
+          {!isEditing && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Delete account"
+              onPress={handleDeleteAccount}
+              disabled={isDeleting}
+              className="mb-4 h-12 items-center justify-center rounded-full active:opacity-80"
+            >
+              {isDeleting ? (
+                <ActivityIndicator size="small" color="#E36A5A" />
+              ) : (
+                <Text className="text-base font-semibold text-error">Delete Account</Text>
+              )}
+            </Pressable>
+          )}
+        </View>
+      </SafeAreaView>
     );
   }
 

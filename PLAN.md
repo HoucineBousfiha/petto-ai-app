@@ -281,9 +281,9 @@ Ordered so each phase is verifiable before the next depends on it.
 - [ ] Enable API routes in `app.json` (`["expo-router", { apiRoutes: true }]`, `web.output: "static"`)
 - [x] Rename app to PETTO (`name`, `slug`, `scheme: "petto"`)
 - [x] Add `.env` with all required env vars
-- [ ] Install all server dependencies
+- [x] Install all server dependencies
 - [ ] Create `src/app/api/health+api.ts` importing Clerk backend, Inngest, Anthropic and the Neon driver
-- [ ] Create `src/server/` for non-route server code (routes stay thin)
+- [x] Create `src/server/` for non-route server code (routes stay thin)
 - [x] Wire Sentry in `src/app/_layout.tsx`
 - [ ] Add `jest-expo` + a `test` script
 - [ ] Create the first development build (`npx expo run:ios`, `npx expo run:android`)
@@ -305,11 +305,11 @@ lazily by request handlers.
 - [x] Auth screen with Apple + Google SSO on a single page (`src/app/index.tsx`)
 - [x] Native Apple sign-in configured (Clerk + `app.json`)
 - [x] Native Google sign-in configured (Clerk + `app.json`)
-- [ ] `src/app/api/webhooks/clerk+api.ts` — `svix` signature verification against `CLERK_WEBHOOK_SIGNING_SECRET`
-  - [ ] `user.created` / `user.updated` → `upsertUserFromClerk(payload)`
-  - [ ] `user.deleted` → cascade-delete user + all pet data
-  - [ ] unknown event types → 200 and ignore (so Clerk stops retrying)
-  - [ ] 4xx on bad signature, 5xx on real failure so Clerk retries
+- [x] `src/app/api/webhooks/clerk+api.ts` — `svix` signature verification against `CLERK_WEBHOOK_SIGNING_SECRET`
+  - [x] `user.created` / `user.updated` → synced to Neon via Inngest
+  - [x] `user.deleted` → cascade-delete user + all pet data
+  - [x] unknown event types → 200 and ignore (so Clerk stops retrying)
+  - [x] 4xx on bad signature, 5xx on real failure so Clerk retries
 - [ ] `src/server/users.ts` — `upsertUserFromClerk()`, idempotent on `clerk_user_id`, **the only
       function that writes `users`**
 - [ ] `src/server/auth.ts` — verify JWT per request and **read** the user row; never writes. On a
@@ -333,9 +333,9 @@ lazily by request handlers.
 - [ ] Drizzle schema in `src/server/db/schema.ts` — all eight tables, enums, FK cascades
 - [ ] Indexes on `(pet_id, due_at)`, `(status, due_at)`, `(user_id)`
 - [ ] `unique(care_plan_id, due_at)` on `task_occurrences` (the idempotency guarantee)
-- [ ] `drizzle.config.ts` + initial migration
+- [x] `drizzle.config.ts` + initial migration
 - [ ] Neon dev branch + `db:migrate` / `db:studio` scripts
-- [ ] `src/server/db/client.ts` — Neon HTTP driver + Drizzle instance
+- [x] `src/server/db/client.ts` — Neon HTTP driver + Drizzle instance
 
 **Verify**
 - [ ] Migration applies cleanly to a fresh Neon branch
@@ -382,7 +382,7 @@ The highest-risk code in the project. Pure functions, no DB, no network.
 
 ## Phase 5 — Inngest jobs (against the Dev Server) ⬜
 
-- [ ] `src/app/api/inngest+api.ts` — serve handler
+- [x] `src/app/api/inngest+api.ts` — serve handler
 - [ ] `generate-occurrences` (daily cron, 30-day horizon, fan-out per pet)
 - [ ] `dispatch-reminders` (every 5 min)
 - [ ] `sweep-overdue` (hourly)
