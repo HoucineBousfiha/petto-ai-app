@@ -1,5 +1,5 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useAuth, useClerk, useSSO } from "@clerk/expo";
+import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { useCallback } from "react";
 import { Image, Pressable, Text, View } from "react-native";
@@ -36,7 +36,7 @@ export default function Index() {
       <View className="flex-1 items-center justify-center gap-6 bg-background px-7">
         <StatusBar style="dark" />
         <Text className="text-xl font-medium text-text-primary">
-          You&apos;re signed in
+          You&apos;re signed in thanks to Clerk! You can now sign out using the button below.
         </Text>
         <Pressable
           accessibilityRole="button"
