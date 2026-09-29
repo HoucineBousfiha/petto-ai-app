@@ -2,7 +2,7 @@ import { z } from "zod";
 import { anthropic, MODEL_ID } from "./client";
 
 export const parsedPetSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().nullable().optional(),
   species: z.string().nullable().optional(),
   breed: z.string().nullable().optional(),
   birthdate: z.string().nullable().optional(),
@@ -12,7 +12,7 @@ export const parsedPetSchema = z.object({
   diet: z.string().nullable().optional(),
   allergies: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
-  summary: z.string().min(1),
+  summary: z.string().nullable().optional(),
 });
 
 export type ParsedPet = z.infer<typeof parsedPetSchema>;

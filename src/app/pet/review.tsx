@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
+  Image,
   Pressable,
   ScrollView,
   Text,
@@ -15,6 +18,8 @@ import { useSession } from "@clerk/expo";
 import { PawBackground } from "@/components/PawBackground";
 import { useApi } from "@/hooks/use-api";
 import * as Crypto from "expo-crypto";
+
+const aiIllustration = require("../../../design/loading-screen-illustration.png");
 
 type PetFields = {
   name: string;
@@ -62,6 +67,173 @@ const REVIEW_FIELDS: ReviewField[] = [
   { key: "allergies", label: "Allergies", icon: "warning-outline" },
   { key: "notes", label: "Notes", icon: "document-text-outline" },
 ];
+
+type BgItem = {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+};
+
+const SHAPES: (BgItem & { size: number; opacity: number })[] = [
+  { top: 30, right: -20, size: 120, opacity: 0.18 },
+  { top: 200, left: -30, size: 90, opacity: 0.12 },
+  { bottom: 220, right: 10, size: 100, opacity: 0.15 },
+  { bottom: 60, left: -15, size: 110, opacity: 0.14 },
+  { top: 420, right: -10, size: 80, opacity: 0.1 },
+];
+
+const SPARKLES: (BgItem & { size: number; opacity: number; rotate: string })[] = [
+  { top: 60, left: 30, size: 18, opacity: 0.25, rotate: "15deg" },
+  { top: 120, right: 40, size: 14, opacity: 0.18, rotate: "-10deg" },
+  { top: 280, left: 15, size: 12, opacity: 0.15, rotate: "30deg" },
+  { top: 350, right: 25, size: 16, opacity: 0.22, rotate: "5deg" },
+  { bottom: 260, left: 45, size: 14, opacity: 0.18, rotate: "-20deg" },
+  { bottom: 180, right: 20, size: 10, opacity: 0.14, rotate: "40deg" },
+  { bottom: 80, left: 20, size: 16, opacity: 0.2, rotate: "-5deg" },
+  { top: 500, right: 50, size: 12, opacity: 0.16, rotate: "25deg" },
+];
+
+function SparkleBackground() {
+  return (
+    <View className="absolute inset-0" pointerEvents="none">
+      {SHAPES.map((sh, i) => (
+        <View
+          key={`shape-${i}`}
+          style={{
+            position: "absolute",
+            top: sh.top,
+            bottom: sh.bottom,
+            left: sh.left,
+            right: sh.right,
+            width: sh.size,
+            height: sh.size,
+            borderRadius: sh.size / 2,
+            backgroundColor: "#F0C9B8",
+            opacity: sh.opacity,
+          }}
+        />
+      ))}
+      {SPARKLES.map((s, i) => (
+        <View
+          key={`sparkle-${i}`}
+          style={{
+            position: "absolute",
+            top: s.top,
+            bottom: s.bottom,
+            left: s.left,
+            right: s.right,
+            transform: [{ rotate: s.rotate }],
+          }}
+        >
+          <Ionicons name="sparkles" size={s.size} color="#af674d" style={{ opacity: s.opacity }} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const DOT_COUNT = 3;
+const DOT_CYCLE_MS = 600;
+
+function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
+  const [dotAnims] = useState(() =>
+    Array.from({ length: DOT_COUNT }, () => new Animated.Value(0)),
+  );
+
+  useEffect(() => {
+    let step = 0;
+    const advance = () => {
+      dotAnims.forEach((anim, i) => {
+        Animated.timing(anim, {
+          toValue: i === step ? 1 : 0,
+          duration: 300,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: false,
+        }).start();
+      });
+      step = (step + 1) % DOT_COUNT;
+    };
+    advance();
+    const interval = setInterval(advance, DOT_CYCLE_MS);
+    return () => clearInterval(interval);
+  }, [dotAnims]);
+
+  return (
+    <View className="flex-1 bg-background-warm">
+      <StatusBar style="dark" />
+      <SparkleBackground />
+      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+        <View className="flex-1 items-center justify-center px-8">
+          {/* Illustration */}
+          <Image
+            source={aiIllustration}
+            resizeMode="contain"
+            accessibilityLabel="AI robot analyzing pet information"
+            style={{ width: 390, height: 390, marginRight: 20 }}
+          />
+
+          {/* Heading */}
+          <Text
+            className="mt-6 text-center font-semibold"
+            style={{ fontSize: 30, lineHeight: 40, letterSpacing: 0.5, color: "#3D3024" }}
+          >
+            Understanding{"\n"}your pet...
+          </Text>
+
+          {/* Subtitle */}
+          <Text
+            className="mt-4 text-center"
+            style={{ fontSize: 16, lineHeight: 24, maxWidth: 300, color: "#A0917F" }}
+          >
+            Our AI is extracting the important{"\n"}information from your
+            description.
+          </Text>
+
+          {/* Dot indicators */}
+          <View className="mt-8 flex-row items-center gap-3">
+            {dotAnims.map((anim, i) => {
+              const scale = anim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [1, 1.4],
+              });
+              const bgColor = anim.interpolate({
+                inputRange: [0, 1],
+                outputRange: ["#F0C9B8", "#af674d"],
+              });
+              return (
+                <Animated.View
+                  key={i}
+                  style={{
+                    width: 10,
+                    height: 10,
+                    borderRadius: 5,
+                    backgroundColor: bgColor,
+                    transform: [{ scale }],
+                  }}
+                />
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Cancel */}
+        <View className="items-center pb-6">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+            onPress={onCancel}
+            className="rounded-full border border-primary-light bg-primary-light px-10 py-3.5 active:opacity-80"
+          >
+            <Text className="text-button font-semibold text-primary">
+              Cancel
+            </Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
 
 function mapAiResult(r: Record<string, unknown>): PetFields {
   return {
@@ -274,46 +446,12 @@ export default function ReviewScreen() {
   }, [fields, apiFetch]);
 
   if (aiLoading) {
-    return (
-      <View className="flex-1 bg-background">
-        <StatusBar style="dark" />
-        <PawBackground />
-        <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top"]}>
-          <View
-            className="items-center rounded-3xl p-10"
-            style={{ backgroundColor: "rgba(255,255,255,0.8)" }}
-          >
-            <Ionicons name="sparkles" size={40} color="#D97757" />
-            <Text className="mt-4 text-h3 font-semibold text-text-primary">
-              Understanding your pet...
-            </Text>
-            <Text className="mt-2 text-center text-body text-text-secondary">
-              {"We're reading your description and pulling out the important details."}
-            </Text>
-            <ActivityIndicator
-              size="large"
-              color="#D97757"
-              style={{ marginTop: 24 }}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cancel"
-              onPress={() => router.back()}
-              className="mt-6"
-            >
-              <Text className="text-body font-medium text-text-secondary">
-                Cancel
-              </Text>
-            </Pressable>
-          </View>
-        </SafeAreaView>
-      </View>
-    );
+    return <AiLoadingScreen onCancel={() => router.back()} />;
   }
 
   if (aiError) {
     return (
-      <View className="flex-1 bg-background">
+      <View className="flex-1 bg-background-warm">
         <StatusBar style="dark" />
         <PawBackground />
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top"]}>
@@ -345,7 +483,7 @@ export default function ReviewScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <PawBackground />
       <SafeAreaView className="flex-1" edges={["top"]}>
@@ -367,7 +505,7 @@ export default function ReviewScreen() {
 
         {fromAi && (
           <View className="mx-5 mb-4 flex-row items-center gap-2 rounded-2xl bg-white px-4 py-3" style={{ shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
-            <Ionicons name="sparkles" size={20} color="#D97757" />
+            <Ionicons name="sparkles" size={20} color="#af674d" />
             <Text className="flex-1 text-caption text-text-secondary">
               We understood these details from your description. Tap any field
               to correct it.
@@ -424,23 +562,26 @@ export default function ReviewScreen() {
         </ScrollView>
 
         {/* Confirm button */}
-        <View className="px-5 pb-6 pt-2">
+        <View className="px-5 pb-10">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Confirm and create pet"
             onPress={handleConfirm}
             disabled={saving}
-            className="h-14 flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-            style={saving ? { opacity: 0.6 } : undefined}
+            className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
+            style={[
+              { height: 56 },
+              saving ? { opacity: 0.5 } : undefined,
+            ]}
           >
             {saving ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
               <>
-                <Ionicons name="checkmark-circle" size={22} color="#FFFFFF" />
-                <Text className="text-button font-semibold text-white">
+                <Text className="text-button font-medium text-white">
                   Looks good, create {fields.name || "pet"}
                 </Text>
+                <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
               </>
             )}
           </Pressable>

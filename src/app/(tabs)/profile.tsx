@@ -93,14 +93,14 @@ export default function ProfileScreen() {
 
   if (loading || deletingAccount) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#D97757" />
+      <View className="flex-1 items-center justify-center bg-background-warm">
+        <ActivityIndicator size="large" color="#af674d" />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView
@@ -188,7 +188,7 @@ export default function ProfileScreen() {
                           backgroundColor: "#F0C9B8",
                         }}
                       >
-                        <Ionicons name="paw" size={24} color="#D97757" />
+                        <Ionicons name="paw" size={24} color="#af674d" />
                       </View>
                       <View className="ml-3 flex-1">
                         <Text className="text-h3 font-semibold text-text-primary">

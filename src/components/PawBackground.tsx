@@ -50,7 +50,7 @@ export function PawBackground() {
           <Ionicons
             name="paw"
             size={paw.size}
-            color="#D97757"
+            color="#af674d"
             style={{ opacity: paw.opacity }}
           />
         </View>

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
+import { GlassView } from "expo-glass-effect";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
@@ -43,7 +44,7 @@ const TODAY_TASKS: TaskItem[] = [
     id: "3",
     icon: "footsteps",
     iconBg: "#FAE3D0",
-    iconColor: "#D97757",
+    iconColor: "#af674d",
     title: "Afternoon walk",
     subtitle: "5:30 PM",
     done: false,
@@ -107,16 +108,16 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#D97757" />
+      <View className="flex-1 items-center justify-center bg-background-warm">
+        <ActivityIndicator size="large" color="#af674d" />
       </View>
     );
   }
 
   if (error === "provisioning") {
     return (
-      <View className="flex-1 items-center justify-center bg-background px-8">
-        <Ionicons name="paw" size={48} color="#D97757" />
+      <View className="flex-1 items-center justify-center bg-background-warm px-8">
+        <Ionicons name="paw" size={48} color="#af674d" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Setting up your account
         </Text>
@@ -125,7 +126,7 @@ export default function HomeScreen() {
         </Text>
         <ActivityIndicator
           size="small"
-          color="#D97757"
+          color="#af674d"
           style={{ marginTop: 24 }}
         />
         <Pressable
@@ -143,7 +144,7 @@ export default function HomeScreen() {
 
   if (error) {
     return (
-      <View className="flex-1 items-center justify-center bg-background px-8">
+      <View className="flex-1 items-center justify-center bg-background-warm px-8">
         <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Something went wrong
@@ -169,7 +170,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView
@@ -187,36 +188,57 @@ export default function HomeScreen() {
                   : `View ${currentPet.name}'s profile`
               }
               onPress={handlePetSwitcherPress}
-              className="flex-row items-center gap-3 active:opacity-70"
+              className="flex-1 flex-row items-center gap-3 active:opacity-70"
             >
               <View
                 className="h-12 w-12 items-center justify-center overflow-hidden rounded-full"
                 style={{ backgroundColor: "#F0C9B8" }}
               >
-                <Ionicons name="paw" size={24} color="#D97757" />
+                <Ionicons name="paw" size={24} color="#af674d" />
               </View>
-              <View className="flex-row items-center gap-1">
-                <Text className="text-h1 font-bold text-text-primary">
-                  {currentPet.name}
-                </Text>
-                <Ionicons
-                  name={hasMultiplePets ? "chevron-down" : "create-outline"}
-                  size={hasMultiplePets ? 20 : 18}
-                  color="#1F2937"
-                />
+              <View>
+                <View className="flex-row items-center gap-1">
+                  <Text className="text-h1 font-bold text-text-primary">
+                    {currentPet.name}
+                  </Text>
+                  <Ionicons
+                    name={hasMultiplePets ? "chevron-down" : "create-outline"}
+                    size={hasMultiplePets ? 20 : 18}
+                    color="#1F2937"
+                  />
+                </View>
+                {[currentPet.species, currentPet.breed].filter(Boolean)
+                  .length > 0 && (
+                  <Text className="text-caption text-text-secondary">
+                    {[currentPet.species, currentPet.breed]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                )}
               </View>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add a new pet"
-              onPress={() => router.push("/pet/new")}
-              className="h-10 w-10 items-center justify-center rounded-full active:opacity-70"
-              style={{
-                borderWidth: 1.5,
-                borderColor: "#D1D5DB",
-              }}
+              accessibilityLabel="Notifications"
+              className="active:opacity-70"
             >
-              <Ionicons name="add" size={22} color="#6B7280" />
+              <GlassView
+                glassEffectStyle="regular"
+                style={{
+                  height: 40,
+                  width: 40,
+                  borderRadius: 20,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "hidden",
+                }}
+              >
+                <Ionicons
+                  name="notifications-outline"
+                  size={22}
+                  color="#6B7280"
+                />
+              </GlassView>
             </Pressable>
           </View>
 
@@ -308,7 +330,7 @@ export default function HomeScreen() {
                 </Text>
                 <View
                   className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: "#D97757" }}
+                  style={{ backgroundColor: "#af674d" }}
                 />
               </View>
               <Text className="text-body text-text-secondary">
@@ -375,7 +397,7 @@ export default function HomeScreen() {
                 style={{
                   backgroundColor: isActive ? "#FDF0ED" : "#FFFFFF",
                   borderWidth: isActive ? 1.5 : 1,
-                  borderColor: isActive ? "#D97757" : "#F3F2EF",
+                  borderColor: isActive ? "#af674d" : "#F3F2EF",
                 }}
               >
                 <View
@@ -389,7 +411,7 @@ export default function HomeScreen() {
                   <Ionicons
                     name="paw"
                     size={22}
-                    color={isActive ? "#D97757" : "#9CA3AF"}
+                    color={isActive ? "#af674d" : "#9CA3AF"}
                   />
                 </View>
                 <View className="ml-3 flex-1">
@@ -403,7 +425,7 @@ export default function HomeScreen() {
                   ) : null}
                 </View>
                 {isActive && (
-                  <Ionicons name="checkmark-circle" size={24} color="#D97757" />
+                  <Ionicons name="checkmark-circle" size={24} color="#af674d" />
                 )}
               </Pressable>
             );

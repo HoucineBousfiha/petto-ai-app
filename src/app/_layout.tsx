@@ -44,8 +44,8 @@ function RootNavigation() {
 
   if (!isLoaded) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#D97757" />
+      <View className="flex-1 items-center justify-center bg-background-warm">
+        <ActivityIndicator size="large" color="#af674d" />
       </View>
     );
   }

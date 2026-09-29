@@ -134,8 +134,13 @@ export const parsePetDescriptionJob = inngest.createFunction(
       console.log(`[inngest:parse-pet] Job ${jobId} marked completed`);
       return { success: true, jobId };
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to parse description";
+      let message = "Failed to parse description";
+      if (err instanceof Error) {
+        const isZod = "issues" in err && Array.isArray((err as Record<string, unknown>).issues);
+        message = isZod
+          ? "We couldn't extract enough details from your description. Please try again with more information."
+          : err.message;
+      }
       console.error(`[inngest:parse-pet] Job ${jobId} failed:`, err);
 
       await db
