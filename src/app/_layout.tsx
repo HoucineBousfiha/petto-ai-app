@@ -1,9 +1,11 @@
 import "../../global.css";
 
-import { ClerkProvider } from "@clerk/expo";
+import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
-import { Stack } from "expo-router";
+import { ErrorBoundary, Stack, useRouter, useSegments } from "expo-router";
 import * as Sentry from "@sentry/react-native";
+import { useEffect } from "react";
+import { ActivityIndicator, View } from "react-native";
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
@@ -17,10 +19,51 @@ if (!publishableKey) {
   throw new Error("Add your Clerk Publishable Key to the .env file");
 }
 
+export { ErrorBoundary };
+
+function useAuthRedirect() {
+  const { isLoaded, isSignedIn } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const isProtectedRoute =
+      segments[0] === "(tabs)" || segments[0] === "pet";
+
+    if (!isSignedIn && isProtectedRoute) {
+      router.replace("/");
+    }
+  }, [isLoaded, isSignedIn, segments, router]);
+}
+
+function RootNavigation() {
+  const { isLoaded } = useAuth();
+  useAuthRedirect();
+
+  if (!isLoaded) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background">
+        <ActivityIndicator size="large" color="#D97757" />
+      </View>
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="pet/new" />
+      <Stack.Screen name="pet/review" />
+    </Stack>
+  );
+}
+
 function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <RootNavigation />
     </ClerkProvider>
   );
 }

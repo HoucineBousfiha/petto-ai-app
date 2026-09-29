@@ -1,0 +1,99 @@
+import { eq, and, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/server/db";
+import { pets } from "@/server/db/schema";
+import {
+  withAuth,
+  validateBody,
+  handleApiError,
+  jsonResponse,
+  errorResponse,
+} from "@/server/http";
+import { checkPetCap } from "@/server/caps";
+import {
+  checkIdempotencyKey,
+  storeIdempotencyKey,
+} from "@/server/idempotency";
+
+const createPetSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  species: z.string().max(50).nullable().optional(),
+  breed: z.string().max(100).nullable().optional(),
+  birthdate: z.string().max(20).nullable().optional(),
+  sex: z.string().max(20).nullable().optional(),
+  weightKg: z.number().positive().nullable().optional(),
+  activityLevel: z.string().max(50).nullable().optional(),
+  diet: z.string().max(500).nullable().optional(),
+  allergies: z.string().max(500).nullable().optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  aiSummary: z.string().max(1000).nullable().optional(),
+  idempotencyKey: z.string().min(1).max(255).optional(),
+});
+
+export const GET = withAuth(async ({ user }) => {
+  const userPets = await db
+    .select()
+    .from(pets)
+    .where(and(eq(pets.userId, user.clerkId), isNull(pets.archivedAt)))
+    .orderBy(pets.createdAt);
+
+  return jsonResponse({ pets: userPets });
+});
+
+export const POST = withAuth(async ({ user, body }) => {
+  try {
+    const data = validateBody(createPetSchema, body);
+
+    if (data.idempotencyKey) {
+      const existing = await checkIdempotencyKey(
+        data.idempotencyKey,
+        user.clerkId,
+        "POST /api/pets",
+      );
+      if (existing) return existing;
+    }
+
+    const cap = await checkPetCap(user.clerkId);
+    if (!cap.allowed) {
+      return errorResponse(
+        `You've reached the limit of ${cap.limit} pets on the free plan.`,
+        422,
+        "cap_reached",
+      );
+    }
+
+    const [pet] = await db
+      .insert(pets)
+      .values({
+        userId: user.clerkId,
+        name: data.name,
+        species: data.species ?? null,
+        breed: data.breed ?? null,
+        birthdate: data.birthdate ?? null,
+        sex: data.sex ?? null,
+        weightKg: data.weightKg?.toString() ?? null,
+        activityLevel: data.activityLevel ?? null,
+        diet: data.diet ?? null,
+        allergies: data.allergies ?? null,
+        notes: data.notes ?? null,
+        aiSummary: data.aiSummary ?? null,
+      })
+      .returning();
+
+    const responseBody = { pet };
+
+    if (data.idempotencyKey) {
+      await storeIdempotencyKey(
+        data.idempotencyKey,
+        user.clerkId,
+        "POST /api/pets",
+        201,
+        responseBody,
+      );
+    }
+
+    return jsonResponse(responseBody, 201);
+  } catch (err) {
+    return handleApiError(err);
+  }
+});

@@ -1,56 +1,90 @@
 import { eq } from "drizzle-orm";
 import { inngest } from "./client";
 import { db } from "../db";
-import { users } from "../db/schema";
+import { users, petAiJobs } from "../db/schema";
+import { parsePetDescription } from "../ai/parse-pet";
+
+type ClerkEmailAddress = {
+  id: string;
+  email_address: string;
+};
 
 type ClerkUserPayload = {
   id: string;
-  email_addresses: { email_address: string }[];
+  primary_email_address_id: string | null;
+  email_addresses: ClerkEmailAddress[];
   first_name: string | null;
   last_name: string | null;
   image_url: string | null;
 };
 
+function getPrimaryEmail(data: ClerkUserPayload): string {
+  if (data.primary_email_address_id) {
+    const primary = data.email_addresses?.find(
+      (e) => e.id === data.primary_email_address_id,
+    );
+    if (primary) return primary.email_address;
+  }
+  return data.email_addresses?.[0]?.email_address ?? "";
+}
+
 export const syncUser = inngest.createFunction(
   { id: "sync-clerk-user", triggers: [{ event: "clerk/user.created" }] },
   async ({ event }) => {
-    const { id, email_addresses, first_name, last_name, image_url } =
-      event.data as ClerkUserPayload;
+    const data = event.data as ClerkUserPayload;
+    const email = getPrimaryEmail(data);
 
-    const primaryEmail = email_addresses?.[0]?.email_address;
+    await db
+      .insert(users)
+      .values({
+        clerkId: data.id,
+        email,
+        firstName: data.first_name,
+        lastName: data.last_name,
+        imageUrl: data.image_url,
+      })
+      .onConflictDoUpdate({
+        target: users.clerkId,
+        set: {
+          email,
+          firstName: data.first_name,
+          lastName: data.last_name,
+          imageUrl: data.image_url,
+          updatedAt: new Date(),
+        },
+      });
 
-    await db.insert(users).values({
-      clerkId: id,
-      email: primaryEmail,
-      firstName: first_name,
-      lastName: last_name,
-      imageUrl: image_url,
-    });
-
-    return { success: true, clerkId: id };
+    return { success: true, clerkId: data.id };
   },
 );
 
 export const updateUser = inngest.createFunction(
   { id: "update-clerk-user", triggers: [{ event: "clerk/user.updated" }] },
   async ({ event }) => {
-    const { id, email_addresses, first_name, last_name, image_url } =
-      event.data as ClerkUserPayload;
-
-    const primaryEmail = email_addresses?.[0]?.email_address;
+    const data = event.data as ClerkUserPayload;
+    const email = getPrimaryEmail(data);
 
     await db
-      .update(users)
-      .set({
-        email: primaryEmail,
-        firstName: first_name,
-        lastName: last_name,
-        imageUrl: image_url,
-        updatedAt: new Date(),
+      .insert(users)
+      .values({
+        clerkId: data.id,
+        email,
+        firstName: data.first_name,
+        lastName: data.last_name,
+        imageUrl: data.image_url,
       })
-      .where(eq(users.clerkId, id));
+      .onConflictDoUpdate({
+        target: users.clerkId,
+        set: {
+          email,
+          firstName: data.first_name,
+          lastName: data.last_name,
+          imageUrl: data.image_url,
+          updatedAt: new Date(),
+        },
+      });
 
-    return { success: true, clerkId: id };
+    return { success: true, clerkId: data.id };
   },
 );
 
@@ -59,8 +93,61 @@ export const deleteUser = inngest.createFunction(
   async ({ event }) => {
     const { id } = event.data as { id: string };
 
-    await db.delete(users).where(eq(users.clerkId, id));
+    const deleted = await db
+      .delete(users)
+      .where(eq(users.clerkId, id))
+      .returning({ clerkId: users.clerkId });
 
-    return { success: true, clerkId: id };
+    return { success: true, clerkId: id, deletedCount: deleted.length };
+  },
+);
+
+export const parsePetDescriptionJob = inngest.createFunction(
+  {
+    id: "parse-pet-description",
+    triggers: [{ event: "pet/description.submitted" }],
+    retries: 1,
+  },
+  async ({ event }) => {
+    const { jobId, description } = event.data as {
+      jobId: string;
+      description: string;
+    };
+
+    console.log(
+      `[inngest:parse-pet] Starting job ${jobId}, description: "${description.slice(0, 80)}"`,
+    );
+
+    try {
+      const result = await parsePetDescription(description);
+      console.log(`[inngest:parse-pet] Job ${jobId} AI result:`, JSON.stringify(result));
+
+      await db
+        .update(petAiJobs)
+        .set({
+          status: "completed",
+          result,
+          updatedAt: new Date(),
+        })
+        .where(eq(petAiJobs.id, jobId));
+
+      console.log(`[inngest:parse-pet] Job ${jobId} marked completed`);
+      return { success: true, jobId };
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to parse description";
+      console.error(`[inngest:parse-pet] Job ${jobId} failed:`, err);
+
+      await db
+        .update(petAiJobs)
+        .set({
+          status: "failed",
+          errorMessage: message,
+          updatedAt: new Date(),
+        })
+        .where(eq(petAiJobs.id, jobId));
+
+      throw err;
+    }
   },
 );

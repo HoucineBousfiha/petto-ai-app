@@ -1,0 +1,78 @@
+import { z } from "zod";
+import { anthropic, MODEL_ID } from "./client";
+
+export const parsedPetSchema = z.object({
+  name: z.string().min(1),
+  species: z.string().nullable().optional(),
+  breed: z.string().nullable().optional(),
+  birthdate: z.string().nullable().optional(),
+  sex: z.string().nullable().optional(),
+  weightKg: z.number().nullable().optional(),
+  activityLevel: z.string().nullable().optional(),
+  diet: z.string().nullable().optional(),
+  allergies: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  summary: z.string().min(1),
+});
+
+export type ParsedPet = z.infer<typeof parsedPetSchema>;
+
+const SYSTEM_PROMPT = `You are a friendly pet profile assistant for the PETTO app.
+Your job is to extract pet information from a plain-language description written by the pet's owner.
+
+Rules:
+- Only extract information the owner explicitly mentioned. Never invent, assume, or guess details.
+- If the owner mentions an age like "3 years old", convert it to an approximate birthdate (year and month).
+- For species, normalize to common terms: "dog", "cat", "bird", "fish", "rabbit", "hamster", "reptile", "other".
+- For sex, normalize to: "male", "female", or null if not mentioned.
+- For activity level, normalize to: "low", "moderate", "high", or null if not mentioned.
+- Write a short, warm summary (1-2 sentences) about the pet based only on what was described.
+- The summary should feel personal and affectionate, like you know the pet.
+
+You must respond with a JSON object matching this exact structure:
+{
+  "name": "string (required - the pet's name)",
+  "species": "string or null",
+  "breed": "string or null",
+  "birthdate": "string (YYYY-MM format) or null",
+  "sex": "string or null",
+  "weightKg": "number or null",
+  "activityLevel": "string or null",
+  "diet": "string or null",
+  "allergies": "string or null",
+  "notes": "string or null",
+  "summary": "string (required - a short, warm summary)"
+}
+
+Respond ONLY with valid JSON. No other text.`;
+
+export async function parsePetDescription(
+  description: string,
+): Promise<ParsedPet> {
+  const response = await anthropic.messages.create({
+    model: MODEL_ID,
+    max_tokens: 1024,
+    system: SYSTEM_PROMPT,
+    messages: [
+      {
+        role: "user",
+        content: `Here is the pet description from the owner:\n\n"${description}"`,
+      },
+    ],
+  });
+
+  const textBlock = response.content.find((b) => b.type === "text");
+  if (!textBlock || textBlock.type !== "text") {
+    throw new Error("No text response from AI");
+  }
+
+  const text = textBlock.text;
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error(`AI response contained no JSON object: ${text.slice(0, 200)}`);
+  }
+
+  const parsed = JSON.parse(text.slice(start, end + 1));
+  return parsedPetSchema.parse(parsed);
+}
