@@ -14,6 +14,7 @@ import {
   checkIdempotencyKey,
   storeIdempotencyKey,
 } from "@/server/idempotency";
+import { inngest } from "@/server/inngest/client";
 
 const createPetSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -92,7 +93,31 @@ export const POST = withAuth(async ({ user, body }) => {
       );
     }
 
+    await inngest.send({
+      name: "pet/created",
+      data: { petId: pet.id, userId: user.clerkId, name: pet.name },
+    });
+
     return jsonResponse(responseBody, 201);
+  } catch (err) {
+    return handleApiError(err);
+  }
+});
+
+export const DELETE = withAuth(async ({ user }) => {
+  try {
+    const archived = await db
+      .update(pets)
+      .set({ archivedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(pets.userId, user.clerkId), isNull(pets.archivedAt)))
+      .returning();
+
+    await inngest.send({
+      name: "pet/bulk-deleted",
+      data: { userId: user.clerkId, count: archived.length },
+    });
+
+    return jsonResponse({ success: true, count: archived.length });
   } catch (err) {
     return handleApiError(err);
   }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { useApi } from "./use-api";
 
 export type Pet = {
@@ -32,11 +33,11 @@ export function usePets(): UsePetsReturn {
   const [pets, setPets] = useState<Pet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const didFetch = useRef(false);
+  const isInitial = useRef(true);
 
   const refetch = useCallback(async () => {
     try {
-      setLoading(true);
+      if (isInitial.current) setLoading(true);
       setError(null);
       const data = await apiFetch("/api/pets");
       setPets(data.pets);
@@ -49,15 +50,15 @@ export function usePets(): UsePetsReturn {
       }
     } finally {
       setLoading(false);
+      isInitial.current = false;
     }
   }, [apiFetch]);
 
-  useEffect(() => {
-    if (!didFetch.current) {
-      didFetch.current = true;
+  useFocusEffect(
+    useCallback(() => {
       void refetch();
-    }
-  }, [refetch]);
+    }, [refetch]),
+  );
 
   return {
     pets,

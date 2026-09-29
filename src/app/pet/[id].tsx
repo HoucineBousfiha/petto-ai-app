@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PawBackground } from "@/components/PawBackground";
 import { useApi } from "@/hooks/use-api";
 import type { Pet } from "@/hooks/use-pets";
 
@@ -49,29 +48,32 @@ export default function PetProfileScreen() {
   const [pet, setPet] = useState<Pet | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const didFetch = useRef(false);
+  const isInitial = useRef(true);
 
-  useEffect(() => {
-    if (didFetch.current) return;
-    didFetch.current = true;
-
-    void (async () => {
-      try {
-        setLoading(true);
-        const data = await apiFetch("/api/pets");
-        const found = data.pets.find((p: Pet) => p.id === id);
-        if (found) {
-          setPet(found);
-        } else {
-          setError("Pet not found");
-        }
-      } catch (err) {
-        setError((err as Error).message);
-      } finally {
-        setLoading(false);
+  const fetchPet = useCallback(async () => {
+    try {
+      if (isInitial.current) setLoading(true);
+      const data = await apiFetch("/api/pets");
+      const found = data.pets.find((p: Pet) => p.id === id);
+      if (found) {
+        setPet(found);
+        setError(null);
+      } else {
+        setError("Pet not found");
       }
-    })();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+      isInitial.current = false;
+    }
   }, [id, apiFetch]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void fetchPet();
+    }, [fetchPet]),
+  );
 
   const handleDeletePet = useCallback(() => {
     if (!pet) return;
@@ -122,7 +124,6 @@ export default function PetProfileScreen() {
   return (
     <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
-      <PawBackground />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
           className="flex-1"
@@ -194,8 +195,19 @@ export default function PetProfileScreen() {
             )}
           </View>
 
-          {/* Delete pet */}
-          <View className="mt-8 px-5">
+          {/* Actions */}
+          <View className="mt-8 gap-3 px-5">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${pet.name}`}
+              onPress={() => router.push({ pathname: "/pet/edit", params: { id: pet.id } })}
+              className="h-14 flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
+            >
+              <Ionicons name="create-outline" size={20} color="#FFFFFF" />
+              <Text className="text-button font-semibold text-white">
+                Edit profile
+              </Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Delete ${pet.name}`}

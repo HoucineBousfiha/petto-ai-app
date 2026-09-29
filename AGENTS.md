@@ -62,6 +62,17 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## UI Development Workflow
+
+When building or modifying a UI screen:
+
+1. **Reference the design** — open the matching design file from `design/` (e.g. `create-pet-form-ui-screen.png`, `auth-ui-screen.png`) to understand the target layout, spacing, colors, and components.
+2. **Take a simulator screenshot** — after each round of changes, use the simulator screenshot tool to capture the current state of the screen in the running app.
+3. **Compare and iterate** — compare the screenshot against the design file. If the UI does not match the design, identify the differences (spacing, colors, typography, alignment, component structure, etc.), make corrections, and take another screenshot. **Repeat this loop until the implementation matches the provided design.**
+4. **Do not declare the task done** until the simulator screenshot closely matches the design provided by the app owner. Pixel-perfection is not required, but layout, visual hierarchy, colors, and component structure must match.
+
+The user runs the dev server — never start it yourself. If the simulator is not available or the app is not running, ask the user to start it before beginning the visual QA loop.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

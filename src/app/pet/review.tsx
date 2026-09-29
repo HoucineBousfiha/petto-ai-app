@@ -1,21 +1,23 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "@clerk/expo";
-import { PawBackground } from "@/components/PawBackground";
 import { useApi } from "@/hooks/use-api";
 import * as Crypto from "expo-crypto";
 
@@ -48,25 +50,6 @@ const EMPTY_FIELDS: PetFields = {
   notes: "",
   aiSummary: "",
 };
-
-type ReviewField = {
-  key: keyof PetFields;
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-};
-
-const REVIEW_FIELDS: ReviewField[] = [
-  { key: "name", label: "Name", icon: "paw" },
-  { key: "species", label: "Species", icon: "happy-outline" },
-  { key: "breed", label: "Breed", icon: "bonfire-outline" },
-  { key: "birthdate", label: "Birthdate", icon: "calendar-outline" },
-  { key: "sex", label: "Sex", icon: "male-female-outline" },
-  { key: "weightKg", label: "Weight", icon: "scale-outline" },
-  { key: "activityLevel", label: "Activity Level", icon: "flash-outline" },
-  { key: "diet", label: "Diet", icon: "restaurant-outline" },
-  { key: "allergies", label: "Allergies", icon: "warning-outline" },
-  { key: "notes", label: "Notes", icon: "document-text-outline" },
-];
 
 type BgItem = {
   top?: number;
@@ -165,23 +148,18 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
       <SparkleBackground />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View className="flex-1 items-center justify-center px-8">
-          {/* Illustration */}
           <Image
             source={aiIllustration}
             resizeMode="contain"
             accessibilityLabel="AI robot analyzing pet information"
             style={{ width: 390, height: 390, marginRight: 20 }}
           />
-
-          {/* Heading */}
           <Text
             className="mt-6 text-center font-semibold"
             style={{ fontSize: 30, lineHeight: 40, letterSpacing: 0.5, color: "#3D3024" }}
           >
             Understanding{"\n"}your pet...
           </Text>
-
-          {/* Subtitle */}
           <Text
             className="mt-4 text-center"
             style={{ fontSize: 16, lineHeight: 24, maxWidth: 300, color: "#A0917F" }}
@@ -189,8 +167,6 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
             Our AI is extracting the important{"\n"}information from your
             description.
           </Text>
-
-          {/* Dot indicators */}
           <View className="mt-8 flex-row items-center gap-3">
             {dotAnims.map((anim, i) => {
               const scale = anim.interpolate({
@@ -216,8 +192,6 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
             })}
           </View>
         </View>
-
-        {/* Cancel */}
         <View className="items-center pb-6">
           <Pressable
             accessibilityRole="button"
@@ -251,6 +225,165 @@ function mapAiResult(r: Record<string, unknown>): PetFields {
   };
 }
 
+function computeAge(birthdate: string): string {
+  if (!birthdate) return "";
+  const parts = birthdate.split("-");
+  const year = Number(parts[0]);
+  const month = parts.length >= 2 ? Number(parts[1]) - 1 : 0;
+  if (!year || isNaN(year)) return "";
+  const born = new Date(year, month);
+  const now = new Date();
+  let years = now.getFullYear() - born.getFullYear();
+  if (
+    now.getMonth() < born.getMonth() ||
+    (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())
+  ) {
+    years--;
+  }
+  if (years < 1) {
+    const months =
+      (now.getFullYear() - born.getFullYear()) * 12 +
+      (now.getMonth() - born.getMonth());
+    return months <= 1 ? "1 month" : `${months} months`;
+  }
+  return years === 1 ? "1 year" : `${years} years`;
+}
+
+function formatActivityLevel(level: string): string {
+  if (!level) return "";
+  const l = level.toLowerCase();
+  if (l === "high") return "Very active";
+  if (l === "moderate") return "Active";
+  if (l === "low") return "Calm";
+  return level;
+}
+
+function formatDietShort(diet: string): string {
+  if (!diet) return "";
+  const match = diet.match(/(\d+)\s*(?:times?|meals?|x)/i);
+  if (match) return `${match[1]} meals / day`;
+  if (/twice/i.test(diet)) return "2 meals / day";
+  if (/once|one/i.test(diet)) return "1 meal / day";
+  if (/three|3/i.test(diet)) return "3 meals / day";
+  return diet.length > 20 ? diet.slice(0, 18) + "..." : diet;
+}
+
+const CARD_STYLE = {
+  borderWidth: 1,
+  borderColor: "#F0EDE8",
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.04,
+  shadowRadius: 8,
+  elevation: 2,
+} as const;
+
+type QuickInfoItem = {
+  label: string;
+  value: string;
+  icon: keyof typeof Ionicons.glyphMap;
+};
+
+function QuickInfoCard({
+  item,
+  editing,
+  editValue,
+  onChangeText,
+}: {
+  item: QuickInfoItem;
+  editing: boolean;
+  editValue: string;
+  onChangeText: (text: string) => void;
+}) {
+  return (
+    <View
+      className="flex-1 flex-row items-center rounded-card bg-white px-3 py-4"
+      style={CARD_STYLE}
+    >
+      <View
+        className="mr-3 h-10 w-10 items-center justify-center rounded-full"
+        style={{ backgroundColor: "#F6F4EE" }}
+      >
+        <Ionicons name={item.icon} size={20} color="#6B7280" />
+      </View>
+      <View className="flex-1">
+        {editing ? (
+          <TextInput
+            value={editValue}
+            onChangeText={onChangeText}
+            placeholder={item.label}
+            placeholderTextColor="#C0C4CC"
+            className="text-body font-bold text-text-primary"
+            style={{ lineHeight: undefined, paddingVertical: 0, minHeight: 22 }}
+          />
+        ) : (
+          <Text className="text-body font-bold text-text-primary" numberOfLines={1}>
+            {item.value || "—"}
+          </Text>
+        )}
+        <Text className="text-caption text-text-secondary">{item.label}</Text>
+      </View>
+    </View>
+  );
+}
+
+function DetailCard({
+  icon,
+  iconName,
+  label,
+  value,
+  editing,
+  editValue,
+  onChangeText,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  iconName?: keyof typeof MaterialCommunityIcons.glyphMap;
+  label: string;
+  value: string;
+  editing: boolean;
+  editValue: string;
+  onChangeText: (text: string) => void;
+}) {
+  return (
+    <View
+      className="flex-row items-center rounded-card bg-white px-4 py-4"
+      style={CARD_STYLE}
+    >
+      <View
+        className="mr-3 h-10 w-10 items-center justify-center rounded-full"
+        style={{ backgroundColor: "#F6F4EE" }}
+      >
+        {iconName ? (
+          <MaterialCommunityIcons name={iconName} size={20} color="#6B7280" />
+        ) : (
+          <Ionicons name={icon} size={20} color="#6B7280" />
+        )}
+      </View>
+      <View className="flex-1">
+        <Text className="text-body font-bold text-text-primary">{label}</Text>
+        {editing ? (
+          <TextInput
+            value={editValue}
+            onChangeText={onChangeText}
+            placeholder={`Add ${label.toLowerCase()}...`}
+            placeholderTextColor="#C0C4CC"
+            multiline
+            className="mt-0.5 text-caption text-text-secondary"
+            style={{ lineHeight: 18, paddingVertical: 0, minHeight: 18 }}
+          />
+        ) : (
+          <Text className="mt-0.5 text-caption text-text-secondary" numberOfLines={2}>
+            {value || "Not set"}
+          </Text>
+        )}
+      </View>
+      {!editing && (
+        <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+      )}
+    </View>
+  );
+}
+
 export default function ReviewScreen() {
   const params = useLocalSearchParams<{
     fields?: string;
@@ -262,6 +395,10 @@ export default function ReviewScreen() {
   const [saving, setSaving] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [toastVisible, setToastVisible] = useState(false);
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const fieldsSnapshot = useRef<PetFields | null>(null);
   const didFetch = useRef(false);
 
   const fromAi = params.fromAi === "true";
@@ -285,7 +422,6 @@ export default function ReviewScreen() {
     let pollTimer: ReturnType<typeof setTimeout>;
 
     const run = async () => {
-      console.log("[Review] Starting AI parse for:", params.description?.slice(0, 50));
       setAiLoading(true);
       setAiError(null);
 
@@ -314,7 +450,6 @@ export default function ReviewScreen() {
         }
 
         const { jobId } = (await submitRes.json()) as { jobId: string };
-        console.log("[Review] Job submitted:", jobId);
 
         const poll = async () => {
           if (cancelled) return;
@@ -335,8 +470,6 @@ export default function ReviewScreen() {
               errorMessage: string | null;
             };
 
-            console.log("[Review] Poll result:", job.status);
-
             if (job.status === "completed" && job.result) {
               setFields(mapAiResult(job.result));
               setAiLoading(false);
@@ -351,7 +484,6 @@ export default function ReviewScreen() {
           } catch (err) {
             if (cancelled) return;
             const message = err instanceof Error ? err.message : "Unknown error";
-            console.error("[Review] Poll error:", message);
             setAiError(message);
             setAiLoading(false);
           }
@@ -361,7 +493,6 @@ export default function ReviewScreen() {
       } catch (err) {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : "Unknown error";
-        console.error("[Review] AI parse failed:", message);
         setAiError(message);
         setAiLoading(false);
       }
@@ -375,25 +506,33 @@ export default function ReviewScreen() {
     };
   }, [fromAi, params.description, session]);
 
-  const updateField = useCallback(
-    (key: keyof PetFields, value: string) => {
-      setFields((prev) => ({ ...prev, [key]: value }));
-    },
-    [],
-  );
+  const updateField = useCallback((key: keyof PetFields, value: string) => {
+    setFields((prev) => ({ ...prev, [key]: value }));
+  }, []);
 
-  const handleEdit = useCallback(
-    (key: keyof PetFields, label: string) => {
-      Alert.prompt(
-        `Edit ${label}`,
-        undefined,
-        (text: string) => updateField(key, text),
-        "plain-text",
-        fields[key],
-      );
-    },
-    [fields, updateField],
-  );
+  const handleFinishEditing = useCallback(() => {
+    setEditing(false);
+    const prev = fieldsSnapshot.current;
+    const changed = prev != null && (Object.keys(prev) as (keyof PetFields)[]).some(
+      (k) => prev[k] !== fields[k],
+    );
+    if (!changed) return;
+
+    setToastVisible(true);
+    Animated.sequence([
+      Animated.timing(toastOpacity, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.delay(2000),
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => setToastVisible(false));
+  }, [toastOpacity, fields]);
 
   const handleConfirm = useCallback(async () => {
     if (!fields.name.trim()) {
@@ -420,14 +559,16 @@ export default function ReviewScreen() {
       if (fields.notes) payload.notes = fields.notes;
       if (fields.aiSummary) payload.aiSummary = fields.aiSummary;
 
-      const { pet } = await apiFetch("/api/pets", {
+      await apiFetch("/api/pets", {
         method: "POST",
         body: JSON.stringify(payload),
       });
 
-      router.replace("/(tabs)");
+      router.replace({
+        pathname: "/pet/done",
+        params: { name: fields.name.trim() },
+      });
     } catch (err) {
-      console.error("[Review] Save pet failed:", err);
       const e = err as Error & { code?: string };
       if (e.code === "cap_reached") {
         Alert.alert(
@@ -445,6 +586,34 @@ export default function ReviewScreen() {
     }
   }, [fields, apiFetch]);
 
+  const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
+
+  const quickInfoItems: QuickInfoItem[] = useMemo(
+    () => [
+      {
+        label: "Age",
+        value: age || (fields.birthdate ? fields.birthdate : "—"),
+        icon: "time-outline" as const,
+      },
+      {
+        label: "Breed",
+        value: fields.breed || "—",
+        icon: "paw-outline" as const,
+      },
+      {
+        label: "Activity level",
+        value: formatActivityLevel(fields.activityLevel) || "—",
+        icon: "flash-outline" as const,
+      },
+      {
+        label: "Diet",
+        value: formatDietShort(fields.diet) || "—",
+        icon: "restaurant-outline" as const,
+      },
+    ],
+    [age, fields.breed, fields.activityLevel, fields.diet, fields.birthdate],
+  );
+
   if (aiLoading) {
     return <AiLoadingScreen onCancel={() => router.back()} />;
   }
@@ -453,7 +622,6 @@ export default function ReviewScreen() {
     return (
       <View className="flex-1 bg-background-warm">
         <StatusBar style="dark" />
-        <PawBackground />
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top"]}>
           <View
             className="items-center rounded-3xl p-10"
@@ -482,110 +650,259 @@ export default function ReviewScreen() {
     );
   }
 
+  const petName = fields.name || "your pet";
+
   return (
     <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
-      <PawBackground />
       <SafeAreaView className="flex-1" edges={["top"]}>
-        {/* Header */}
-        <View className="flex-row items-center px-5 pb-4 pt-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            onPress={() => router.back()}
-            className="h-10 w-10 items-center justify-center"
-          >
-            <Ionicons name="chevron-back" size={24} color="#1F2937" />
-          </Pressable>
-          <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
-            Review
-          </Text>
-          <View className="h-10 w-10" />
-        </View>
-
-        {fromAi && (
-          <View className="mx-5 mb-4 flex-row items-center gap-2 rounded-2xl bg-white px-4 py-3" style={{ shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
-            <Ionicons name="sparkles" size={20} color="#af674d" />
-            <Text className="flex-1 text-caption text-text-secondary">
-              We understood these details from your description. Tap any field
-              to correct it.
-            </Text>
-          </View>
-        )}
-
-        {fields.aiSummary ? (
-          <View className="mx-5 mb-4 rounded-2xl px-4 py-3" style={{ backgroundColor: "rgba(217, 119, 87, 0.05)" }}>
-            <Text className="text-body italic text-text-primary">
-              {`"${fields.aiSummary}"`}
-            </Text>
-          </View>
-        ) : null}
-
-        <ScrollView
-          className="flex-1 px-5"
-          contentContainerStyle={{ paddingBottom: 24 }}
-          showsVerticalScrollIndicator={false}
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View className="gap-2">
-            {REVIEW_FIELDS.map(({ key, label, icon }) => {
-              const value = fields[key];
-              const display =
-                key === "weightKg" && value ? `${value} kg` : value;
-
-              return (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Edit ${label}: ${display || "Not set"}`}
-                  onPress={() => handleEdit(key, label)}
-                  className="flex-row items-center rounded-card bg-white px-4 py-3.5"
-                >
-                  <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-surface">
-                    <Ionicons name={icon} size={20} color="#6B7280" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-caption text-text-secondary">
-                      {label}
-                    </Text>
-                    <Text
-                      className={`text-body ${display ? "text-text-primary" : "text-text-secondary"}`}
-                      numberOfLines={2}
-                    >
-                      {display || "Not set"}
-                    </Text>
-                  </View>
-                  <Ionicons name="create-outline" size={18} color="#D1D5DB" />
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-
-        {/* Confirm button */}
-        <View className="px-5 pb-10">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Confirm and create pet"
-            onPress={handleConfirm}
-            disabled={saving}
-            className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-            style={[
-              { height: 56 },
-              saving ? { opacity: 0.5 } : undefined,
-            ]}
-          >
-            {saving ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+          {/* Header */}
+          <View className="flex-row items-center px-5 pb-2 pt-2">
+            {editing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Reset changes"
+                onPress={() => {
+                  if (fieldsSnapshot.current) {
+                    setFields({ ...fieldsSnapshot.current });
+                  }
+                }}
+                className="h-10 w-10 items-center justify-center"
+              >
+                <Ionicons name="refresh-outline" size={22} color="#6B7280" />
+              </Pressable>
             ) : (
-              <>
-                <Text className="text-button font-medium text-white">
-                  Looks good, create {fields.name || "pet"}
-                </Text>
-                <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-              </>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                onPress={() => router.back()}
+                className="h-10 w-10 items-center justify-center"
+              >
+                <Ionicons name="chevron-back" size={24} color="#1F2937" />
+              </Pressable>
             )}
-          </Pressable>
-        </View>
+            <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
+              {editing ? "Edit details" : `Meet ${petName}`}
+            </Text>
+            {editing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Save edits"
+                onPress={handleFinishEditing}
+                className="h-10 w-10 items-center justify-center rounded-full"
+                style={{ backgroundColor: "rgba(107,143,113,0.12)" }}
+              >
+                <Ionicons name="checkmark" size={22} color="#6B8F71" />
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit details"
+                onPress={() => {
+                  fieldsSnapshot.current = { ...fields };
+                  setEditing(true);
+                }}
+                className="h-10 w-10 items-center justify-center"
+              >
+                <Ionicons name="create-outline" size={22} color="#af674d" />
+              </Pressable>
+            )}
+          </View>
+
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ paddingBottom: 24 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Pet Photo */}
+            <View className="items-center pt-4 pb-5">
+              <View
+                className="items-center justify-center rounded-full"
+                style={{
+                  width: 140,
+                  height: 140,
+                  borderWidth: 3,
+                  borderColor: "#E5E7EB",
+                  backgroundColor: "#F6F4EE",
+                }}
+              >
+                <Ionicons name="paw" size={56} color="#af674d" />
+              </View>
+              {editing && (
+                <View
+                  className="absolute items-center justify-center rounded-full"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    backgroundColor: "#6B7280",
+                    bottom: 20,
+                    right: "35%",
+                  }}
+                >
+                  <Ionicons name="pencil" size={16} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+
+            {/* Quick Info Grid — 2×2 */}
+            <View className="gap-3 px-5">
+              <View className="flex-row gap-3">
+                <QuickInfoCard
+                  item={quickInfoItems[0]}
+                  editing={editing}
+                  editValue={fields.birthdate}
+                  onChangeText={(v) => updateField("birthdate", v)}
+                />
+                <QuickInfoCard
+                  item={quickInfoItems[1]}
+                  editing={editing}
+                  editValue={fields.breed}
+                  onChangeText={(v) => updateField("breed", v)}
+                />
+              </View>
+              <View className="flex-row gap-3">
+                <QuickInfoCard
+                  item={quickInfoItems[2]}
+                  editing={editing}
+                  editValue={fields.activityLevel}
+                  onChangeText={(v) => updateField("activityLevel", v)}
+                />
+                <QuickInfoCard
+                  item={quickInfoItems[3]}
+                  editing={editing}
+                  editValue={fields.diet}
+                  onChangeText={(v) => updateField("diet", v)}
+                />
+              </View>
+            </View>
+
+            {/* Detail Cards */}
+            <View className="mt-4 gap-3 px-5">
+              <DetailCard
+                icon="restaurant-outline"
+                iconName="silverware-fork-knife"
+                label="Diet"
+                value={fields.diet || "Not set"}
+                editing={editing}
+                editValue={fields.diet}
+                onChangeText={(v) => updateField("diet", v)}
+              />
+              <DetailCard
+                icon="document-text-outline"
+                label="Notes"
+                value={fields.notes || "Not set"}
+                editing={editing}
+                editValue={fields.notes}
+                onChangeText={(v) => updateField("notes", v)}
+              />
+
+              {/* Extra fields visible in edit mode */}
+              {editing && (
+                <>
+                  <DetailCard
+                    icon="paw-outline"
+                    label="Name"
+                    value={fields.name}
+                    editing={editing}
+                    editValue={fields.name}
+                    onChangeText={(v) => updateField("name", v)}
+                  />
+                  <DetailCard
+                    icon="happy-outline"
+                    label="Species"
+                    value={fields.species || "Not set"}
+                    editing={editing}
+                    editValue={fields.species}
+                    onChangeText={(v) => updateField("species", v)}
+                  />
+                  <DetailCard
+                    icon="male-female-outline"
+                    label="Sex"
+                    value={fields.sex || "Not set"}
+                    editing={editing}
+                    editValue={fields.sex}
+                    onChangeText={(v) => updateField("sex", v)}
+                  />
+                  <DetailCard
+                    icon="scale-outline"
+                    label="Weight (kg)"
+                    value={fields.weightKg ? `${fields.weightKg} kg` : "Not set"}
+                    editing={editing}
+                    editValue={fields.weightKg}
+                    onChangeText={(v) => {
+                      const filtered = v.replace(/[^0-9.]/g, "");
+                      if ((filtered.match(/\./g) || []).length <= 1) {
+                        updateField("weightKg", filtered);
+                      }
+                    }}
+                  />
+                  <DetailCard
+                    icon="warning-outline"
+                    label="Allergies"
+                    value={fields.allergies || "Not set"}
+                    editing={editing}
+                    editValue={fields.allergies}
+                    onChangeText={(v) => updateField("allergies", v)}
+                  />
+                </>
+              )}
+            </View>
+
+          </ScrollView>
+
+          {/* Bottom area */}
+          <View className="px-5 pb-10 pt-2">
+            {/* Toast */}
+            {toastVisible && (
+              <Animated.View
+                className="mb-3 flex-row items-center justify-center gap-2 self-center rounded-full px-5 py-2.5"
+                style={{
+                  backgroundColor: "#6B8F71",
+                  opacity: toastOpacity,
+                }}
+              >
+                <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                <Text className="text-caption font-semibold text-white">
+                  Details updated
+                </Text>
+              </Animated.View>
+            )}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Create ${petName}'s profile`}
+              onPress={handleConfirm}
+              disabled={saving}
+              className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
+              style={[
+                { height: 56 },
+                saving ? { opacity: 0.5 } : undefined,
+              ]}
+            >
+              {saving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Text className="text-button font-medium text-white">
+                    Create {petName}{"'"}s profile
+                  </Text>
+                  <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+                </>
+              )}
+            </Pressable>
+
+            <Text
+              className="mt-3 text-center text-caption text-text-secondary"
+            >
+              Review and edit anything before we create the profile.
+            </Text>
+          </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );
