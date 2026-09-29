@@ -98,15 +98,15 @@ export default function PetProfileScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#D97757" />
+      <View className="flex-1 items-center justify-center bg-background-warm">
+        <ActivityIndicator size="large" color="#af674d" />
       </View>
     );
   }
 
   if (error || !pet) {
     return (
-      <View className="flex-1 items-center justify-center bg-background px-8">
+      <View className="flex-1 items-center justify-center bg-background-warm px-8">
         <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           {error || "Pet not found"}
@@ -120,7 +120,7 @@ export default function PetProfileScreen() {
   );
 
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <PawBackground />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
@@ -132,7 +132,7 @@ export default function PetProfileScreen() {
           {/* Header with pet name and avatar */}
           <View className="items-center px-5 pt-8">
             <View className="h-24 w-24 items-center justify-center rounded-full bg-primary/10">
-              <Ionicons name="paw" size={44} color="#D97757" />
+              <Ionicons name="paw" size={44} color="#af674d" />
             </View>
             <Text className="mt-4 text-h1 font-bold text-text-primary">
               {pet.name}
@@ -148,7 +148,7 @@ export default function PetProfileScreen() {
           {pet.aiSummary && (
             <View className="mx-5 mt-6 rounded-2xl bg-primary/5 px-5 py-4">
               <View className="mb-2 flex-row items-center gap-2">
-                <Ionicons name="sparkles" size={16} color="#D97757" />
+                <Ionicons name="sparkles" size={16} color="#af674d" />
                 <Text className="text-caption font-semibold text-primary">
                   AI Summary
                 </Text>

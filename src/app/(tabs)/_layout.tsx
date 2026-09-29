@@ -1,29 +1,24 @@
 import { useAuth } from "@clerk/expo";
-import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { ActivityIndicator, View } from "react-native";
 
 export default function TabLayout() {
   const { isLoaded, isSignedIn } = useAuth();
 
-  if (!isLoaded) {
+  if (!isLoaded || !isSignedIn) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#D97757" />
+      <View className="flex-1 items-center justify-center bg-background-warm">
+        <ActivityIndicator size="large" color="#af674d" />
       </View>
     );
   }
 
-  if (!isSignedIn) {
-    return <Redirect href="/" />;
-  }
-
   return (
     <NativeTabs
-      iconColor={{ default: "#9CA3AF", selected: "#D97757" }}
+      iconColor={{ default: "#9CA3AF", selected: "#af674d" }}
       labelStyle={{
         default: { color: "#9CA3AF" },
-        selected: { color: "#D97757" },
+        selected: { color: "#af674d" },
       }}
     >
       <NativeTabs.Trigger name="index">

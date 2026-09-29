@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function AssistantScreen() {
   return (
-    <View className="flex-1 bg-background">
+    <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <View className="px-5 pb-4 pt-3">
@@ -18,7 +18,7 @@ export default function AssistantScreen() {
             className="h-20 w-20 items-center justify-center rounded-full"
             style={{ backgroundColor: "#F0C9B8" }}
           >
-            <Ionicons name="sparkles" size={40} color="#D97757" />
+            <Ionicons name="sparkles" size={40} color="#af674d" />
           </View>
           <Text className="mt-5 text-h2 font-semibold text-text-primary">
             Pet AI Assistant
