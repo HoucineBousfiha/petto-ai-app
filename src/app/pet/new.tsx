@@ -2,7 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,7 +13,15 @@ import {
   TextInput,
   View,
 } from "react-native";
-import type { KeyboardTypeOptions } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  SlideInLeft,
+  SlideInRight,
+  SlideOutLeft,
+  SlideOutRight,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomSheet } from "@/components/BottomSheet";
 import { TabSwitcher } from "@/components/TabSwitcher";
@@ -51,23 +59,58 @@ const TABS = [
   { key: "form", label: "Form", icon: "document-text-outline" as const },
 ];
 
-type SpeciesOption = {
+const FORM_STEPS = [
+  { key: "basic", label: "Basic Info" },
+  { key: "health", label: "Health & Care" },
+  { key: "notes", label: "Notes" },
+];
+
+const PET_TYPE_ICONS: {
   label: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
-};
+}[] = [
+  { label: "Dog", icon: "dog" },
+  { label: "Cat", icon: "cat" },
+  { label: "Bird", icon: "bird" },
+  { label: "Other", icon: "dots-horizontal" },
+];
 
-const SPECIES_OPTIONS: SpeciesOption[] = [
+const PREDEFINED_SPECIES = new Set(["Dog", "Cat", "Bird"]);
+const SEX_OPTIONS = ["Male", "Female"];
+const ACTIVITY_OPTIONS: {
+  label: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+}[] = [
+  { label: "Low", icon: "leaf" },
+  { label: "Moderate", icon: "heart-pulse" },
+  { label: "High", icon: "run-fast" },
+];
+
+const ALL_PET_TYPES: {
+  label: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+}[] = [
   { label: "Dog", icon: "dog" },
   { label: "Cat", icon: "cat" },
   { label: "Bird", icon: "bird" },
   { label: "Fish", icon: "fish" },
   { label: "Rabbit", icon: "rabbit" },
   { label: "Hamster", icon: "paw" },
-  { label: "Reptile", icon: "turtle" },
-  { label: "Other", icon: "help-circle-outline" },
+  { label: "Guinea Pig", icon: "paw" },
+  { label: "Turtle", icon: "turtle" },
+  { label: "Snake", icon: "snake" },
+  { label: "Lizard", icon: "paw" },
+  { label: "Frog", icon: "paw" },
+  { label: "Parrot", icon: "bird" },
+  { label: "Ferret", icon: "paw" },
+  { label: "Chinchilla", icon: "paw" },
+  { label: "Hedgehog", icon: "paw" },
+  { label: "Horse", icon: "horse-variant" },
+  { label: "Pig", icon: "pig-variant" },
+  { label: "Goat", icon: "paw" },
+  { label: "Chicken", icon: "bird" },
+  { label: "Duck", icon: "duck" },
 ];
-const SEX_OPTIONS = ["Male", "Female"];
-const ACTIVITY_OPTIONS = ["Low", "Moderate", "High"];
 
 export default function NewPetScreen() {
   const [activeTab, setActiveTab] = useState("describe");
@@ -124,11 +167,17 @@ export default function NewPetScreen() {
             <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
               Add a pet
             </Text>
-            <View className="h-10 w-10" />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Info"
+              className="h-10 w-10 items-center justify-center"
+            >
+              <Ionicons name="information-circle-outline" size={24} color="#af674d" />
+            </Pressable>
           </View>
 
           {/* Tab Switcher */}
-          <View className="px-5 pb-6">
+          <View className="z-10 px-5 pb-6">
             <TabSwitcher
               tabs={TABS}
               activeTab={activeTab}
@@ -136,19 +185,35 @@ export default function NewPetScreen() {
             />
           </View>
 
-          {activeTab === "describe" ? (
-            <DescribeTab
-              description={description}
-              onDescriptionChange={setDescription}
-              onSubmit={handleAiSubmit}
-            />
-          ) : (
-            <FormTab
-              fields={fields}
-              onSubmit={handleFormSubmit}
-              updateField={updateField}
-            />
-          )}
+          <View className="flex-1 overflow-hidden">
+            {activeTab === "describe" ? (
+              <Animated.View
+                key="describe"
+                className="flex-1"
+                entering={SlideInLeft.duration(200)}
+                exiting={SlideOutLeft.duration(200)}
+              >
+                <DescribeTab
+                  description={description}
+                  onDescriptionChange={setDescription}
+                  onSubmit={handleAiSubmit}
+                />
+              </Animated.View>
+            ) : (
+              <Animated.View
+                key="form"
+                className="flex-1"
+                entering={SlideInRight.duration(200)}
+                exiting={SlideOutRight.duration(200)}
+              >
+                <FormTab
+                  fields={fields}
+                  onSubmit={handleFormSubmit}
+                  updateField={updateField}
+                />
+              </Animated.View>
+            )}
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
@@ -228,6 +293,9 @@ function DescribeTab({
             Add a photo
           </Text>
         </Pressable>
+        <Text className="mt-3 text-caption text-text-secondary">
+          Help us recognize your pet
+        </Text>
       </View>
 
       {/* Continue button */}
@@ -251,179 +319,183 @@ function DescribeTab({
   );
 }
 
-function SectionHeader({
-  title,
-  icon,
+/* ──────────────────────────────────────────────────────────────
+   Form sub-components
+   ────────────────────────────────────────────────────────────── */
+
+function StepIndicator({
+  currentStep,
+  onStepPress,
 }: {
-  title: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  currentStep: number;
+  onStepPress: (step: number) => void;
 }) {
   return (
-    <View className="mb-3 mt-5 flex-row items-center gap-2">
-      <View
-        className="h-7 w-7 items-center justify-center rounded-full"
-        style={{ backgroundColor: "rgba(175,103,77,0.12)" }}
-      >
-        <Ionicons name={icon} size={14} color="#af674d" />
-      </View>
-      <Text
-        className="font-semibold"
-        style={{ fontSize: 14, color: "#3D3024", letterSpacing: 0.3 }}
-      >
+    <View className="flex-row items-start justify-center px-6 pb-5">
+      {FORM_STEPS.map((step, index) => {
+        const stepNum = index + 1;
+        const isActive = stepNum === currentStep;
+        const isCompleted = stepNum < currentStep;
+        const isLast = index === FORM_STEPS.length - 1;
+
+        return (
+          <Fragment key={step.key}>
+            <Pressable
+              className="items-center"
+              style={{ width: 85 }}
+              onPress={() => {
+                if (stepNum <= currentStep) onStepPress(stepNum);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Step ${stepNum}: ${step.label}${isActive ? ", current" : ""}${isCompleted ? ", completed" : ""}`}
+            >
+              <View
+                className="items-center justify-center rounded-full"
+                style={[
+                  { width: 32, height: 32 },
+                  isActive || isCompleted
+                    ? { backgroundColor: "#af674d" }
+                    : { borderWidth: 1.5, borderColor: "#D1D5DB", backgroundColor: "#FFFFFF" },
+                ]}
+              >
+                {isCompleted ? (
+                  <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                ) : (
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: "700",
+                      color: isActive ? "#FFFFFF" : "#9CA3AF",
+                    }}
+                  >
+                    {stepNum}
+                  </Text>
+                )}
+              </View>
+              <Text
+                className="mt-1.5 text-center"
+                style={{
+                  fontSize: 12,
+                  fontWeight: "600",
+                  color: isActive ? "#af674d" : "#9CA3AF",
+                }}
+              >
+                {step.label}
+              </Text>
+            </Pressable>
+            {!isLast && (
+              <View
+                style={{
+                  flex: 1,
+                  height: 1.5,
+                  backgroundColor: isCompleted ? "#af674d" : "#E5E7EB",
+                  marginTop: 16,
+                }}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </View>
+  );
+}
+
+function FormCardHeader({
+  icon,
+  title,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+}) {
+  return (
+    <View className="mb-4 flex-row items-center gap-2">
+      <Ionicons name={icon} size={18} color="#af674d" />
+      <Text className="font-bold text-text-primary" style={{ fontSize: 15 }}>
         {title}
       </Text>
     </View>
   );
 }
 
-function FieldLabel({
-  label,
-  required,
-}: {
-  label: string;
-  required?: boolean;
-}) {
+function FormFieldLabel({ label }: { label: string }) {
   return (
-    <Text className="mb-1.5 text-caption font-medium text-text-secondary">
+    <Text
+      className="mb-2 font-semibold text-text-primary"
+      style={{ fontSize: 14 }}
+    >
       {label}
-      {required && <Text className="text-primary"> *</Text>}
     </Text>
   );
 }
 
-function InlineInput({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  keyboardType,
-  suffix,
-  multiline,
-  required,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder?: string;
-  keyboardType?: KeyboardTypeOptions;
-  suffix?: string;
-  multiline?: boolean;
-  required?: boolean;
-}) {
-  return (
-    <View className="flex-1">
-      <FieldLabel label={label} required={required} />
-      <View
-        className="flex-row items-center rounded-input bg-white px-4"
-        style={{
-          borderWidth: 1,
-          borderColor: "#E5E7EB",
-          minHeight: multiline ? 80 : 48,
-        }}
-      >
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor="#C0C4CC"
-          keyboardType={keyboardType}
-          multiline={multiline}
-          textAlignVertical={multiline ? "top" : "center"}
-          className="flex-1 text-body text-text-primary"
-          style={multiline ? { paddingTop: 12, paddingBottom: 12 } : undefined}
-        />
-        {suffix ? (
-          <Text className="ml-2 text-body text-text-secondary">{suffix}</Text>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-function ChipSelector({
-  options,
+function PetTypeCircleSelector({
   selected,
   onSelect,
 }: {
-  options: string[];
-  selected: string;
-  onSelect: (value: string) => void;
-}) {
-  return (
-    <View className="flex-row flex-wrap gap-2">
-      {options.map((opt) => {
-        const active = selected === opt;
-        return (
-          <Pressable
-            key={opt}
-            accessibilityRole="button"
-            accessibilityLabel={opt}
-            accessibilityState={{ selected: active }}
-            onPress={() => onSelect(active ? "" : opt)}
-            className="rounded-full px-4 py-2.5"
-            style={{
-              backgroundColor: active ? "#af674d" : "#FFFFFF",
-              borderWidth: 1,
-              borderColor: active ? "#af674d" : "#E5E7EB",
-            }}
-          >
-            <Text
-              className="text-caption font-medium"
-              style={{ color: active ? "#FFFFFF" : "#6B7280" }}
-            >
-              {opt}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-const PREDEFINED_SPECIES = new Set(
-  SPECIES_OPTIONS.filter((o) => o.label !== "Other").map((o) => o.label),
-);
-
-function SpeciesSelector({
-  options,
-  selected,
-  onSelect,
-}: {
-  options: SpeciesOption[];
   selected: string;
   onSelect: (value: string) => void;
 }) {
   const isCustom = !!selected && !PREDEFINED_SPECIES.has(selected);
 
   return (
-    <View className="flex-row flex-wrap gap-2">
-      {options.map(({ label, icon }) => {
-        const active =
-          label === "Other" ? isCustom : selected === label;
+    <View className="flex-row justify-between px-2">
+      {PET_TYPE_ICONS.map(({ label, icon }) => {
+        const isOther = label === "Other";
+        const active = isOther ? isCustom : selected === label;
+
         return (
           <Pressable
             key={label}
+            className="items-center"
+            onPress={() => onSelect(label)}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}
-            onPress={() => onSelect(active ? "" : label)}
-            className="flex-row items-center gap-1.5 rounded-full px-4 py-2.5"
-            style={{
-              backgroundColor: active ? "#af674d" : "#FFFFFF",
-              borderWidth: 1,
-              borderColor: active ? "#af674d" : "#E5E7EB",
-            }}
           >
-            <MaterialCommunityIcons
-              name={icon}
-              size={17}
-              color={active ? "#FFFFFF" : "#9CA3AF"}
-            />
+            <View>
+              <View
+                className="items-center justify-center rounded-full"
+                style={[
+                  { width: 72, height: 72 },
+                  active
+                    ? {
+                        backgroundColor: "rgba(175,103,77,0.08)",
+                        borderWidth: 2.5,
+                        borderColor: "#F0C9B8",
+                      }
+                    : { backgroundColor: "#F3F4F6" },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name={icon}
+                  size={32}
+                  color={active ? "#af674d" : "#9CA3AF"}
+                />
+              </View>
+              {active && (
+                <View
+                  className="absolute items-center justify-center rounded-full"
+                  style={{
+                    width: 20,
+                    height: 20,
+                    bottom: 0,
+                    right: 0,
+                    backgroundColor: "#af674d",
+                  }}
+                >
+                  <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
             <Text
-              className="text-caption font-medium"
-              style={{ color: active ? "#FFFFFF" : "#6B7280" }}
+              className="mt-2"
+              style={{
+                fontSize: 13,
+                fontWeight: "500",
+                color: active ? "#af674d" : "#6B7280",
+              }}
             >
-              {label === "Other" && isCustom ? selected : label}
+              {isOther && isCustom ? selected : label}
             </Text>
           </Pressable>
         );
@@ -431,6 +503,20 @@ function SpeciesSelector({
     </View>
   );
 }
+
+const CARD_STYLE = {
+  borderWidth: 1,
+  borderColor: "#F0EDE8",
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.04,
+  shadowRadius: 8,
+  elevation: 2,
+} as const;
+
+/* ──────────────────────────────────────────────────────────────
+   Form tab — multi-step
+   ────────────────────────────────────────────────────────────── */
 
 function FormTab({
   fields,
@@ -441,10 +527,10 @@ function FormTab({
   onSubmit: () => void;
   updateField: (key: keyof PetFields, value: string) => void;
 }) {
+  const [currentStep, setCurrentStep] = useState(1);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showOtherSpecies, setShowOtherSpecies] = useState(false);
   const [otherSpeciesText, setOtherSpeciesText] = useState("");
-
   const dateValue = useMemo(() => {
     if (!fields.birthdate) return new Date();
     const parts = fields.birthdate.split("-");
@@ -465,173 +551,368 @@ function FormTab({
     [updateField],
   );
 
+  const handleNext = useCallback(() => {
+    if (currentStep < 3) {
+      setCurrentStep((prev) => prev + 1);
+    } else {
+      onSubmit();
+    }
+  }, [currentStep, onSubmit]);
+
+  const buttonLabel = currentStep < 3 ? "Next" : "Create pet profile";
+
   return (
     <View className="flex-1">
+      <StepIndicator currentStep={currentStep} onStepPress={setCurrentStep} />
+
       <ScrollView
         className="flex-1 px-5"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Photo */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add a photo"
-          className="mb-2 flex-row items-center rounded-card bg-white px-4 py-3.5"
-          style={{ borderWidth: 1, borderColor: "#E5E7EB" }}
-        >
-          <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-surface">
-            <Ionicons name="camera-outline" size={20} color="#6B7280" />
-          </View>
-          <View className="flex-1">
-            <Text className="text-body font-medium text-text-primary">
-              Add a photo
-            </Text>
-            <Text className="text-caption text-text-secondary">
-              Tap to upload or take a photo
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
-        </Pressable>
-
-        {/* ─── Name ─── */}
-        <SectionHeader title="Pet's name" icon="paw-outline" />
-        <InlineInput
-          label="Name"
-          value={fields.name}
-          onChangeText={(v) => updateField("name", v)}
-          placeholder="What's your pet called?"
-          required
-        />
-
-        {/* ─── Type & Breed ─── */}
-        <SectionHeader title="Type & Breed" icon="happy-outline" />
-        <FieldLabel label="Species" />
-        <SpeciesSelector
-          options={SPECIES_OPTIONS}
-          selected={fields.species}
-          onSelect={(v) => {
-            if (v === "Other") {
-              const isCustom = !!fields.species && !PREDEFINED_SPECIES.has(fields.species);
-              if (isCustom) {
-                updateField("species", "");
-              } else {
-                setOtherSpeciesText("");
-                setShowOtherSpecies(true);
-              }
-            } else {
-              updateField("species", v);
-            }
-          }}
-        />
-        <View className="mt-3">
-          <InlineInput
-            label="Breed"
-            value={fields.breed}
-            onChangeText={(v) => updateField("breed", v)}
-            placeholder="e.g. Golden Retriever"
-          />
-        </View>
-
-        {/* ─── Details ─── */}
-        <SectionHeader title="Details" icon="information-circle-outline" />
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <FieldLabel label="Sex" />
-            <ChipSelector
-              options={SEX_OPTIONS}
-              selected={fields.sex}
-              onSelect={(v) => updateField("sex", v)}
+        {/* ─── Step 1: Basic Info ─── */}
+        {currentStep === 1 && (
+          <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+            <FormCardHeader
+              icon="paw"
+              title="Basic Information"
             />
-          </View>
-          <InlineInput
-            label="Weight"
-            value={fields.weightKg}
-            onChangeText={(v) => {
-              const filtered = v.replace(/[^0-9.]/g, "");
-              if ((filtered.match(/\./g) || []).length <= 1) {
-                updateField("weightKg", filtered);
-              }
-            }}
-            placeholder="0.0"
-            keyboardType="decimal-pad"
-            suffix="kg"
-          />
-        </View>
 
-        <View className="mt-3 flex-row gap-3">
-          <View className="flex-1">
-            <FieldLabel label="Birthdate" />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Select birthdate${fields.birthdate ? `: ${fields.birthdate}` : ""}`}
-              onPress={() => setShowDatePicker(true)}
+            {/* Photo + Name */}
+            <View className="mb-5 flex-row items-center gap-4">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add a photo"
+                className="items-center justify-center rounded-full"
+                style={{
+                  width: 64,
+                  height: 64,
+                  backgroundColor: "rgba(175,103,77,0.08)",
+                  borderWidth: 2,
+                  borderColor: "#F0C9B8",
+                  borderStyle: "dashed",
+                }}
+              >
+                <Ionicons name="camera-outline" size={24} color="#af674d" />
+              </Pressable>
+              <View className="flex-1">
+                <FormFieldLabel label="Pet's Name" />
+                <View
+                  className="flex-row items-center rounded-input bg-white px-4"
+                  style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                >
+                  <Ionicons name="paw-outline" size={18} color="#9CA3AF" />
+                  <TextInput
+                    value={fields.name}
+                    onChangeText={(v) => updateField("name", v)}
+                    placeholder="What's your pet called?"
+                    placeholderTextColor="#C0C4CC"
+                    className="ml-3 flex-1 text-body text-text-primary"
+                    style={{ lineHeight: undefined, paddingVertical: 0 }}
+                  />
+                </View>
+              </View>
+            </View>
+
+            {/* Pet Type */}
+            <FormFieldLabel label="Pet Type" />
+            <PetTypeCircleSelector
+              selected={fields.species}
+              onSelect={(v) => {
+                if (v === "Other") {
+                  const isCustom =
+                    !!fields.species && !PREDEFINED_SPECIES.has(fields.species);
+                  if (isCustom) {
+                    updateField("species", "");
+                  } else {
+                    setOtherSpeciesText("");
+                    setShowOtherSpecies(true);
+                  }
+                } else {
+                  updateField("species", v);
+                }
+              }}
+            />
+
+            {/* Sex */}
+            <View className="mt-6">
+              <FormFieldLabel label="Sex" />
+              <View className="flex-row gap-2">
+                {SEX_OPTIONS.map((opt) => {
+                  const active = fields.sex === opt;
+                  const icon = opt === "Male" ? "gender-male" : "gender-female";
+                  return (
+                    <Pressable
+                      key={opt}
+                      accessibilityRole="button"
+                      accessibilityLabel={opt}
+                      accessibilityState={{ selected: active }}
+                      onPress={() => updateField("sex", active ? "" : opt)}
+                      className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full py-3"
+                      style={{
+                        backgroundColor: active
+                          ? "rgba(175,103,77,0.12)"
+                          : "#FFFFFF",
+                        borderWidth: 1,
+                        borderColor: active
+                          ? "rgba(175,103,77,0.25)"
+                          : "#E5E7EB",
+                      }}
+                    >
+                      <MaterialCommunityIcons
+                        name={icon}
+                        size={16}
+                        color={active ? "#af674d" : "#9CA3AF"}
+                      />
+                      <Text
+                        className="text-caption font-semibold"
+                        style={{ color: active ? "#af674d" : "#6B7280" }}
+                      >
+                        {opt}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Date of Birth */}
+            <View className="mt-5">
+              <FormFieldLabel label="Date of Birth" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Select birthdate${fields.birthdate ? `: ${fields.birthdate}` : ""}`}
+                onPress={() => setShowDatePicker(true)}
+                className="flex-row items-center rounded-input bg-white px-3"
+                style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              >
+                <Ionicons name="calendar-outline" size={18} color="#9CA3AF" />
+                <Text
+                  className="mx-3 flex-1 text-body"
+                  style={{ color: fields.birthdate ? "#1F2937" : "#C0C4CC" }}
+                  numberOfLines={1}
+                >
+                  {fields.birthdate || "Select date"}
+                </Text>
+                <Ionicons name="calendar-outline" size={18} color="#9CA3AF" />
+              </Pressable>
+            </View>
+
+          </View>
+        )}
+
+        {/* ─── Step 2: Health & Care ─── */}
+        {currentStep === 2 && (
+          <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+            <FormCardHeader
+              icon="medkit-outline"
+              title="Health & Care"
+            />
+
+            {/* Breed */}
+            <FormFieldLabel label="Breed" />
+            <View
+              className="mb-5 flex-row items-center rounded-input bg-white px-4"
+              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+            >
+              <MaterialCommunityIcons name="paw" size={18} color="#9CA3AF" />
+              <TextInput
+                value={fields.breed}
+                onChangeText={(v) => updateField("breed", v)}
+                placeholder="e.g. Golden Retriever"
+                placeholderTextColor="#C0C4CC"
+                className="ml-3 flex-1 text-body text-text-primary"
+                style={{ lineHeight: undefined, paddingVertical: 0 }}
+              />
+            </View>
+
+            {/* Weight */}
+            <FormFieldLabel label="Weight" />
+            <View
+              className="mb-5 flex-row items-center rounded-input bg-white px-3"
+              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+            >
+              <MaterialCommunityIcons
+                name="weight-kilogram"
+                size={18}
+                color="#9CA3AF"
+              />
+              <TextInput
+                value={fields.weightKg}
+                onChangeText={(v) => {
+                  const filtered = v.replace(/[^0-9.]/g, "");
+                  if ((filtered.match(/\./g) || []).length <= 1) {
+                    updateField("weightKg", filtered);
+                  }
+                }}
+                placeholder="0.0"
+                placeholderTextColor="#C0C4CC"
+                keyboardType="decimal-pad"
+                className="mx-2 flex-1 text-body text-text-primary"
+                style={{ lineHeight: undefined, paddingVertical: 0 }}
+              />
+              <Text className="text-body text-text-secondary">kg</Text>
+            </View>
+
+            {/* Activity Level */}
+            <FormFieldLabel label="Activity Level" />
+            <View className="mb-5 flex-row gap-2">
+              {ACTIVITY_OPTIONS.map(({ label, icon }) => {
+                const active = fields.activityLevel === label;
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() =>
+                      updateField("activityLevel", active ? "" : label)
+                    }
+                    className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full py-3"
+                    style={{
+                      backgroundColor: active
+                        ? "rgba(175,103,77,0.12)"
+                        : "#FFFFFF",
+                      borderWidth: 1,
+                      borderColor: active
+                        ? "rgba(175,103,77,0.25)"
+                        : "#E5E7EB",
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={icon}
+                      size={16}
+                      color={active ? "#af674d" : "#9CA3AF"}
+                    />
+                    <Text
+                      className="text-caption font-semibold"
+                      style={{ color: active ? "#af674d" : "#6B7280" }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Diet */}
+            <FormFieldLabel label="Diet" />
+            <View
+              className="mb-5 flex-row items-center rounded-input bg-white px-4"
+              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+            >
+              <Ionicons name="restaurant-outline" size={18} color="#9CA3AF" />
+              <TextInput
+                value={fields.diet}
+                onChangeText={(v) => updateField("diet", v)}
+                placeholder="e.g. Dry food twice a day"
+                placeholderTextColor="#C0C4CC"
+                className="ml-3 flex-1 text-body text-text-primary"
+                style={{ lineHeight: undefined, paddingVertical: 0 }}
+              />
+            </View>
+
+            {/* Allergies */}
+            <FormFieldLabel label="Allergies" />
+            <View
               className="flex-row items-center rounded-input bg-white px-4"
               style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
             >
-              <Text
-                className="flex-1 text-body"
-                style={{ color: fields.birthdate ? "#1F2937" : "#C0C4CC" }}
-              >
-                {fields.birthdate || "Select date"}
-              </Text>
-              <Ionicons name="calendar-outline" size={20} color="#af674d" />
-            </Pressable>
+              <Ionicons name="alert-circle-outline" size={18} color="#9CA3AF" />
+              <TextInput
+                value={fields.allergies}
+                onChangeText={(v) => updateField("allergies", v)}
+                placeholder="e.g. Chicken, pollen"
+                placeholderTextColor="#C0C4CC"
+                className="ml-3 flex-1 text-body text-text-primary"
+                style={{ lineHeight: undefined, paddingVertical: 0 }}
+              />
+            </View>
           </View>
-          <View className="flex-1">
-            <FieldLabel label="Activity" />
-            <ChipSelector
-              options={ACTIVITY_OPTIONS}
-              selected={fields.activityLevel}
-              onSelect={(v) => updateField("activityLevel", v)}
-            />
-          </View>
-        </View>
+        )}
 
-        {/* ─── Health & Care ─── */}
-        <SectionHeader title="Health & Care" icon="medkit-outline" />
-        <View className="gap-3">
-          <InlineInput
-            label="Diet"
-            value={fields.diet}
-            onChangeText={(v) => updateField("diet", v)}
-            placeholder="e.g. Dry food twice a day"
-          />
-          <InlineInput
-            label="Allergies"
-            value={fields.allergies}
-            onChangeText={(v) => updateField("allergies", v)}
-            placeholder="e.g. Chicken, pollen"
-          />
-          <InlineInput
-            label="Notes"
-            value={fields.notes}
-            onChangeText={(v) => updateField("notes", v)}
-            placeholder="Anything else we should know?"
-            multiline
-          />
-        </View>
+        {/* ─── Step 3: Notes ─── */}
+        {currentStep === 3 && (
+          <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+            <FormCardHeader
+              icon="document-text-outline"
+              title="Additional Notes"
+            />
+
+            <FormFieldLabel label="Notes" />
+            <View
+              className="rounded-input bg-white px-4"
+              style={{
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+                minHeight: 140,
+              }}
+            >
+              <TextInput
+                value={fields.notes}
+                onChangeText={(v) => updateField("notes", v)}
+                placeholder="Special habits, medical history, favorite toys..."
+                placeholderTextColor="#C0C4CC"
+                multiline
+                textAlignVertical="top"
+                className="flex-1 text-body text-text-primary"
+                style={{ paddingTop: 14, paddingBottom: 14 }}
+              />
+            </View>
+          </View>
+        )}
       </ScrollView>
 
-      {/* Create button */}
-      <View className="px-5 pb-10">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Create pet profile"
-          onPress={onSubmit}
-          disabled={!fields.name.trim()}
-          className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-          style={[
-            { height: 56 },
-            !fields.name.trim() ? { opacity: 0.5 } : undefined,
-          ]}
+      {/* Bottom buttons — row-reverse keeps Next pinned to the right edge */}
+      <Animated.View
+        className="flex-row-reverse gap-3 px-5 pb-10"
+        layout={LinearTransition.duration(200)}
+      >
+        <Animated.View
+          className="flex-1"
+          layout={LinearTransition.duration(200)}
         >
-          <Text className="text-button font-medium text-white">
-            Create pet profile
-          </Text>
-          <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-        </Pressable>
-      </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={buttonLabel}
+            onPress={handleNext}
+            className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
+            style={{ height: 56 }}
+          >
+            <Text className="text-button font-medium text-white">
+              {buttonLabel}
+            </Text>
+            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+          </Pressable>
+        </Animated.View>
+        {currentStep > 1 && (
+          <Animated.View
+            entering={FadeIn.duration(180)}
+            exiting={FadeOut.duration(150)}
+            layout={LinearTransition.duration(200)}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={() => setCurrentStep((prev) => prev - 1)}
+              className="flex-row items-center justify-center rounded-full active:opacity-80"
+              style={{
+                height: 56,
+                paddingHorizontal: 20,
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+                backgroundColor: "#FFFFFF",
+              }}
+            >
+              <Ionicons name="chevron-back" size={20} color="#6B7280" />
+              <Text className="ml-1 text-button font-medium text-text-secondary">
+                Back
+              </Text>
+            </Pressable>
+          </Animated.View>
+        )}
+      </Animated.View>
 
       {/* Birthdate picker bottom sheet */}
       <BottomSheet
@@ -681,52 +962,139 @@ function FormTab({
         </View>
       </BottomSheet>
 
-      {/* Other species bottom sheet */}
+      {/* Pet type picker bottom sheet */}
       <BottomSheet
         visible={showOtherSpecies}
         onClose={() => setShowOtherSpecies(false)}
       >
-        <View className="px-5">
+        <View className="px-5" style={{ maxHeight: 420 }}>
           <Text
             className="text-center font-semibold text-text-primary"
             style={{ fontSize: 17 }}
           >
-            What type of pet?
+            Choose pet type
           </Text>
+
+          {/* Search bar */}
           <View
-            className="mt-4 flex-row items-center rounded-input bg-surface px-4"
-            style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+            className="mt-4 flex-row items-center rounded-full bg-surface px-4"
+            style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 46 }}
           >
+            <Ionicons name="search" size={18} color="#9CA3AF" />
             <TextInput
               value={otherSpeciesText}
               onChangeText={setOtherSpeciesText}
-              placeholder="e.g. Guinea pig, Ferret..."
+              placeholder="Search pet type..."
               placeholderTextColor="#C0C4CC"
               autoFocus
-              returnKeyType="done"
-              onSubmitEditing={() => {
-                if (otherSpeciesText.trim()) {
-                  updateField("species", otherSpeciesText.trim());
-                  setShowOtherSpecies(false);
-                }
-              }}
-              className="flex-1 text-body text-text-primary"
+              autoCorrect={false}
+              className="mx-3 flex-1 text-body text-text-primary"
+              style={{ lineHeight: undefined, paddingVertical: 0 }}
             />
+            {otherSpeciesText.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                onPress={() => setOtherSpeciesText("")}
+                className="h-6 w-6 items-center justify-center rounded-full"
+                style={{ backgroundColor: "#E5E7EB" }}
+              >
+                <Ionicons name="close" size={14} color="#6B7280" />
+              </Pressable>
+            )}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            disabled={!otherSpeciesText.trim()}
-            onPress={() => {
-              updateField("species", otherSpeciesText.trim());
-              setShowOtherSpecies(false);
-            }}
-            className="mt-4 items-center justify-center rounded-full bg-primary py-3.5"
-            style={!otherSpeciesText.trim() ? { opacity: 0.5 } : undefined}
+
+          {/* Results list */}
+          <ScrollView
+            className="mt-3"
+            style={{ maxHeight: 300 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
-            <Text className="text-body font-semibold text-white">
-              Confirm
-            </Text>
-          </Pressable>
+            {ALL_PET_TYPES.filter((t) =>
+              t.label.toLowerCase().includes(otherSpeciesText.toLowerCase().trim()),
+            ).map(({ label, icon }) => {
+              const isSelected = fields.species === label;
+              return (
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    updateField("species", label);
+                    setShowOtherSpecies(false);
+                    setOtherSpeciesText("");
+                  }}
+                  className="flex-row items-center rounded-input px-3 py-3"
+                  style={
+                    isSelected
+                      ? { backgroundColor: "rgba(175,103,77,0.08)" }
+                      : undefined
+                  }
+                >
+                  <View
+                    className="mr-3 items-center justify-center rounded-full"
+                    style={{
+                      width: 40,
+                      height: 40,
+                      backgroundColor: isSelected
+                        ? "rgba(175,103,77,0.12)"
+                        : "#F3F4F6",
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={icon}
+                      size={22}
+                      color={isSelected ? "#af674d" : "#9CA3AF"}
+                    />
+                  </View>
+                  <Text
+                    className="flex-1 font-medium"
+                    style={{
+                      fontSize: 15,
+                      color: isSelected ? "#af674d" : "#1F2937",
+                    }}
+                  >
+                    {label}
+                  </Text>
+                  {isSelected && (
+                    <Ionicons name="checkmark-circle" size={22} color="#af674d" />
+                  )}
+                </Pressable>
+              );
+            })}
+
+            {/* No results — allow custom entry */}
+            {ALL_PET_TYPES.filter((t) =>
+              t.label.toLowerCase().includes(otherSpeciesText.toLowerCase().trim()),
+            ).length === 0 &&
+              otherSpeciesText.trim().length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Use "${otherSpeciesText.trim()}"`}
+                  onPress={() => {
+                    updateField("species", otherSpeciesText.trim());
+                    setShowOtherSpecies(false);
+                    setOtherSpeciesText("");
+                  }}
+                  className="flex-row items-center rounded-input px-3 py-3"
+                >
+                  <View
+                    className="mr-3 items-center justify-center rounded-full"
+                    style={{ width: 40, height: 40, backgroundColor: "#F3F4F6" }}
+                  >
+                    <Ionicons name="add" size={22} color="#af674d" />
+                  </View>
+                  <Text
+                    className="flex-1 font-medium"
+                    style={{ fontSize: 15, color: "#af674d" }}
+                  >
+                    {`Use "${otherSpeciesText.trim()}"`}
+                  </Text>
+                </Pressable>
+              )}
+          </ScrollView>
         </View>
       </BottomSheet>
     </View>

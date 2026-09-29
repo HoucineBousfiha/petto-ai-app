@@ -90,16 +90,11 @@ export default function HomeScreen() {
   const [sheetVisible, setSheetVisible] = useState(false);
 
   const currentPet =
-    pets.find((p) => p.id === selectedPetId) ?? pets[0] ?? null;
-  const hasMultiplePets = pets.length > 1;
+    pets.find((p) => p.id === selectedPetId) ?? pets[pets.length - 1] ?? null;
 
   const handlePetSwitcherPress = useCallback(() => {
-    if (hasMultiplePets) {
-      setSheetVisible(true);
-    } else if (currentPet) {
-      router.push(`/pet/${currentPet.id}` as never);
-    }
-  }, [hasMultiplePets, currentPet]);
+    setSheetVisible(true);
+  }, []);
 
   const handleSelectPet = useCallback((petId: string) => {
     setSelectedPetId(petId);
@@ -182,11 +177,7 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={
-                hasMultiplePets
-                  ? `Switch pet, current: ${currentPet.name}`
-                  : `View ${currentPet.name}'s profile`
-              }
+              accessibilityLabel={`Switch pet, current: ${currentPet.name}`}
               onPress={handlePetSwitcherPress}
               className="flex-1 flex-row items-center gap-3 active:opacity-70"
             >
@@ -202,8 +193,8 @@ export default function HomeScreen() {
                     {currentPet.name}
                   </Text>
                   <Ionicons
-                    name={hasMultiplePets ? "chevron-down" : "create-outline"}
-                    size={hasMultiplePets ? 20 : 18}
+                    name="chevron-down"
+                    size={20}
                     color="#1F2937"
                   />
                 </View>
@@ -430,6 +421,40 @@ export default function HomeScreen() {
               </Pressable>
             );
           })}
+
+          {/* Add new pet */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add a new pet"
+            onPress={() => {
+              setSheetVisible(false);
+              router.push("/pet/new");
+            }}
+            className="mt-1 flex-row items-center rounded-card px-4 py-3.5 active:opacity-90"
+            style={{
+              borderWidth: 1.5,
+              borderColor: "#F0C9B8",
+              borderStyle: "dashed",
+              backgroundColor: "#FFFCFA",
+            }}
+          >
+            <View
+              className="items-center justify-center rounded-full"
+              style={{
+                width: 44,
+                height: 44,
+                backgroundColor: "#FDF0ED",
+              }}
+            >
+              <Ionicons name="add" size={24} color="#af674d" />
+            </View>
+            <View className="ml-3 flex-1">
+              <Text className="text-h3 font-semibold text-primary">
+                Add a new pet
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#af674d" />
+          </Pressable>
         </View>
       </BottomSheet>
     </View>

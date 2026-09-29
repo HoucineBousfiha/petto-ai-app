@@ -5,11 +5,24 @@ import {
   updateUser,
   deleteUser,
   parsePetDescriptionJob,
+  onPetCreated,
+  onPetUpdated,
+  onPetDeleted,
+  onPetsBulkDeleted,
 } from "@/server/inngest/functions";
 
 const handler = serve({
   client: inngest,
-  functions: [syncUser, updateUser, deleteUser, parsePetDescriptionJob],
+  functions: [
+    syncUser,
+    updateUser,
+    deleteUser,
+    parsePetDescriptionJob,
+    onPetCreated,
+    onPetUpdated,
+    onPetDeleted,
+    onPetsBulkDeleted,
+  ],
 });
 
 export async function GET(request: Request) {

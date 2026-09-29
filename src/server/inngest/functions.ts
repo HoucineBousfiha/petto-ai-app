@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { inngest } from "./client";
 import { db } from "../db";
-import { users, petAiJobs } from "../db/schema";
+import { users, pets, petAiJobs } from "../db/schema";
 import { parsePetDescription } from "../ai/parse-pet";
 
 type ClerkEmailAddress = {
@@ -99,6 +99,77 @@ export const deleteUser = inngest.createFunction(
       .returning({ clerkId: users.clerkId });
 
     return { success: true, clerkId: id, deletedCount: deleted.length };
+  },
+);
+
+export const onPetCreated = inngest.createFunction(
+  { id: "pet-created", triggers: [{ event: "pet/created" }] },
+  async ({ event }) => {
+    const { petId, userId, name } = event.data as {
+      petId: string;
+      userId: string;
+      name: string;
+    };
+
+    const [pet] = await db
+      .select({ id: pets.id, name: pets.name })
+      .from(pets)
+      .where(eq(pets.id, petId));
+
+    return { petId, userId, name, verified: !!pet };
+  },
+);
+
+export const onPetUpdated = inngest.createFunction(
+  { id: "pet-updated", triggers: [{ event: "pet/updated" }] },
+  async ({ event }) => {
+    const { petId, userId, updatedFields } = event.data as {
+      petId: string;
+      userId: string;
+      updatedFields: string[];
+    };
+
+    const [pet] = await db
+      .select({ id: pets.id, name: pets.name, updatedAt: pets.updatedAt })
+      .from(pets)
+      .where(eq(pets.id, petId));
+
+    return { petId, userId, updatedFields, verified: !!pet, updatedAt: pet?.updatedAt };
+  },
+);
+
+export const onPetDeleted = inngest.createFunction(
+  { id: "pet-deleted", triggers: [{ event: "pet/deleted" }] },
+  async ({ event }) => {
+    const { petId, userId, petName } = event.data as {
+      petId: string;
+      userId: string;
+      petName: string;
+    };
+
+    const [pet] = await db
+      .select({ id: pets.id, archivedAt: pets.archivedAt })
+      .from(pets)
+      .where(eq(pets.id, petId));
+
+    return { petId, userId, petName, archived: !!pet?.archivedAt };
+  },
+);
+
+export const onPetsBulkDeleted = inngest.createFunction(
+  { id: "pets-bulk-deleted", triggers: [{ event: "pet/bulk-deleted" }] },
+  async ({ event }) => {
+    const { userId, count } = event.data as {
+      userId: string;
+      count: number;
+    };
+
+    const remaining = await db
+      .select({ id: pets.id })
+      .from(pets)
+      .where(and(eq(pets.userId, userId), isNull(pets.archivedAt)));
+
+    return { userId, deletedCount: count, remainingCount: remaining.length };
   },
 );
 

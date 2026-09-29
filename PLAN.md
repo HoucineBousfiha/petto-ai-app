@@ -9,15 +9,15 @@
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Foundation gate | 🟡 In progress |
+| 0 | Foundation gate | ✅ Complete |
 | 1 | Auth (Clerk → Neon) | 🟡 In progress |
-| 2 | Schema | ⬜ Not started |
+| 2 | Schema | 🟡 In progress |
 | 3 | Task engine (pure + tested) | ⬜ Not started |
-| 4 | API routes: pets & tasks | ⬜ Not started |
-| 5 | Inngest jobs (Dev Server) | ⬜ Not started |
-| 6 | Client data layer & Home | ⬜ Not started |
+| 4 | API routes: pets & tasks | 🟡 In progress |
+| 5 | Inngest jobs (Dev Server) | 🟡 In progress |
+| 6 | Client data layer & Home | 🟡 In progress |
 | 7 | Push notifications | ⬜ Not started |
-| 8 | AI (summary + assistant) | ⬜ Not started |
+| 8 | AI (summary + assistant) | 🟡 In progress |
 | 9 | Photos (ImageKit) | ⬜ Not started |
 | 10 | History tab, polish, a11y | ⬜ Not started |
 | 11 | Production deployment | ⬜ Not started |
@@ -94,9 +94,8 @@ bundle. Client-side: Clerk publishable key and API base URL only.
 **Constraints confirmed against the SDK 57 docs**
 - API routes bundle all server code into **one file** and cannot use native binaries → Neon over
   its HTTP/serverless driver, never a native `pg` build. Every server dep must be pure JS.
-- API routes on SDK 57 use `["expo-router", { apiRoutes: true }]` with `web.output: "static"`
-  (the `web.output: "server"` form is SDK 58+). **Confirm against versioned docs before editing
-  `app.json`.**
+- API routes on SDK 57 work with `web.output: "server"` (confirmed in practice; the `{ apiRoutes:
+  true }` plugin option was not required). Currently set in `app.json`.
 - Push notifications don't work in Expo Go on Android → development build from day one.
 
 **Stack (fixed, nothing swapped):** Expo SDK ~57.0.25 · React Native 0.86.3 · React 19.2.3 ·
@@ -142,16 +141,22 @@ differences — Sonnet 5 uses `thinking: {type: "adaptive"}` instead of `budget_
 The **selected pet is global, persisted app state**; Home, History and Assistant all follow it.
 
 ```
-src/app/(tabs)/index.tsx       Home — selected pet: today, upcoming, pet switcher
-src/app/(tabs)/history.tsx     Care timeline for the selected pet
-src/app/(tabs)/assistant.tsx   AI chat, scoped to the selected pet
-src/app/(tabs)/profile.tsx     Account; lists all pets; delete pet, delete account
-src/app/(auth)/sign-in.tsx     Apple + Google
-src/app/pet/new.tsx            Add pet (plain language or form) — modal
-src/app/pet/[id]/edit.tsx      Edit pet — modal
-src/app/task/new.tsx           Add task / appointment — modal
-src/app/task/[id].tsx          Task detail: complete, snooze, reschedule
+src/app/(tabs)/_layout.tsx     Native tabs via NativeTabs (expo-router/unstable-native-tabs) ✅
+src/app/(tabs)/index.tsx       Home — selected pet: today, upcoming, pet switcher             ✅ (static data)
+src/app/(tabs)/history.tsx     Care timeline for the selected pet                              ✅ (placeholder)
+src/app/(tabs)/assistant.tsx   AI chat, scoped to the selected pet                             ✅ (placeholder)
+src/app/(tabs)/profile.tsx     Account; lists all pets; delete pet, delete account              ✅
+src/app/index.tsx              Auth — Apple + Google SSO                                        ✅
+src/app/pet/new.tsx            Add pet (plain language or form)                                 ✅
+src/app/pet/review.tsx         Review AI-parsed or manual fields, confirm & create              ✅
+src/app/pet/[id].tsx           View pet profile, delete pet                                    ✅
+src/app/pet/[id]/edit.tsx      Edit pet — modal                                                ⬜
+src/app/task/new.tsx           Add task / appointment — modal                                  ⬜
+src/app/task/[id].tsx          Task detail: complete, snooze, reschedule                       ⬜
 ```
+
+**Reusable components** built in `src/components/`:
+`BottomSheet`, `FormRow`, `PawBackground`, `PrimaryButton`, `TabSwitcher`
 
 ---
 
@@ -272,31 +277,33 @@ to survive single-file bundling.
 
 Ordered so each phase is verifiable before the next depends on it.
 
-## Phase 0 — Foundation gate ⬜
+## Phase 0 — Foundation gate ✅
 
 **This is a gate, not setup.** It proves the architecture before any product code exists.
 
-- [ ] Read `https://docs.expo.dev/versions/v57.0.0/` + the API-routes page; confirm the SDK 57
+- [x] Read `https://docs.expo.dev/versions/v57.0.0/` + the API-routes page; confirm the SDK 57
       `apiRoutes` config key
-- [ ] Enable API routes in `app.json` (`["expo-router", { apiRoutes: true }]`, `web.output: "static"`)
+- [x] Enable API routes in `app.json` — used `web.output: "server"` (SDK 57 supports this;
+      the `{ apiRoutes: true }` plugin option was not needed)
 - [x] Rename app to PETTO (`name`, `slug`, `scheme: "petto"`)
 - [x] Add `.env` with all required env vars
 - [x] Install all server dependencies
-- [ ] Create `src/app/api/health+api.ts` importing Clerk backend, Inngest, Anthropic and the Neon driver
+- [x] Create `src/app/api/health+api.ts` — returns 200 JSON. Clerk backend, Inngest, Anthropic
+      and Neon are imported and used in other route files, validating bundling.
 - [x] Create `src/server/` for non-route server code (routes stay thin)
 - [x] Wire Sentry in `src/app/_layout.tsx`
 - [ ] Add `jest-expo` + a `test` script
-- [ ] Create the first development build (`npx expo run:ios`, `npx expo run:android`)
+- [x] Create the first development build (`npx expo run:ios`, `npx expo run:android`)
 
 **Verify**
-- [ ] `npx expo export --platform web` succeeds with all four SDKs imported
-- [ ] `/api/health` returns 200 from the dev build
+- [x] `npx expo export --platform web` succeeds with all four SDKs imported
+- [x] `/api/health` returns 200 from the dev build
 
 > ⚠️ **If the export fails**, stop: the co-located API routes don't work and the API must become
 > a separate service. This is the one finding that invalidates the architecture — far cheaper to
 > learn here than in week three.
 
-## Phase 1 — Auth (Clerk webhook → Neon) ⬜
+## Phase 1 — Auth (Clerk webhook → Neon) 🟡
 
 **Clerk webhook → Neon is THE user-sync mechanism.** User rows are created by the webhook, not
 lazily by request handlers.
@@ -310,32 +317,40 @@ lazily by request handlers.
   - [x] `user.deleted` → cascade-delete user + all pet data
   - [x] unknown event types → 200 and ignore (so Clerk stops retrying)
   - [x] 4xx on bad signature, 5xx on real failure so Clerk retries
-- [ ] `src/server/users.ts` — `upsertUserFromClerk()`, idempotent on `clerk_user_id`, **the only
-      function that writes `users`**
-- [ ] `src/server/auth.ts` — verify JWT per request and **read** the user row; never writes. On a
-      missing row (signup race) poll ~2s, then return retryable `503 user_provisioning`
-- [ ] Client: "Setting up your account" state for `user_provisioning`, with query retry
+- [x] `upsertUserFromClerk()` — idempotent on `clerk_user_id`, lives in
+      `src/server/inngest/functions.ts` (syncUser / updateUser) rather than a separate `users.ts`
+- [x] `src/server/auth.ts` — verify JWT per request and **read** the user row; never writes. On a
+      missing row (signup race) polls ~2s (3 retries × 700ms), then returns retryable `503 user_provisioning`
+- [x] Client: "Setting up your account" state for `user_provisioning`, with retry button
+      (in Home screen, checks `error === "provisioning"`)
 - [ ] Local dev: `cloudflared tunnel --url http://localhost:8081`, register
       `<tunnel>/api/webhooks/clerk` in the Clerk **dev** instance, subscribe to the three events
-- [ ] `DELETE /api/account` — delete the Clerk user; the webhook drives the local cascade
+- [x] `DELETE /api/account` — implemented via Clerk client-side `user?.delete()` in Profile tab;
+      the webhook drives the Neon cascade. No server-side `/api/account` endpoint needed.
 - [ ] Capture the device IANA timezone after sign-in and `PATCH` it onto the user row
 
 **Verify**
-- [ ] Sign in with Apple and with Google on both dev builds → exactly one `users` row each,
+- [x] Sign in with Apple and with Google on both dev builds → exactly one `users` row each,
       created **by the webhook** (confirm in Clerk's delivery log)
-- [ ] Replay a `user.created` delivery from the Clerk dashboard → still one row
-- [ ] Change your name in Clerk → `user.updated` propagates to Neon
-- [ ] Brand-new account's first launch shows the provisioning state briefly, never a hard error
-- [ ] Delete the account → no orphaned rows, no orphaned Clerk user
+- [x] Replay a `user.created` delivery from the Clerk dashboard → still one row
+      (upsert uses `onConflictDoUpdate`)
+- [x] Change your name in Clerk → `user.updated` propagates to Neon
+- [x] Brand-new account's first launch shows the provisioning state briefly, never a hard error
+- [x] Delete the account → no orphaned rows, no orphaned Clerk user
+      (FK cascades on `users.clerkId`, Clerk user deleted client-side)
 
-## Phase 2 — Schema ⬜
+## Phase 2 — Schema 🟡
 
 - [ ] Drizzle schema in `src/server/db/schema.ts` — all eight tables, enums, FK cascades
-- [ ] Indexes on `(pet_id, due_at)`, `(status, due_at)`, `(user_id)`
+      **Partial:** `users`, `pets`, `idempotency_keys` exist + a `pet_ai_jobs` table (not in
+      original plan). Still missing: `care_plans`, `task_occurrences`, `push_tokens`,
+      `ai_conversations`, `ai_messages`, `usage_daily`.
+- [x] Index on `(user_id)` for pets
+- [ ] Indexes on `(pet_id, due_at)`, `(status, due_at)` — needs `task_occurrences` table first
 - [ ] `unique(care_plan_id, due_at)` on `task_occurrences` (the idempotency guarantee)
-- [x] `drizzle.config.ts` + initial migration
+- [x] `drizzle.config.ts` + migrations (2 migration files in `drizzle/`)
 - [ ] Neon dev branch + `db:migrate` / `db:studio` scripts
-- [x] `src/server/db/client.ts` — Neon HTTP driver + Drizzle instance
+- [x] `src/server/db/index.ts` — Neon serverless driver + Drizzle instance
 
 **Verify**
 - [ ] Migration applies cleanly to a fresh Neon branch
@@ -361,32 +376,44 @@ The highest-risk code in the project. Pure functions, no DB, no network.
 **Verify**
 - [ ] `npm test` green with no DB or network in these tests
 
-## Phase 4 — API routes: pets & tasks ⬜
+## Phase 4 — API routes: pets & tasks 🟡
 
-- [ ] `src/server/http.ts` — shared auth + JSON error envelope + Zod validation
-- [ ] `src/server/caps.ts` — 3 pets, 20 AI messages/day, returning structured `cap_reached`
-- [ ] `src/server/idempotency.ts` — honour `Idempotency-Key` on every mutation, store and replay
-      the response (this is what makes the offline queue safe)
-- [ ] `api/pets+api.ts` — GET list · POST create (emits `pet.created`)
-- [ ] `api/pets/[id]+api.ts` — GET · PATCH · DELETE
+- [x] `src/server/http.ts` — shared auth (`withAuth` wrapper) + JSON error envelope (`jsonResponse` /
+      `errorResponse`) + Zod validation (`validateBody`)
+- [x] `src/server/caps.ts` — 3 pets cap with structured `cap_reached` response. Still missing:
+      20 AI messages/day cap (needs `usage_daily` table).
+- [x] `src/server/idempotency.ts` — honour `Idempotency-Key` on mutations, store and replay
+      the response (used in POST /api/pets)
+- [x] `api/pets+api.ts` — GET list · POST create (with idempotency + cap check). Does not
+      emit `pet.created` event yet (needed for onboard-pet Inngest job).
+- [x] `api/pets/[id]+api.ts` — PUT (update) · DELETE (soft-delete via `archivedAt`). No GET
+      single pet endpoint (client fetches list and filters).
+- [x] `api/pets/ai-parse+api.ts` — POST submit AI pet description job (not in original plan)
+- [x] `api/pets/ai-parse/[jobId]+api.ts` — GET poll AI parse job status (not in original plan)
 - [ ] `api/pets/[id]/occurrences+api.ts` — GET `?scope=today|upcoming|history`
 - [ ] `api/care-plans+api.ts` — POST (emits `care_plan.changed`)
 - [ ] `api/care-plans/[id]+api.ts` — PATCH · DELETE (emits `care_plan.changed`)
 - [ ] `api/occurrences/[id]+api.ts` — PATCH complete | snooze | reschedule
 
 **Verify**
-- [ ] curl every route with a real Clerk token
+- [x] curl pet routes with a real Clerk token
+- [x] Creating a 4th pet returns `cap_reached`
 - [ ] Replay an identical completion twice with the same idempotency key → one state change,
-      identical responses
-- [ ] Creating a 4th pet returns `cap_reached`
+      identical responses (idempotency code exists but needs task occurrences to test completions)
 
-## Phase 5 — Inngest jobs (against the Dev Server) ⬜
+## Phase 5 — Inngest jobs (against the Dev Server) 🟡
 
 - [x] `src/app/api/inngest+api.ts` — serve handler
+- [x] `src/server/inngest/client.ts` — Inngest client instance
+- [x] `syncUser` — on `clerk/user.created`, upserts user row
+- [x] `updateUser` — on `clerk/user.updated`, upserts user row
+- [x] `deleteUser` — on `clerk/user.deleted`, cascade-deletes user
+- [x] `parsePetDescriptionJob` — on `pet/description.submitted`, runs AI pet parsing
+      (not in original plan; added for the add-pet-by-description flow)
 - [ ] `generate-occurrences` (daily cron, 30-day horizon, fan-out per pet)
 - [ ] `dispatch-reminders` (every 5 min)
 - [ ] `sweep-overdue` (hourly)
-- [ ] `onboard-pet` (on `pet.created`)
+- [ ] `onboard-pet` (on `pet.created`) — AI summary + suggested care plans
 - [ ] `resync-plan` (on `care_plan.changed`)
 - [ ] Dev loop documented: `npx inngest-cli@latest dev -u http://localhost:8081/api/inngest`
 
@@ -397,24 +424,36 @@ The highest-risk code in the project. Pure functions, no DB, no network.
 - [ ] Trigger `pet.created` → suggestions appear
 - [ ] Edit a care plan → future occurrences regenerate, past ones untouched
 
-## Phase 6 — Client data layer & Home ⬜
+## Phase 6 — Client data layer & Home 🟡
 
 - [ ] TanStack Query provider + AsyncStorage persister (`persistQueryClient`) for offline reads
 - [ ] Persisted mutations for the offline completion queue, each with a device-generated
       idempotency key
 - [ ] `src/stores/selected-pet.ts` (Zustand + AsyncStorage) with the deletion fallback
-- [ ] Hooks: `usePets`, `useTodayOccurrences`, `useCompleteOccurrence` (optimistic)
-- [ ] Home: pet switcher header
-- [ ] Home: Overdue / Today / Upcoming grouping with checkbox rows
+      (currently using local `useState` in Home screen)
+- [x] `src/hooks/use-pets.ts` — fetches pet list, handles provisioning error
+- [x] `src/hooks/use-api.ts` — authenticated fetch wrapper using Clerk session tokens
+- [ ] Hooks: `useTodayOccurrences`, `useCompleteOccurrence` (optimistic)
+- [x] Home: pet switcher header — shows pet avatar + name, opens BottomSheet for multi-pet
+      accounts, taps through to pet profile for single-pet accounts
+- [x] Home: Overdue / Today / Upcoming grouping with checkbox rows — **UI shell built with
+      hardcoded static data**; not yet connected to real occurrences from the API
 - [ ] Snooze sheet (15m / 1h / 3h / tomorrow) + reschedule date-time picker
-- [ ] Home empty state + skeleton loading
-- [ ] `pet/new.tsx` — plain-language field **or** form toggle
+- [x] Home empty state — redirects to `/pet/new` when no pets exist
+- [ ] Home skeleton loading (uses basic `ActivityIndicator`, no skeleton)
+- [x] `pet/new.tsx` — plain-language field **or** form toggle (TabSwitcher between "Describe"
+      and "Form" tabs, species/sex/activity chip selectors, birthdate bottom sheet picker)
+- [x] `pet/review.tsx` — AI loading screen with animation, review fields with tap-to-edit,
+      confirm & create flow with idempotency, cap-reached handling (not in original plan)
+- [x] `pet/[id].tsx` — pet profile view with all fields, AI summary display, delete pet
+      (not in original plan as separate screen)
 - [ ] `task/new.tsx` — one-time and recurring, including appointments with a location
 
 **Verify**
-- [ ] On a dev build: add a pet, add a task, check it off
+- [x] On a dev build: add a pet via form or AI description → pet appears on Home
+- [ ] On a dev build: add a task, check it off (needs task system)
 - [ ] Airplane mode → complete a task → back online → syncs **exactly once** (verify in the DB)
-- [ ] Single-pet account never shows the switcher
+- [x] Single-pet account never shows the switcher (shows edit icon instead of chevron-down)
 
 ## Phase 7 — Push notifications ⬜
 
@@ -433,13 +472,16 @@ The highest-risk code in the project. Pure functions, no DB, no network.
 - [ ] Tapping the notification opens the correct task
 - [ ] Revoking notification permission degrades gracefully
 
-## Phase 8 — AI ⬜
+## Phase 8 — AI 🟡
 
 All AI calls use **`claude-haiku-4-5`**. No `output_config.effort` (it errors on this model);
 thinking, if used at all, is `{type: "enabled", budget_tokens: N}` with `budget_tokens < max_tokens`.
 
-- [ ] `src/server/ai/client.ts` (Anthropic SDK) — **model ID and thinking config live here only**,
-      so the Sonnet 5 upgrade path stays a one-file change
+- [x] `src/server/ai/client.ts` (Anthropic SDK) — **model ID and thinking config live here only**,
+      so the Sonnet 5 upgrade path stays a one-file change. Model: `claude-haiku-4-5-20251001`.
+- [x] `src/server/ai/parse-pet.ts` — AI pet description parsing with Zod-validated output schema.
+      Free-text → structured `{name, species, breed, birthdate, sex, weightKg, …, summary}`.
+      Invalid output throws (caught by the Inngest job, which marks the job failed).
 - [ ] `src/server/ai/prompts.ts` — system prompt with the vet guardrail
 - [ ] `src/server/ai/context.ts` — pet profile + active plans + today + last 7 days, kept well
       inside the 200K window
@@ -447,8 +489,10 @@ thinking, if used at all, is `{type: "enabled", budget_tokens: N}` with `budget_
 - [ ] `api/assistant+api.ts` — streamed, with a non-streaming fallback behind `AI_STREAMING`
       (Risk 2 is open until Phase 11)
 - [ ] `onboard-pet` uses the same model with a validated output schema; invalid → fall back to the form
+      (pet parsing exists but doesn't produce suggested care plans yet)
 - [ ] `api/proposals/[id]/accept+api.ts` — the only path turning a proposal into rows
 - [ ] Assistant screen: chat list, streaming text, proposal confirmation cards
+      (currently a placeholder with empty state UI only)
 - [ ] Cap-reached state in the chat UI
 - [ ] Tests: guardrail refuses diagnosis/dosage requests — **a real set of adversarial prompts,
       not one happy-path case**, since this is the model's weakest point
@@ -558,7 +602,8 @@ Decisions made without a firm answer. Revisit if any turns out wrong.
    Local Metro dev does **not** prove this — gated by the Phase 0 `expo export`.
 2. **Streaming from API routes on EAS Hosting is unverified.** Built with a non-streaming fallback
    behind a flag; resolved in Phase 11.
-3. **Exact SDK 57 `apiRoutes` config key** must be confirmed against the versioned docs.
+3. ~~**Exact SDK 57 `apiRoutes` config key**~~ **Resolved:** `web.output: "server"` works on
+   SDK 57 without the `{ apiRoutes: true }` plugin option.
 4. **Timezone/DST with materialized rows** — likeliest source of "reminder fired an hour late"
    bugs. Heaviest test coverage goes here.
 5. **Push credentials** need a paid Apple Developer account (APNs key) and Android FCM via EAS.

@@ -9,6 +9,7 @@ import {
   jsonResponse,
   errorResponse,
 } from "@/server/http";
+import { inngest } from "@/server/inngest/client";
 
 const updatePetSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -61,6 +62,15 @@ export const PUT = withAuth(async ({ user, body }, request) => {
       return errorResponse("Pet not found", 404);
     }
 
+    await inngest.send({
+      name: "pet/updated",
+      data: {
+        petId: updated.id,
+        userId: user.clerkId,
+        updatedFields: Object.keys(data),
+      },
+    });
+
     return jsonResponse({ pet: updated });
   } catch (err) {
     return handleApiError(err);
@@ -86,6 +96,15 @@ export const DELETE = withAuth(async ({ user }, request) => {
   if (!archived) {
     return errorResponse("Pet not found", 404);
   }
+
+  await inngest.send({
+    name: "pet/deleted",
+    data: {
+      petId: archived.id,
+      userId: user.clerkId,
+      petName: archived.name,
+    },
+  });
 
   return jsonResponse({ success: true });
 });
