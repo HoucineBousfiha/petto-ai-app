@@ -1,0 +1,73 @@
+import { type ZodSchema } from "zod";
+import { authenticateRequest, AuthError, type AuthenticatedUser } from "./auth";
+
+type ApiContext = {
+  user: AuthenticatedUser;
+  body: unknown;
+};
+
+type ApiHandler = (ctx: ApiContext, request: Request) => Promise<Response>;
+
+export function jsonResponse(data: unknown, status = 200) {
+  return Response.json(data, { status });
+}
+
+export function errorResponse(
+  message: string,
+  status: number,
+  code?: string,
+) {
+  return Response.json({ error: message, code }, { status });
+}
+
+export function withAuth(handler: ApiHandler) {
+  return async (request: Request) => {
+    try {
+      const user = await authenticateRequest(request);
+      let body: unknown = null;
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        try {
+          body = await request.clone().json();
+        } catch {
+          body = null;
+        }
+      }
+      return await handler({ user, body }, request);
+    } catch (err) {
+      return handleApiError(err);
+    }
+  };
+}
+
+export function validateBody<T>(schema: ZodSchema<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    const message = result.error.issues
+      .map((e) => `${e.path.join(".")}: ${e.message}`)
+      .join("; ");
+    throw new ValidationError(message);
+  }
+  return result.data;
+}
+
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
+
+export function handleApiError(err: unknown) {
+  if (err instanceof ValidationError) {
+    return errorResponse(err.message, 400, "validation_error");
+  }
+  if (err instanceof AuthError) {
+    return errorResponse(err.message, err.status, err.code);
+  }
+  if (err instanceof SyntaxError) {
+    console.error("JSON parse error in API:", err.message);
+    return errorResponse("Failed to process AI response", 502, "ai_parse_error");
+  }
+  console.error("Unhandled API error:", err);
+  return errorResponse("Internal server error", 500);
+}

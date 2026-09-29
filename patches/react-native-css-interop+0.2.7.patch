@@ -1,0 +1,55 @@
+diff --git a/node_modules/react-native-css-interop/dist/runtime/native/render-component.js b/node_modules/react-native-css-interop/dist/runtime/native/render-component.js
+index 88d2ec1..7d64eb4 100644
+--- a/node_modules/react-native-css-interop/dist/runtime/native/render-component.js
++++ b/node_modules/react-native-css-interop/dist/runtime/native/render-component.js
+@@ -123,21 +123,35 @@ function printUpgradeWarning(warning, originalProps) {
+ }
+ function stringify(object) {
+     const seen = new WeakSet();
+-    return JSON.stringify(object, function replace(_, value) {
+-        if (!(value !== null && typeof value === "object")) {
+-            return value;
+-        }
+-        if (seen.has(value)) {
+-            return "[Circular]";
+-        }
+-        seen.add(value);
+-        const newValue = Array.isArray(value) ? [] : {};
+-        for (const entry of Object.entries(value)) {
+-            newValue[entry[0]] = replace(entry[0], entry[1]);
+-        }
+-        seen.delete(value);
+-        return newValue;
+-    }, 2);
++    try {
++        return JSON.stringify(object, function replace(_, value) {
++            if (!(value !== null && typeof value === "object")) {
++                return value;
++            }
++            if (seen.has(value)) {
++                return "[Circular]";
++            }
++            seen.add(value);
++            const newValue = Array.isArray(value) ? [] : {};
++            let entries;
++            try {
++                entries = Object.entries(value);
++            } catch {
++                return "[Unserializable]";
++            }
++            for (const entry of entries) {
++                try {
++                    newValue[entry[0]] = replace(entry[0], entry[1]);
++                } catch {
++                    newValue[entry[0]] = "[Unserializable]";
++                }
++            }
++            seen.delete(value);
++            return newValue;
++        }, 2);
++    } catch {
++        return "[Unserializable]";
++    }
+ }
+ function getDebugReplacer() {
+     const seen = new WeakSet();
