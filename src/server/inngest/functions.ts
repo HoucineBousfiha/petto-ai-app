@@ -1,4 +1,4 @@
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, isNotNull } from "drizzle-orm";
 import { inngest } from "./client";
 import { db } from "../db";
 import { users, pets, petAiJobs } from "../db/schema";
@@ -147,12 +147,12 @@ export const onPetDeleted = inngest.createFunction(
       petName: string;
     };
 
-    const [pet] = await db
-      .select({ id: pets.id, archivedAt: pets.archivedAt })
-      .from(pets)
-      .where(eq(pets.id, petId));
+    const deleted = await db
+      .delete(pets)
+      .where(eq(pets.id, petId))
+      .returning({ id: pets.id });
 
-    return { petId, userId, petName, archived: !!pet?.archivedAt };
+    return { petId, userId, petName, deleted: deleted.length > 0 };
   },
 );
 
@@ -164,12 +164,12 @@ export const onPetsBulkDeleted = inngest.createFunction(
       count: number;
     };
 
-    const remaining = await db
-      .select({ id: pets.id })
-      .from(pets)
-      .where(and(eq(pets.userId, userId), isNull(pets.archivedAt)));
+    const deleted = await db
+      .delete(pets)
+      .where(and(eq(pets.userId, userId), isNotNull(pets.archivedAt)))
+      .returning({ id: pets.id });
 
-    return { userId, deletedCount: count, remainingCount: remaining.length };
+    return { userId, requestedCount: count, deletedCount: deleted.length };
   },
 );
 
