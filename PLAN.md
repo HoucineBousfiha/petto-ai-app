@@ -150,13 +150,22 @@ src/app/index.tsx              Auth — Apple + Google SSO                      
 src/app/pet/new.tsx            Add pet (plain language or form)                                 ✅
 src/app/pet/review.tsx         Review AI-parsed or manual fields, confirm & create              ✅
 src/app/pet/[id].tsx           View pet profile, delete pet                                    ✅
-src/app/pet/[id]/edit.tsx      Edit pet — modal                                                ⬜
+src/app/pet/edit.tsx           Edit pet (takes id via search params)                             ✅
 src/app/task/new.tsx           Add task / appointment — modal                                  ⬜
 src/app/task/[id].tsx          Task detail: complete, snooze, reschedule                       ⬜
 ```
 
 **Reusable components** built in `src/components/`:
-`BottomSheet`, `FormRow`, `PawBackground`, `PrimaryButton`, `TabSwitcher`
+`BottomSheet`, `FormRow`, `PrimaryButton`, `TabSwitcher`
+
+**Additional screens** (not in original plan):
+```
+src/app/onboarding.tsx         First-launch onboarding carousel                                ✅
+src/app/pet/done.tsx           Pet creation success screen with care task preview               ✅
+```
+
+**Additional hooks:**
+`useOnboarding` (SecureStore-backed, tracks onboarding completion per user)
 
 ---
 

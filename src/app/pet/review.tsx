@@ -1,4 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image as ExpoImage } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "@clerk/expo";
+import { getPetImageUrl } from "@/utils/imagekit";
 import { useApi } from "@/hooks/use-api";
 import * as Crypto from "expo-crypto";
 
@@ -389,6 +391,8 @@ export default function ReviewScreen() {
     fields?: string;
     description?: string;
     fromAi: string;
+    photoFileId?: string;
+    photoUrl?: string;
   }>();
   const { apiFetch } = useApi();
   const { session } = useSession();
@@ -558,6 +562,8 @@ export default function ReviewScreen() {
       if (fields.allergies) payload.allergies = fields.allergies;
       if (fields.notes) payload.notes = fields.notes;
       if (fields.aiSummary) payload.aiSummary = fields.aiSummary;
+      if (params.photoFileId) payload.photoFileId = params.photoFileId;
+      if (params.photoUrl) payload.photoUrl = params.photoUrl;
 
       await apiFetch("/api/pets", {
         method: "POST",
@@ -566,7 +572,10 @@ export default function ReviewScreen() {
 
       router.replace({
         pathname: "/pet/done",
-        params: { name: fields.name.trim() },
+        params: {
+          name: fields.name.trim(),
+          ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
+        },
       });
     } catch (err) {
       const e = err as Error & { code?: string };
@@ -584,7 +593,7 @@ export default function ReviewScreen() {
     } finally {
       setSaving(false);
     }
-  }, [fields, apiFetch]);
+  }, [fields, apiFetch, params.photoFileId, params.photoUrl]);
 
   const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
 
@@ -722,16 +731,24 @@ export default function ReviewScreen() {
             {/* Pet Photo */}
             <View className="items-center pt-4 pb-5">
               <View
-                className="items-center justify-center rounded-full"
+                className="items-center justify-center overflow-hidden rounded-full"
                 style={{
                   width: 140,
                   height: 140,
                   borderWidth: 3,
-                  borderColor: "#E5E7EB",
+                  borderColor: params.photoUrl ? "#F0C9B8" : "#E5E7EB",
                   backgroundColor: "#F6F4EE",
                 }}
               >
-                <Ionicons name="paw" size={56} color="#af674d" />
+                {params.photoUrl ? (
+                  <ExpoImage
+                    source={{ uri: getPetImageUrl(params.photoUrl, "avatar")! }}
+                    contentFit="cover"
+                    style={{ width: 134, height: 134, borderRadius: 67 }}
+                  />
+                ) : (
+                  <Ionicons name="paw" size={56} color="#af674d" />
+                )}
               </View>
               {editing && (
                 <View

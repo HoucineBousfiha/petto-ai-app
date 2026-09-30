@@ -9,6 +9,8 @@ import {
   onPetUpdated,
   onPetDeleted,
   onPetsBulkDeleted,
+  processImageUpload,
+  processImageDelete,
 } from "@/server/inngest/functions";
 
 const handler = serve({
@@ -22,6 +24,8 @@ const handler = serve({
     onPetUpdated,
     onPetDeleted,
     onPetsBulkDeleted,
+    processImageUpload,
+    processImageDelete,
   ],
 });
 

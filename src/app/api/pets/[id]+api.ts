@@ -23,6 +23,8 @@ const updatePetSchema = z.object({
   allergies: z.string().max(500).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
   aiSummary: z.string().max(1000).nullable().optional(),
+  photoFileId: z.string().max(255).nullable().optional(),
+  photoUrl: z.string().url().max(1000).nullable().optional(),
 });
 
 export const PUT = withAuth(async ({ user, body }, request) => {
@@ -45,6 +47,8 @@ export const PUT = withAuth(async ({ user, body }, request) => {
     if (data.allergies !== undefined) values.allergies = data.allergies;
     if (data.notes !== undefined) values.notes = data.notes;
     if (data.aiSummary !== undefined) values.aiSummary = data.aiSummary;
+    if (data.photoFileId !== undefined) values.photoFileId = data.photoFileId;
+    if (data.photoUrl !== undefined) values.photoUrl = data.photoUrl;
 
     const [updated] = await db
       .update(pets)

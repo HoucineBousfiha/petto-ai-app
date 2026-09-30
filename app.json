@@ -58,7 +58,14 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-apple-authentication",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow PETTO to access your photos to add pet images.",
+          "cameraPermission": "Allow PETTO to use your camera to take pet photos."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

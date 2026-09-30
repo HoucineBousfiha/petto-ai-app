@@ -3,6 +3,11 @@ import { inngest } from "./client";
 import { db } from "../db";
 import { users, pets, petAiJobs } from "../db/schema";
 import { parsePetDescription } from "../ai/parse-pet";
+import {
+  deleteFromImageKit,
+  uploadToImageKit,
+  getOptimizedUrl,
+} from "../imagekit";
 
 type ClerkEmailAddress = {
   id: string;
@@ -28,11 +33,34 @@ function getPrimaryEmail(data: ClerkUserPayload): string {
   return data.email_addresses?.[0]?.email_address ?? "";
 }
 
+async function optimizeProfileImage(
+  clerkId: string,
+  clerkImageUrl: string | null,
+): Promise<string | null> {
+  if (!clerkImageUrl) return null;
+  try {
+    const result = await uploadToImageKit(
+      clerkImageUrl,
+      `profile-${clerkId}.jpg`,
+      "/users",
+    );
+    return getOptimizedUrl(result.url.replace(process.env.IMAGEKIT_URL_ENDPOINT!, ""), {
+      width: 200,
+      height: 200,
+      quality: 80,
+    });
+  } catch (err) {
+    console.error(`[inngest] Failed to optimize profile image for ${clerkId}:`, err);
+    return clerkImageUrl;
+  }
+}
+
 export const syncUser = inngest.createFunction(
   { id: "sync-clerk-user", triggers: [{ event: "clerk/user.created" }] },
   async ({ event }) => {
     const data = event.data as ClerkUserPayload;
     const email = getPrimaryEmail(data);
+    const optimizedImageUrl = await optimizeProfileImage(data.id, data.image_url);
 
     await db
       .insert(users)
@@ -41,7 +69,7 @@ export const syncUser = inngest.createFunction(
         email,
         firstName: data.first_name,
         lastName: data.last_name,
-        imageUrl: data.image_url,
+        imageUrl: optimizedImageUrl,
       })
       .onConflictDoUpdate({
         target: users.clerkId,
@@ -49,7 +77,7 @@ export const syncUser = inngest.createFunction(
           email,
           firstName: data.first_name,
           lastName: data.last_name,
-          imageUrl: data.image_url,
+          imageUrl: optimizedImageUrl,
           updatedAt: new Date(),
         },
       });
@@ -63,6 +91,7 @@ export const updateUser = inngest.createFunction(
   async ({ event }) => {
     const data = event.data as ClerkUserPayload;
     const email = getPrimaryEmail(data);
+    const optimizedImageUrl = await optimizeProfileImage(data.id, data.image_url);
 
     await db
       .insert(users)
@@ -71,7 +100,7 @@ export const updateUser = inngest.createFunction(
         email,
         firstName: data.first_name,
         lastName: data.last_name,
-        imageUrl: data.image_url,
+        imageUrl: optimizedImageUrl,
       })
       .onConflictDoUpdate({
         target: users.clerkId,
@@ -79,7 +108,7 @@ export const updateUser = inngest.createFunction(
           email,
           firstName: data.first_name,
           lastName: data.last_name,
-          imageUrl: data.image_url,
+          imageUrl: optimizedImageUrl,
           updatedAt: new Date(),
         },
       });
@@ -170,6 +199,66 @@ export const onPetsBulkDeleted = inngest.createFunction(
       .returning({ id: pets.id });
 
     return { userId, requestedCount: count, deletedCount: deleted.length };
+  },
+);
+
+export const processImageUpload = inngest.createFunction(
+  { id: "process-image-upload", triggers: [{ event: "pet/image.uploaded" }] },
+  async ({ event }) => {
+    const { petId, userId, fileId, url, previousFileId } = event.data as {
+      petId: string;
+      userId: string;
+      fileId: string;
+      url: string;
+      previousFileId: string | null;
+    };
+
+    await db
+      .update(pets)
+      .set({
+        photoFileId: fileId,
+        photoUrl: url,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(pets.id, petId), eq(pets.userId, userId)));
+
+    if (previousFileId) {
+      try {
+        await deleteFromImageKit(previousFileId);
+      } catch (err) {
+        console.error(`[inngest:image] Failed to delete old image ${previousFileId}:`, err);
+      }
+    }
+
+    return { success: true, petId, fileId };
+  },
+);
+
+export const processImageDelete = inngest.createFunction(
+  { id: "process-image-delete", triggers: [{ event: "pet/image.deleted" }] },
+  async ({ event }) => {
+    const { petId, userId, fileId } = event.data as {
+      petId: string;
+      userId: string;
+      fileId: string;
+    };
+
+    await db
+      .update(pets)
+      .set({
+        photoFileId: null,
+        photoUrl: null,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(pets.id, petId), eq(pets.userId, userId)));
+
+    try {
+      await deleteFromImageKit(fileId);
+    } catch (err) {
+      console.error(`[inngest:image] Failed to delete image ${fileId}:`, err);
+    }
+
+    return { success: true, petId };
   },
 );
 

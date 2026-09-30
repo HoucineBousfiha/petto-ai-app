@@ -28,6 +28,8 @@ const createPetSchema = z.object({
   allergies: z.string().max(500).nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
   aiSummary: z.string().max(1000).nullable().optional(),
+  photoFileId: z.string().max(255).nullable().optional(),
+  photoUrl: z.string().url().max(1000).nullable().optional(),
   idempotencyKey: z.string().min(1).max(255).optional(),
 });
 
@@ -78,6 +80,8 @@ export const POST = withAuth(async ({ user, body }) => {
         allergies: data.allergies ?? null,
         notes: data.notes ?? null,
         aiSummary: data.aiSummary ?? null,
+        photoFileId: data.photoFileId ?? null,
+        photoUrl: data.photoUrl ?? null,
       })
       .returning();
 
