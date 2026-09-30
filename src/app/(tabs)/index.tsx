@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomSheet } from "@/components/BottomSheet";
+import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
 
 type TaskItem = {
@@ -86,6 +87,7 @@ const UPCOMING_EVENTS: UpcomingItem[] = [
 
 export default function HomeScreen() {
   const { pets, loading, error, refetch, hasPets } = usePets();
+  const { isCompleted: onboardingCompleted } = useOnboarding();
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [sheetVisible, setSheetVisible] = useState(false);
 
@@ -101,7 +103,7 @@ export default function HomeScreen() {
     setSheetVisible(false);
   }, []);
 
-  if (loading) {
+  if (loading || onboardingCompleted === null) {
     return (
       <View className="flex-1 items-center justify-center bg-background-warm">
         <ActivityIndicator size="large" color="#af674d" />
@@ -161,6 +163,9 @@ export default function HomeScreen() {
   }
 
   if (!hasPets) {
+    if (!onboardingCompleted) {
+      return <Redirect href="/onboarding" />;
+    }
     return <Redirect href="/pet/new" />;
   }
 

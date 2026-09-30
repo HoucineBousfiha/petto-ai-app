@@ -72,23 +72,6 @@ export default function Index() {
         className="absolute inset-0 h-full w-full"
       />
 
-      <View
-        className="absolute bottom-0 left-0 right-0"
-        style={{ height: "50%" }}
-        pointerEvents="none"
-      >
-        {[
-          0.01, 0.03, 0.06, 0.09, 0.12, 0.16, 0.20, 0.24, 0.28, 0.32, 0.36,
-          0.40, 0.44, 0.48, 0.52, 0.55, 0.58, 0.60,
-        ].map((opacity) => (
-          <View
-            key={opacity}
-            className="flex-1"
-            style={{ backgroundColor: `rgba(0,0,0,${opacity})` }}
-          />
-        ))}
-      </View>
-
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View className="items-center pt-2">
           <Image
@@ -113,7 +96,7 @@ export default function Index() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Continue with Email"
-            className="relative h-16 flex-row items-center justify-center rounded-full bg-primary px-6 shadow-lg active:opacity-80"
+            className="relative h-16 flex-row items-center justify-center rounded-full bg-primary px-6 active:opacity-80"
           >
             <View className="absolute left-6">
               <Ionicons name="mail-outline" size={22} color="#FFFFFF" />
@@ -128,7 +111,7 @@ export default function Index() {
             accessibilityLabel="Continue with Google"
             disabled={loadingStrategy !== null}
             onPress={() => handleSSOSignIn("oauth_google")}
-            className="relative h-16 flex-row items-center justify-center rounded-full bg-white px-6 shadow-lg active:opacity-80"
+            className="relative h-16 flex-row items-center justify-center rounded-full bg-white px-6 active:opacity-80"
           >
             <View className="absolute left-6">
               <Image
@@ -151,7 +134,7 @@ export default function Index() {
             accessibilityLabel="Continue with Apple"
             disabled={loadingStrategy !== null}
             onPress={() => handleSSOSignIn("oauth_apple")}
-            className="relative h-16 flex-row items-center justify-center rounded-full bg-white px-6 shadow-lg active:opacity-80"
+            className="relative h-16 flex-row items-center justify-center rounded-full bg-white px-6 active:opacity-80"
           >
             <View className="absolute left-6">
               <Ionicons name="logo-apple" size={24} color="#1F2937" />

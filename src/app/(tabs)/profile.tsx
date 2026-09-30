@@ -76,7 +76,7 @@ export default function ProfileScreen() {
                     setDeletingAccount(true);
                     try {
                       await user?.delete();
-                      await signOut();
+                      router.replace("/");
                     } catch (err) {
                       Alert.alert("Error", (err as Error).message);
                       setDeletingAccount(false);
@@ -89,7 +89,7 @@ export default function ProfileScreen() {
         },
       ],
     );
-  }, [user, signOut]);
+  }, [user, router]);
 
   if (loading || deletingAccount) {
     return (
