@@ -1,8 +1,11 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
+const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
 
 type CareTask = {
   id: string;
@@ -50,7 +53,7 @@ export default function PetCreatedDoneScreen() {
               accessibilityRole="button"
               accessibilityLabel="Go back"
               onPress={() => router.back()}
-              className="h-10 w-10 items-center justify-center"
+              className="h-11 w-11 items-center justify-center"
             >
               <Ionicons name="chevron-back" size={24} color="#1B3A4B" />
             </Pressable>
@@ -58,130 +61,56 @@ export default function PetCreatedDoneScreen() {
 
           {/* Title */}
           <Text
-            className="mt-2 text-center font-bold"
-            style={{ fontSize: 32, lineHeight: 40, color: "#1B3A4B" }}
+            className="-mt-1 text-center font-semibold"
+            style={{ fontSize: 28, lineHeight: 36, color: "#1B3A4B" }}
           >
             You{"'"}re all set
           </Text>
 
-          {/* Pet avatar with decorative accents */}
-          <View className="mt-6 items-center">
+          {/* Pet avatar with decoration image */}
+          <View className="mt-1 items-center">
             <View
               className="items-center justify-center"
-              style={{ width: 220, height: 220 }}
+              style={{ width: 320, height: 240 }}
             >
-              {/* Accent spark lines — left (3 lines fanning from center-left) */}
               <View
+                className="items-center justify-center overflow-hidden rounded-full"
                 style={{
+                  width: 154,
+                  height: 154,
+                  backgroundColor: "#F0C9B8",
+                  marginBottom: 30,
+                }}
+              >
+                <Image
+                  source={petPlaceholderImg}
+                  resizeMode="cover"
+                  style={{ width: 170, height: 170 }}
+                />
+              </View>
+              <View
+                pointerEvents="none"
+                style={{
+                  width: 390,
+                  height: 292,
                   position: "absolute",
-                  top: 58,
-                  left: -2,
-                  transform: [{ rotate: "-50deg" }],
+                  top: -38,
+                  zIndex: 1,
                 }}
               >
-                <AccentLine length={24} />
-              </View>
-              <View
-                style={{
-                  position: "absolute",
-                  top: 82,
-                  left: -8,
-                  transform: [{ rotate: "-30deg" }],
-                }}
-              >
-                <AccentLine length={28} />
-              </View>
-              <View
-                style={{
-                  position: "absolute",
-                  top: 110,
-                  left: -2,
-                  transform: [{ rotate: "-10deg" }],
-                }}
-              >
-                <AccentLine length={24} />
-              </View>
-
-              {/* Accent spark lines — right (3 lines fanning from center-right) */}
-              <View
-                style={{
-                  position: "absolute",
-                  top: 58,
-                  right: -2,
-                  transform: [{ rotate: "50deg" }],
-                }}
-              >
-                <AccentLine length={24} />
-              </View>
-              <View
-                style={{
-                  position: "absolute",
-                  top: 82,
-                  right: -8,
-                  transform: [{ rotate: "30deg" }],
-                }}
-              >
-                <AccentLine length={28} />
-              </View>
-              <View
-                style={{
-                  position: "absolute",
-                  top: 110,
-                  right: -2,
-                  transform: [{ rotate: "10deg" }],
-                }}
-              >
-                <AccentLine length={24} />
-              </View>
-
-              {/* Outer ring */}
-              <View
-                className="items-center justify-center rounded-full"
-                style={{
-                  width: 180,
-                  height: 180,
-                  borderWidth: 2,
-                  borderColor: "#E0DDD8",
-                }}
-              >
-                {/* Inner avatar */}
-                <View
-                  className="items-center justify-center overflow-hidden rounded-full"
-                  style={{
-                    width: 164,
-                    height: 164,
-                    backgroundColor: "#F0C9B8",
-                  }}
-                >
-                  <Ionicons name="paw" size={64} color="#af674d" />
-                </View>
-              </View>
-
-              {/* Heart badge */}
-              <View
-                className="absolute items-center justify-center rounded-full"
-                style={{
-                  width: 44,
-                  height: 44,
-                  backgroundColor: "#af674d",
-                  bottom: 16,
-                  right: 18,
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.12,
-                  shadowRadius: 4,
-                  elevation: 3,
-                }}
-              >
-                <Ionicons name="heart-outline" size={22} color="#FFFFFF" />
+                <Image
+                  source={decorationImg}
+                  resizeMode="contain"
+                  style={{ width: 390, height: 292 }}
+                />
               </View>
             </View>
           </View>
 
           {/* Subtitle */}
           <Text
-            className="mt-4 px-10 text-center font-semibold"
-            style={{ fontSize: 20, lineHeight: 28, color: "#1B3A4B" }}
+            className="mt-1 px-10 text-center font-medium"
+            style={{ fontSize: 17, lineHeight: 24, color: "#1B3A4B" }}
           >
             PETTO is ready to help you care{"\n"}for {petName} every day.
           </Text>
@@ -211,7 +140,8 @@ export default function PetCreatedDoneScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="View all care tasks"
-                  className="flex-row items-center gap-0.5 active:opacity-70"
+                  className="flex-row items-center gap-0.5 py-1 pl-2 active:opacity-70"
+                  hitSlop={8}
                 >
                   <Text
                     className="font-medium"
@@ -232,7 +162,7 @@ export default function PetCreatedDoneScreen() {
                       style={{ height: 1, backgroundColor: "#F0EDE8" }}
                     />
                   )}
-                  <View className="flex-row items-center">
+                  <View className="flex-row items-center py-1">
                     <View
                       className="mr-4 h-12 w-12 items-center justify-center rounded-full"
                       style={{ backgroundColor: "#FAF0E6" }}
@@ -241,7 +171,7 @@ export default function PetCreatedDoneScreen() {
                     </View>
                     <View className="flex-1">
                       <Text
-                        className="font-bold"
+                        className="font-semibold"
                         style={{ fontSize: 16, color: "#1B3A4B" }}
                       >
                         {task.title}
@@ -297,8 +227,7 @@ export default function PetCreatedDoneScreen() {
                   className="mt-0.5"
                   style={{ fontSize: 13, lineHeight: 18, color: "#af674d" }}
                 >
-                  Ask PETTO anything about{"\n"}
-                  {petName}{"'"}s routine.
+                  Ask PETTO anything about {petName}{"'"}s routine.
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color="#af674d" />
@@ -307,7 +236,7 @@ export default function PetCreatedDoneScreen() {
         </ScrollView>
 
         {/* Bottom CTA */}
-        <View className="px-5 pb-4">
+        <View className="px-5 pb-6">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Go to ${petName}'s home`}
@@ -323,18 +252,5 @@ export default function PetCreatedDoneScreen() {
         </View>
       </SafeAreaView>
     </View>
-  );
-}
-
-function AccentLine({ length = 22 }: { length?: number }) {
-  return (
-    <View
-      style={{
-        width: 3.5,
-        height: length,
-        borderRadius: 2,
-        backgroundColor: "#D4836B",
-      }}
-    />
   );
 }
