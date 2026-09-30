@@ -30,7 +30,9 @@ function useAuthRedirect() {
     if (!isLoaded) return;
 
     const isProtectedRoute =
-      segments[0] === "(tabs)" || segments[0] === "pet";
+      segments[0] === "(tabs)" ||
+      segments[0] === "pet" ||
+      segments[0] === "onboarding";
 
     if (!isSignedIn && isProtectedRoute) {
       router.replace("/");
@@ -53,6 +55,7 @@ function RootNavigation() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
+      <Stack.Screen name="onboarding" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="pet/new" />
       <Stack.Screen name="pet/review" />
