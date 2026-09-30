@@ -1,8 +1,11 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { Image as ExpoImage } from "expo-image";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect } from "react";
+import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { getPetImageUrl } from "@/utils/imagekit";
 
 const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
 const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
@@ -35,11 +38,18 @@ const DUMMY_CARE_TASKS: CareTask[] = [
 ];
 
 export default function PetCreatedDoneScreen() {
-  const { name } = useLocalSearchParams<{ name: string }>();
+  const { name, photoUrl } = useLocalSearchParams<{ name: string; photoUrl?: string }>();
   const petName = name || "your pet";
+  const petImageUrl = getPetImageUrl(photoUrl, "avatar");
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
+    return () => sub.remove();
+  }, []);
 
   return (
     <View className="flex-1 bg-background-warm">
+      <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
@@ -47,21 +57,9 @@ export default function PetCreatedDoneScreen() {
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Back button */}
-          <View className="px-5 pt-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              onPress={() => router.back()}
-              className="h-11 w-11 items-center justify-center"
-            >
-              <Ionicons name="chevron-back" size={24} color="#1B3A4B" />
-            </Pressable>
-          </View>
-
           {/* Title */}
           <Text
-            className="-mt-1 text-center font-semibold"
+            className="mt-8 text-center font-semibold"
             style={{ fontSize: 28, lineHeight: 36, color: "#1B3A4B" }}
           >
             You{"'"}re all set
@@ -82,11 +80,19 @@ export default function PetCreatedDoneScreen() {
                   marginBottom: 30,
                 }}
               >
-                <Image
-                  source={petPlaceholderImg}
-                  resizeMode="cover"
-                  style={{ width: 170, height: 170 }}
-                />
+                {petImageUrl ? (
+                  <ExpoImage
+                    source={{ uri: petImageUrl }}
+                    contentFit="cover"
+                    style={{ width: 150, height: 150, borderRadius: 75 }}
+                  />
+                ) : (
+                  <Image
+                    source={petPlaceholderImg}
+                    resizeMode="cover"
+                    style={{ width: 170, height: 170 }}
+                  />
+                )}
               </View>
               <View
                 pointerEvents="none"
@@ -94,7 +100,7 @@ export default function PetCreatedDoneScreen() {
                   width: 390,
                   height: 292,
                   position: "absolute",
-                  top: -38,
+                  top: -44,
                   zIndex: 1,
                 }}
               >

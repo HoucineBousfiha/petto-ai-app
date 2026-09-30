@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
+import { Image } from "expo-image";
 import { GlassView } from "expo-glass-effect";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
@@ -8,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomSheet } from "@/components/BottomSheet";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
+import { getPetImageUrl } from "@/utils/imagekit";
 
 type TaskItem = {
   id: string;
@@ -190,7 +192,15 @@ export default function HomeScreen() {
                 className="h-12 w-12 items-center justify-center overflow-hidden rounded-full"
                 style={{ backgroundColor: "#F0C9B8" }}
               >
-                <Ionicons name="paw" size={24} color="#af674d" />
+                {currentPet.photoUrl ? (
+                  <Image
+                    source={{ uri: getPetImageUrl(currentPet.photoUrl, "thumbnail")! }}
+                    style={{ width: 48, height: 48, borderRadius: 24 }}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <Ionicons name="paw" size={24} color="#af674d" />
+                )}
               </View>
               <View>
                 <View className="flex-row items-center gap-1">
@@ -404,11 +414,19 @@ export default function HomeScreen() {
                     backgroundColor: isActive ? "#F0C9B8" : "#F6F4EE",
                   }}
                 >
-                  <Ionicons
-                    name="paw"
-                    size={22}
-                    color={isActive ? "#af674d" : "#9CA3AF"}
-                  />
+                  {pet.photoUrl ? (
+                    <Image
+                      source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
+                      style={{ width: 44, height: 44, borderRadius: 22 }}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <Ionicons
+                      name="paw"
+                      size={22}
+                      color={isActive ? "#af674d" : "#9CA3AF"}
+                    />
+                  )}
                 </View>
                 <View className="ml-3 flex-1">
                   <Text className="text-h3 font-semibold text-text-primary">

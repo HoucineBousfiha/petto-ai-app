@@ -16,6 +16,8 @@ export type Pet = {
   allergies: string | null;
   notes: string | null;
   aiSummary: string | null;
+  photoFileId: string | null;
+  photoUrl: string | null;
   createdAt: string;
   updatedAt: string;
 };

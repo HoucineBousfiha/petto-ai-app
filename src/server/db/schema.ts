@@ -37,6 +37,8 @@ export const pets = pgTable(
     allergies: text("allergies"),
     notes: text("notes"),
     aiSummary: text("ai_summary"),
+    photoFileId: text("photo_file_id"),
+    photoUrl: text("photo_url"),
     archivedAt: timestamp("archived_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),

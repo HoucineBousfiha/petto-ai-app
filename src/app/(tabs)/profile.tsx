@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { usePets } from "@/hooks/use-pets";
+import { getUserImageUrl, getPetImageUrl } from "@/utils/imagekit";
 
 export default function ProfileScreen() {
   const { user } = useUser();
@@ -132,7 +133,7 @@ export default function ProfileScreen() {
           >
             {user?.imageUrl ? (
               <Image
-                source={{ uri: user.imageUrl }}
+                source={{ uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl }}
                 style={{ width: 52, height: 52, borderRadius: 26 }}
                 contentFit="cover"
               />
@@ -188,7 +189,15 @@ export default function ProfileScreen() {
                           backgroundColor: "#F0C9B8",
                         }}
                       >
-                        <Ionicons name="paw" size={24} color="#af674d" />
+                        {pet.photoUrl ? (
+                          <Image
+                            source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
+                            style={{ width: 52, height: 52, borderRadius: 26 }}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <Ionicons name="paw" size={24} color="#af674d" />
+                        )}
                       </View>
                       <View className="ml-3 flex-1">
                         <Text className="text-h3 font-semibold text-text-primary">

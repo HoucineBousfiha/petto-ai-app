@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,9 +14,14 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApi } from "@/hooks/use-api";
+import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
+import { ImageSourceSheet } from "@/components/ImageSourceSheet";
+import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
+import { getPetImageUrl } from "@/utils/imagekit";
 
 type EditableField = {
   key: keyof Pet;
@@ -54,11 +60,13 @@ const EDITABLE_FIELDS: EditableField[] = [
 export default function EditPetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { apiFetch } = useApi();
+  const imagePicker = useImagePicker();
   const [pet, setPet] = useState<Pet | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [imageDeleted, setImageDeleted] = useState(false);
   const didFetch = useRef(false);
 
   useEffect(() => {
@@ -108,6 +116,20 @@ export default function EditPetScreen() {
       }
       body.name = values.name.trim();
 
+      if (imagePicker.uploadResult) {
+        await apiFetch(`/api/pets/${pet.id}/image`, {
+          method: "POST",
+          body: JSON.stringify({
+            fileId: imagePicker.uploadResult.fileId,
+            url: imagePicker.uploadResult.url,
+          }),
+        });
+      } else if (imageDeleted && pet.photoFileId) {
+        await apiFetch(`/api/pets/${pet.id}/image`, {
+          method: "DELETE",
+        });
+      }
+
       await apiFetch(`/api/pets/${pet.id}`, {
         method: "PUT",
         body: JSON.stringify(body),
@@ -119,7 +141,7 @@ export default function EditPetScreen() {
     } finally {
       setSaving(false);
     }
-  }, [pet, values, apiFetch]);
+  }, [pet, values, apiFetch, imagePicker.uploadResult, imageDeleted]);
 
   if (loading) {
     return (
@@ -170,6 +192,147 @@ export default function EditPetScreen() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
+            {/* Photo section */}
+            <View className="mb-5 items-center">
+              {imagePicker.uri || (!imageDeleted && pet.photoUrl) ? (
+                <Animated.View
+                  key={imagePicker.uri ?? pet.photoUrl}
+                  entering={FadeIn.duration(250)}
+                  exiting={FadeOut.duration(200)}
+                >
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Change photo"
+                    onPress={() => {
+                      imagePicker.showImageSourcePicker(async (source) => {
+                        setImageDeleted(false);
+                        await imagePicker.pickAndUpload(source, "/pets");
+                      });
+                    }}
+                    disabled={imagePicker.uploading}
+                    className="items-center justify-center overflow-hidden rounded-full"
+                    style={{
+                      width: 120,
+                      height: 120,
+                      backgroundColor: "rgba(175,103,77,0.08)",
+                      borderWidth: 2,
+                      borderColor: "#F0C9B8",
+                      borderStyle: "solid",
+                      shadowColor: "#000",
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 0.12,
+                      shadowRadius: 12,
+                      elevation: 6,
+                    }}
+                  >
+                    {imagePicker.uri ? (
+                      <>
+                        <Image
+                          source={{ uri: imagePicker.uri }}
+                          style={{ width: 116, height: 116, borderRadius: 58 }}
+                          contentFit="cover"
+                        />
+                        <UploadProgressOverlay stage={imagePicker.uploadStage} size={116} />
+                      </>
+                    ) : (
+                      <Image
+                        source={{ uri: getPetImageUrl(pet.photoUrl, "avatar")! }}
+                        style={{ width: 116, height: 116, borderRadius: 58 }}
+                        contentFit="cover"
+                      />
+                    )}
+                  </Pressable>
+
+                  {/* Floating action buttons */}
+                  {!imagePicker.uploading && (
+                    <>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Change photo"
+                        onPress={() => {
+                          imagePicker.showImageSourcePicker(async (source) => {
+                            setImageDeleted(false);
+                            await imagePicker.pickAndUpload(source, "/pets");
+                          });
+                        }}
+                        className="absolute items-center justify-center"
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: 16,
+                          backgroundColor: "#FFFFFF",
+                          bottom: 2,
+                          right: 2,
+                          shadowColor: "#000",
+                          shadowOffset: { width: 0, height: 2 },
+                          shadowOpacity: 0.15,
+                          shadowRadius: 4,
+                          elevation: 4,
+                          borderWidth: 1.5,
+                          borderColor: "#F0C9B8",
+                        }}
+                      >
+                        <Ionicons name="camera-outline" size={16} color="#af674d" />
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Remove photo"
+                        onPress={() => {
+                          imagePicker.reset();
+                          setImageDeleted(true);
+                        }}
+                        className="absolute items-center justify-center"
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: 16,
+                          backgroundColor: "#FCEAE7",
+                          top: 2,
+                          right: 2,
+                          shadowColor: "#000",
+                          shadowOffset: { width: 0, height: 2 },
+                          shadowOpacity: 0.1,
+                          shadowRadius: 4,
+                          elevation: 3,
+                          borderWidth: 1.5,
+                          borderColor: "#E36A5A",
+                        }}
+                      >
+                        <Ionicons name="trash-outline" size={14} color="#E36A5A" />
+                      </Pressable>
+                    </>
+                  )}
+                </Animated.View>
+              ) : (
+                <Animated.View entering={FadeIn.duration(200)}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a photo"
+                    onPress={() => {
+                      imagePicker.showImageSourcePicker(async (source) => {
+                        setImageDeleted(false);
+                        await imagePicker.pickAndUpload(source, "/pets");
+                      });
+                    }}
+                    className="items-center justify-center overflow-hidden rounded-full"
+                    style={{
+                      width: 120,
+                      height: 120,
+                      backgroundColor: "rgba(175,103,77,0.08)",
+                      borderWidth: 2,
+                      borderColor: "#F0C9B8",
+                      borderStyle: "dashed",
+                    }}
+                  >
+                    <Ionicons name="camera-outline" size={36} color="#af674d" />
+                    <Text className="mt-1" style={{ fontSize: 12, color: "#af674d" }}>
+                      Add photo
+                    </Text>
+                  </Pressable>
+                </Animated.View>
+              )}
+            </View>
+
             <View
               className="rounded-card bg-white p-5"
               style={{
@@ -250,6 +413,12 @@ export default function EditPetScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <ImageSourceSheet
+        visible={imagePicker.sourcePickerVisible}
+        onClose={imagePicker.hideSourcePicker}
+        onSelect={imagePicker.handleSourceSelected}
+      />
     </View>
   );
 }

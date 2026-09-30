@@ -1,5 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Fragment, useCallback, useMemo, useState } from "react";
@@ -24,7 +25,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomSheet } from "@/components/BottomSheet";
+import { ImageSourceSheet } from "@/components/ImageSourceSheet";
 import { TabSwitcher } from "@/components/TabSwitcher";
+import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
+import { useImagePicker } from "@/hooks/use-image-picker";
 
 type PetFields = {
   name: string;
@@ -116,31 +120,39 @@ export default function NewPetScreen() {
   const [activeTab, setActiveTab] = useState("describe");
   const [description, setDescription] = useState("");
   const [fields, setFields] = useState<PetFields>(EMPTY_FIELDS);
+  const imagePicker = useImagePicker();
 
   const handleAiSubmit = useCallback(() => {
     if (!description.trim() || description.trim().length < 5) {
       Alert.alert("Tell us more", "Please describe your pet in a bit more detail.");
       return;
     }
+    const photoParams = imagePicker.uploadResult
+      ? { photoFileId: imagePicker.uploadResult.fileId, photoUrl: imagePicker.uploadResult.url }
+      : {};
     router.push({
       pathname: "/pet/review",
-      params: { description: description.trim(), fromAi: "true" },
+      params: { description: description.trim(), fromAi: "true", ...photoParams },
     });
-  }, [description]);
+  }, [description, imagePicker.uploadResult]);
 
   const handleFormSubmit = useCallback(() => {
     if (!fields.name.trim()) {
       Alert.alert("Name required", "Please give your pet a name.");
       return;
     }
+    const photoParams = imagePicker.uploadResult
+      ? { photoFileId: imagePicker.uploadResult.fileId, photoUrl: imagePicker.uploadResult.url }
+      : {};
     router.push({
       pathname: "/pet/review",
       params: {
         fields: JSON.stringify(fields),
         fromAi: "false",
+        ...photoParams,
       },
     });
-  }, [fields]);
+  }, [fields, imagePicker.uploadResult]);
 
   const updateField = useCallback((key: keyof PetFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -197,6 +209,7 @@ export default function NewPetScreen() {
                   description={description}
                   onDescriptionChange={setDescription}
                   onSubmit={handleAiSubmit}
+                  imagePicker={imagePicker}
                 />
               </Animated.View>
             ) : (
@@ -210,12 +223,19 @@ export default function NewPetScreen() {
                   fields={fields}
                   onSubmit={handleFormSubmit}
                   updateField={updateField}
+                  imagePicker={imagePicker}
                 />
               </Animated.View>
             )}
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <ImageSourceSheet
+        visible={imagePicker.sourcePickerVisible}
+        onClose={imagePicker.hideSourcePicker}
+        onSelect={imagePicker.handleSourceSelected}
+      />
     </View>
   );
 }
@@ -224,11 +244,19 @@ function DescribeTab({
   description,
   onDescriptionChange,
   onSubmit,
+  imagePicker,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
   onSubmit: () => void;
+  imagePicker: ReturnType<typeof useImagePicker>;
 }) {
+  const handlePhotoPick = useCallback(() => {
+    imagePicker.showImageSourcePicker(async (source) => {
+      await imagePicker.pickAndUpload(source, "/pets");
+    });
+  }, [imagePicker]);
+
   return (
     <View className="flex-1 px-5 pb-10">
       {/* Text input area */}
@@ -270,32 +298,120 @@ function DescribeTab({
         </Text>
       </View>
 
-      {/* Photo placeholder */}
+      {/* Photo picker */}
       <View className="flex-1 items-center justify-center">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add a photo"
-          className="items-center justify-center"
-          style={{
-            width: 180,
-            height: 180,
-            borderRadius: 90,
-            borderWidth: 2,
-            borderStyle: "dashed",
-            borderColor: "#9CA3AF",
-          }}
-        >
-          <Ionicons name="camera-outline" size={44} color="#6B7280" />
-          <Text
-            className="mt-2"
-            style={{ fontSize: 14, color: "#6B7280" }}
+        {imagePicker.uri ? (
+          <Animated.View
+            key={imagePicker.uri}
+            entering={FadeIn.duration(250)}
+            exiting={FadeOut.duration(200)}
           >
-            Add a photo
-          </Text>
-        </Pressable>
-        <Text className="mt-3 text-caption text-text-secondary">
-          Help us recognize your pet
-        </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Change photo"
+              onPress={handlePhotoPick}
+              disabled={imagePicker.uploading}
+              className="items-center justify-center overflow-hidden"
+              style={{
+                width: 180,
+                height: 180,
+                borderRadius: 90,
+                borderWidth: 2,
+                borderStyle: "solid",
+                borderColor: "#F0C9B8",
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.12,
+                shadowRadius: 12,
+                elevation: 6,
+              }}
+            >
+              <Image
+                source={{ uri: imagePicker.uri }}
+                style={{ width: 176, height: 176, borderRadius: 88 }}
+                contentFit="cover"
+              />
+              <UploadProgressOverlay stage={imagePicker.uploadStage} size={176} />
+            </Pressable>
+
+            {/* Floating action buttons */}
+            {!imagePicker.uploading && (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Change photo"
+                  onPress={handlePhotoPick}
+                  className="absolute items-center justify-center"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: "#FFFFFF",
+                    bottom: 4,
+                    right: 4,
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.15,
+                    shadowRadius: 4,
+                    elevation: 4,
+                    borderWidth: 1.5,
+                    borderColor: "#F0C9B8",
+                  }}
+                >
+                  <Ionicons name="camera-outline" size={18} color="#af674d" />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove photo"
+                  onPress={() => imagePicker.reset()}
+                  className="absolute items-center justify-center"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: "#FCEAE7",
+                    top: 4,
+                    right: 4,
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.1,
+                    shadowRadius: 4,
+                    elevation: 3,
+                    borderWidth: 1.5,
+                    borderColor: "#E36A5A",
+                  }}
+                >
+                  <Ionicons name="trash-outline" size={16} color="#E36A5A" />
+                </Pressable>
+              </>
+            )}
+          </Animated.View>
+        ) : (
+          <Animated.View entering={FadeIn.duration(200)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add a photo"
+              onPress={handlePhotoPick}
+              className="items-center justify-center overflow-hidden"
+              style={{
+                width: 180,
+                height: 180,
+                borderRadius: 90,
+                borderWidth: 2,
+                borderStyle: "dashed",
+                borderColor: "#9CA3AF",
+              }}
+            >
+              <Ionicons name="camera-outline" size={44} color="#6B7280" />
+              <Text className="mt-2" style={{ fontSize: 14, color: "#6B7280" }}>
+                Add a photo
+              </Text>
+            </Pressable>
+            <Text className="mt-3 text-center text-caption text-text-secondary">
+              Help us recognize your pet
+            </Text>
+          </Animated.View>
+        )}
       </View>
 
       {/* Continue button */}
@@ -303,11 +419,11 @@ function DescribeTab({
         accessibilityRole="button"
         accessibilityLabel="Continue"
         onPress={onSubmit}
-        disabled={!description.trim()}
+        disabled={!description.trim() || imagePicker.uploading}
         className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
         style={[
           { height: 56 },
-          !description.trim() ? { opacity: 0.5 } : undefined,
+          !description.trim() || imagePicker.uploading ? { opacity: 0.5 } : undefined,
         ]}
       >
         <Text className="text-button font-medium text-white">
@@ -522,10 +638,12 @@ function FormTab({
   fields,
   onSubmit,
   updateField,
+  imagePicker,
 }: {
   fields: PetFields;
   onSubmit: () => void;
   updateField: (key: keyof PetFields, value: string) => void;
+  imagePicker: ReturnType<typeof useImagePicker>;
 }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -583,18 +701,35 @@ function FormTab({
             <View className="mb-5 flex-row items-center gap-4">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Add a photo"
-                className="items-center justify-center rounded-full"
+                accessibilityLabel={imagePicker.uri ? "Change photo" : "Add a photo"}
+                onPress={() => {
+                  imagePicker.showImageSourcePicker(async (source) => {
+                    await imagePicker.pickAndUpload(source, "/pets");
+                  });
+                }}
+                disabled={imagePicker.uploading}
+                className="items-center justify-center overflow-hidden rounded-full"
                 style={{
                   width: 64,
                   height: 64,
                   backgroundColor: "rgba(175,103,77,0.08)",
                   borderWidth: 2,
                   borderColor: "#F0C9B8",
-                  borderStyle: "dashed",
+                  borderStyle: imagePicker.uri ? "solid" : "dashed",
                 }}
               >
-                <Ionicons name="camera-outline" size={24} color="#af674d" />
+                {imagePicker.uri ? (
+                  <>
+                    <Image
+                      source={{ uri: imagePicker.uri }}
+                      style={{ width: 60, height: 60, borderRadius: 30 }}
+                      contentFit="cover"
+                    />
+                    <UploadProgressOverlay stage={imagePicker.uploadStage} size={60} />
+                  </>
+                ) : (
+                  <Ionicons name="camera-outline" size={24} color="#af674d" />
+                )}
               </Pressable>
               <View className="flex-1">
                 <FormFieldLabel label="Pet's Name" />
