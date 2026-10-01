@@ -2,9 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { TabTransitionView } from "@/components/TabTransitionView";
 
 export default function AssistantScreen() {
   return (
+    <TabTransitionView tabName="assistant">
     <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
@@ -29,5 +31,6 @@ export default function AssistantScreen() {
         </View>
       </SafeAreaView>
     </View>
+    </TabTransitionView>
   );
 }

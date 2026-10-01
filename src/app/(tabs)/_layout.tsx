@@ -3,9 +3,9 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { ActivityIndicator, View } from "react-native";
 
 export default function TabLayout() {
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded } = useAuth();
 
-  if (!isLoaded || !isSignedIn) {
+  if (!isLoaded) {
     return (
       <View className="flex-1 items-center justify-center bg-background-warm">
         <ActivityIndicator size="large" color="#af674d" />

@@ -189,7 +189,7 @@ export default function NewPetScreen() {
           </View>
 
           {/* Tab Switcher */}
-          <View className="z-10 px-5 pb-6">
+          <View className="px-5 pb-0" style={{ zIndex: 20, position: 'relative' }}>
             <TabSwitcher
               tabs={TABS}
               activeTab={activeTab}
@@ -258,19 +258,35 @@ function DescribeTab({
   }, [imagePicker]);
 
   return (
-    <View className="flex-1 px-5 pb-10">
+    <View className="flex-1">
+    <ScrollView
+      className="flex-1 px-5 mt-[-55px]"
+      contentContainerStyle={{ paddingBottom: 24 }}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      {/* Robot illustration */}
+      <View pointerEvents="none" style={{ zIndex: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 4 }}>
+        <Image
+          source={require("../../../assets/images/describe-ai-illustration.png")}
+          style={{ width: 330, height: 330, marginLeft: 0, marginTop: -15, marginBottom: -97 }}
+          contentFit="contain"
+        />
+      </View>
+
       {/* Text input area */}
       <View
         className="rounded-3xl px-4 pb-3 pt-1"
         style={{
+          zIndex: 1,
           backgroundColor: "#FFFCFA",
           borderWidth: 1,
           borderColor: "#E5E7EB",
           shadowColor: "#000",
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.04,
-          shadowRadius: 3,
-          elevation: 1,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 4,
         }}
       >
         <TextInput
@@ -299,7 +315,7 @@ function DescribeTab({
       </View>
 
       {/* Photo picker */}
-      <View className="flex-1 items-center justify-center">
+      <View className="mt-8 items-center justify-center">
         {imagePicker.uri ? (
           <Animated.View
             key={imagePicker.uri}
@@ -407,30 +423,36 @@ function DescribeTab({
                 Add a photo
               </Text>
             </Pressable>
-            <Text className="mt-3 text-center text-caption text-text-secondary">
-              Help us recognize your pet
-            </Text>
+            <View className="mt-3 flex-row items-center justify-center gap-1.5">
+              <Ionicons name="information-circle-outline" size={16} color="#6B7280" />
+              <Text className="text-caption text-text-secondary">
+                Help us recognize your pet
+              </Text>
+            </View>
           </Animated.View>
         )}
       </View>
+    </ScrollView>
 
       {/* Continue button */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Continue"
-        onPress={onSubmit}
-        disabled={!description.trim() || imagePicker.uploading}
-        className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-        style={[
-          { height: 56 },
-          !description.trim() || imagePicker.uploading ? { opacity: 0.5 } : undefined,
-        ]}
-      >
-        <Text className="text-button font-medium text-white">
-          Continue
-        </Text>
-        <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-      </Pressable>
+      <View className="px-5 pb-10">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Continue"
+          onPress={onSubmit}
+          disabled={!description.trim() || imagePicker.uploading}
+          className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
+          style={[
+            { height: 56 },
+            !description.trim() || imagePicker.uploading ? { opacity: 0.5 } : undefined,
+          ]}
+        >
+          <Text className="text-button font-medium text-white">
+            Continue
+          </Text>
+          <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -447,7 +469,7 @@ function StepIndicator({
   onStepPress: (step: number) => void;
 }) {
   return (
-    <View className="flex-row items-start justify-center px-6 pb-5">
+    <View className="flex-row items-start justify-center px-6 pb-5 pt-6">
       {FORM_STEPS.map((step, index) => {
         const stepNum = index + 1;
         const isActive = stepNum === currentStep;
@@ -685,7 +707,7 @@ function FormTab({
 
       <ScrollView
         className="flex-1 px-5"
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 24, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >

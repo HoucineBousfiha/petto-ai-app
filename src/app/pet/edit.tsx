@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,7 +22,7 @@ import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
 import { ImageSourceSheet } from "@/components/ImageSourceSheet";
 import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
-import { getPetImageUrl } from "@/utils/imagekit";
+import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 
 type EditableField = {
   key: keyof Pet;
@@ -231,12 +232,14 @@ export default function EditPetScreen() {
                           source={{ uri: imagePicker.uri }}
                           style={{ width: 116, height: 116, borderRadius: 58 }}
                           contentFit="cover"
+                          transition={300}
                         />
                         <UploadProgressOverlay stage={imagePicker.uploadStage} size={116} />
                       </>
                     ) : (
-                      <Image
+                      <ImageWithSkeleton
                         source={{ uri: getPetImageUrl(pet.photoUrl, "avatar")! }}
+                        placeholder={getBlurPlaceholder(pet.photoUrl)}
                         style={{ width: 116, height: 116, borderRadius: 58 }}
                         contentFit="cover"
                       />

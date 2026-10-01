@@ -1,3 +1,4 @@
+import { useOnboarding } from "@/hooks/use-onboarding";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -17,7 +18,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useOnboarding } from "@/hooks/use-onboarding";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -75,7 +75,6 @@ const STEPS: Step[] = [
       "Ask about routines, today's care, and recent activity with your pet's context built in.",
     buttonLabel: "Next",
     showLogo: false,
-    disclaimer: "PETTO isn't a veterinarian.",
     image: aiHistoryBg,
   },
   {

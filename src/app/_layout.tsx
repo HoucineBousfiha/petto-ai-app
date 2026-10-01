@@ -2,9 +2,8 @@ import "../../global.css";
 
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
-import { ErrorBoundary, Stack, useRouter, useSegments } from "expo-router";
+import { ErrorBoundary, Redirect, Stack, useSegments } from "expo-router";
 import * as Sentry from "@sentry/react-native";
-import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 Sentry.init({
@@ -21,28 +20,24 @@ if (!publishableKey) {
 
 export { ErrorBoundary };
 
-function useAuthRedirect() {
-  const { isLoaded, isSignedIn } = useAuth();
+function AuthGuard() {
+  const { isSignedIn } = useAuth();
   const segments = useSegments();
-  const router = useRouter();
 
-  useEffect(() => {
-    if (!isLoaded) return;
+  const isProtectedRoute =
+    segments[0] === "(tabs)" ||
+    segments[0] === "pet" ||
+    segments[0] === "onboarding";
 
-    const isProtectedRoute =
-      segments[0] === "(tabs)" ||
-      segments[0] === "pet" ||
-      segments[0] === "onboarding";
+  if (!isSignedIn && isProtectedRoute) {
+    return <Redirect href="/" />;
+  }
 
-    if (!isSignedIn && isProtectedRoute) {
-      router.replace("/");
-    }
-  }, [isLoaded, isSignedIn, segments, router]);
+  return null;
 }
 
 function RootNavigation() {
-  const { isLoaded } = useAuth();
-  useAuthRedirect();
+  const { isLoaded, isSignedIn } = useAuth();
 
   if (!isLoaded) {
     return (
@@ -53,13 +48,22 @@ function RootNavigation() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="onboarding" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="pet/new" />
-      <Stack.Screen name="pet/review" />
-    </Stack>
+    <>
+      <AuthGuard />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          gestureEnabled: false,
+          animation: "slide_from_right",
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="(tabs)" redirect={!isSignedIn} />
+        <Stack.Screen name="pet/new" redirect={!isSignedIn} />
+        <Stack.Screen name="pet/review" redirect={!isSignedIn} />
+      </Stack>
+    </>
   );
 }
 

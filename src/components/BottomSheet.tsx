@@ -24,9 +24,10 @@ type BottomSheetProps = {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  fullScreen?: boolean;
 };
 
-export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, children, fullScreen }: BottomSheetProps) {
   const [showModal, setShowModal] = useState(false);
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const backdropOpacity = useSharedValue(0);
@@ -76,6 +77,13 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
       animateClose();
     }
   }, [visible, showModal, translateY, backdropOpacity, animateClose]);
+
+  useEffect(() => {
+    if (showModal && !isClosing.current) {
+      const frame = requestAnimationFrame(() => animateOpen());
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [showModal, animateOpen]);
 
   const panGesture = Gesture.Pan()
     .onUpdate((event) => {
@@ -143,24 +151,47 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
             <Pressable className="flex-1" onPress={animateClose} />
           </Animated.View>
 
-          <GestureDetector gesture={panGesture}>
+          {fullScreen ? (
             <Animated.View
-              className="rounded-t-3xl bg-white pb-8"
-              style={sheetStyle}
+              className="rounded-t-3xl bg-background"
+              style={[sheetStyle, { height: SCREEN_HEIGHT * 0.92 }]}
             >
-              <View className="items-center py-3">
-                <View
-                  className="rounded-full"
-                  style={{
-                    width: 36,
-                    height: 5,
-                    backgroundColor: "#D1D5DB",
-                  }}
-                />
-              </View>
-              {children}
+              <GestureDetector gesture={panGesture}>
+                <Animated.View>
+                  <View className="items-center py-3">
+                    <View
+                      className="rounded-full"
+                      style={{
+                        width: 36,
+                        height: 5,
+                        backgroundColor: "rgba(175,103,77,0.25)",
+                      }}
+                    />
+                  </View>
+                </Animated.View>
+              </GestureDetector>
+              <View className="flex-1">{children}</View>
             </Animated.View>
-          </GestureDetector>
+          ) : (
+            <GestureDetector gesture={panGesture}>
+              <Animated.View
+                className="rounded-t-3xl bg-white pb-8"
+                style={sheetStyle}
+              >
+                <View className="items-center py-3">
+                  <View
+                    className="rounded-full"
+                    style={{
+                      width: 36,
+                      height: 5,
+                      backgroundColor: "#D1D5DB",
+                    }}
+                  />
+                </View>
+                {children}
+              </Animated.View>
+            </GestureDetector>
+          )}
         </View>
       </GestureHandlerRootView>
     </Modal>

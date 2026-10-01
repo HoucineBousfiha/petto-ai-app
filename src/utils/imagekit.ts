@@ -65,6 +65,20 @@ export async function uploadImageToImageKit(
   };
 }
 
+function insertTransform(url: string, transform: string): string {
+  try {
+    const urlObj = new URL(url);
+    const segments = urlObj.pathname.split("/").filter(Boolean);
+    const clean = segments.filter((s) => !s.startsWith("tr:"));
+    clean.splice(1, 0, transform);
+    urlObj.pathname = "/" + clean.join("/");
+    urlObj.search = "";
+    return urlObj.toString();
+  } catch {
+    return url;
+  }
+}
+
 export function getOptimizedImageUrl(
   url: string,
   options?: { width?: number; height?: number; quality?: number },
@@ -76,15 +90,19 @@ export function getOptimizedImageUrl(
     if (options?.width) parts.push(`w-${options.width}`);
     if (options?.height) parts.push(`h-${options.height}`);
     if (options?.quality) parts.push(`q-${options.quality}`);
-    parts.push("fo-auto");
+    parts.push("fo-auto", "f-auto");
 
-    const tr = parts.join(",");
-    const urlObj = new URL(url);
-    urlObj.searchParams.set("tr", tr);
-    return urlObj.toString();
+    return insertTransform(url, `tr:${parts.join(",")}`);
   }
 
   return url;
+}
+
+export function getBlurPlaceholder(
+  url: string | null | undefined,
+): { uri: string } | undefined {
+  if (!url || !url.includes("ik.imagekit.io")) return undefined;
+  return { uri: insertTransform(url, "tr:w-20,h-20,bl-30,q-20,f-auto") };
 }
 
 export function getPetImageUrl(
