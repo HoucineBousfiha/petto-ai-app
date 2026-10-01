@@ -1,7 +1,7 @@
-import { useAuth, useUser } from "@clerk/expo";
+import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Image } from "expo-image";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import {
@@ -13,12 +13,14 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { TabTransitionView } from "@/components/TabTransitionView";
 import { usePets } from "@/hooks/use-pets";
 import { getUserImageUrl, getPetImageUrl } from "@/utils/imagekit";
 
 export default function ProfileScreen() {
   const { user } = useUser();
   const { signOut } = useAuth();
+  const { setActive } = useClerk();
   const { pets, loading } = usePets();
   const [deletingAccount, setDeletingAccount] = useState(false);
 
@@ -77,10 +79,15 @@ export default function ProfileScreen() {
                     setDeletingAccount(true);
                     try {
                       await user?.delete();
-                      router.replace("/");
                     } catch (err) {
                       Alert.alert("Error", (err as Error).message);
                       setDeletingAccount(false);
+                      return;
+                    }
+                    try {
+                      await setActive({ session: null });
+                    } catch {
+                      // Session may already be invalid after user deletion
                     }
                   },
                 },
@@ -90,7 +97,7 @@ export default function ProfileScreen() {
         },
       ],
     );
-  }, [user, router]);
+  }, [user, setActive]);
 
   if (loading || deletingAccount) {
     return (
@@ -101,6 +108,7 @@ export default function ProfileScreen() {
   }
 
   return (
+    <TabTransitionView tabName="profile">
     <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
@@ -132,7 +140,7 @@ export default function ProfileScreen() {
             className="mx-5 flex-row items-center rounded-card bg-white px-4 py-4 active:opacity-90"
           >
             {user?.imageUrl ? (
-              <Image
+              <ImageWithSkeleton
                 source={{ uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl }}
                 style={{ width: 52, height: 52, borderRadius: 26 }}
                 contentFit="cover"
@@ -190,7 +198,7 @@ export default function ProfileScreen() {
                         }}
                       >
                         {pet.photoUrl ? (
-                          <Image
+                          <ImageWithSkeleton
                             source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
                             style={{ width: 52, height: 52, borderRadius: 26 }}
                             contentFit="cover"
@@ -338,5 +346,6 @@ export default function ProfileScreen() {
         </ScrollView>
       </SafeAreaView>
     </View>
+    </TabTransitionView>
   );
 }

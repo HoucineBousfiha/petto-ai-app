@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useRef, useState } from "react";
@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApi } from "@/hooks/use-api";
 import type { Pet } from "@/hooks/use-pets";
-import { getPetImageUrl } from "@/utils/imagekit";
+import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 
 type ProfileField = {
   key: keyof Pet;
@@ -136,8 +136,9 @@ export default function PetProfileScreen() {
           <View className="items-center px-5 pt-8">
             <View className="h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-primary/10">
               {pet.photoUrl ? (
-                <Image
+                <ImageWithSkeleton
                   source={{ uri: getPetImageUrl(pet.photoUrl, "avatar")! }}
+                  placeholder={getBlurPlaceholder(pet.photoUrl)}
                   style={{ width: 96, height: 96, borderRadius: 48 }}
                   contentFit="cover"
                 />

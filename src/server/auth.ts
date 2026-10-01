@@ -44,8 +44,8 @@ export async function authenticateRequest(
     throw new AuthError("Invalid or expired token", 401);
   }
 
-  const maxRetries = 3;
-  const retryDelay = 700;
+  const maxRetries = 5;
+  const retryDelay = 1000;
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     const [user] = await db
       .select()

@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
-import { Image } from "expo-image";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { GlassView } from "expo-glass-effect";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AddPetSheet } from "@/components/AddPetSheet";
 import { BottomSheet } from "@/components/BottomSheet";
+import { TabTransitionView } from "@/components/TabTransitionView";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
 import { getPetImageUrl } from "@/utils/imagekit";
@@ -92,6 +94,7 @@ export default function HomeScreen() {
   const { isCompleted: onboardingCompleted } = useOnboarding();
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [sheetVisible, setSheetVisible] = useState(false);
+  const [addPetSheetVisible, setAddPetSheetVisible] = useState(false);
 
   const currentPet =
     pets.find((p) => p.id === selectedPetId) ?? pets[pets.length - 1] ?? null;
@@ -105,7 +108,19 @@ export default function HomeScreen() {
     setSheetVisible(false);
   }, []);
 
-  if (loading || onboardingCompleted === null) {
+  if (onboardingCompleted === null) {
+    return (
+      <View className="flex-1 items-center justify-center bg-background-warm">
+        <ActivityIndicator size="large" color="#af674d" />
+      </View>
+    );
+  }
+
+  if (!onboardingCompleted) {
+    return <Redirect href="/onboarding" />;
+  }
+
+  if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-background-warm">
         <ActivityIndicator size="large" color="#af674d" />
@@ -165,13 +180,11 @@ export default function HomeScreen() {
   }
 
   if (!hasPets) {
-    if (!onboardingCompleted) {
-      return <Redirect href="/onboarding" />;
-    }
     return <Redirect href="/pet/new" />;
   }
 
   return (
+    <TabTransitionView tabName="index">
     <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
@@ -193,7 +206,7 @@ export default function HomeScreen() {
                 style={{ backgroundColor: "#F0C9B8" }}
               >
                 {currentPet.photoUrl ? (
-                  <Image
+                  <ImageWithSkeleton
                     source={{ uri: getPetImageUrl(currentPet.photoUrl, "thumbnail")! }}
                     style={{ width: 48, height: 48, borderRadius: 24 }}
                     contentFit="cover"
@@ -415,7 +428,7 @@ export default function HomeScreen() {
                   }}
                 >
                   {pet.photoUrl ? (
-                    <Image
+                    <ImageWithSkeleton
                       source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
                       style={{ width: 44, height: 44, borderRadius: 22 }}
                       contentFit="cover"
@@ -451,7 +464,7 @@ export default function HomeScreen() {
             accessibilityLabel="Add a new pet"
             onPress={() => {
               setSheetVisible(false);
-              router.push("/pet/new");
+              setTimeout(() => setAddPetSheetVisible(true), 400);
             }}
             className="mt-1 flex-row items-center rounded-card px-4 py-3.5 active:opacity-90"
             style={{
@@ -480,7 +493,14 @@ export default function HomeScreen() {
           </Pressable>
         </View>
       </BottomSheet>
+
+      <AddPetSheet
+        visible={addPetSheetVisible}
+        onClose={() => setAddPetSheetVisible(false)}
+        onPetCreated={refetch}
+      />
     </View>
+    </TabTransitionView>
   );
 }
 

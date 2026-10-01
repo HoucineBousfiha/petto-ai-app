@@ -9,7 +9,7 @@ export function useApi() {
   }, [session]);
 
   const apiFetch = useCallback(
-    async (path: string, options: RequestInit = {}) => {
+    async (path: string, options: RequestInit = {}, retries = 0) => {
       const hasAuth = !!(options.headers as Record<string, string>)
         ?.Authorization;
 
@@ -45,8 +45,14 @@ export function useApi() {
       }
 
       if (!res.ok) {
-        console.error(`[api] ${res.status} error:`, JSON.stringify(data));
         const d = data as Record<string, string>;
+        if (res.status === 503 && d.code === "user_provisioning") {
+          if (retries < 3) {
+            await new Promise((r) => setTimeout(r, 2000));
+            return apiFetch(path, options, retries + 1);
+          }
+        }
+        console.error(`[api] ${res.status} error:`, JSON.stringify(data));
         const err = new Error(d.error || "Request failed") as Error & {
           status: number;
           code?: string;

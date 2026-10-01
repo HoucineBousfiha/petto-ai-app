@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image as ExpoImage } from "expo-image";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +19,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSession } from "@clerk/expo";
-import { getPetImageUrl } from "@/utils/imagekit";
+import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useApi } from "@/hooks/use-api";
 import * as Crypto from "expo-crypto";
 
@@ -741,8 +741,9 @@ export default function ReviewScreen() {
                 }}
               >
                 {params.photoUrl ? (
-                  <ExpoImage
+                  <ImageWithSkeleton
                     source={{ uri: getPetImageUrl(params.photoUrl, "avatar")! }}
+                    placeholder={getBlurPlaceholder(params.photoUrl)}
                     contentFit="cover"
                     style={{ width: 134, height: 134, borderRadius: 67 }}
                   />

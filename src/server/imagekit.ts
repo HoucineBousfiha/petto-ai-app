@@ -70,7 +70,7 @@ export function getOptimizedUrl(
   if (transforms?.width) parts.push(`w-${transforms.width}`);
   if (transforms?.height) parts.push(`h-${transforms.height}`);
   if (transforms?.quality) parts.push(`q-${transforms.quality}`);
-  parts.push("fo-auto");
+  parts.push("fo-auto", "f-auto");
 
   const tr = parts.join(",");
   const cleanPath = path.startsWith("/") ? path.slice(1) : path;

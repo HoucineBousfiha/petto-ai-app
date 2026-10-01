@@ -1,11 +1,11 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image as ExpoImage } from "expo-image";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getPetImageUrl } from "@/utils/imagekit";
+import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 
 const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
 const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
@@ -69,22 +69,24 @@ export default function PetCreatedDoneScreen() {
           <View className="mt-1 items-center">
             <View
               className="items-center justify-center"
-              style={{ width: 320, height: 240 }}
+              style={{ width: 300, height: 230 }}
             >
               <View
                 className="items-center justify-center overflow-hidden rounded-full"
                 style={{
-                  width: 154,
-                  height: 154,
+                  width: 160,
+                  height: 160,
                   backgroundColor: "#F0C9B8",
-                  marginBottom: 30,
+                  marginBottom: 32,
+                  marginRight: 6,
                 }}
               >
                 {petImageUrl ? (
-                  <ExpoImage
+                  <ImageWithSkeleton
                     source={{ uri: petImageUrl }}
+                    placeholder={getBlurPlaceholder(photoUrl)}
                     contentFit="cover"
-                    style={{ width: 150, height: 150, borderRadius: 75 }}
+                    style={{ width: 156, height: 156, borderRadius: 78 }}
                   />
                 ) : (
                   <Image
@@ -97,17 +99,22 @@ export default function PetCreatedDoneScreen() {
               <View
                 pointerEvents="none"
                 style={{
-                  width: 390,
-                  height: 292,
+                  width: 300,
+                  height: 225,
                   position: "absolute",
-                  top: -44,
+                  top: -10,
                   zIndex: 1,
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.25,
+                  shadowRadius: 3,
+                  elevation: 6,
                 }}
               >
                 <Image
                   source={decorationImg}
                   resizeMode="contain"
-                  style={{ width: 390, height: 292 }}
+                  style={{ width: 300, height: 225 }}
                 />
               </View>
             </View>

@@ -10,7 +10,7 @@ module.exports = {
         success: "#6B8F71",
         "success-light": "#E6F4EA",
         error: "#E36A5A",
-        background: "#FAF9F7",
+        background: "#fefaf5",
         "background-warm": "#FDF5EF",
         surface: "#F6F4EE",
         "surface-light": "#E6F4EA",

@@ -2,9 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { TabTransitionView } from "@/components/TabTransitionView";
 
 export default function HistoryScreen() {
   return (
+    <TabTransitionView tabName="history">
     <View className="flex-1 bg-background-warm">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
@@ -27,5 +29,6 @@ export default function HistoryScreen() {
         </View>
       </SafeAreaView>
     </View>
+    </TabTransitionView>
   );
 }
