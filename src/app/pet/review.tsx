@@ -18,6 +18,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { useSession } from "@clerk/expo";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useApi } from "@/hooks/use-api";
@@ -53,71 +54,6 @@ const EMPTY_FIELDS: PetFields = {
   aiSummary: "",
 };
 
-type BgItem = {
-  top?: number;
-  bottom?: number;
-  left?: number;
-  right?: number;
-};
-
-const SHAPES: (BgItem & { size: number; opacity: number })[] = [
-  { top: 30, right: -20, size: 120, opacity: 0.18 },
-  { top: 200, left: -30, size: 90, opacity: 0.12 },
-  { bottom: 220, right: 10, size: 100, opacity: 0.15 },
-  { bottom: 60, left: -15, size: 110, opacity: 0.14 },
-  { top: 420, right: -10, size: 80, opacity: 0.1 },
-];
-
-const SPARKLES: (BgItem & { size: number; opacity: number; rotate: string })[] = [
-  { top: 60, left: 30, size: 18, opacity: 0.25, rotate: "15deg" },
-  { top: 120, right: 40, size: 14, opacity: 0.18, rotate: "-10deg" },
-  { top: 280, left: 15, size: 12, opacity: 0.15, rotate: "30deg" },
-  { top: 350, right: 25, size: 16, opacity: 0.22, rotate: "5deg" },
-  { bottom: 260, left: 45, size: 14, opacity: 0.18, rotate: "-20deg" },
-  { bottom: 180, right: 20, size: 10, opacity: 0.14, rotate: "40deg" },
-  { bottom: 80, left: 20, size: 16, opacity: 0.2, rotate: "-5deg" },
-  { top: 500, right: 50, size: 12, opacity: 0.16, rotate: "25deg" },
-];
-
-function SparkleBackground() {
-  return (
-    <View className="absolute inset-0" pointerEvents="none">
-      {SHAPES.map((sh, i) => (
-        <View
-          key={`shape-${i}`}
-          style={{
-            position: "absolute",
-            top: sh.top,
-            bottom: sh.bottom,
-            left: sh.left,
-            right: sh.right,
-            width: sh.size,
-            height: sh.size,
-            borderRadius: sh.size / 2,
-            backgroundColor: "#F0C9B8",
-            opacity: sh.opacity,
-          }}
-        />
-      ))}
-      {SPARKLES.map((s, i) => (
-        <View
-          key={`sparkle-${i}`}
-          style={{
-            position: "absolute",
-            top: s.top,
-            bottom: s.bottom,
-            left: s.left,
-            right: s.right,
-            transform: [{ rotate: s.rotate }],
-          }}
-        >
-          <Ionicons name="sparkles" size={s.size} color="#af674d" style={{ opacity: s.opacity }} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const DOT_COUNT = 3;
 const DOT_CYCLE_MS = 600;
 
@@ -145,9 +81,8 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
   }, [dotAnims]);
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <StatusBar style="dark" />
-      <SparkleBackground />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View className="flex-1 items-center justify-center px-8">
           <Image
@@ -207,7 +142,7 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
           </Pressable>
         </View>
       </SafeAreaView>
-    </View>
+    </ScreenBackground>
   );
 }
 
@@ -629,7 +564,7 @@ export default function ReviewScreen() {
 
   if (aiError) {
     return (
-      <View className="flex-1 bg-background-warm">
+      <ScreenBackground>
         <StatusBar style="dark" />
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top"]}>
           <View
@@ -655,14 +590,14 @@ export default function ReviewScreen() {
             </Pressable>
           </View>
         </SafeAreaView>
-      </View>
+      </ScreenBackground>
     );
   }
 
   const petName = fields.name || "your pet";
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <KeyboardAvoidingView
@@ -922,6 +857,6 @@ export default function ReviewScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </View>
+    </ScreenBackground>
   );
 }

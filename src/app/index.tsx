@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ScreenBackground } from "@/components/ScreenBackground";
 
 const appLogo = require("../../design/app-logo-text.png");
 
@@ -52,9 +53,9 @@ export default function Index() {
 
   if (!isLoaded) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 
@@ -63,7 +64,7 @@ export default function Index() {
   }
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <StatusBar style="dark" />
       <Image
         source={require("../../design/auth-screen-bg.png")}
@@ -170,6 +171,6 @@ export default function Index() {
           </Text>
         </View>
       </SafeAreaView>
-    </View>
+    </ScreenBackground>
   );
 }

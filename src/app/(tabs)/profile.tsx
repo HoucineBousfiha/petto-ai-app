@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { usePets } from "@/hooks/use-pets";
 import { getUserImageUrl, getPetImageUrl } from "@/utils/imagekit";
@@ -101,15 +102,15 @@ export default function ProfileScreen() {
 
   if (loading || deletingAccount) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 
   return (
-    <TabTransitionView tabName="profile">
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
+      <TabTransitionView tabName="profile">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView
@@ -345,7 +346,7 @@ export default function ProfileScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-    </View>
-    </TabTransitionView>
+      </TabTransitionView>
+    </ScreenBackground>
   );
 }

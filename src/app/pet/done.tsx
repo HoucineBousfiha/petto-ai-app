@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 
 const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
@@ -48,7 +49,7 @@ export default function PetCreatedDoneScreen() {
   }, []);
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
@@ -264,6 +265,6 @@ export default function PetCreatedDoneScreen() {
           </Pressable>
         </View>
       </SafeAreaView>
-    </View>
+    </ScreenBackground>
   );
 }

@@ -8,6 +8,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AddPetSheet } from "@/components/AddPetSheet";
 import { BottomSheet } from "@/components/BottomSheet";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
@@ -110,9 +111,9 @@ export default function HomeScreen() {
 
   if (onboardingCompleted === null) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 
@@ -122,15 +123,15 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 
   if (error === "provisioning") {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm px-8">
+      <ScreenBackground className="items-center justify-center px-8">
         <Ionicons name="paw" size={48} color="#af674d" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Setting up your account
@@ -152,13 +153,13 @@ export default function HomeScreen() {
             Try again
           </Text>
         </Pressable>
-      </View>
+      </ScreenBackground>
     );
   }
 
   if (error) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm px-8">
+      <ScreenBackground className="items-center justify-center px-8">
         <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Something went wrong
@@ -175,7 +176,7 @@ export default function HomeScreen() {
             Try again
           </Text>
         </Pressable>
-      </View>
+      </ScreenBackground>
     );
   }
 
@@ -184,8 +185,8 @@ export default function HomeScreen() {
   }
 
   return (
-    <TabTransitionView tabName="index">
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
+      <TabTransitionView tabName="index">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView
@@ -499,8 +500,8 @@ export default function HomeScreen() {
         onClose={() => setAddPetSheetVisible(false)}
         onPetCreated={refetch}
       />
-    </View>
-    </TabTransitionView>
+      </TabTransitionView>
+    </ScreenBackground>
   );
 }
 

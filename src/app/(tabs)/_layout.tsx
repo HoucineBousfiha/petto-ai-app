@@ -1,15 +1,16 @@
 import { useAuth } from "@clerk/expo";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { ActivityIndicator, View } from "react-native";
+import { ScreenBackground } from "@/components/ScreenBackground";
 
 export default function TabLayout() {
   const { isLoaded } = useAuth();
 
   if (!isLoaded) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 

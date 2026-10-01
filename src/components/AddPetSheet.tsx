@@ -5,7 +5,9 @@ import * as Crypto from "expo-crypto";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated as RNAnimated,
   Alert,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -429,21 +431,58 @@ function InputStep({
 }) {
   return (
     <View className="flex-1">
-      <View className="flex-row items-center px-4 pb-3">
-        <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
-          Add a pet
-        </Text>
+      {/* Hero image behind header + tabs, only on describe */}
+      {activeTab === "describe" && (
+        <View className="absolute left-0 right-0" style={{ zIndex: 0, top: -40 }}>
+          <Image
+            source={require("../../assets/images/add-pet-bg-img.png")}
+            style={{ width: "100%", height: 450 }}
+            contentFit="cover"
+            contentPosition="center"
+          />
+          {/* Gradient fade */}
+          <View pointerEvents="none" style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 100 }}>
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.05)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.1)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.15)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.2)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.25)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.3)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.35)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.4)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.45)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.5)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.55)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.6)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.65)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.7)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.75)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.8)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.85)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.9)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.95)" }} />
+            <View style={{ flex: 1, backgroundColor: "#fefaf5" }} />
+          </View>
+        </View>
+      )}
+
+      <View style={{ zIndex: 1 }}>
+        <View className="flex-row items-center px-4 pb-3">
+          <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
+            Add a pet
+          </Text>
+        </View>
+
+        <View className="px-4 pb-0" style={{ zIndex: 20, position: 'relative' }}>
+          <TabSwitcher
+            tabs={TABS}
+            activeTab={activeTab}
+            onTabChange={onTabChange}
+          />
+        </View>
       </View>
 
-      <View className="px-4 pb-0" style={{ zIndex: 20, position: 'relative' }}>
-        <TabSwitcher
-          tabs={TABS}
-          activeTab={activeTab}
-          onTabChange={onTabChange}
-        />
-      </View>
-
-      <View className="flex-1 overflow-hidden">
+      <View className="flex-1 overflow-hidden" style={{ zIndex: 1 }}>
         {activeTab === "describe" ? (
           <Animated.View
             key="describe"
@@ -502,29 +541,14 @@ function CompactDescribeTab({
   return (
     <View className="flex-1">
       <ScrollView
-        className="flex-1 px-4 mt-[-55px]"
-        contentContainerStyle={{ paddingBottom: 12 }}
+        className="flex-1"
+        contentContainerStyle={{ paddingBottom: 12, paddingTop: 230 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View pointerEvents="none" style={{ zIndex: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 4 }}>
-          <Image
-            source={require("../../assets/images/describe-ai-illustration.png")}
-            style={{
-              width: 330,
-              height: 330,
-              marginLeft: 0,
-              marginTop: -15,
-              marginBottom: -97,
-            }}
-            contentFit="contain"
-          />
-        </View>
-
         <View
-          className="rounded-2xl px-4 pb-2.5 pt-1.5"
+          className="mx-4 rounded-2xl px-4 pb-2.5 pt-1.5"
           style={{
-            zIndex: 1,
             backgroundColor: "#FFFCFA",
             borderWidth: 1,
             borderColor: "#E5E7EB",
@@ -544,12 +568,12 @@ function CompactDescribeTab({
             onChangeText={onDescriptionChange}
             accessibilityLabel="Describe your pet"
             scrollEnabled
-            className="min-h-[120px]"
+            className="min-h-[110px]"
             style={{
               textAlignVertical: "top",
-              fontSize: 18,
-              lineHeight: 28,
-              letterSpacing: 0.2,
+              fontSize: 19,
+              lineHeight: 30,
+              letterSpacing: 0.3,
               color: "#585E6A",
               fontWeight: "500",
               maxHeight: 180,
@@ -563,7 +587,7 @@ function CompactDescribeTab({
           </Text>
         </View>
 
-        <View className="mt-14 items-center justify-center">
+        <View className="mt-8 self-center items-center justify-center">
           {imagePicker.uri ? (
             <Animated.View
               key={imagePicker.uri}
@@ -651,22 +675,23 @@ function CompactDescribeTab({
               )}
             </Animated.View>
           ) : (
-            <Animated.View entering={FadeIn.duration(200)}>
+            <Animated.View entering={FadeIn.duration(200)} className="items-center">
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Add a photo"
                 onPress={handlePhotoPick}
                 className="items-center justify-center overflow-hidden"
                 style={{
-                  width: 160,
-                  height: 160,
-                  borderRadius: 80,
+                  width: 140,
+                  height: 140,
+                  borderRadius: 70,
                   borderWidth: 2,
                   borderStyle: "dashed",
                   borderColor: "#9CA3AF",
+                  backgroundColor: "rgba(255,255,255,0.5)",
                 }}
               >
-                <Ionicons name="camera-outline" size={42} color="#6B7280" />
+                <Ionicons name="camera-outline" size={36} color="#6B7280" />
                 <Text style={{ fontSize: 14, color: "#6B7280", marginTop: 4 }}>
                   Add a photo
                 </Text>
@@ -1511,33 +1536,82 @@ function CompactFormTab({
    AI Loading Step
    ────────────────────────────────────────────────────────────── */
 
+const LOADING_DOT_COUNT = 3;
+const LOADING_DOT_CYCLE_MS = 600;
+
 function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
+  const [dotAnims] = useState(() =>
+    Array.from({ length: LOADING_DOT_COUNT }, () => new RNAnimated.Value(0)),
+  );
+
+  useEffect(() => {
+    let step = 0;
+    const advance = () => {
+      dotAnims.forEach((anim, i) => {
+        RNAnimated.timing(anim, {
+          toValue: i === step ? 1 : 0,
+          duration: 300,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: false,
+        }).start();
+      });
+      step = (step + 1) % LOADING_DOT_COUNT;
+    };
+    advance();
+    const interval = setInterval(advance, LOADING_DOT_CYCLE_MS);
+    return () => clearInterval(interval);
+  }, [dotAnims]);
+
   return (
     <View className="flex-1 items-center justify-center px-8">
-      <View
-        className="items-center justify-center rounded-full"
-        style={{ width: 80, height: 80, backgroundColor: "#FDF0ED" }}
-      >
-        <Ionicons name="sparkles" size={36} color="#af674d" />
-      </View>
-      <Text className="mt-5 text-center text-h3 font-semibold text-text-primary">
-        Understanding your pet...
-      </Text>
-      <Text className="mt-2 text-center text-body text-text-secondary">
-        Our AI is processing your description
-      </Text>
-      <ActivityIndicator
-        size="small"
-        color="#af674d"
-        style={{ marginTop: 20 }}
+      <Image
+        source={require("../../assets/images/loading-screen-illustration.png")}
+        style={{ width: 300, height: 300 }}
+        contentFit="contain"
       />
+      <Text
+        className="mt-6 text-center font-semibold"
+        style={{ fontSize: 26, lineHeight: 34, letterSpacing: 0.5, color: "#3D3024" }}
+      >
+        Understanding{"\n"}your pet...
+      </Text>
+      <Text
+        className="mt-3 text-center"
+        style={{ fontSize: 15, lineHeight: 22, maxWidth: 280, color: "#A0917F" }}
+      >
+        Our AI is extracting the important{"\n"}information from your description.
+      </Text>
+      <View className="mt-6 flex-row items-center gap-3">
+        {dotAnims.map((anim, i) => {
+          const scale = anim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, 1.4],
+          });
+          const bgColor = anim.interpolate({
+            inputRange: [0, 1],
+            outputRange: ["#F0C9B8", "#af674d"],
+          });
+          return (
+            <RNAnimated.View
+              key={i}
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: 5,
+                backgroundColor: bgColor,
+                transform: [{ scale }],
+              }}
+            />
+          );
+        })}
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Cancel"
         onPress={onCancel}
-        className="mt-6 rounded-full border border-primary-light px-8 py-3 active:opacity-80"
+        className="mt-8 rounded-full border border-primary-light bg-primary-light px-10 py-3.5 active:opacity-80"
       >
-        <Text className="text-body font-semibold text-primary">Cancel</Text>
+        <Text className="text-button font-semibold text-primary">Cancel</Text>
       </Pressable>
     </View>
   );

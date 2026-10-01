@@ -5,6 +5,7 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { ErrorBoundary, Redirect, Stack, useSegments } from "expo-router";
 import * as Sentry from "@sentry/react-native";
 import { ActivityIndicator, View } from "react-native";
+import { ScreenBackground } from "@/components/ScreenBackground";
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
@@ -41,9 +42,9 @@ function RootNavigation() {
 
   if (!isLoaded) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 

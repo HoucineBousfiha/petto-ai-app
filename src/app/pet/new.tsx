@@ -1,3 +1,8 @@
+import { BottomSheet } from "@/components/BottomSheet";
+import { ImageSourceSheet } from "@/components/ImageSourceSheet";
+import { TabSwitcher } from "@/components/TabSwitcher";
+import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
+import { useImagePicker } from "@/hooks/use-image-picker";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Image } from "expo-image";
@@ -24,11 +29,7 @@ import Animated, {
   SlideOutRight,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BottomSheet } from "@/components/BottomSheet";
-import { ImageSourceSheet } from "@/components/ImageSourceSheet";
-import { TabSwitcher } from "@/components/TabSwitcher";
-import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
-import { useImagePicker } from "@/hooks/use-image-picker";
+import { ScreenBackground } from "@/components/ScreenBackground";
 
 type PetFields = {
   name: string;
@@ -159,9 +160,45 @@ export default function NewPetScreen() {
   }, []);
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <StatusBar style="dark" />
-      <SafeAreaView className="flex-1" edges={["top"]}>
+
+      {/* Hero image — absolutely positioned behind header + tabs, only on describe */}
+      {activeTab === "describe" && (
+        <View className="absolute left-0 right-0 top-0" style={{ zIndex: 0 }}>
+          <Image
+            source={require("../../../assets/images/add-pet-bg-img.png")}
+            style={{ width: "100%", height: 480 }}
+            contentFit="cover"
+            contentPosition="center"
+          />
+          {/* Stacked gradient fade from image to background */}
+          <View pointerEvents="none" style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 100 }}>
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.05)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.1)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.15)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.2)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.25)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.3)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.35)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.4)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.45)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.5)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.55)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.6)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.65)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.7)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.75)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.8)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.85)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.9)" }} />
+            <View style={{ flex: 1, backgroundColor: "rgba(253,245,239,0.95)" }} />
+            <View style={{ flex: 1, backgroundColor: "#FDF5EF" }} />
+          </View>
+        </View>
+      )}
+
+      <SafeAreaView className="flex-1" edges={["top"]} style={{ zIndex: 1 }}>
         <KeyboardAvoidingView
           className="flex-1"
           behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -236,7 +273,7 @@ export default function NewPetScreen() {
         onClose={imagePicker.hideSourcePicker}
         onSelect={imagePicker.handleSourceSelected}
       />
-    </View>
+    </ScreenBackground>
   );
 }
 
@@ -260,25 +297,15 @@ function DescribeTab({
   return (
     <View className="flex-1">
     <ScrollView
-      className="flex-1 px-5 mt-[-55px]"
-      contentContainerStyle={{ paddingBottom: 24 }}
+      className="flex-1"
+      contentContainerStyle={{ paddingBottom: 24, paddingTop: 210 }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Robot illustration */}
-      <View pointerEvents="none" style={{ zIndex: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 4 }}>
-        <Image
-          source={require("../../../assets/images/describe-ai-illustration.png")}
-          style={{ width: 330, height: 330, marginLeft: 0, marginTop: -15, marginBottom: -97 }}
-          contentFit="contain"
-        />
-      </View>
-
       {/* Text input area */}
       <View
-        className="rounded-3xl px-4 pb-3 pt-1"
+        className="mx-5 rounded-3xl px-4 pb-3 pt-1"
         style={{
-          zIndex: 1,
           backgroundColor: "#FFFCFA",
           borderWidth: 1,
           borderColor: "#E5E7EB",
@@ -298,11 +325,11 @@ function DescribeTab({
           onChangeText={onDescriptionChange}
           accessibilityLabel="Describe your pet"
           scrollEnabled
-          className="min-h-[140px]"
+          className="min-h-[130px]"
           style={{
             textAlignVertical: "top",
-            fontSize: 21,
-            lineHeight: 33,
+            fontSize: 19,
+            lineHeight: 30,
             letterSpacing: 0.3,
             color: "#585E6A",
             fontWeight: "500",
@@ -315,7 +342,7 @@ function DescribeTab({
       </View>
 
       {/* Photo picker */}
-      <View className="mt-8 items-center justify-center">
+      <View className="mt-8 self-center items-center justify-center">
         {imagePicker.uri ? (
           <Animated.View
             key={imagePicker.uri}
@@ -329,9 +356,9 @@ function DescribeTab({
               disabled={imagePicker.uploading}
               className="items-center justify-center overflow-hidden"
               style={{
-                width: 180,
-                height: 180,
-                borderRadius: 90,
+                width: 140,
+                height: 140,
+                borderRadius: 70,
                 borderWidth: 2,
                 borderStyle: "solid",
                 borderColor: "#F0C9B8",
@@ -344,10 +371,10 @@ function DescribeTab({
             >
               <Image
                 source={{ uri: imagePicker.uri }}
-                style={{ width: 176, height: 176, borderRadius: 88 }}
+                style={{ width: 136, height: 136, borderRadius: 68 }}
                 contentFit="cover"
               />
-              <UploadProgressOverlay stage={imagePicker.uploadStage} size={176} />
+              <UploadProgressOverlay stage={imagePicker.uploadStage} size={136} />
             </Pressable>
 
             {/* Floating action buttons */}
@@ -403,22 +430,23 @@ function DescribeTab({
             )}
           </Animated.View>
         ) : (
-          <Animated.View entering={FadeIn.duration(200)}>
+          <Animated.View entering={FadeIn.duration(200)} className="items-center">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add a photo"
               onPress={handlePhotoPick}
               className="items-center justify-center overflow-hidden"
               style={{
-                width: 180,
-                height: 180,
-                borderRadius: 90,
+                width: 140,
+                height: 140,
+                borderRadius: 70,
                 borderWidth: 2,
                 borderStyle: "dashed",
                 borderColor: "#9CA3AF",
+                backgroundColor: "rgba(255,255,255,0.5)",
               }}
             >
-              <Ionicons name="camera-outline" size={44} color="#6B7280" />
+              <Ionicons name="camera-outline" size={36} color="#6B7280" />
               <Text className="mt-2" style={{ fontSize: 14, color: "#6B7280" }}>
                 Add a photo
               </Text>

@@ -13,6 +13,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import Animated, {
   useAnimatedStyle,
   withTiming,
@@ -228,7 +229,7 @@ export default function OnboardingScreen() {
   const isLastStep = currentIndex === STEPS.length - 1;
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["bottom"]}>
         <View
@@ -309,6 +310,6 @@ export default function OnboardingScreen() {
           </View>
         </View>
       </SafeAreaView>
-    </View>
+    </ScreenBackground>
   );
 }

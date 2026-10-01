@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { useApi } from "@/hooks/use-api";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
@@ -146,25 +147,25 @@ export default function EditPetScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm">
+      <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color="#af674d" />
-      </View>
+      </ScreenBackground>
     );
   }
 
   if (error || !pet) {
     return (
-      <View className="flex-1 items-center justify-center bg-background-warm px-8">
+      <ScreenBackground className="items-center justify-center px-8">
         <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           {error || "Pet not found"}
         </Text>
-      </View>
+      </ScreenBackground>
     );
   }
 
   return (
-    <View className="flex-1 bg-background-warm">
+    <ScreenBackground>
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <KeyboardAvoidingView
@@ -422,6 +423,6 @@ export default function EditPetScreen() {
         onClose={imagePicker.hideSourcePicker}
         onSelect={imagePicker.handleSourceSelected}
       />
-    </View>
+    </ScreenBackground>
   );
 }

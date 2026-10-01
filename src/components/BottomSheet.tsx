@@ -153,24 +153,24 @@ export function BottomSheet({ visible, onClose, children, fullScreen }: BottomSh
 
           {fullScreen ? (
             <Animated.View
-              className="rounded-t-3xl bg-background"
+              className="overflow-hidden rounded-t-3xl bg-background"
               style={[sheetStyle, { height: SCREEN_HEIGHT * 0.92 }]}
             >
               <GestureDetector gesture={panGesture}>
-                <Animated.View>
+                <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 }}>
                   <View className="items-center py-3">
                     <View
                       className="rounded-full"
                       style={{
                         width: 36,
                         height: 5,
-                        backgroundColor: "rgba(175,103,77,0.25)",
+                        backgroundColor: "rgba(255,255,255,0.6)",
                       }}
                     />
                   </View>
                 </Animated.View>
               </GestureDetector>
-              <View className="flex-1">{children}</View>
+              <View className="flex-1" style={{ paddingTop: 28 }}>{children}</View>
             </Animated.View>
           ) : (
             <GestureDetector gesture={panGesture}>
