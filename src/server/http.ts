@@ -68,6 +68,10 @@ export function handleApiError(err: unknown) {
     console.error("JSON parse error in API:", err.message);
     return errorResponse("Failed to process AI response", 502, "ai_parse_error");
   }
-  console.error("Unhandled API error:", err);
+  if (err instanceof Error) {
+    console.error(`[api] Unhandled error: ${err.message}`, err.stack);
+  } else {
+    console.error("[api] Unhandled error:", err);
+  }
   return errorResponse("Internal server error", 500);
 }

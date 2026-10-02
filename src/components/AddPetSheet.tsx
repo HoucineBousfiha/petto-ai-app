@@ -25,6 +25,7 @@ import Animated, {
   SlideOutLeft,
   SlideOutRight,
 } from "react-native-reanimated";
+import { router } from "expo-router";
 import { BottomSheet } from "./BottomSheet";
 import { ImageSourceSheet } from "./ImageSourceSheet";
 import { TabSwitcher } from "./TabSwitcher";
@@ -60,7 +61,7 @@ const EMPTY_FIELDS: PetFields = {
   aiSummary: "",
 };
 
-type SheetStep = "input" | "ai-loading" | "review" | "done";
+type SheetStep = "input" | "ai-loading" | "review";
 
 const TABS = [
   { key: "describe", label: "Describe", icon: "chatbubble-ellipses-outline" as const },
@@ -299,9 +300,12 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
     setSaving(true);
     try {
       const idempotencyKey = Crypto.randomUUID();
+      const isFromAi = activeTab === "describe";
       const payload: Record<string, unknown> = {
         name: fields.name.trim(),
         idempotencyKey,
+        creationSource: isFromAi ? "ai" : "form",
+        originalDescription: isFromAi ? description : undefined,
       };
       if (fields.species) payload.species = fields.species;
       if (fields.breed) payload.breed = fields.breed;
@@ -319,16 +323,27 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
         payload.photoUrl = imagePicker.uploadResult.url;
       }
 
-      await apiFetch("/api/pets", {
+      const result = await apiFetch("/api/pets", {
         method: "POST",
         body: JSON.stringify(payload),
       });
 
-      setStep("done");
-      setTimeout(() => {
-        onPetCreated();
-        onClose();
-      }, 2000);
+      const petId = result.pet?.id;
+
+      onPetCreated();
+      onClose();
+
+      router.push({
+        pathname: "/pet/done",
+        params: {
+          petId,
+          name: fields.name.trim(),
+          fromAi: isFromAi ? "true" : undefined,
+          ...(imagePicker.uploadResult?.url
+            ? { photoUrl: imagePicker.uploadResult.url }
+            : {}),
+        },
+      });
     } catch (err) {
       const e = err as Error & { code?: string };
       if (e.code === "cap_reached") {
@@ -345,7 +360,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
     } finally {
       setSaving(false);
     }
-  }, [fields, apiFetch, imagePicker.uploadResult, onPetCreated, onClose]);
+  }, [fields, activeTab, description, apiFetch, imagePicker.uploadResult, onPetCreated, onClose]);
 
   const updateField = useCallback((key: keyof PetFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -393,7 +408,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
             onBack={() => setStep("input")}
           />
         )}
-        {step === "done" && <DoneStep petName={fields.name} />}
+        {/* Done step removed — navigates to full Done screen */}
       </KeyboardAvoidingView>
       <ImageSourceSheet
         visible={imagePicker.sourcePickerVisible}
@@ -2085,25 +2100,3 @@ function ReviewStep({
   );
 }
 
-/* ──────────────────────────────────────────────────────────────
-   Done Step
-   ────────────────────────────────────────────────────────────── */
-
-function DoneStep({ petName }: { petName: string }) {
-  return (
-    <View className="flex-1 items-center justify-center px-8">
-      <View
-        className="items-center justify-center rounded-full"
-        style={{ width: 80, height: 80, backgroundColor: "#E6F4EA" }}
-      >
-        <Ionicons name="checkmark" size={40} color="#6B8F71" />
-      </View>
-      <Text className="mt-5 text-center text-h2 font-bold text-text-primary">
-        All set!
-      </Text>
-      <Text className="mt-2 text-center text-body text-text-secondary">
-        {petName}{"'"}s profile has been created
-      </Text>
-    </View>
-  );
-}

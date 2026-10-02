@@ -164,7 +164,7 @@ export function BottomSheet({ visible, onClose, children, fullScreen }: BottomSh
                       style={{
                         width: 36,
                         height: 5,
-                        backgroundColor: "rgba(255,255,255,0.6)",
+                        backgroundColor: "#D1D5DB",
                       }}
                     />
                   </View>

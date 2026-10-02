@@ -29,13 +29,6 @@ export default function TabLayout() {
         />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="history">
-        <NativeTabs.Trigger.Icon
-          sf={{ default: "clock", selected: "clock.fill" }}
-          md="history"
-        />
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="assistant">
         <NativeTabs.Trigger.Icon
           sf={{ default: "sparkles", selected: "sparkles" }}
@@ -43,12 +36,12 @@ export default function TabLayout() {
         />
         <NativeTabs.Trigger.Label>Assistant</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
+      <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Icon
-          sf={{ default: "person", selected: "person.fill" }}
-          md="person"
+          sf={{ default: "clock", selected: "clock.fill" }}
+          md="history"
         />
-        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

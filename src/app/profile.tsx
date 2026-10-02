@@ -14,7 +14,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
-import { TabTransitionView } from "@/components/TabTransitionView";
 import { usePets } from "@/hooks/use-pets";
 import { getUserImageUrl, getPetImageUrl } from "@/utils/imagekit";
 
@@ -110,16 +109,23 @@ export default function ProfileScreen() {
 
   return (
     <ScreenBackground>
-      <TabTransitionView tabName="profile">
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
           <View className="flex-row items-center justify-between px-5 pb-5 pt-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              onPress={() => router.back()}
+              className="h-10 w-10 items-center justify-center active:opacity-70"
+            >
+              <Ionicons name="chevron-back" size={24} color="#1F2937" />
+            </Pressable>
             <Text className="text-h1 font-bold text-text-primary">
               Account
             </Text>
@@ -346,7 +352,6 @@ export default function ProfileScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
-      </TabTransitionView>
     </ScreenBackground>
   );
 }

@@ -133,19 +133,38 @@ export const deleteUser = inngest.createFunction(
 
 export const onPetCreated = inngest.createFunction(
   { id: "pet-created", triggers: [{ event: "pet/created" }] },
-  async ({ event }) => {
-    const { petId, userId, name } = event.data as {
+  async ({ event, step }) => {
+    const { petId, userId, name, creationSource, description } = event.data as {
       petId: string;
       userId: string;
       name: string;
+      creationSource?: "ai" | "form";
+      description?: string;
     };
 
-    const [pet] = await db
-      .select({ id: pets.id, name: pets.name })
-      .from(pets)
-      .where(eq(pets.id, petId));
+    const pet = await step.run("verify-pet", async () => {
+      const [found] = await db
+        .select({ id: pets.id, name: pets.name })
+        .from(pets)
+        .where(eq(pets.id, petId));
+      return found ?? null;
+    });
 
-    return { petId, userId, name, verified: !!pet };
+    if (!pet) return { petId, userId, name, verified: false };
+
+    if (creationSource === "ai" && description) {
+      await step.sendEvent("trigger-ai-routine", {
+        name: "care/routine.generate-ai",
+        data: { petId, userId, description },
+      });
+    } else if (creationSource === "form") {
+      await step.sendEvent("trigger-manual-suggestions", {
+        name: "care/routine.suggest-manual",
+        data: { petId, userId },
+      });
+    }
+
+    return { petId, userId, name, verified: true, creationSource };
   },
 );
 
@@ -266,7 +285,7 @@ export const parsePetDescriptionJob = inngest.createFunction(
   {
     id: "parse-pet-description",
     triggers: [{ event: "pet/description.submitted" }],
-    retries: 1,
+    retries: 3,
   },
   async ({ event }) => {
     const { jobId, description } = event.data as {

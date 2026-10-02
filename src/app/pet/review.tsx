@@ -485,6 +485,8 @@ export default function ReviewScreen() {
       const payload: Record<string, unknown> = {
         name: fields.name.trim(),
         idempotencyKey,
+        creationSource: fromAi ? "ai" : "form",
+        originalDescription: fromAi ? params.description : undefined,
       };
 
       if (fields.species) payload.species = fields.species;
@@ -500,18 +502,33 @@ export default function ReviewScreen() {
       if (params.photoFileId) payload.photoFileId = params.photoFileId;
       if (params.photoUrl) payload.photoUrl = params.photoUrl;
 
-      await apiFetch("/api/pets", {
+      const result = await apiFetch("/api/pets", {
         method: "POST",
         body: JSON.stringify(payload),
       });
 
-      router.replace({
-        pathname: "/pet/done",
-        params: {
-          name: fields.name.trim(),
-          ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
-        },
-      });
+      const petId = result.pet?.id;
+
+      if (!fromAi) {
+        router.replace({
+          pathname: "/pet/routine-setup",
+          params: {
+            petId,
+            name: fields.name.trim(),
+            ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
+          },
+        });
+      } else {
+        router.replace({
+          pathname: "/pet/done",
+          params: {
+            petId,
+            name: fields.name.trim(),
+            fromAi: "true",
+            ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
+          },
+        });
+      }
     } catch (err) {
       const e = err as Error & { code?: string };
       if (e.code === "cap_reached") {

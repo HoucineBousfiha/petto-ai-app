@@ -12,6 +12,17 @@ import {
   processImageUpload,
   processImageDelete,
 } from "@/server/inngest/functions";
+import {
+  generateAiRoutine,
+  generateManualSuggestions,
+  onCarePlanCreated,
+  onCarePlanUpdated,
+  onCarePlanDeleted,
+  onOccurrenceAction,
+  scheduleOccurrenceTimers,
+  careOverdueCron,
+  onOccurrenceDue,
+} from "@/server/inngest/care-functions";
 
 const handler = serve({
   client: inngest,
@@ -26,6 +37,15 @@ const handler = serve({
     onPetsBulkDeleted,
     processImageUpload,
     processImageDelete,
+    generateAiRoutine,
+    generateManualSuggestions,
+    onCarePlanCreated,
+    onCarePlanUpdated,
+    onCarePlanDeleted,
+    onOccurrenceAction,
+    scheduleOccurrenceTimers,
+    careOverdueCron,
+    onOccurrenceDue,
   ],
 });
 

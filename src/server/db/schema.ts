@@ -1,10 +1,12 @@
 import {
+  boolean,
   index,
   jsonb,
   pgTable,
   text,
   timestamp,
   numeric,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -58,6 +60,137 @@ export const petAiJobs = pgTable("pet_ai_jobs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const carePlans = pgTable(
+  "care_plans",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    description: text("description"),
+    timesOfDay: jsonb("times_of_day").notNull().$type<string[]>(),
+    timezone: text("timezone").notNull(),
+    repeatRule: jsonb("repeat_rule")
+      .notNull()
+      .$type<{
+        type: "once" | "daily" | "weekdays" | "interval";
+        weekdays?: number[];
+        intervalDays?: number;
+        endDate?: string;
+      }>(),
+    startDate: text("start_date").notNull(),
+    extraDetails: jsonb("extra_details").$type<Record<string, string>>(),
+    source: text("source").notNull().default("user"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("care_plans_pet_id_idx").on(t.petId),
+    index("care_plans_user_id_idx").on(t.userId),
+    index("care_plans_active_idx").on(t.petId, t.isActive),
+  ],
+);
+
+export const careOccurrenceOverrides = pgTable(
+  "care_occurrence_overrides",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => carePlans.id, { onDelete: "cascade" }),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    occurrenceDate: text("occurrence_date").notNull(),
+    occurrenceTime: text("occurrence_time").notNull(),
+    status: text("status").notNull(),
+    completedAt: timestamp("completed_at"),
+    completedBy: text("completed_by"),
+    rescheduledDate: text("rescheduled_date"),
+    rescheduledTime: text("rescheduled_time"),
+    snoozedUntil: text("snoozed_until"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("overrides_plan_date_idx").on(t.planId, t.occurrenceDate),
+    index("overrides_pet_date_idx").on(t.petId, t.occurrenceDate),
+    uniqueIndex("overrides_unique_idx").on(
+      t.planId,
+      t.occurrenceDate,
+      t.occurrenceTime,
+    ),
+  ],
+);
+
+export const careLogs = pgTable(
+  "care_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    planId: uuid("plan_id"),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    status: text("status").notNull(),
+    scheduledAt: timestamp("scheduled_at").notNull(),
+    recordedAt: timestamp("recorded_at").defaultNow().notNull(),
+    completedBy: text("completed_by"),
+    notes: text("notes"),
+    extraDetails: jsonb("extra_details").$type<Record<string, string>>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("care_logs_pet_id_idx").on(t.petId),
+    index("care_logs_pet_date_idx").on(t.petId, t.scheduledAt),
+    index("care_logs_user_id_idx").on(t.userId),
+  ],
+);
+
+export const careSuggestions = pgTable(
+  "care_suggestions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    suggestedTime: text("suggested_time").notNull(),
+    repeatRule: jsonb("repeat_rule")
+      .notNull()
+      .$type<{
+        type: "once" | "daily" | "weekdays" | "interval";
+        weekdays?: number[];
+        intervalDays?: number;
+      }>(),
+    extraDetails: jsonb("extra_details").$type<Record<string, string>>(),
+    isPreselected: boolean("is_preselected").notNull().default(false),
+    source: text("source").notNull().default("rules"),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("care_suggestions_pet_idx").on(t.petId, t.status),
+  ],
+);
 
 export const idempotencyKeys = pgTable("idempotency_keys", {
   key: text("key").primaryKey(),

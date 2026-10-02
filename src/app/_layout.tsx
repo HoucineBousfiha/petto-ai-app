@@ -5,7 +5,9 @@ import { tokenCache } from "@clerk/expo/token-cache";
 import { ErrorBoundary, Redirect, Stack, useSegments } from "expo-router";
 import * as Sentry from "@sentry/react-native";
 import { ActivityIndicator, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { ActivePetProvider } from "@/hooks/use-active-pet";
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
@@ -63,6 +65,9 @@ function RootNavigation() {
         <Stack.Screen name="(tabs)" redirect={!isSignedIn} />
         <Stack.Screen name="pet/new" redirect={!isSignedIn} />
         <Stack.Screen name="pet/review" redirect={!isSignedIn} />
+        <Stack.Screen name="pet/routine-setup" redirect={!isSignedIn} />
+        <Stack.Screen name="care/add" redirect={!isSignedIn} />
+        <Stack.Screen name="profile" redirect={!isSignedIn} />
       </Stack>
     </>
   );
@@ -70,9 +75,13 @@ function RootNavigation() {
 
 function RootLayout() {
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <RootNavigation />
-    </ClerkProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+        <ActivePetProvider>
+          <RootNavigation />
+        </ActivePetProvider>
+      </ClerkProvider>
+    </GestureHandlerRootView>
   );
 }
 
