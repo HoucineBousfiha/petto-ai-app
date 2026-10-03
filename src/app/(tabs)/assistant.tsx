@@ -10,7 +10,7 @@ export default function AssistantScreen() {
     <ScreenBackground>
       <TabTransitionView tabName="assistant">
         <StatusBar style="dark" />
-        <SafeAreaView className="flex-1" edges={["top"]}>
+        <SafeAreaView className="flex-1" edges={["top"]} style={{ paddingBottom: 80 }}>
           <View className="px-5 pb-4 pt-3">
             <Text className="text-h1 font-bold text-text-primary">
               Assistant

@@ -18,7 +18,7 @@ export function ScreenBackground({
           source={bgShapes}
           className="h-full w-full"
           resizeMode="cover"
-          style={{ opacity: 0.25 }}
+          style={{ opacity: 0.2 }}
         />
       </View>
       {children}

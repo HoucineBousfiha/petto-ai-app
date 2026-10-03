@@ -1,52 +1,89 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
+import { useOccurrences } from "@/hooks/use-care";
+import { CARE_TYPE_ICONS } from "@/server/care/types";
+import type { CareType } from "@/server/care/types";
 
 const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
 const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
 
-type CareTask = {
-  id: string;
-  icon: React.ReactNode;
-  title: string;
-  time: string;
-  done: boolean;
-};
+function formatTime(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const displayH = h % 12 || 12;
+  return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+}
 
-const DUMMY_CARE_TASKS: CareTask[] = [
-  {
-    id: "1",
-    icon: (
-      <MaterialCommunityIcons name="food-drumstick" size={22} color="#6B8F71" />
-    ),
-    title: "Breakfast",
-    time: "8:00 AM",
-    done: true,
-  },
-  {
-    id: "2",
-    icon: <Ionicons name="paw" size={22} color="#af674d" />,
-    title: "Morning walk",
-    time: "10:30 AM",
-    done: false,
-  },
-];
+function getOccurrenceIcon(type: CareType) {
+  const config = CARE_TYPE_ICONS[type] ?? CARE_TYPE_ICONS.custom;
+  const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
+    restaurant: "restaurant",
+    medkit: "medkit",
+    footsteps: "footsteps",
+    brush: "brush",
+    calendar: "calendar",
+    "ellipsis-horizontal": "ellipsis-horizontal",
+  };
+  return {
+    iconName: iconMap[config.icon] ?? "ellipsis-horizontal",
+    iconColor: config.iconColor,
+  };
+}
 
 export default function PetCreatedDoneScreen() {
-  const { name, photoUrl } = useLocalSearchParams<{ name: string; photoUrl?: string }>();
+  const { petId, name, photoUrl, fromAi } = useLocalSearchParams<{
+    petId?: string;
+    name: string;
+    photoUrl?: string;
+    fromAi?: string;
+  }>();
   const petName = name || "your pet";
   const petImageUrl = getPetImageUrl(photoUrl, "avatar");
+  const { overdue, today, upcoming, loading: careLoading, refetch } = useOccurrences(petId ?? null);
+  const todayAll = [...overdue, ...today];
+  const totalOccurrences = overdue.length + today.length + upcoming.length;
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
     return () => sub.remove();
   }, []);
+
+  const shouldPollRoutine = fromAi === "true" || fromAi === "form-routine";
+
+  useEffect(() => {
+    if (!petId || totalOccurrences > 0 || !shouldPollRoutine) return;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const maxAttempts = 20;
+    function getDelay(attempt: number): number {
+      if (attempt < 3) return 800;
+      if (attempt < 6) return 1500;
+      if (attempt < 10) return 2500;
+      return 4000;
+    }
+    function poll() {
+      if (attempts >= maxAttempts) return;
+      timer = setTimeout(() => {
+        attempts++;
+        void refetch().then(() => poll());
+      }, getDelay(attempts));
+    }
+    poll();
+    return () => clearTimeout(timer);
+  }, [petId, totalOccurrences, shouldPollRoutine, refetch]);
+
+  const isAi = fromAi === "true" || fromAi === "form-routine";
+  const hasTasks = todayAll.length > 0;
+  const [showAll, setShowAll] = useState(false);
+  const visibleTasks = showAll ? todayAll : todayAll.slice(0, 2);
 
   return (
     <ScreenBackground>
@@ -58,7 +95,6 @@ export default function PetCreatedDoneScreen() {
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Title */}
           <Text
             className="mt-8 text-center font-semibold"
             style={{ fontSize: 28, lineHeight: 36, color: "#1B3A4B" }}
@@ -66,7 +102,7 @@ export default function PetCreatedDoneScreen() {
             You{"'"}re all set
           </Text>
 
-          {/* Pet avatar with decoration image */}
+          {/* Pet avatar with decoration */}
           <View className="mt-1 items-center">
             <View
               className="items-center justify-center"
@@ -121,7 +157,6 @@ export default function PetCreatedDoneScreen() {
             </View>
           </View>
 
-          {/* Subtitle */}
           <Text
             className="mt-1 px-10 text-center font-medium"
             style={{ fontSize: 17, lineHeight: 24, color: "#1B3A4B" }}
@@ -129,8 +164,25 @@ export default function PetCreatedDoneScreen() {
             PETTO is ready to help you care{"\n"}for {petName} every day.
           </Text>
 
+          {/* AI-generated banner */}
+          {isAi && hasTasks && (
+            <View className="mx-5 mt-5">
+              <View
+                className="flex-row items-center rounded-card px-4 py-3"
+                style={{ backgroundColor: "#FDE8E0" }}
+              >
+                <Ionicons name="sparkles" size={18} color="#af674d" />
+                <Text className="ml-2 flex-1 text-caption font-medium" style={{ color: "#af674d" }}>
+                  {fromAi === "form-routine"
+                    ? `We built ${petName}'s routine from your preferences. Edit anytime.`
+                    : `We set up ${petName}'s routine from what you told us. Edit anytime.`}
+                </Text>
+              </View>
+            </View>
+          )}
+
           {/* Today's care card */}
-          <View className="mx-5 mt-8">
+          <View className="mx-5 mt-5">
             <View
               className="rounded-card bg-white px-5 py-5"
               style={{
@@ -143,7 +195,6 @@ export default function PetCreatedDoneScreen() {
                 elevation: 2,
               }}
             >
-              {/* Section header */}
               <View className="mb-4 flex-row items-center justify-between">
                 <Text
                   className="font-bold"
@@ -151,68 +202,81 @@ export default function PetCreatedDoneScreen() {
                 >
                   Today{"'"}s care
                 </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="View all care tasks"
-                  className="flex-row items-center gap-0.5 py-1 pl-2 active:opacity-70"
-                  hitSlop={8}
-                >
-                  <Text
-                    className="font-medium"
-                    style={{ fontSize: 14, color: "#1B3A4B" }}
+                {hasTasks && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setShowAll((v) => !v)}
+                    hitSlop={8}
+                    className="flex-row items-center gap-1"
                   >
-                    View all
-                  </Text>
-                  <Ionicons name="chevron-forward" size={16} color="#1B3A4B" />
-                </Pressable>
+                    <Text className="text-caption font-semibold" style={{ color: "#af674d" }}>
+                      {showAll ? "Show less" : "View all"}
+                    </Text>
+                    <Ionicons
+                      name={showAll ? "chevron-up" : "chevron-forward"}
+                      size={14}
+                      color="#af674d"
+                    />
+                  </Pressable>
+                )}
               </View>
 
-              {/* Care tasks */}
-              {DUMMY_CARE_TASKS.map((task, index) => (
-                <View key={task.id}>
-                  {index > 0 && (
-                    <View
-                      className="my-3"
-                      style={{ height: 1, backgroundColor: "#F0EDE8" }}
-                    />
+              {careLoading && !hasTasks ? (
+                <View>
+                  <CareActivitySkeleton count={3} variant="done" />
+                  {shouldPollRoutine && (
+                    <Text className="mt-4 text-center text-caption text-text-secondary">
+                      Setting up care activities...
+                    </Text>
                   )}
-                  <View className="flex-row items-center py-1">
-                    <View
-                      className="mr-4 h-12 w-12 items-center justify-center rounded-full"
-                      style={{ backgroundColor: "#FAF0E6" }}
-                    >
-                      {task.icon}
-                    </View>
-                    <View className="flex-1">
-                      <Text
-                        className="font-semibold"
-                        style={{ fontSize: 16, color: "#1B3A4B" }}
-                      >
-                        {task.title}
-                      </Text>
-                      <Text
-                        className="mt-0.5"
-                        style={{ fontSize: 14, color: "#9CA3AF" }}
-                      >
-                        {task.time}
-                      </Text>
-                    </View>
-                    {task.done ? (
-                      <View
-                        className="h-8 w-8 items-center justify-center rounded-full"
-                        style={{ backgroundColor: "#6B8F71" }}
-                      >
-                        <Ionicons name="checkmark" size={18} color="#FFFFFF" />
-                      </View>
-                    ) : (
-                      <View
-                        className="h-8 w-8 rounded-full"
-                        style={{ borderWidth: 2, borderColor: "#D1D5DB" }}
-                      />
-                    )}
-                  </View>
                 </View>
-              ))}
+              ) : hasTasks ? (
+                visibleTasks.map((occ, index) => {
+                  const { iconName, iconColor } = getOccurrenceIcon(occ.type);
+                  return (
+                    <View key={`${occ.planId}-${occ.time}`}>
+                      {index > 0 && (
+                        <View
+                          className="my-3"
+                          style={{ height: 1, backgroundColor: "#F0EDE8" }}
+                        />
+                      )}
+                      <View className="flex-row items-center py-1">
+                        <View
+                          className="mr-4 h-12 w-12 items-center justify-center rounded-full"
+                          style={{ backgroundColor: "#FAF0E6" }}
+                        >
+                          <Ionicons name={iconName} size={22} color={iconColor} />
+                        </View>
+                        <View className="flex-1">
+                          <Text
+                            className="font-semibold"
+                            style={{ fontSize: 16, color: "#1B3A4B" }}
+                          >
+                            {occ.title}
+                          </Text>
+                          <Text
+                            className="mt-0.5"
+                            style={{ fontSize: 14, color: "#9CA3AF" }}
+                          >
+                            {formatTime(occ.time)}
+                          </Text>
+                        </View>
+                        <View
+                          className="h-8 w-8 rounded-full"
+                          style={{ borderWidth: 2, borderColor: "#D1D5DB" }}
+                        />
+                      </View>
+                    </View>
+                  );
+                })
+              ) : (
+                <View className="items-center py-4">
+                  <Text className="text-body text-text-secondary">
+                    No care activities yet. You can add them from Home.
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
 
@@ -254,7 +318,10 @@ export default function PetCreatedDoneScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Go to ${petName}'s home`}
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => {
+              router.dismissAll();
+              router.replace("/(tabs)");
+            }}
             className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
             style={{ height: 56 }}
           >

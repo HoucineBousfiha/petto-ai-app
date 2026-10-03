@@ -74,7 +74,16 @@ export default function Index() {
       />
 
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <View className="items-center pt-2">
+        <View
+          className="items-center -mt-2"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 1,
+            elevation: 4,
+          }}
+        >
           <Image
             source={appLogo}
             accessibilityLabel="Petto logo"

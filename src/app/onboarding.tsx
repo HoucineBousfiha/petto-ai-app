@@ -134,7 +134,15 @@ function OnboardingPage({
       {step.showLogo && (
         <View
           className="items-center pt-14"
-          style={{ position: "relative", zIndex: 15 }}
+          style={{
+            position: "relative",
+            zIndex: 15,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 1,
+            elevation: 4,
+          }}
         >
           <Image
             source={appLogo}
