@@ -22,6 +22,7 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { useSession } from "@clerk/expo";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useApi } from "@/hooks/use-api";
+import { invalidatePetsCache } from "@/hooks/use-pets";
 import * as Crypto from "expo-crypto";
 
 const aiIllustration = require("../../../design/loading-screen-illustration.png");
@@ -328,6 +329,7 @@ export default function ReviewScreen() {
     fromAi: string;
     photoFileId?: string;
     photoUrl?: string;
+    routinePreferences?: string;
   }>();
   const { apiFetch } = useApi();
   const { session } = useSession();
@@ -482,11 +484,19 @@ export default function ReviewScreen() {
     setSaving(true);
     try {
       const idempotencyKey = Crypto.randomUUID();
+      let parsedRoutinePrefs: Record<string, unknown> | undefined;
+      if (params.routinePreferences) {
+        try {
+          parsedRoutinePrefs = JSON.parse(params.routinePreferences);
+        } catch {}
+      }
+
       const payload: Record<string, unknown> = {
         name: fields.name.trim(),
         idempotencyKey,
         creationSource: fromAi ? "ai" : "form",
         originalDescription: fromAi ? params.description : undefined,
+        routinePreferences: parsedRoutinePrefs,
       };
 
       if (fields.species) payload.species = fields.species;
@@ -509,7 +519,11 @@ export default function ReviewScreen() {
 
       const petId = result.pet?.id;
 
-      if (!fromAi) {
+      invalidatePetsCache();
+
+      const hasRoutinePrefs = !!parsedRoutinePrefs && Object.keys(parsedRoutinePrefs).length > 0;
+
+      if (!fromAi && !hasRoutinePrefs) {
         router.replace({
           pathname: "/pet/routine-setup",
           params: {
@@ -524,7 +538,7 @@ export default function ReviewScreen() {
           params: {
             petId,
             name: fields.name.trim(),
-            fromAi: "true",
+            fromAi: fromAi ? "true" : "form-routine",
             ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
           },
         });
@@ -545,7 +559,7 @@ export default function ReviewScreen() {
     } finally {
       setSaving(false);
     }
-  }, [fields, apiFetch, params.photoFileId, params.photoUrl]);
+  }, [fields, fromAi, params.description, params.routinePreferences, apiFetch, params.photoFileId, params.photoUrl]);
 
   const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
 

@@ -2,23 +2,36 @@ import { eq, and } from "drizzle-orm";
 import { inngest } from "./client";
 import { db } from "../db";
 import { pets, carePlans, careLogs, careSuggestions, careOccurrenceOverrides } from "../db/schema";
-import { generateRoutineFromDescription } from "../ai/generate-routine";
+import { generateRoutine } from "../ai/generate-routine";
 import { generateSuggestions } from "../care/suggestion-rules";
-import { computeOccurrences, classifyOccurrences, formatDateStr } from "../care/occurrences";
+import { normalizePetInfo, synthesizeDescription, hasRoutineAnswers } from "../care/normalize";
+import type { RoutinePreferences, PlanSource } from "../care/normalize";
+import { computeOccurrences, formatDateStr } from "../care/occurrences";
 import type { CarePlan } from "../care/types";
 
-export const generateAiRoutine = inngest.createFunction(
+export const generateRoutineUnified = inngest.createFunction(
   {
-    id: "generate-ai-routine",
-    triggers: [{ event: "care/routine.generate-ai" }],
+    id: "generate-routine",
+    triggers: [{ event: "care/routine.generate" }],
     retries: 2,
   },
   async ({ event, step }) => {
-    const { petId, userId, description } = event.data as {
+    const {
+      petId,
+      userId,
+      source,
+      description,
+      routinePreferences,
+    } = event.data as {
       petId: string;
       userId: string;
-      description: string;
+      source: PlanSource;
+      description?: string;
+      routinePreferences?: RoutinePreferences;
     };
+
+    const hasRoutinePrefs = hasRoutineAnswers(routinePreferences);
+    const shouldCreatePlansDirectly = source === "description" || hasRoutinePrefs;
 
     const pet = await step.run("load-pet", async () => {
       const [found] = await db
@@ -29,118 +42,188 @@ export const generateAiRoutine = inngest.createFunction(
       return found;
     });
 
-    const existingAiPlans = await step.run("check-existing", async () => {
+    const existingPlans = await step.run("check-existing", async () => {
       return db
-        .select({ id: carePlans.id })
+        .select({ id: carePlans.id, source: carePlans.source })
         .from(carePlans)
-        .where(and(eq(carePlans.petId, petId), eq(carePlans.source, "ai")));
+        .where(
+          and(
+            eq(carePlans.petId, petId),
+          ),
+        );
     });
 
-    if (existingAiPlans.length > 0) {
-      return { success: true, petId, skipped: true, reason: "ai plans already exist" };
+    const hasAiPlans = existingPlans.some((p) => p.source === "ai" || p.source === "description" || p.source === "form");
+    if (hasAiPlans) {
+      return { success: true, petId, skipped: true, reason: "ai/form plans already exist" };
     }
 
-    const generatedPlans = await step.run("call-ai", async () => {
-      return generateRoutineFromDescription(
-        pet.name,
-        pet.species,
-        description,
+    const normalized = await step.run("normalize-input", async () => {
+      return normalizePetInfo(
         {
+          name: pet.name,
+          species: pet.species,
           breed: pet.breed,
+          birthdate: pet.birthdate,
+          weightKg: pet.weightKg,
           activityLevel: pet.activityLevel,
           diet: pet.diet,
           allergies: pet.allergies,
           notes: pet.notes,
         },
+        description ?? null,
+        routinePreferences ?? null,
       );
     });
 
-    const savedPlans = await step.run("persist-plans", async () => {
-      if (generatedPlans.length === 0) return [];
+    const descriptionText = description || synthesizeDescription(normalized);
 
-      await db
-        .delete(carePlans)
-        .where(and(eq(carePlans.petId, petId), eq(carePlans.source, "default")));
+    let generatedPlans: Awaited<ReturnType<typeof generateRoutine>> | null = null;
+    let usedFallback = false;
 
-      const today = formatDateStr(new Date());
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    try {
+      generatedPlans = await step.run("call-ai", async () => {
+        return generateRoutine(normalized, descriptionText);
+      });
+    } catch (err) {
+      console.error(`[inngest:generate-routine] AI failed for pet ${petId}:`, err);
+      usedFallback = true;
+    }
 
-      const planRows = generatedPlans.map((p) => ({
+    if (shouldCreatePlansDirectly) {
+      const savedPlans = await step.run("persist-plans", async () => {
+        const today = formatDateStr(new Date());
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+        if (generatedPlans && generatedPlans.length > 0) {
+          await db
+            .delete(carePlans)
+            .where(and(eq(carePlans.petId, petId), eq(carePlans.source, "default")));
+
+          const planRows = generatedPlans.map((p) => ({
+            petId,
+            userId,
+            type: p.type,
+            title: p.title,
+            timesOfDay: p.timesOfDay as string[],
+            timezone,
+            repeatRule: p.repeatRule as {
+              type: "once" | "daily" | "weekdays" | "interval";
+              weekdays?: number[];
+              intervalDays?: number;
+            },
+            startDate: today,
+            extraDetails: (p.extraDetails ?? null) as Record<string, string> | null,
+            source: source as string,
+            isActive: true,
+          }));
+
+          const inserted = await db
+            .insert(carePlans)
+            .values(planRows)
+            .returning({ id: carePlans.id, title: carePlans.title, type: carePlans.type });
+
+          return inserted;
+        }
+
+        const fallbackSuggestions = generateSuggestions({
+          species: pet.species,
+          activityLevel: pet.activityLevel,
+          diet: pet.diet,
+          notes: pet.notes,
+        });
+
+        const preselected = fallbackSuggestions.filter((s) => s.isPreselected);
+        if (preselected.length === 0) return [];
+
+        await db
+          .delete(carePlans)
+          .where(and(eq(carePlans.petId, petId), eq(carePlans.source, "default")));
+
+        const fallbackRows = preselected.map((s) => ({
+          petId,
+          userId,
+          type: s.type,
+          title: s.title,
+          timesOfDay: [s.suggestedTime] as string[],
+          timezone,
+          repeatRule: s.repeatRule as {
+            type: "once" | "daily" | "weekdays" | "interval";
+            weekdays?: number[];
+            intervalDays?: number;
+          },
+          startDate: today,
+          extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
+          source: "default" as const,
+          isActive: true,
+        }));
+
+        const inserted = await db
+          .insert(carePlans)
+          .values(fallbackRows)
+          .returning({ id: carePlans.id, title: carePlans.title, type: carePlans.type });
+
+        return inserted;
+      });
+
+      return {
+        success: true,
         petId,
-        userId,
-        type: p.type,
-        title: p.title,
-        timesOfDay: p.timesOfDay as string[],
-        timezone,
-        repeatRule: p.repeatRule as {
-          type: "once" | "daily" | "weekdays" | "interval";
-          weekdays?: number[];
-          intervalDays?: number;
-        },
-        startDate: today,
-        extraDetails: (p.extraDetails ?? null) as Record<string, string> | null,
-        source: "ai" as const,
-        isActive: true,
-      }));
+        source,
+        usedFallback,
+        plansCreated: savedPlans.length,
+        plans: savedPlans,
+      };
+    }
 
-      const inserted = await db
-        .insert(carePlans)
-        .values(planRows)
-        .returning({ id: carePlans.id, title: carePlans.title, type: carePlans.type });
+    const savedSuggestions = await step.run("persist-suggestions", async () => {
+      if (generatedPlans && generatedPlans.length > 0) {
+        const rows = generatedPlans.map((p) => ({
+          petId,
+          userId,
+          type: p.type,
+          title: p.title,
+          suggestedTime: p.timesOfDay[0],
+          repeatRule: p.repeatRule as {
+            type: "once" | "daily" | "weekdays" | "interval";
+            weekdays?: number[];
+            intervalDays?: number;
+          },
+          extraDetails: (p.extraDetails ?? null) as Record<string, string> | null,
+          isPreselected: true,
+          source: "ai" as const,
+          status: "pending" as const,
+        }));
 
-      return inserted;
-    });
+        const inserted = await db
+          .insert(careSuggestions)
+          .values(rows)
+          .returning({ id: careSuggestions.id, title: careSuggestions.title });
 
-    return {
-      success: true,
-      petId,
-      plansCreated: savedPlans.length,
-      plans: savedPlans,
-    };
-  },
-);
+        return inserted;
+      }
 
-export const generateManualSuggestions = inngest.createFunction(
-  {
-    id: "generate-manual-suggestions",
-    triggers: [{ event: "care/routine.suggest-manual" }],
-    retries: 1,
-  },
-  async ({ event, step }) => {
-    const { petId, userId } = event.data as {
-      petId: string;
-      userId: string;
-    };
-
-    const pet = await step.run("load-pet", async () => {
-      const [found] = await db
-        .select()
-        .from(pets)
-        .where(and(eq(pets.id, petId), eq(pets.userId, userId)));
-      if (!found) throw new Error(`Pet ${petId} not found`);
-      return found;
-    });
-
-    const suggestions = await step.run("compute-suggestions", async () => {
-      return generateSuggestions({
+      const fallbackSuggestions = generateSuggestions({
         species: pet.species,
         activityLevel: pet.activityLevel,
         diet: pet.diet,
         notes: pet.notes,
       });
-    });
 
-    const saved = await step.run("persist-suggestions", async () => {
-      if (suggestions.length === 0) return [];
+      if (fallbackSuggestions.length === 0) return [];
 
-      const rows = suggestions.map((s) => ({
+      const rows = fallbackSuggestions.map((s) => ({
         petId,
         userId,
         type: s.type,
         title: s.title,
         suggestedTime: s.suggestedTime,
-        repeatRule: s.repeatRule,
-        extraDetails: s.extraDetails ?? null,
+        repeatRule: s.repeatRule as {
+          type: "once" | "daily" | "weekdays" | "interval";
+          weekdays?: number[];
+          intervalDays?: number;
+        },
+        extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
         isPreselected: s.isPreselected,
         source: "rules" as const,
         status: "pending" as const,
@@ -157,7 +240,9 @@ export const generateManualSuggestions = inngest.createFunction(
     return {
       success: true,
       petId,
-      suggestionsCreated: saved.length,
+      source,
+      usedFallback,
+      suggestionsCreated: savedSuggestions.length,
     };
   },
 );

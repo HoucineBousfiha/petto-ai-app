@@ -3,9 +3,10 @@ import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
+import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useOccurrences } from "@/hooks/use-care";
 import { CARE_TYPE_ICONS } from "@/server/care/types";
@@ -55,21 +56,31 @@ export default function PetCreatedDoneScreen() {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => {
-    if (!petId || totalOccurrences > 0 || !fromAi) return;
-    let attempts = 0;
-    const poll = setInterval(() => {
-      attempts++;
-      if (attempts > 12) {
-        clearInterval(poll);
-        return;
-      }
-      void refetch();
-    }, 2500);
-    return () => clearInterval(poll);
-  }, [petId, totalOccurrences, fromAi, refetch]);
+  const shouldPollRoutine = fromAi === "true" || fromAi === "form-routine";
 
-  const isAi = fromAi === "true";
+  useEffect(() => {
+    if (!petId || totalOccurrences > 0 || !shouldPollRoutine) return;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const maxAttempts = 20;
+    function getDelay(attempt: number): number {
+      if (attempt < 3) return 800;
+      if (attempt < 6) return 1500;
+      if (attempt < 10) return 2500;
+      return 4000;
+    }
+    function poll() {
+      if (attempts >= maxAttempts) return;
+      timer = setTimeout(() => {
+        attempts++;
+        void refetch().then(() => poll());
+      }, getDelay(attempts));
+    }
+    poll();
+    return () => clearTimeout(timer);
+  }, [petId, totalOccurrences, shouldPollRoutine, refetch]);
+
+  const isAi = fromAi === "true" || fromAi === "form-routine";
   const hasTasks = todayAll.length > 0;
   const [showAll, setShowAll] = useState(false);
   const visibleTasks = showAll ? todayAll : todayAll.slice(0, 2);
@@ -162,7 +173,9 @@ export default function PetCreatedDoneScreen() {
               >
                 <Ionicons name="sparkles" size={18} color="#af674d" />
                 <Text className="ml-2 flex-1 text-caption font-medium" style={{ color: "#af674d" }}>
-                  We set up {petName}{"'"}s routine from what you told us. Edit anytime.
+                  {fromAi === "form-routine"
+                    ? `We built ${petName}'s routine from your preferences. Edit anytime.`
+                    : `We set up ${petName}'s routine from what you told us. Edit anytime.`}
                 </Text>
               </View>
             </View>
@@ -209,11 +222,13 @@ export default function PetCreatedDoneScreen() {
               </View>
 
               {careLoading && !hasTasks ? (
-                <View className="items-center py-6">
-                  <ActivityIndicator size="small" color="#af674d" />
-                  <Text className="mt-2 text-caption text-text-secondary">
-                    Setting up care activities...
-                  </Text>
+                <View>
+                  <CareActivitySkeleton count={3} variant="done" />
+                  {shouldPollRoutine && (
+                    <Text className="mt-4 text-center text-caption text-text-secondary">
+                      Setting up care activities...
+                    </Text>
+                  )}
                 </View>
               ) : hasTasks ? (
                 visibleTasks.map((occ, index) => {
@@ -303,7 +318,10 @@ export default function PetCreatedDoneScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Go to ${petName}'s home`}
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => {
+              router.dismissAll();
+              router.replace("/(tabs)");
+            }}
             className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
             style={{ height: 56 }}
           >

@@ -13,8 +13,7 @@ import {
   processImageDelete,
 } from "@/server/inngest/functions";
 import {
-  generateAiRoutine,
-  generateManualSuggestions,
+  generateRoutineUnified,
   onCarePlanCreated,
   onCarePlanUpdated,
   onCarePlanDeleted,
@@ -37,8 +36,7 @@ const handler = serve({
     onPetsBulkDeleted,
     processImageUpload,
     processImageDelete,
-    generateAiRoutine,
-    generateManualSuggestions,
+    generateRoutineUnified,
     onCarePlanCreated,
     onCarePlanUpdated,
     onCarePlanDeleted,

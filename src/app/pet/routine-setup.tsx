@@ -41,11 +41,12 @@ export default function RoutineSetupScreen() {
   }, [suggestions]);
 
   useEffect(() => {
-    if (loading || suggestions.length > 0 || pollCount.current > 5) return;
+    if (loading || suggestions.length > 0 || pollCount.current >= 15) return;
+    const delay = pollCount.current < 3 ? 800 : pollCount.current < 7 ? 1500 : 3000;
     const timer = setTimeout(() => {
       pollCount.current++;
       void refetch();
-    }, 2000);
+    }, delay);
     return () => clearTimeout(timer);
   }, [loading, suggestions.length, refetch]);
 
@@ -81,6 +82,7 @@ export default function RoutineSetupScreen() {
     if (petId) {
       await dismissSuggestions(petId).catch(() => {});
     }
+    router.dismissAll();
     router.replace("/(tabs)");
   }, [petId, dismissSuggestions]);
 

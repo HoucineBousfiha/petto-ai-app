@@ -45,6 +45,32 @@ type PetFields = {
   aiSummary: string;
 };
 
+type RoutineFields = {
+  mealsPerDay: number | null;
+  firstMealTime: string;
+  exercisePerDay: number | null;
+  takesMedication: boolean;
+  medicationName: string;
+  medicationTime: string;
+  groomingFrequency: string;
+  upcomingVetVisit: string;
+};
+
+const EMPTY_ROUTINE: RoutineFields = {
+  mealsPerDay: null,
+  firstMealTime: "",
+  exercisePerDay: null,
+  takesMedication: false,
+  medicationName: "",
+  medicationTime: "",
+  groomingFrequency: "",
+  upcomingVetVisit: "",
+};
+
+const MEALS_OPTIONS = [1, 2, 3, 4, 5];
+const EXERCISE_OPTIONS = [0, 1, 2, 3, 4, 5];
+const GROOMING_OPTIONS = ["None", "Weekly", "Biweekly", "Monthly"];
+
 const EMPTY_FIELDS: PetFields = {
   name: "",
   species: "",
@@ -67,6 +93,7 @@ const TABS = [
 const FORM_STEPS = [
   { key: "basic", label: "Basic Info" },
   { key: "health", label: "Health & Care" },
+  { key: "routine", label: "Routine" },
   { key: "notes", label: "Notes" },
 ];
 
@@ -121,6 +148,7 @@ export default function NewPetScreen() {
   const [activeTab, setActiveTab] = useState("describe");
   const [description, setDescription] = useState("");
   const [fields, setFields] = useState<PetFields>(EMPTY_FIELDS);
+  const [routineFields, setRoutineFields] = useState<RoutineFields>(EMPTY_ROUTINE);
   const imagePicker = useImagePicker();
 
   const handleAiSubmit = useCallback(() => {
@@ -145,15 +173,31 @@ export default function NewPetScreen() {
     const photoParams = imagePicker.uploadResult
       ? { photoFileId: imagePicker.uploadResult.fileId, photoUrl: imagePicker.uploadResult.url }
       : {};
+    const routinePrefs: Record<string, unknown> = {};
+    if (routineFields.mealsPerDay) routinePrefs.mealsPerDay = routineFields.mealsPerDay;
+    if (routineFields.firstMealTime) routinePrefs.firstMealTime = routineFields.firstMealTime;
+    if (routineFields.exercisePerDay != null) routinePrefs.exercisePerDay = routineFields.exercisePerDay;
+    if (routineFields.takesMedication) {
+      routinePrefs.takesMedication = true;
+      if (routineFields.medicationName) routinePrefs.medicationName = routineFields.medicationName;
+      if (routineFields.medicationTime) routinePrefs.medicationTime = routineFields.medicationTime;
+    }
+    if (routineFields.groomingFrequency && routineFields.groomingFrequency !== "None") {
+      routinePrefs.groomingFrequency = routineFields.groomingFrequency.toLowerCase();
+    }
+    if (routineFields.upcomingVetVisit) routinePrefs.upcomingVetVisit = routineFields.upcomingVetVisit;
+
+    const hasRoutineAnswers = Object.keys(routinePrefs).length > 0;
     router.push({
       pathname: "/pet/review",
       params: {
         fields: JSON.stringify(fields),
         fromAi: "false",
+        ...(hasRoutineAnswers ? { routinePreferences: JSON.stringify(routinePrefs) } : {}),
         ...photoParams,
       },
     });
-  }, [fields, imagePicker.uploadResult]);
+  }, [fields, routineFields, imagePicker.uploadResult]);
 
   const updateField = useCallback((key: keyof PetFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -258,6 +302,8 @@ export default function NewPetScreen() {
               >
                 <FormTab
                   fields={fields}
+                  routineFields={routineFields}
+                  onRoutineFieldsChange={setRoutineFields}
                   onSubmit={handleFormSubmit}
                   updateField={updateField}
                   imagePicker={imagePicker}
@@ -296,11 +342,9 @@ function DescribeTab({
 
   return (
     <View className="flex-1">
-    <ScrollView
+    <View
       className="flex-1"
-      contentContainerStyle={{ paddingBottom: 24, paddingTop: 210 }}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
+      style={{ paddingBottom: 24, paddingTop: 210 }}
     >
       {/* Text input area */}
       <View
@@ -460,7 +504,7 @@ function DescribeTab({
           </Animated.View>
         )}
       </View>
-    </ScrollView>
+    </View>
 
       {/* Continue button */}
       <View className="px-5 pb-10">
@@ -686,17 +730,24 @@ const CARD_STYLE = {
 
 function FormTab({
   fields,
+  routineFields,
+  onRoutineFieldsChange,
   onSubmit,
   updateField,
   imagePicker,
 }: {
   fields: PetFields;
+  routineFields: RoutineFields;
+  onRoutineFieldsChange: React.Dispatch<React.SetStateAction<RoutineFields>>;
   onSubmit: () => void;
   updateField: (key: keyof PetFields, value: string) => void;
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showMealTimePicker, setShowMealTimePicker] = useState(false);
+  const [showMedTimePicker, setShowMedTimePicker] = useState(false);
+  const [showVetDatePicker, setShowVetDatePicker] = useState(false);
   const [showOtherSpecies, setShowOtherSpecies] = useState(false);
   const [otherSpeciesText, setOtherSpeciesText] = useState("");
   const dateValue = useMemo(() => {
@@ -719,15 +770,17 @@ function FormTab({
     [updateField],
   );
 
+  const totalSteps = FORM_STEPS.length;
+
   const handleNext = useCallback(() => {
-    if (currentStep < 3) {
+    if (currentStep < totalSteps) {
       setCurrentStep((prev) => prev + 1);
     } else {
       onSubmit();
     }
-  }, [currentStep, onSubmit]);
+  }, [currentStep, totalSteps, onSubmit]);
 
-  const buttonLabel = currentStep < 3 ? "Next" : "Create pet profile";
+  const buttonLabel = currentStep < totalSteps ? "Next" : "Create pet profile";
 
   return (
     <View className="flex-1">
@@ -1017,8 +1070,8 @@ function FormTab({
           </View>
         )}
 
-        {/* ─── Step 3: Notes ─── */}
-        {currentStep === 3 && (
+        {/* ─── Step 4: Notes ─── */}
+        {currentStep === 4 && (
           <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
             <FormCardHeader
               icon="document-text-outline"
@@ -1044,6 +1097,248 @@ function FormTab({
                 className="flex-1 text-body text-text-primary"
                 style={{ paddingTop: 14, paddingBottom: 14 }}
               />
+            </View>
+          </View>
+        )}
+
+        {/* ─── Step 3: Routine ─── */}
+        {currentStep === 3 && (
+          <View>
+            <View className="mb-3 flex-row items-center gap-2 px-1">
+              <Ionicons name="information-circle-outline" size={16} color="#6B7280" />
+              <Text className="flex-1 text-caption text-text-secondary">
+                Optional — fill in what you know and we{"'"}ll build a care routine.
+              </Text>
+            </View>
+
+            <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+              <FormCardHeader icon="time-outline" title="Daily Routine" />
+
+              {/* Meals per day */}
+              <FormFieldLabel label="Meals per day" />
+              <View className="mb-5 flex-row gap-2">
+                {MEALS_OPTIONS.map((n) => {
+                  const active = routineFields.mealsPerDay === n;
+                  return (
+                    <Pressable
+                      key={n}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${n} meal${n > 1 ? "s" : ""}`}
+                      accessibilityState={{ selected: active }}
+                      onPress={() =>
+                        onRoutineFieldsChange((prev) => ({
+                          ...prev,
+                          mealsPerDay: active ? null : n,
+                        }))
+                      }
+                      className="flex-1 items-center justify-center rounded-full py-3"
+                      style={{
+                        backgroundColor: active ? "rgba(175,103,77,0.12)" : "#FFFFFF",
+                        borderWidth: 1,
+                        borderColor: active ? "rgba(175,103,77,0.25)" : "#E5E7EB",
+                      }}
+                    >
+                      <Text
+                        className="text-caption font-semibold"
+                        style={{ color: active ? "#af674d" : "#6B7280" }}
+                      >
+                        {n}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* First meal time */}
+              <FormFieldLabel label="First meal time" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`First meal time${routineFields.firstMealTime ? `: ${routineFields.firstMealTime}` : ""}`}
+                onPress={() => setShowMealTimePicker(true)}
+                className="mb-5 flex-row items-center rounded-input bg-white px-3"
+                style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              >
+                <Ionicons name="time-outline" size={18} color="#9CA3AF" />
+                <Text
+                  className="mx-3 flex-1 text-body"
+                  style={{ color: routineFields.firstMealTime ? "#1F2937" : "#C0C4CC" }}
+                >
+                  {routineFields.firstMealTime || "Select time"}
+                </Text>
+              </Pressable>
+
+              {/* Exercise / walks per day */}
+              <FormFieldLabel label={fields.species === "Dog" ? "Walks per day" : "Play sessions per day"} />
+              <View className="mb-1 flex-row gap-2">
+                {EXERCISE_OPTIONS.map((n) => {
+                  const active = routineFields.exercisePerDay === n;
+                  return (
+                    <Pressable
+                      key={n}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${n}`}
+                      accessibilityState={{ selected: active }}
+                      onPress={() =>
+                        onRoutineFieldsChange((prev) => ({
+                          ...prev,
+                          exercisePerDay: active ? null : n,
+                        }))
+                      }
+                      className="flex-1 items-center justify-center rounded-full py-3"
+                      style={{
+                        backgroundColor: active ? "rgba(175,103,77,0.12)" : "#FFFFFF",
+                        borderWidth: 1,
+                        borderColor: active ? "rgba(175,103,77,0.25)" : "#E5E7EB",
+                      }}
+                    >
+                      <Text
+                        className="text-caption font-semibold"
+                        style={{ color: active ? "#af674d" : "#6B7280" }}
+                      >
+                        {n}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Medication */}
+            <View className="mt-4 rounded-card bg-white p-5" style={CARD_STYLE}>
+              <FormCardHeader icon="medkit-outline" title="Medication" />
+
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: routineFields.takesMedication }}
+                onPress={() =>
+                  onRoutineFieldsChange((prev) => ({
+                    ...prev,
+                    takesMedication: !prev.takesMedication,
+                    ...(!prev.takesMedication ? {} : { medicationName: "", medicationTime: "" }),
+                  }))
+                }
+                className="flex-row items-center justify-between py-1"
+              >
+                <Text className="text-body font-medium text-text-primary">
+                  Takes medication
+                </Text>
+                <View
+                  className="items-center justify-center rounded-full"
+                  style={{
+                    width: 48,
+                    height: 28,
+                    backgroundColor: routineFields.takesMedication ? "#af674d" : "#E5E7EB",
+                  }}
+                >
+                  <View
+                    className="rounded-full bg-white"
+                    style={{
+                      width: 22,
+                      height: 22,
+                      transform: [{ translateX: routineFields.takesMedication ? 10 : -10 }],
+                    }}
+                  />
+                </View>
+              </Pressable>
+
+              {routineFields.takesMedication && (
+                <View className="mt-4">
+                  <FormFieldLabel label="Medication name" />
+                  <View
+                    className="mb-4 flex-row items-center rounded-input bg-white px-4"
+                    style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                  >
+                    <Ionicons name="medical-outline" size={18} color="#9CA3AF" />
+                    <TextInput
+                      value={routineFields.medicationName}
+                      onChangeText={(v) =>
+                        onRoutineFieldsChange((prev) => ({ ...prev, medicationName: v }))
+                      }
+                      placeholder="e.g. Heartworm pill"
+                      placeholderTextColor="#C0C4CC"
+                      className="ml-3 flex-1 text-body text-text-primary"
+                      style={{ lineHeight: undefined, paddingVertical: 0 }}
+                    />
+                  </View>
+
+                  <FormFieldLabel label="Medication time" />
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setShowMedTimePicker(true)}
+                    className="flex-row items-center rounded-input bg-white px-3"
+                    style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                  >
+                    <Ionicons name="time-outline" size={18} color="#9CA3AF" />
+                    <Text
+                      className="mx-3 flex-1 text-body"
+                      style={{ color: routineFields.medicationTime ? "#1F2937" : "#C0C4CC" }}
+                    >
+                      {routineFields.medicationTime || "Select time"}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+
+            {/* Grooming */}
+            <View className="mt-4 rounded-card bg-white p-5" style={CARD_STYLE}>
+              <FormCardHeader icon="cut-outline" title="Grooming" />
+
+              <FormFieldLabel label="Grooming frequency" />
+              <View className="flex-row gap-2">
+                {GROOMING_OPTIONS.map((opt) => {
+                  const active = routineFields.groomingFrequency === opt;
+                  return (
+                    <Pressable
+                      key={opt}
+                      accessibilityRole="button"
+                      accessibilityLabel={opt}
+                      accessibilityState={{ selected: active }}
+                      onPress={() =>
+                        onRoutineFieldsChange((prev) => ({
+                          ...prev,
+                          groomingFrequency: active ? "" : opt,
+                        }))
+                      }
+                      className="flex-1 items-center justify-center rounded-full py-3"
+                      style={{
+                        backgroundColor: active ? "rgba(175,103,77,0.12)" : "#FFFFFF",
+                        borderWidth: 1,
+                        borderColor: active ? "rgba(175,103,77,0.25)" : "#E5E7EB",
+                      }}
+                    >
+                      <Text
+                        className="text-caption font-semibold"
+                        style={{ color: active ? "#af674d" : "#6B7280" }}
+                      >
+                        {opt}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Vet visit */}
+            <View className="mt-4 rounded-card bg-white p-5" style={CARD_STYLE}>
+              <FormCardHeader icon="calendar-outline" title="Vet Visit" />
+
+              <FormFieldLabel label="Upcoming vet visit" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Vet visit date${routineFields.upcomingVetVisit ? `: ${routineFields.upcomingVetVisit}` : ""}`}
+                onPress={() => setShowVetDatePicker(true)}
+                className="flex-row items-center rounded-input bg-white px-3"
+                style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              >
+                <Ionicons name="calendar-outline" size={18} color="#9CA3AF" />
+                <Text
+                  className="mx-3 flex-1 text-body"
+                  style={{ color: routineFields.upcomingVetVisit ? "#1F2937" : "#C0C4CC" }}
+                >
+                  {routineFields.upcomingVetVisit || "Select date"}
+                </Text>
+              </Pressable>
             </View>
           </View>
         )}
@@ -1142,6 +1437,172 @@ function FormTab({
               <Text className="text-body font-semibold text-white">
                 Done
               </Text>
+            </Pressable>
+          </View>
+        </View>
+      </BottomSheet>
+
+      {/* First meal time picker */}
+      <BottomSheet
+        visible={showMealTimePicker}
+        onClose={() => setShowMealTimePicker(false)}
+      >
+        <View className="px-5">
+          <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 17 }}>
+            First meal time
+          </Text>
+          <DateTimePicker
+            value={(() => {
+              if (routineFields.firstMealTime) {
+                const [h, m] = routineFields.firstMealTime.split(":").map(Number);
+                const d = new Date();
+                d.setHours(h, m, 0, 0);
+                return d;
+              }
+              const d = new Date();
+              d.setHours(8, 0, 0, 0);
+              return d;
+            })()}
+            mode="time"
+            display="spinner"
+            onChange={(_e, date) => {
+              if (date) {
+                const hh = String(date.getHours()).padStart(2, "0");
+                const mm = String(date.getMinutes()).padStart(2, "0");
+                onRoutineFieldsChange((prev) => ({ ...prev, firstMealTime: `${hh}:${mm}` }));
+              }
+            }}
+            style={{ alignSelf: "center", marginTop: 8 }}
+          />
+          <View className="mt-2 flex-row gap-3 pb-2">
+            {routineFields.firstMealTime ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  onRoutineFieldsChange((prev) => ({ ...prev, firstMealTime: "" }));
+                  setShowMealTimePicker(false);
+                }}
+                className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
+              >
+                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowMealTimePicker(false)}
+              className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
+            >
+              <Text className="text-body font-semibold text-white">Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </BottomSheet>
+
+      {/* Medication time picker */}
+      <BottomSheet
+        visible={showMedTimePicker}
+        onClose={() => setShowMedTimePicker(false)}
+      >
+        <View className="px-5">
+          <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 17 }}>
+            Medication time
+          </Text>
+          <DateTimePicker
+            value={(() => {
+              if (routineFields.medicationTime) {
+                const [h, m] = routineFields.medicationTime.split(":").map(Number);
+                const d = new Date();
+                d.setHours(h, m, 0, 0);
+                return d;
+              }
+              const d = new Date();
+              d.setHours(9, 0, 0, 0);
+              return d;
+            })()}
+            mode="time"
+            display="spinner"
+            onChange={(_e, date) => {
+              if (date) {
+                const hh = String(date.getHours()).padStart(2, "0");
+                const mm = String(date.getMinutes()).padStart(2, "0");
+                onRoutineFieldsChange((prev) => ({ ...prev, medicationTime: `${hh}:${mm}` }));
+              }
+            }}
+            style={{ alignSelf: "center", marginTop: 8 }}
+          />
+          <View className="mt-2 flex-row gap-3 pb-2">
+            {routineFields.medicationTime ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  onRoutineFieldsChange((prev) => ({ ...prev, medicationTime: "" }));
+                  setShowMedTimePicker(false);
+                }}
+                className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
+              >
+                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowMedTimePicker(false)}
+              className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
+            >
+              <Text className="text-body font-semibold text-white">Done</Text>
+            </Pressable>
+          </View>
+        </View>
+      </BottomSheet>
+
+      {/* Vet visit date picker */}
+      <BottomSheet
+        visible={showVetDatePicker}
+        onClose={() => setShowVetDatePicker(false)}
+      >
+        <View className="px-5">
+          <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 17 }}>
+            Upcoming vet visit
+          </Text>
+          <DateTimePicker
+            value={(() => {
+              if (routineFields.upcomingVetVisit) {
+                const [y, m, d] = routineFields.upcomingVetVisit.split("-").map(Number);
+                return new Date(y, m - 1, d);
+              }
+              return new Date();
+            })()}
+            mode="date"
+            display="inline"
+            minimumDate={new Date()}
+            onChange={(_e, date) => {
+              if (date) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, "0");
+                const d = String(date.getDate()).padStart(2, "0");
+                onRoutineFieldsChange((prev) => ({ ...prev, upcomingVetVisit: `${y}-${m}-${d}` }));
+              }
+            }}
+            style={{ alignSelf: "center", marginTop: 8 }}
+          />
+          <View className="mt-2 flex-row gap-3 pb-2">
+            {routineFields.upcomingVetVisit ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  onRoutineFieldsChange((prev) => ({ ...prev, upcomingVetVisit: "" }));
+                  setShowVetDatePicker(false);
+                }}
+                className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
+              >
+                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowVetDatePicker(false)}
+              className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
+            >
+              <Text className="text-body font-semibold text-white">Done</Text>
             </Pressable>
           </View>
         </View>

@@ -16,6 +16,7 @@ import {
 } from "@/server/idempotency";
 import { inngest } from "@/server/inngest/client";
 import { generateSuggestions } from "@/server/care/suggestion-rules";
+import { hasRoutineAnswers } from "@/server/care/normalize";
 
 const createPetSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -34,6 +35,18 @@ const createPetSchema = z.object({
   idempotencyKey: z.string().min(1).max(255).optional(),
   creationSource: z.enum(["ai", "form"]).optional(),
   originalDescription: z.string().max(2000).optional(),
+  routinePreferences: z
+    .object({
+      mealsPerDay: z.number().min(1).max(10).optional(),
+      firstMealTime: z.string().max(10).optional(),
+      exercisePerDay: z.number().min(0).max(10).optional(),
+      takesMedication: z.boolean().optional(),
+      medicationName: z.string().max(200).optional(),
+      medicationTime: z.string().max(10).optional(),
+      groomingFrequency: z.string().max(50).optional(),
+      upcomingVetVisit: z.string().max(20).optional(),
+    })
+    .optional(),
 });
 
 export const GET = withAuth(async ({ user }) => {
@@ -100,7 +113,10 @@ export const POST = withAuth(async ({ user, body }) => {
       );
     }
 
-    if (data.creationSource) {
+    const willAiReplacePlans =
+      data.creationSource === "ai" || hasRoutineAnswers(data.routinePreferences);
+
+    if (data.creationSource && !willAiReplacePlans) {
       const suggestions = generateSuggestions({
         species: data.species ?? null,
         activityLevel: data.activityLevel ?? null,
@@ -143,6 +159,7 @@ export const POST = withAuth(async ({ user, body }) => {
           name: pet.name,
           creationSource: data.creationSource,
           description: data.originalDescription,
+          routinePreferences: data.routinePreferences,
         },
       });
     } catch (e) {

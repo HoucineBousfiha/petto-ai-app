@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useApi } from "./use-api";
 
 export type Pet = {
@@ -31,6 +31,10 @@ type UsePetsReturn = {
 };
 
 let petsCache: Pet[] | null = null;
+
+export function invalidatePetsCache() {
+  petsCache = null;
+}
 
 export function usePets(): UsePetsReturn {
   const { apiFetch } = useApi();

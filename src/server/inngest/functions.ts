@@ -134,13 +134,15 @@ export const deleteUser = inngest.createFunction(
 export const onPetCreated = inngest.createFunction(
   { id: "pet-created", triggers: [{ event: "pet/created" }] },
   async ({ event, step }) => {
-    const { petId, userId, name, creationSource, description } = event.data as {
-      petId: string;
-      userId: string;
-      name: string;
-      creationSource?: "ai" | "form";
-      description?: string;
-    };
+    const { petId, userId, name, creationSource, description, routinePreferences } =
+      event.data as {
+        petId: string;
+        userId: string;
+        name: string;
+        creationSource?: "ai" | "form";
+        description?: string;
+        routinePreferences?: Record<string, unknown>;
+      };
 
     const pet = await step.run("verify-pet", async () => {
       const [found] = await db
@@ -152,15 +154,17 @@ export const onPetCreated = inngest.createFunction(
 
     if (!pet) return { petId, userId, name, verified: false };
 
-    if (creationSource === "ai" && description) {
-      await step.sendEvent("trigger-ai-routine", {
-        name: "care/routine.generate-ai",
-        data: { petId, userId, description },
-      });
-    } else if (creationSource === "form") {
-      await step.sendEvent("trigger-manual-suggestions", {
-        name: "care/routine.suggest-manual",
-        data: { petId, userId },
+    if (creationSource) {
+      const source = creationSource === "ai" ? "description" : "form";
+      await step.sendEvent("trigger-routine-generation", {
+        name: "care/routine.generate",
+        data: {
+          petId,
+          userId,
+          source,
+          description: description ?? undefined,
+          routinePreferences: routinePreferences ?? undefined,
+        },
       });
     }
 

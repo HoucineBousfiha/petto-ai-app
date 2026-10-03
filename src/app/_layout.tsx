@@ -65,6 +65,7 @@ function RootNavigation() {
         <Stack.Screen name="(tabs)" redirect={!isSignedIn} />
         <Stack.Screen name="pet/new" redirect={!isSignedIn} />
         <Stack.Screen name="pet/review" redirect={!isSignedIn} />
+        <Stack.Screen name="pet/done" redirect={!isSignedIn} />
         <Stack.Screen name="pet/routine-setup" redirect={!isSignedIn} />
         <Stack.Screen name="care/add" redirect={!isSignedIn} />
         <Stack.Screen name="profile" redirect={!isSignedIn} />

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { anthropic, MODEL_ID } from "./client";
+import type { NormalizedPetInfo } from "../care/normalize";
 
 const carePlanItemSchema = z.object({
   type: z.enum(["feeding", "medication", "exercise", "grooming", "appointment", "custom"]),
@@ -48,24 +49,78 @@ You must respond ONLY with valid JSON matching this structure:
   ]
 }`;
 
+function buildUserMessage(info: NormalizedPetInfo, description: string): string {
+  const detailLines: string[] = [];
+  if (info.breed) detailLines.push(`- breed: ${info.breed}`);
+  if (info.age) detailLines.push(`- age: ${info.age}`);
+  if (info.weightKg) detailLines.push(`- weight: ${info.weightKg} kg`);
+  if (info.activityLevel) detailLines.push(`- activityLevel: ${info.activityLevel}`);
+  if (info.diet) detailLines.push(`- diet: ${info.diet}`);
+  if (info.allergies) detailLines.push(`- allergies: ${info.allergies}`);
+  if (info.medicalNotes) detailLines.push(`- notes: ${info.medicalNotes}`);
+
+  return `Pet name: ${info.name}
+Species: ${info.species || "unknown"}
+${detailLines.length > 0 ? `Known details:\n${detailLines.join("\n")}\n` : ""}
+Original description from the owner:
+"${description}"
+
+Generate a care routine based on this information.`;
+}
+
+function normalizeTimesOfDay(plans: Record<string, unknown>[]): Record<string, unknown>[] {
+  for (const plan of plans) {
+    if (Array.isArray(plan.timesOfDay)) {
+      plan.timesOfDay = (plan.timesOfDay as unknown[])
+        .map((t: unknown) => {
+          if (typeof t !== "string") return null;
+          const clean = t.replace(/\s*(AM|PM|am|pm)\s*$/i, "").trim();
+          const match = clean.match(/^(\d{1,2}):(\d{2})$/);
+          if (!match) return null;
+          const h = match[1].padStart(2, "0");
+          const wasPm = /pm/i.test(t) && parseInt(match[1], 10) < 12;
+          const wasAm = /am/i.test(t) && parseInt(match[1], 10) === 12;
+          let hour = parseInt(h, 10);
+          if (wasPm) hour += 12;
+          if (wasAm) hour = 0;
+          return `${String(hour).padStart(2, "0")}:${match[2]}`;
+        })
+        .filter(Boolean);
+    }
+  }
+  return plans.filter(
+    (p) => Array.isArray(p.timesOfDay) && (p.timesOfDay as unknown[]).length > 0,
+  );
+}
+
 export async function generateRoutineFromDescription(
   petName: string,
   species: string | null,
   description: string,
   petDetails: Record<string, string | null>,
 ): Promise<GeneratedPlan[]> {
-  const detailLines = Object.entries(petDetails)
-    .filter(([, v]) => v)
-    .map(([k, v]) => `- ${k}: ${v}`)
-    .join("\n");
+  const info: NormalizedPetInfo = {
+    name: petName,
+    species,
+    breed: petDetails.breed ?? null,
+    age: null,
+    weightKg: null,
+    activityLevel: petDetails.activityLevel ?? null,
+    mealsPerDay: null,
+    diet: petDetails.diet ?? null,
+    allergies: petDetails.allergies ?? null,
+    medicalNotes: petDetails.notes ?? null,
+    originalDescription: description,
+    routinePreferences: null,
+  };
+  return generateRoutine(info, description);
+}
 
-  const userMessage = `Pet name: ${petName}
-Species: ${species || "unknown"}
-${detailLines ? `Known details:\n${detailLines}\n` : ""}
-Original description from the owner:
-"${description}"
-
-Generate a care routine based on this information.`;
+export async function generateRoutine(
+  info: NormalizedPetInfo,
+  description: string,
+): Promise<GeneratedPlan[]> {
+  const userMessage = buildUserMessage(info, description);
 
   const response = await anthropic.messages.create({
     model: MODEL_ID,
@@ -89,32 +144,9 @@ Generate a care routine based on this information.`;
   const parsed = JSON.parse(text.slice(start, end + 1));
 
   if (Array.isArray(parsed.plans)) {
-    for (const plan of parsed.plans) {
-      if (Array.isArray(plan.timesOfDay)) {
-        plan.timesOfDay = plan.timesOfDay
-          .map((t: unknown) => {
-            if (typeof t !== "string") return null;
-            const clean = t.replace(/\s*(AM|PM|am|pm)\s*$/i, "").trim();
-            const match = clean.match(/^(\d{1,2}):(\d{2})$/);
-            if (!match) return null;
-            const h = match[1].padStart(2, "0");
-            const wasPm = /pm/i.test(t) && parseInt(match[1], 10) < 12;
-            const wasAm = /am/i.test(t) && parseInt(match[1], 10) === 12;
-            let hour = parseInt(h, 10);
-            if (wasPm) hour += 12;
-            if (wasAm) hour = 0;
-            return `${String(hour).padStart(2, "0")}:${match[2]}`;
-          })
-          .filter(Boolean);
-      }
-    }
-    parsed.plans = parsed.plans.filter(
-      (p: Record<string, unknown>) =>
-        Array.isArray(p.timesOfDay) && p.timesOfDay.length > 0,
-    );
+    parsed.plans = normalizeTimesOfDay(parsed.plans);
   }
 
   const validated = routineResponseSchema.parse(parsed);
-
   return validated.plans;
 }
