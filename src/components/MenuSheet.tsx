@@ -1,4 +1,6 @@
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
+import { useApi } from "@/hooks/use-api";
+import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getPetImageUrl, getUserImageUrl } from "@/utils/imagekit";
 import { useAuth, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
@@ -220,6 +222,7 @@ function DrawerBody({
 }) {
   const { user } = useUser();
   const { signOut } = useAuth();
+  const { apiFetch } = useApi();
 
   const handleProfilePress = () => {
     onClose();
@@ -234,11 +237,14 @@ function DrawerBody({
         style: "destructive",
         onPress: () => {
           onClose();
-          setTimeout(() => void signOut(), ANIM_DURATION);
+          setTimeout(
+            () => void unregisterDevice(apiFetch).finally(() => signOut()),
+            ANIM_DURATION,
+          );
         },
       },
     ]);
-  }, [signOut, onClose]);
+  }, [signOut, onClose, apiFetch]);
 
   const displayName =
     user?.fullName ??

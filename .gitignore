@@ -20,6 +20,10 @@ expo-env.d.ts
 
 .env
 
+# Firebase service account keys: upload to EAS credentials, never commit.
+# (google-services.json is safe to commit; it holds public identifiers only.)
+*-firebase-adminsdk-*.json
+
 # Metro
 .metro-health-check*
 

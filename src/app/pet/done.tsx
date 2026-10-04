@@ -9,6 +9,7 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useOccurrences } from "@/hooks/use-care";
+import { useReminderPrompt } from "@/hooks/use-push-notifications";
 import { CARE_TYPE_ICONS } from "@/server/care/types";
 import type { CareType } from "@/server/care/types";
 
@@ -55,6 +56,14 @@ export default function PetCreatedDoneScreen() {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
     return () => sub.remove();
   }, []);
+
+  // The pet is set up, so this is the moment to offer reminders. The short
+  // delay lets the screen settle before the question appears.
+  const promptForReminders = useReminderPrompt();
+  useEffect(() => {
+    const timer = setTimeout(() => void promptForReminders(petName), 800);
+    return () => clearTimeout(timer);
+  }, [promptForReminders, petName]);
 
   const shouldPollRoutine = fromAi === "true" || fromAi === "form-routine";
 

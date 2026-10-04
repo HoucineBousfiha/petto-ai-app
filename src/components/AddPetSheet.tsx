@@ -355,6 +355,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
         creationSource: isFromAi ? "ai" : "form",
         originalDescription: isFromAi ? description : undefined,
         routinePreferences: hasRoutinePrefs ? routinePrefs : undefined,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
       if (fields.species) payload.species = fields.species;
       if (fields.breed) payload.breed = fields.breed;

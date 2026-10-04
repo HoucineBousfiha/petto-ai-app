@@ -163,8 +163,8 @@ export function useOccurrences(petId: string | null) {
     setError(null);
   }
 
-  const refetch = useCallback(async () => {
-    if (!petId) return;
+  const refetch = useCallback(async (): Promise<OccurrenceCache | null> => {
+    if (!petId) return null;
     try {
       setError(null);
       const start = todayStr();
@@ -180,8 +180,10 @@ export function useOccurrences(petId: string | null) {
       occurrenceCacheMap.set(petId, result);
       applyCache(result);
       setDataVersion((v) => v + 1);
+      return result;
     } catch (err) {
       setError((err as Error).message);
+      return null;
     } finally {
       setLoading(false);
     }

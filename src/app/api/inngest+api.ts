@@ -18,10 +18,11 @@ import {
   onCarePlanUpdated,
   onCarePlanDeleted,
   onOccurrenceAction,
-  scheduleOccurrenceTimers,
-  careOverdueCron,
-  onOccurrenceDue,
 } from "@/server/inngest/care-functions";
+import {
+  planCareReminders,
+  deliverCareReminder,
+} from "@/server/inngest/reminder-functions";
 
 const handler = serve({
   client: inngest,
@@ -41,9 +42,8 @@ const handler = serve({
     onCarePlanUpdated,
     onCarePlanDeleted,
     onOccurrenceAction,
-    scheduleOccurrenceTimers,
-    careOverdueCron,
-    onOccurrenceDue,
+    planCareReminders,
+    deliverCareReminder,
   ],
 });
 

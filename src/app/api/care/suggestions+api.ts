@@ -10,7 +10,7 @@ import {
   errorResponse,
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
-import { formatDateStr } from "@/server/care/occurrences";
+import { resolveTimeZone, utcToZonedParts } from "@/server/care/timezone";
 
 export const GET = withAuth(async ({ user }, request) => {
   try {
@@ -49,7 +49,9 @@ const acceptSuggestionsSchema = z.object({
 export const POST = withAuth(async ({ user, body }) => {
   try {
     const data = validateBody(acceptSuggestionsSchema, body);
-    const today = formatDateStr(new Date());
+    // "Today" in the owner's zone; the server's own date can be a day off.
+    const timezone = resolveTimeZone(data.timezone);
+    const today = utcToZonedParts(new Date(), timezone).date;
 
     const suggestions = await db
       .select()
@@ -75,7 +77,7 @@ export const POST = withAuth(async ({ user, body }) => {
         type: s.type,
         title: s.title,
         timesOfDay: [time] as string[],
-        timezone: data.timezone,
+        timezone,
         repeatRule: s.repeatRule as {
           type: "once" | "daily" | "weekdays" | "interval";
           weekdays?: number[];

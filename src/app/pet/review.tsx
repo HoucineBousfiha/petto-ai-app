@@ -23,6 +23,7 @@ import { useSession } from "@clerk/expo";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
+import { useActivePet } from "@/hooks/use-active-pet";
 import * as Crypto from "expo-crypto";
 
 const aiIllustration = require("../../../design/loading-screen-illustration.png");
@@ -333,6 +334,7 @@ export default function ReviewScreen() {
   }>();
   const { apiFetch } = useApi();
   const { session } = useSession();
+  const { setActivePetId } = useActivePet();
   const [saving, setSaving] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -497,6 +499,7 @@ export default function ReviewScreen() {
         creationSource: fromAi ? "ai" : "form",
         originalDescription: fromAi ? params.description : undefined,
         routinePreferences: parsedRoutinePrefs,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
 
       if (fields.species) payload.species = fields.species;
@@ -520,6 +523,7 @@ export default function ReviewScreen() {
       const petId = result.pet?.id;
 
       invalidatePetsCache();
+      if (petId) setActivePetId(petId);
 
       const hasRoutinePrefs = !!parsedRoutinePrefs && Object.keys(parsedRoutinePrefs).length > 0;
 
@@ -559,7 +563,7 @@ export default function ReviewScreen() {
     } finally {
       setSaving(false);
     }
-  }, [fields, fromAi, params.description, params.routinePreferences, apiFetch, params.photoFileId, params.photoUrl]);
+  }, [fields, fromAi, params.description, params.routinePreferences, apiFetch, params.photoFileId, params.photoUrl, setActivePetId]);
 
   const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
 

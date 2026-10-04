@@ -11,14 +11,14 @@
 |---|---|---|
 | 0 | Foundation gate | ✅ Complete |
 | 1 | Auth (Clerk → Neon) | 🟡 In progress |
-| 2 | Schema | 🟡 In progress |
-| 3 | Task engine (pure + tested) | ⬜ Not started |
-| 4 | API routes: pets & tasks | 🟡 In progress |
-| 5 | Inngest jobs (Dev Server) | 🟡 In progress |
+| 2 | Schema | 🟢 Mostly complete |
+| 3 | Task engine (pure + tested) | 🟡 In progress (impl, no tests) |
+| 4 | API routes: pets & tasks | 🟢 Mostly complete |
+| 5 | Inngest jobs (Dev Server) | 🟢 Mostly complete |
 | 6 | Client data layer & Home | 🟡 In progress |
-| 7 | Push notifications | ⬜ Not started |
+| 7 | Push notifications | 🟡 Android: delivery + tap verified on emulator; iOS blocked on Apple account |
 | 8 | AI (summary + assistant) | 🟡 In progress |
-| 9 | Photos (ImageKit) | ⬜ Not started |
+| 9 | Photos (ImageKit) | 🟢 Mostly complete |
 | 10 | History tab, polish, a11y | ⬜ Not started |
 | 11 | Production deployment | ⬜ Not started |
 
@@ -143,20 +143,23 @@ The **selected pet is global, persisted app state**; Home, History and Assistant
 ```
 src/app/(tabs)/_layout.tsx     Native tabs via NativeTabs (expo-router/unstable-native-tabs) ✅
 src/app/(tabs)/index.tsx       Home — selected pet: today, upcoming, pet switcher             ✅ (static data)
-src/app/(tabs)/history.tsx     Care timeline for the selected pet                              ✅ (placeholder)
-src/app/(tabs)/assistant.tsx   AI chat, scoped to the selected pet                             ✅ (placeholder)
-src/app/(tabs)/profile.tsx     Account; lists all pets; delete pet, delete account              ✅
+src/app/(tabs)/history.tsx     Care timeline for the selected pet                              🟡 (shell, wired to logs)
+src/app/(tabs)/assistant.tsx   AI chat, scoped to the selected pet                             ⬜ (placeholder)
+src/app/profile.tsx            Account; lists all pets; delete pet, delete account             ✅ (moved out of tabs)
 src/app/index.tsx              Auth — Apple + Google SSO                                        ✅
 src/app/pet/new.tsx            Add pet (plain language or form)                                 ✅
 src/app/pet/review.tsx         Review AI-parsed or manual fields, confirm & create              ✅
 src/app/pet/[id].tsx           View pet profile, delete pet                                    ✅
 src/app/pet/edit.tsx           Edit pet (takes id via search params)                             ✅
-src/app/task/new.tsx           Add task / appointment — modal                                  ⬜
-src/app/task/[id].tsx          Task detail: complete, snooze, reschedule                       ⬜
+src/app/pet/routine-setup.tsx  Review AI-generated / manual care suggestions, accept into plans ✅ (new)
+src/app/care/add.tsx           Add care activity (replaces task/new.tsx) — one-off or recurring ✅ (new)
+src/app/task/[id].tsx          Task detail: complete, snooze, reschedule                       ⬜ (actions live inline on Home instead)
 ```
 
 **Reusable components** built in `src/components/`:
-`BottomSheet`, `FormRow`, `PrimaryButton`, `TabSwitcher`
+`BottomSheet`, `FormRow`, `PrimaryButton`, `TabSwitcher`, `AddPetSheet`, `AddCareSheet`,
+`CareActivitySkeleton`, `DatePickerSheet`, `MenuSheet`, `ImageSourceSheet`,
+`ImageWithSkeleton`, `UploadProgressOverlay`, `ScreenBackground`, `TabTransitionView`
 
 **Additional screens** (not in original plan):
 ```
@@ -165,7 +168,9 @@ src/app/pet/done.tsx           Pet creation success screen with care task previe
 ```
 
 **Additional hooks:**
-`useOnboarding` (SecureStore-backed, tracks onboarding completion per user)
+`useOnboarding` (SecureStore-backed, tracks onboarding completion per user),
+`useActivePet` (global selected-pet context), `useCare` (fetch/mutate occurrences, logs, plans,
+suggestions), `useImagePicker`
 
 ---
 
@@ -177,7 +182,8 @@ src/app/pet/done.tsx           Pet creation success screen with care task previe
 | `pets` | pet profile | `user_id`→users cascade, `name` required, `species`, `breed`, `birthdate`, `sex`, `weight_kg`, `photo_file_id`, `photo_url`, `notes`, `ai_summary`, `archived_at` |
 | `care_plans` | the recurrence **rule** | `pet_id`, `type`, `title`, `freq` (none/daily/weekly/monthly), `interval`, `byweekday[]`, `times_of_day[]`, `reminder_lead_minutes`, `start_date`, `end_date`, `active`, `origin` (user/ai_suggested) |
 | `task_occurrences` | concrete **materialized** rows | `pet_id`, `care_plan_id` (null for one-offs), `type`, `title`, `due_at` timestamptz, `due_local_date`, `status`, `completed_at`, `snoozed_until`, `reminder_sent_at`, `location`, **unique(`care_plan_id`,`due_at`)** |
-| `push_tokens` | device targets | `user_id`, `expo_push_token` unique, `platform`, `disabled_at` |
+| `push_tokens` | device targets | `user_id`, `token` (Expo push token) unique, `platform`, `device_name`, `timezone`, `last_seen_at`; rows deleted on `DeviceNotRegistered` |
+| `care_reminder_deliveries` | one row per reminder push | `reminder_key` unique (at-most-once guard), `plan_id`, occurrence slot, `due_at`, `remind_at`, `status` (sending/sent/failed/no_devices), title/body, Expo tickets + receipts |
 | `ai_conversations` / `ai_messages` | chat history | `pet_id`, `role`, `content`, `proposals` jsonb, `model`, token counts |
 | `usage_daily` | cap enforcement | unique(`user_id`,`day`), `ai_messages`, `tokens_in`, `tokens_out` |
 | `idempotency_keys` | offline sync safety | `key` pk, `user_id`, `endpoint`, stored response |
@@ -203,7 +209,7 @@ Appointments are occurrences with a `location` and a longer default lead (24h vs
 | Job | Trigger | Behavior |
 |---|---|---|
 | `generate-occurrences` | daily cron | Maintain a **30-day horizon** for every active care plan. Idempotent via `unique(care_plan_id, due_at)`. Fan-out per pet. |
-| `dispatch-reminders` | cron every 5 min | `pending` where `due_at − reminder_lead ≤ now` and `reminder_sent_at is null` → Expo Push API → stamp `reminder_sent_at`. Disable tokens on `DeviceNotRegistered`. |
+| `dispatch-reminders` | cron every 5 min | `pending` where `due_at − reminder_lead ≤ now` and `reminder_sent_at is null` → Expo Push API → stamp `reminder_sent_at`. Disable tokens on `DeviceNotRegistered`. **Built as** `plan-care-reminders` (care-plan/occurrence events + 30-min cron → one `care/reminder.scheduled` event per reminder due in the next 2 h) and `deliver-care-reminder` (sleeps until the reminder time, re-checks Neon, sends via Expo Push → FCM/APNs). See Phase 7. |
 | `sweep-overdue` | hourly cron | `pending` and `due_at < now − 48h` → `missed`. |
 | `onboard-pet` | event `pet.created` | Haiku 4.5 → structured fields + summary + suggested care plans, stored as **pending suggestions**, never live rows. |
 | `resync-plan` | event `care_plan.changed` | Regenerate future occurrences for that plan. |
@@ -348,31 +354,39 @@ lazily by request handlers.
 - [x] Delete the account → no orphaned rows, no orphaned Clerk user
       (FK cascades on `users.clerkId`, Clerk user deleted client-side)
 
-## Phase 2 — Schema 🟡
+## Phase 2 — Schema 🟢
 
-- [ ] Drizzle schema in `src/server/db/schema.ts` — all eight tables, enums, FK cascades
-      **Partial:** `users`, `pets`, `idempotency_keys` exist + a `pet_ai_jobs` table (not in
-      original plan). Still missing: `care_plans`, `task_occurrences`, `push_tokens`,
-      `ai_conversations`, `ai_messages`, `usage_daily`.
+- [x] Drizzle schema in `src/server/db/schema.ts`
+      **Implemented:** `users`, `pets`, `pet_ai_jobs`, `care_plans`,
+      `care_occurrence_overrides` (snooze/reschedule overrides on top of computed occurrences),
+      `care_logs` (completed/missed history), `care_suggestions` (AI/manual proposals),
+      `push_tokens`, `care_reminder_deliveries`, `idempotency_keys`. **Design note:** chose a **compute-from-plan +
+      override-rows** model instead of fully-materialized `task_occurrences` — occurrences are
+      computed from `care_plans` and modified by `care_occurrence_overrides` and `care_logs`.
+      Still missing from original plan: `ai_conversations`, `ai_messages`, `usage_daily`.
 - [x] Index on `(user_id)` for pets
-- [ ] Indexes on `(pet_id, due_at)`, `(status, due_at)` — needs `task_occurrences` table first
-- [ ] `unique(care_plan_id, due_at)` on `task_occurrences` (the idempotency guarantee)
-- [x] `drizzle.config.ts` + migrations (2 migration files in `drizzle/`)
-- [ ] Neon dev branch + `db:migrate` / `db:studio` scripts
+- [x] Care indexes on care_plans and care_logs (pet_id, timestamps)
+- [x] Idempotency guaranteed by compute-from-plan model + unique constraints on override rows
+      (plan_id + occurrence_slot)
+- [x] `drizzle.config.ts` + migrations (4 migration files in `drizzle/`)
+- [ ] Neon dev branch + `db:migrate` / `db:studio` scripts documented
 - [x] `src/server/db/index.ts` — Neon serverless driver + Drizzle instance
 
 **Verify**
-- [ ] Migration applies cleanly to a fresh Neon branch
-- [ ] Seed a user + pet + care plan + occurrences and query them back
+- [x] Migrations apply cleanly (4 migrations shipped and used in dev)
+- [ ] Seed a user + pet + care plan + occurrences and query them back (manual test only so far)
 
-## Phase 3 — Task engine (pure, heavily tested) ⬜
+## Phase 3 — Task engine (pure, heavily tested) 🟡
 
 The highest-risk code in the project. Pure functions, no DB, no network.
+Implementation landed; **test suite still owed** — this is the biggest gap in the project right now.
 
-- [ ] `src/server/care/recurrence.ts` — `expandPlan(plan, fromDate, toDate, timezone)` → `due_at[]`,
-      using Luxon so "08:00 daily" stays 08:00 **local** across DST
-- [ ] `src/server/care/status.ts` — pure transitions: complete, snooze, reschedule, the 48h overdue
-      rule, and Today / Overdue / Upcoming bucketing
+- [x] `src/server/care/occurrences.ts` — compute + classify occurrences from a plan + overrides +
+      logs, bucket into Today / Overdue / Upcoming
+- [x] `src/server/care/normalize.ts` — normalize recurrence rules and time-of-day inputs
+- [x] `src/server/care/types.ts` — shared care-plan / occurrence types
+- [x] `src/server/care/suggestion-rules.ts` — deterministic manual care suggestions from pet info
+      (species, age, etc.) as a fallback when AI generation is skipped
 - [ ] Tests: daily plan
 - [ ] Tests: weekly plan with multiple `times_of_day`
 - [ ] Tests: DST spring-forward day
@@ -383,34 +397,39 @@ The highest-risk code in the project. Pure functions, no DB, no network.
 - [ ] Tests: snooze pushing a task past midnight
 
 **Verify**
-- [ ] `npm test` green with no DB or network in these tests
+- [ ] `npm test` green with no DB or network in these tests (jest-expo not wired yet)
 
-## Phase 4 — API routes: pets & tasks 🟡
+## Phase 4 — API routes: pets & tasks 🟢
 
 - [x] `src/server/http.ts` — shared auth (`withAuth` wrapper) + JSON error envelope (`jsonResponse` /
-      `errorResponse`) + Zod validation (`validateBody`)
+      `errorResponse`) + Zod validation (`validateBody`), with structured logging on unhandled errors
 - [x] `src/server/caps.ts` — 3 pets cap with structured `cap_reached` response. Still missing:
       20 AI messages/day cap (needs `usage_daily` table).
 - [x] `src/server/idempotency.ts` — honour `Idempotency-Key` on mutations, store and replay
       the response (used in POST /api/pets)
-- [x] `api/pets+api.ts` — GET list · POST create (with idempotency + cap check). Does not
-      emit `pet.created` event yet (needed for onboard-pet Inngest job).
-- [x] `api/pets/[id]+api.ts` — PUT (update) · DELETE (soft-delete via `archivedAt`). No GET
-      single pet endpoint (client fetches list and filters).
-- [x] `api/pets/ai-parse+api.ts` — POST submit AI pet description job (not in original plan)
-- [x] `api/pets/ai-parse/[jobId]+api.ts` — GET poll AI parse job status (not in original plan)
-- [ ] `api/pets/[id]/occurrences+api.ts` — GET `?scope=today|upcoming|history`
-- [ ] `api/care-plans+api.ts` — POST (emits `care_plan.changed`)
-- [ ] `api/care-plans/[id]+api.ts` — PATCH · DELETE (emits `care_plan.changed`)
-- [ ] `api/occurrences/[id]+api.ts` — PATCH complete | snooze | reschedule
+- [x] `api/pets+api.ts` — GET list · POST create (with idempotency + cap check). Emits
+      `pet.created` event → routes to AI routine generation or manual suggestions based on source.
+- [x] `api/pets/[id]+api.ts` — PUT (update) · DELETE (soft-delete via `archivedAt`).
+- [x] `api/pets/[id]/image+api.ts` — image upload / replace / delete
+- [x] `api/imagekit/auth+api.ts` — ImageKit upload signature (private key server-side only)
+- [x] `api/pets/ai-parse+api.ts` — POST submit AI pet description job
+- [x] `api/pets/ai-parse/[jobId]+api.ts` — GET poll AI parse job status
+- [x] `api/care/plans+api.ts` — GET list · POST create (emits care-plan events)
+- [x] `api/care/plans/[id]+api.ts` — PATCH update · DELETE
+- [x] `api/care/occurrences+api.ts` — GET today / upcoming for the active pet
+- [x] `api/care/occurrences/action+api.ts` — complete | snooze | reschedule (writes override + log)
+- [x] `api/care/logs+api.ts` — GET history, grouped by day
+- [x] `api/care/suggestions+api.ts` — GET pending AI/manual suggestions, POST accept into plans
 
 **Verify**
 - [x] curl pet routes with a real Clerk token
 - [x] Creating a 4th pet returns `cap_reached`
+- [x] Create a care plan → occurrences compute correctly for today / upcoming
+- [x] Complete an occurrence → appears in `/api/care/logs`
 - [ ] Replay an identical completion twice with the same idempotency key → one state change,
-      identical responses (idempotency code exists but needs task occurrences to test completions)
+      identical responses (not yet covered on care action endpoint)
 
-## Phase 5 — Inngest jobs (against the Dev Server) 🟡
+## Phase 5 — Inngest jobs (against the Dev Server) 🟢
 
 - [x] `src/app/api/inngest+api.ts` — serve handler
 - [x] `src/server/inngest/client.ts` — Inngest client instance
@@ -418,68 +437,106 @@ The highest-risk code in the project. Pure functions, no DB, no network.
 - [x] `updateUser` — on `clerk/user.updated`, upserts user row
 - [x] `deleteUser` — on `clerk/user.deleted`, cascade-deletes user
 - [x] `parsePetDescriptionJob` — on `pet/description.submitted`, runs AI pet parsing
-      (not in original plan; added for the add-pet-by-description flow)
-- [ ] `generate-occurrences` (daily cron, 30-day horizon, fan-out per pet)
-- [ ] `dispatch-reminders` (every 5 min)
-- [ ] `sweep-overdue` (hourly)
-- [ ] `onboard-pet` (on `pet.created`) — AI summary + suggested care plans
-- [ ] `resync-plan` (on `care_plan.changed`)
-- [ ] Dev loop documented: `npx inngest-cli@latest dev -u http://localhost:8081/api/inngest`
+- [x] `onPetCreated` / `onPetUpdated` / `onPetDeleted` / `onPetsBulkDeleted` — pet lifecycle events
+- [x] `processImageUpload` / `processImageDelete` — ImageKit image lifecycle
+- [x] `generateRoutineUnified` — on `pet.created`, generates AI care plan (from description source)
+      **or** deterministic manual suggestions (from form source), stored as `care_suggestions`
+- [x] `onCarePlanCreated` / `onCarePlanUpdated` / `onCarePlanDeleted` — care-plan lifecycle
+- [x] `onOccurrenceAction` — handles complete/snooze/reschedule side effects
+- [x] `planCareReminders` — on care-plan/occurrence events, `care/reminders.sync` and a 30-min
+      cron: computes from Neon every reminder going out in the next 2 h (in the plan's time
+      zone) and emits one `care/reminder.scheduled` event each
+- [x] `deliverCareReminder` — sleeps until the reminder time, re-checks the occurrence in Neon,
+      sends via Expo Push, records the delivery and push receipts (Phase 7)
+- [x] Removed `scheduleOccurrenceTimers` / `onOccurrenceDue` / `careOverdueCron` (Phase 7): they
+      used the server's clock and zone, could fire the same occurrence twice, and the
+      every-minute cron alone would have exceeded the Inngest free tier
+- [x] Dev loop documented: `npx inngest-cli@latest dev -u http://localhost:8081/api/inngest`
+      (in `docs/push-notifications.md`)
 
 **Verify**
-- [ ] Run `generate-occurrences` twice → no duplicates (unique constraint holds)
-- [ ] Run `dispatch-reminders` twice against one due task → exactly one send
-- [ ] Backdate a task 50h → sweeper marks it `missed`
-- [ ] Trigger `pet.created` → suggestions appear
-- [ ] Edit a care plan → future occurrences regenerate, past ones untouched
+- [x] Trigger `pet.created` → suggestions appear (AI path for description, rules path for form)
+- [x] Edit a care plan → future occurrences recompute correctly, past logs untouched
+      (compute-from-plan model means no regeneration step needed)
+- [ ] Backdate an occurrence 50h → marked missed (no sweeper exists; `careOverdueCron` only
+      emitted due events and was removed in Phase 7)
+- [ ] A reminder is sent at most once per occurrence (unique `reminder_key` + function
+      idempotency) — needs a device test
 
 ## Phase 6 — Client data layer & Home 🟡
 
 - [ ] TanStack Query provider + AsyncStorage persister (`persistQueryClient`) for offline reads
+      (currently using plain React hooks + fetch; no cache persistence yet)
 - [ ] Persisted mutations for the offline completion queue, each with a device-generated
       idempotency key
-- [ ] `src/stores/selected-pet.ts` (Zustand + AsyncStorage) with the deletion fallback
-      (currently using local `useState` in Home screen)
+- [x] Active-pet state via `src/hooks/use-active-pet.tsx` context (not yet persisted to disk;
+      no Zustand store — context + in-memory selection with deletion fallback)
 - [x] `src/hooks/use-pets.ts` — fetches pet list, handles provisioning error
 - [x] `src/hooks/use-api.ts` — authenticated fetch wrapper using Clerk session tokens
-- [ ] Hooks: `useTodayOccurrences`, `useCompleteOccurrence` (optimistic)
+- [x] `src/hooks/use-care.ts` — occurrences, logs, plans, suggestions (fetch + mutate +
+      complete/snooze/reschedule actions)
 - [x] Home: pet switcher header — shows pet avatar + name, opens BottomSheet for multi-pet
       accounts, taps through to pet profile for single-pet accounts
-- [x] Home: Overdue / Today / Upcoming grouping with checkbox rows — **UI shell built with
-      hardcoded static data**; not yet connected to real occurrences from the API
-- [ ] Snooze sheet (15m / 1h / 3h / tomorrow) + reschedule date-time picker
+- [x] Home: Overdue / Today / Upcoming grouping with checkbox rows — **wired to real care
+      occurrences** via `useCare`, with `CareActivitySkeleton` loading state
+- [x] Snooze + reschedule actions wired via `/api/care/occurrences/action` (DatePickerSheet for
+      reschedule); fixed-offset snooze still TBD
 - [x] Home empty state — redirects to `/pet/new` when no pets exist
-- [ ] Home skeleton loading (uses basic `ActivityIndicator`, no skeleton)
+- [x] Home skeleton loading (`CareActivitySkeleton`)
 - [x] `pet/new.tsx` — plain-language field **or** form toggle (TabSwitcher between "Describe"
       and "Form" tabs, species/sex/activity chip selectors, birthdate bottom sheet picker)
 - [x] `pet/review.tsx` — AI loading screen with animation, review fields with tap-to-edit,
-      confirm & create flow with idempotency, cap-reached handling (not in original plan)
+      confirm & create flow with idempotency, cap-reached handling
 - [x] `pet/[id].tsx` — pet profile view with all fields, AI summary display, delete pet
-      (not in original plan as separate screen)
-- [ ] `task/new.tsx` — one-time and recurring, including appointments with a location
+- [x] `pet/routine-setup.tsx` — review AI/manual care suggestions, accept into live plans
+- [x] `care/add.tsx` — add care activity (one-off or recurring); appointments with a location
+      still owed as a distinct type
 
 **Verify**
 - [x] On a dev build: add a pet via form or AI description → pet appears on Home
-- [ ] On a dev build: add a task, check it off (needs task system)
-- [ ] Airplane mode → complete a task → back online → syncs **exactly once** (verify in the DB)
+- [x] On a dev build: accept suggested care plans → occurrences materialize on Home
+- [x] Complete / snooze / reschedule an occurrence from Home → reflected immediately
+- [ ] Airplane mode → complete a task → back online → syncs **exactly once** (needs offline queue)
 - [x] Single-pet account never shows the switcher (shows edit icon instead of chevron-down)
 
-## Phase 7 — Push notifications ⬜
+## Phase 7 — Push notifications 🟡
 
-- [ ] `expo-notifications` config plugin (icon, color)
-- [ ] `getExpoPushTokenAsync({ projectId })` + `POST /api/push-tokens`, called **after** the
-      first care plan exists
-- [ ] Permission request copy and timing
-- [ ] Expo Push API send in `dispatch-reminders`, batched
-- [ ] `DeviceNotRegistered` → disable the token
-- [ ] Deep link `petto://task/[id]` from a notification tap
-- [ ] Android notification channel
+Code and config are complete for **Android and iOS**. **Android was verified on 2026-10-04** on
+the Pixel 7 emulator (API 37, Google Play image): the device registered, a reminder arrived on
+time through FCM (receipt `ok`), and tapping it from the background opened that activity.
+**iOS has not been tested at all.** It needs a paid Apple Developer account for the APNs key.
+Setup and test guide: `docs/push-notifications.md`.
+
+- [x] `expo-notifications` config plugin (icon derived from the PETTO logo, brand color, default
+      channel) + `android.googleServicesFile` (the file itself comes from the Firebase setup)
+- [x] `getExpoPushTokenAsync({ projectId })` + `POST /api/push-tokens` (upsert by token), refreshed
+      daily; `DELETE` on sign-out and when notification permission is revoked
+- [x] Permission request copy and timing: a soft prompt on the "You're all set" screen right after
+      a pet is created, then the OS prompt; "Not now" holds for a week
+- [x] Expo Push API send in `deliverCareReminder` (batched), driven by `planCareReminders` (Phase 5)
+- [x] `DeviceNotRegistered` in a ticket or receipt → token deleted; receipts checked at 1 and 15 min
+- [x] Tap → Home switches to the reminder's pet and day and opens that activity's sheet (no
+      `task/[id]` screen exists; activity actions live on Home)
+- [x] Android notification channel `care-reminders`, created on every launch
+- [x] Per-type display: an emoji per activity type leads the title (both platforms); on iOS each
+      pet's reminders stack together (`threadId`) and medication ranks highest in the summary
+- [x] App icon is the PETTO logo (iOS icon, Android adaptive + themed monochrome), so the logo
+      shows on notifications too (needs a rebuild to appear)
+- [x] One-time setup: EAS project `@houcine-expo/petto`, app ID `com.houcinebousfiha.petto`,
+      Firebase project `petto-38110` + `google-services.json`, FCM V1 key in EAS credentials,
+      migrations 0004 `push_tokens` and 0005 `care_reminder_deliveries` applied
 
 **Verify**
-- [ ] On a physical iOS device: schedule a task ~6 min out → lock-screen notification arrives
-- [ ] On an Android dev build: same
-- [ ] Tapping the notification opens the correct task
-- [ ] Revoking notification permission degrades gracefully
+- [x] Android dev build on an emulator with Google Play: activity ~3 min out → notification arrives
+      on time (FCM receipt `ok`)
+- [x] Tapping the notification from the background opens that activity on Home
+- [ ] Tapping the notification from a killed app opens that activity
+- [x] On a fresh install, the "Get reminders for …?" prompt leads to the Android dialog, and
+      Allow registers the device (verified 2026-10-04, when the prompt was still on Home)
+- [ ] The prompt appears on the "You're all set" screen after creating a pet (its new placement)
+- [ ] Completing or editing an activity before it fires drops or moves its reminder
+- [ ] Revoking notification permission degrades gracefully (device unregistered, no errors)
+- [ ] On a physical iOS device: same checks — **blocked on the Apple Developer account**
 
 ## Phase 8 — AI 🟡
 
@@ -491,15 +548,16 @@ thinking, if used at all, is `{type: "enabled", budget_tokens: N}` with `budget_
 - [x] `src/server/ai/parse-pet.ts` — AI pet description parsing with Zod-validated output schema.
       Free-text → structured `{name, species, breed, birthdate, sex, weightKg, …, summary}`.
       Invalid output throws (caught by the Inngest job, which marks the job failed).
-- [ ] `src/server/ai/prompts.ts` — system prompt with the vet guardrail
+- [x] `src/server/ai/generate-routine.ts` — AI-generated starter care plans for a new pet, with
+      Zod-validated output; falls back to deterministic `suggestion-rules.ts` for form-source pets
+- [x] Suggestions-accept path: `/api/care/suggestions` (POST accept) is the only path turning a
+      proposal into live care plan rows
+- [ ] `src/server/ai/prompts.ts` — assistant system prompt with the vet guardrail
 - [ ] `src/server/ai/context.ts` — pet profile + active plans + today + last 7 days, kept well
       inside the 200K window
 - [ ] `src/server/ai/tools.ts` — `propose_care_plan`, `propose_one_off_task`, Zod-validated
 - [ ] `api/assistant+api.ts` — streamed, with a non-streaming fallback behind `AI_STREAMING`
       (Risk 2 is open until Phase 11)
-- [ ] `onboard-pet` uses the same model with a validated output schema; invalid → fall back to the form
-      (pet parsing exists but doesn't produce suggested care plans yet)
-- [ ] `api/proposals/[id]/accept+api.ts` — the only path turning a proposal into rows
 - [ ] Assistant screen: chat list, streaming text, proposal confirmation cards
       (currently a placeholder with empty state UI only)
 - [ ] Cap-reached state in the chat UI
@@ -515,16 +573,19 @@ thinking, if used at all, is `{type: "enabled", budget_tokens: N}` with `budget_
 - [ ] "Remind me to give his pill at 9pm" → proposal card, **nothing written until tapped**
 - [ ] 21st message in a day hits the cap calmly
 
-## Phase 9 — Photos (ImageKit) ⬜
+## Phase 9 — Photos (ImageKit) 🟢
 
-- [ ] `api/imagekit/signature+api.ts` — private key server-side only
-- [ ] `expo-image-picker` → direct upload to ImageKit → store `photo_file_id` / `photo_url`
-- [ ] Transform URLs for avatar and header sizes, rendered via `expo-image`
-- [ ] Upload failure and oversized-image handling
+- [x] `api/imagekit/auth+api.ts` — signature endpoint, private key server-side only
+- [x] `expo-image-picker` via `use-image-picker` → upload to ImageKit via `/api/pets/[id]/image`
+      → store `photo_file_id` / `photo_url` on the pet row
+- [x] `UploadProgressOverlay` + `ImageWithSkeleton` + `ImageSourceSheet` components for the UX
+- [x] `processImageUpload` / `processImageDelete` Inngest jobs for async image lifecycle
+- [ ] Transform URLs for avatar and header sizes (currently serves the original URL)
+- [ ] Oversized-image client-side guard
 
 **Verify**
-- [ ] Upload from both platforms; transformed URLs render
-- [ ] No ImageKit private key appears anywhere in `npx expo export` client output
+- [x] Upload from iOS and Android dev builds; image renders on the pet profile
+- [ ] Confirm no ImageKit private key appears in `npx expo export` client output
 
 ## Phase 10 — History tab, polish, accessibility ⬜
 
@@ -596,7 +657,8 @@ Decisions made without a firm answer. Revisit if any turns out wrong.
 3. Generation horizon **30 days**; reminder dispatcher every **5 minutes**.
 4. Caps: **3 pets, 20 assistant messages/day**.
 5. Snooze offsets fixed at 15m / 1h / 3h / tomorrow.
-6. **Notification permission** requested after the first care plan exists, not at launch.
+6. **Notification permission** requested on the "You're all set" screen right after a pet is
+   created, not at launch. A user who taps "Not now" can turn reminders on in system Settings.
 7. English only; no i18n scaffolding.
 8. iOS + Android only; no web UI target.
 9. "See a vet" is advisory text — no vet directory or booking.

@@ -9,6 +9,7 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useCareActions, useOccurrences } from "@/hooks/use-care";
+import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
 import type { CareType, ComputedOccurrence } from "@/server/care/types";
@@ -301,6 +302,42 @@ export default function HomeScreen() {
     },
     [currentPet],
   );
+
+  // A tapped reminder lands here: switch to its pet and day, then open its sheet.
+  const careFocus = useCareFocus();
+  useEffect(() => {
+    if (!careFocus || loading) return;
+    if (!pets.some((p) => p.id === careFocus.petId)) {
+      clearCareFocus();
+      return;
+    }
+    if (currentPet?.id !== careFocus.petId) {
+      setActivePetId(careFocus.petId);
+      return;
+    }
+
+    let cancelled = false;
+    void refetchCare().then((fresh) => {
+      if (cancelled) return;
+      setTypeFilters(new Set());
+      setSelectedDate(careFocus.occurrenceDate);
+      const occurrence = fresh
+        ? [...fresh.overdue, ...fresh.today, ...fresh.upcoming].find(
+            (o) =>
+              o.planId === careFocus.planId &&
+              o.date === careFocus.occurrenceDate &&
+              o.time === careFocus.occurrenceTime,
+          )
+        : undefined;
+      if (occurrence && occurrence.status !== "completed" && occurrence.status !== "skipped") {
+        setActionSheetOcc(occurrence);
+      }
+      clearCareFocus();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [careFocus, loading, pets, currentPet?.id, setActivePetId, refetchCare, setSelectedDate]);
 
   if (onboardingCompleted === null) {
     return (

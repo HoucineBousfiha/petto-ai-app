@@ -8,6 +8,10 @@ import { ActivityIndicator, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { showNotificationsInForeground } from "@/utils/push-notifications";
+
+showNotificationsInForeground();
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
@@ -39,6 +43,11 @@ function AuthGuard() {
   return null;
 }
 
+function PushNotifications() {
+  usePushNotifications();
+  return null;
+}
+
 function RootNavigation() {
   const { isLoaded, isSignedIn } = useAuth();
 
@@ -53,6 +62,7 @@ function RootNavigation() {
   return (
     <>
       <AuthGuard />
+      {isSignedIn && <PushNotifications />}
       <Stack
         screenOptions={{
           headerShown: false,
