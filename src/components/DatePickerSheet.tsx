@@ -1,5 +1,12 @@
 import { BottomSheet } from "@/components/BottomSheet";
-import { Ionicons } from "@expo/vector-icons";
+import { PrimaryButton } from "@/components/PrimaryButton";
+import {
+  CircleIconButton,
+  SecondaryButton,
+  SheetCard,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/sheet";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -118,159 +125,110 @@ export function DatePickerSheet({
     : formatShort(draft.from);
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
-      <View className="px-5 pb-4">
-        <View className="mb-4 flex-row items-center justify-between">
-          <View className="flex-1">
-            <Text className="text-h2 font-bold text-text-primary">
-              {pickingEnd ? "Select end date" : "Select date"}
-            </Text>
-            <Text className="mt-0.5 text-caption text-text-secondary">
-              {rangeLabel}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Jump to today"
-            onPress={goToday}
-            className="rounded-full px-3 py-1.5 active:opacity-80"
-            style={{ backgroundColor: "#FDF0ED" }}
-          >
-            <Text
-              className="text-caption font-semibold"
-              style={{ color: "#af674d" }}
-            >
-              Today
-            </Text>
-          </Pressable>
-        </View>
-
-        <View className="mb-3 flex-row items-center justify-between">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Previous month"
-            onPress={goPrevMonth}
-            hitSlop={8}
-            className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-            style={{ backgroundColor: "#F6F4EE" }}
-          >
-            <Ionicons name="chevron-back" size={18} color="#1F2937" />
-          </Pressable>
-          <Text className="text-h3 font-semibold text-text-primary">
-            {MONTH_LABELS[viewMonth.getMonth()]} {viewMonth.getFullYear()}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Next month"
-            onPress={goNextMonth}
-            hitSlop={8}
-            className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-            style={{ backgroundColor: "#F6F4EE" }}
-          >
-            <Ionicons name="chevron-forward" size={18} color="#1F2937" />
-          </Pressable>
-        </View>
-
-        <View className="mb-1 flex-row">
-          {DAY_LABELS.map((d, i) => (
-            <View key={i} className="flex-1 items-center py-2">
-              <Text className="text-caption font-medium text-text-secondary">
-                {d}
-              </Text>
+    <BottomSheet visible={visible} onClose={onClose} surface="cream">
+      <SheetHeader
+        title={pickingEnd ? "Select end date" : "Select date"}
+        subtitle={rangeLabel}
+        onClose={onClose}
+      />
+      <View className="px-4">
+        <SheetCard
+          icon="calendar-month-outline"
+          title={`${MONTH_LABELS[viewMonth.getMonth()]} ${viewMonth.getFullYear()}`}
+          subtitle={pickingEnd ? "Tap the last day of the range" : "Tap a day, or two for a range"}
+          accessory={
+            <View className="flex-row items-center gap-2">
+              <CircleIconButton size="sm" icon="chevron-back" label="Previous month" onPress={goPrevMonth} />
+              <CircleIconButton size="sm" icon="chevron-forward" label="Next month" onPress={goNextMonth} />
             </View>
-          ))}
-        </View>
-
-        <View className="flex-row flex-wrap">
-          {cells.map((cell, i) => {
-            if (!cell) {
-              return (
-                <View
-                  key={`empty-${i}`}
-                  style={{ width: `${100 / 7}%`, aspectRatio: 1 }}
-                />
-              );
-            }
-            const isStart = cell.dateStr === draft.from;
-            const isEnd = cell.dateStr === draft.to;
-            const isEndpoint = isStart || isEnd;
-            const inRange =
-              !isEndpoint &&
-              cell.dateStr > draft.from &&
-              cell.dateStr < draft.to;
-            const isTodayCell = cell.dateStr === todayStr;
-            const hasRange = draft.from !== draft.to;
-            const showStartCap = isStart && hasRange;
-            const showEndCap = isEnd && hasRange;
-
-            return (
-              <View
-                key={cell.dateStr}
-                style={{ width: `${100 / 7}%`, aspectRatio: 1 }}
-                className="justify-center"
-              >
-                <View
-                  style={{
-                    position: "absolute",
-                    top: "15%",
-                    bottom: "15%",
-                    left: showEndCap ? 0 : showStartCap ? "50%" : inRange ? 0 : undefined,
-                    right: showStartCap ? 0 : showEndCap ? "50%" : inRange ? 0 : undefined,
-                    backgroundColor:
-                      inRange || showStartCap || showEndCap
-                        ? "#FDF0ED"
-                        : "transparent",
-                  }}
-                />
-                <View className="items-center justify-center p-1">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={cell.dateStr}
-                    accessibilityState={{ selected: isEndpoint }}
-                    onPress={() => handlePick(cell.dateStr)}
-                    className="items-center justify-center rounded-full active:opacity-70"
-                    style={{
-                      width: 36,
-                      height: 36,
-                      backgroundColor: isEndpoint
-                        ? "#af674d"
-                        : isTodayCell
-                          ? "#FDF0ED"
-                          : "transparent",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 15,
-                        fontWeight: isEndpoint || isTodayCell ? "700" : "500",
-                        color: isEndpoint
-                          ? "#FFFFFF"
-                          : isTodayCell
-                            ? "#af674d"
-                            : "#1F2937",
-                      }}
-                    >
-                      {cell.day}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Apply date selection"
-          onPress={handleApply}
-          className="mt-5 items-center rounded-full py-3.5 active:opacity-80"
-          style={{ backgroundColor: "#af674d" }}
+          }
         >
-          <Text className="text-button font-semibold text-white">
-            {isRange ? "Apply range" : "Apply date"}
-          </Text>
-        </Pressable>
+          <View className="flex-row">
+            {DAY_LABELS.map((d, i) => (
+              <View key={i} className="flex-1 items-center pb-1">
+                <Text className="text-[12px] font-semibold text-text-secondary">{d}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* Week by week with equal-flex days: percentage widths overflow and wrap on Android. */}
+          {Array.from({ length: cells.length / 7 }, (_, week) => cells.slice(week * 7, week * 7 + 7)).map(
+            (days, week) => (
+              <View key={week} className="flex-row">
+                {days.map((cell, i) => {
+                  if (!cell) {
+                    return <View key={`empty-${i}`} className="flex-1" style={{ aspectRatio: 1 }} />;
+                  }
+                  const isStart = cell.dateStr === draft.from;
+                  const isEnd = cell.dateStr === draft.to;
+                  const isEndpoint = isStart || isEnd;
+                  const inRange =
+                    !isEndpoint &&
+                    cell.dateStr > draft.from &&
+                    cell.dateStr < draft.to;
+                  const isTodayCell = cell.dateStr === todayStr;
+                  const hasRange = draft.from !== draft.to;
+                  const showStartCap = isStart && hasRange;
+                  const showEndCap = isEnd && hasRange;
+
+                  return (
+                    <View key={cell.dateStr} className="flex-1 justify-center" style={{ aspectRatio: 1 }}>
+                      {/* The band joining a range's days. */}
+                      <View
+                        className={inRange || showStartCap || showEndCap ? "bg-tint" : ""}
+                        style={{
+                          position: "absolute",
+                          top: "12%",
+                          bottom: "12%",
+                          left: showEndCap ? 0 : showStartCap ? "50%" : inRange ? 0 : undefined,
+                          right: showStartCap ? 0 : showEndCap ? "50%" : inRange ? 0 : undefined,
+                        }}
+                      />
+                      <View className="items-center justify-center">
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={cell.dateStr}
+                          accessibilityState={{ selected: isEndpoint }}
+                          onPress={() => handlePick(cell.dateStr)}
+                          className={`h-9 w-9 items-center justify-center rounded-full active:opacity-70 ${
+                            isEndpoint
+                              ? "bg-primary"
+                              : isTodayCell
+                                ? "border border-primary-light bg-tint"
+                                : ""
+                          }`}
+                        >
+                          <Text
+                            className={`text-[15px] ${
+                              isEndpoint
+                                ? "font-bold text-white"
+                                : isTodayCell
+                                  ? "font-bold text-primary"
+                                  : "font-medium text-text-primary"
+                            }`}
+                          >
+                            {cell.day}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ),
+          )}
+        </SheetCard>
       </View>
+
+      <SheetFooter compact>
+        <SecondaryButton label="Today" onPress={goToday} />
+        <PrimaryButton
+          label={isRange ? "Apply range" : "Apply date"}
+          icon="checkmark"
+          className="flex-1"
+          onPress={handleApply}
+        />
+      </SheetFooter>
     </BottomSheet>
   );
 }

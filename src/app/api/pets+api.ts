@@ -1,7 +1,7 @@
 import { eq, and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { pets, carePlans } from "@/server/db/schema";
+import { pets, carePlans, users } from "@/server/db/schema";
 import {
   withAuth,
   validateBody,
@@ -16,7 +16,14 @@ import {
 } from "@/server/idempotency";
 import { inngest } from "@/server/inngest/client";
 import { generateSuggestions } from "@/server/care/suggestion-rules";
+import { defaultRemindBefore } from "@/server/care/remind-before";
+import type { CareType } from "@/server/care/types";
 import { hasRoutineAnswers } from "@/server/care/normalize";
+import {
+  isValidTimeZone,
+  resolveTimeZone,
+  utcToZonedParts,
+} from "@/server/care/timezone";
 
 const createPetSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -35,6 +42,7 @@ const createPetSchema = z.object({
   idempotencyKey: z.string().min(1).max(255).optional(),
   creationSource: z.enum(["ai", "form"]).optional(),
   originalDescription: z.string().max(2000).optional(),
+  timezone: z.string().max(100).optional(),
   routinePreferences: z
     .object({
       mealsPerDay: z.number().min(1).max(10).optional(),
@@ -113,8 +121,18 @@ export const POST = withAuth(async ({ user, body }) => {
       );
     }
 
+    // Plans store wall-clock times, so they need the owner's zone, not the server's.
+    // AI-generated plans (created later by Inngest) read it from users.timezone.
+    if (isValidTimeZone(data.timezone) && data.timezone !== user.timezone) {
+      await db
+        .update(users)
+        .set({ timezone: data.timezone, updatedAt: new Date() })
+        .where(eq(users.clerkId, user.clerkId));
+    }
+
     const willAiReplacePlans =
       data.creationSource === "ai" || hasRoutineAnswers(data.routinePreferences);
+    let createdDefaultPlans = false;
 
     if (data.creationSource && !willAiReplacePlans) {
       const suggestions = generateSuggestions({
@@ -125,9 +143,8 @@ export const POST = withAuth(async ({ user, body }) => {
       });
       const preselected = suggestions.filter((s) => s.isPreselected);
       if (preselected.length > 0) {
-        const today = new Date();
-        const startDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const tz = resolveTimeZone(data.timezone, user.timezone);
+        const startDate = utcToZonedParts(new Date(), tz).date;
         await db.insert(carePlans).values(
           preselected.map((s) => ({
             petId: pet.id,
@@ -143,25 +160,32 @@ export const POST = withAuth(async ({ user, body }) => {
             },
             startDate,
             extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
+            remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
             source: "default" as const,
             isActive: true,
           })),
         );
+        createdDefaultPlans = true;
       }
     }
 
     try {
-      await inngest.send({
-        name: "pet/created",
-        data: {
-          petId: pet.id,
-          userId: user.clerkId,
-          name: pet.name,
-          creationSource: data.creationSource,
-          description: data.originalDescription,
-          routinePreferences: data.routinePreferences,
+      await inngest.send([
+        {
+          name: "pet/created",
+          data: {
+            petId: pet.id,
+            userId: user.clerkId,
+            name: pet.name,
+            creationSource: data.creationSource,
+            description: data.originalDescription,
+            routinePreferences: data.routinePreferences,
+          },
         },
-      });
+        ...(createdDefaultPlans
+          ? [{ name: "care/reminders.sync", data: { petId: pet.id, userId: user.clerkId } }]
+          : []),
+      ]);
     } catch (e) {
       console.error("[pets] Failed to send Inngest event:", e);
     }

@@ -14,13 +14,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useApi } from "@/hooks/use-api";
 import { usePets } from "@/hooks/use-pets";
+import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getUserImageUrl, getPetImageUrl } from "@/utils/imagekit";
 
 export default function ProfileScreen() {
   const { user } = useUser();
   const { signOut } = useAuth();
   const { setActive } = useClerk();
+  const { apiFetch } = useApi();
   const { pets, loading } = usePets();
   const [deletingAccount, setDeletingAccount] = useState(false);
 
@@ -52,10 +55,10 @@ export default function ProfileScreen() {
       {
         text: "Sign out",
         style: "destructive",
-        onPress: () => void signOut(),
+        onPress: () => void unregisterDevice(apiFetch).finally(() => signOut()),
       },
     ]);
-  }, [signOut]);
+  }, [signOut, apiFetch]);
 
   const handleDeleteAccount = useCallback(() => {
     Alert.alert(

@@ -4,22 +4,22 @@
     "slug": "petto",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/app-icon.png",
     "scheme": "petto",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.anonymous.petto"
+      "icon": "./assets/images/app-icon.png",
+      "bundleIdentifier": "com.houcinebousfiha.petto"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#AC694D",
+        "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.petto"
+      "package": "com.houcinebousfiha.petto",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
@@ -33,9 +33,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#AC694D",
+          "image": "./assets/images/splash-logo.png",
+          "imageWidth": 260
         }
       ],
       [
@@ -65,11 +65,25 @@
           "photosPermission": "Allow PETTO to access your photos to add pet images.",
           "cameraPermission": "Allow PETTO to use your camera to take pet photos."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#af674d",
+          "defaultChannel": "care-reminders"
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "10852b08-064f-4403-b9ca-bdfd92d40083"
+      }
+    },
+    "owner": "houcine-expo"
   }
 }

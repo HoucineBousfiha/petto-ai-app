@@ -10,6 +10,7 @@ import {
   errorResponse,
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
+import { MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
 
 const updatePlanSchema = z.object({
   title: z.string().min(1).max(100).optional(),
@@ -22,6 +23,8 @@ const updatePlanSchema = z.object({
     endDate: z.string().optional(),
   }).optional(),
   extraDetails: z.record(z.string(), z.string()).nullable().optional(),
+  // Null turns the heads-up off.
+  remindBeforeMinutes: z.number().int().min(1).max(MAX_REMIND_BEFORE_MINUTES).nullable().optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -37,6 +40,7 @@ export const PUT = withAuth(async ({ user, body }, request) => {
     if (data.timesOfDay !== undefined) values.timesOfDay = data.timesOfDay;
     if (data.repeatRule !== undefined) values.repeatRule = data.repeatRule;
     if (data.extraDetails !== undefined) values.extraDetails = data.extraDetails;
+    if (data.remindBeforeMinutes !== undefined) values.remindBeforeMinutes = data.remindBeforeMinutes;
     if (data.isActive !== undefined) values.isActive = data.isActive;
 
     const [updated] = await db

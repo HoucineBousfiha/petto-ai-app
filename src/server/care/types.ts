@@ -34,6 +34,8 @@ export type CarePlan = {
   repeatRule: RepeatRule;
   startDate: string;
   extraDetails: Record<string, string> | null;
+  /** Minutes ahead of each occurrence to send a heads-up; null for none. */
+  remindBeforeMinutes: number | null;
   source: string;
   isActive: boolean;
   createdAt: Date;
@@ -48,6 +50,7 @@ export type ComputedOccurrence = {
   date: string;
   time: string;
   extraDetails: Record<string, string> | null;
+  remindBeforeMinutes: number | null;
   source: string;
   status: OccurrenceStatus;
   completedAt: Date | null;

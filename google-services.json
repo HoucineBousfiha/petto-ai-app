@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "310991913905",
+    "project_id": "petto-38110",
+    "storage_bucket": "petto-38110.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:310991913905:android:87daebbcdebe2d6c583390",
+        "android_client_info": {
+          "package_name": "com.houcinebousfiha.petto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLvh1se_bFhSQgF0bwPAldFzJhzCrD3Bg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

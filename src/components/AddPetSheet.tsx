@@ -28,6 +28,7 @@ import Animated, {
 import { router } from "expo-router";
 import { BottomSheet } from "./BottomSheet";
 import { ImageSourceSheet } from "./ImageSourceSheet";
+import { HeaderIconButton } from "./sheet";
 import { TabSwitcher } from "./TabSwitcher";
 import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
@@ -355,6 +356,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
         creationSource: isFromAi ? "ai" : "form",
         originalDescription: isFromAi ? description : undefined,
         routinePreferences: hasRoutinePrefs ? routinePrefs : undefined,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
       if (fields.species) payload.species = fields.species;
       if (fields.breed) payload.breed = fields.breed;
@@ -436,6 +438,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
       >
         {step === "input" && (
           <InputStep
+            onClose={handleClose}
             activeTab={activeTab}
             onTabChange={setActiveTab}
             description={description}
@@ -476,6 +479,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
    ────────────────────────────────────────────────────────────── */
 
 function InputStep({
+  onClose,
   activeTab,
   onTabChange,
   description,
@@ -488,6 +492,7 @@ function InputStep({
   onFormSubmit,
   imagePicker,
 }: {
+  onClose: () => void;
   activeTab: string;
   onTabChange: (key: string) => void;
   description: string;
@@ -542,6 +547,10 @@ function InputStep({
           <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
             Add a pet
           </Text>
+          {/* Out of the flow, so the title, tabs and hero image keep their places. */}
+          <View className="absolute right-3" style={{ top: -5 }}>
+            <HeaderIconButton icon="close" label="Close" onPress={onClose} />
+          </View>
         </View>
 
         <View className="px-4 pb-0" style={{ zIndex: 20, position: 'relative' }}>
@@ -1859,142 +1868,146 @@ function CompactFormTab({
       <BottomSheet
         visible={showOtherSpecies}
         onClose={() => setShowOtherSpecies(false)}
-      >
-        <View className="px-5" style={{ maxHeight: 380 }}>
-          <Text
-            className="text-center font-semibold text-text-primary"
-            style={{ fontSize: 16 }}
-          >
-            Choose pet type
-          </Text>
-          <View
-            className="mt-3 flex-row items-center rounded-full bg-surface px-3"
-            style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 42 }}
-          >
-            <Ionicons name="search" size={16} color="#9CA3AF" />
-            <TextInput
-              value={otherSpeciesText}
-              onChangeText={setOtherSpeciesText}
-              placeholder="Search pet type..."
-              placeholderTextColor="#C0C4CC"
-              autoFocus
-              autoCorrect={false}
-              className="mx-2.5 flex-1 text-body text-text-primary"
-              style={{ lineHeight: undefined, paddingVertical: 0 }}
-            />
-            {otherSpeciesText.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-                onPress={() => setOtherSpeciesText("")}
-                className="h-5 w-5 items-center justify-center rounded-full"
-                style={{ backgroundColor: "#E5E7EB" }}
-              >
-                <Ionicons name="close" size={12} color="#6B7280" />
-              </Pressable>
-            )}
-          </View>
-          <ScrollView
-            className="mt-2"
-            style={{ maxHeight: 270 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {ALL_PET_TYPES.filter((t) =>
-              t.label
-                .toLowerCase()
-                .includes(otherSpeciesText.toLowerCase().trim()),
-            ).map(({ label, icon }) => {
-              const isSelected = fields.species === label;
-              return (
-                <Pressable
-                  key={label}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => {
-                    updateField("species", label);
-                    setShowOtherSpecies(false);
-                    setOtherSpeciesText("");
-                  }}
-                  className="flex-row items-center rounded-input px-2.5 py-2.5"
-                  style={
-                    isSelected
-                      ? { backgroundColor: "rgba(175,103,77,0.08)" }
-                      : undefined
-                  }
-                >
-                  <View
-                    className="mr-2.5 items-center justify-center rounded-full"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      backgroundColor: isSelected
-                        ? "rgba(175,103,77,0.12)"
-                        : "#F3F4F6",
-                    }}
-                  >
-                    <MaterialCommunityIcons
-                      name={icon}
-                      size={18}
-                      color={isSelected ? "#af674d" : "#9CA3AF"}
-                    />
-                  </View>
-                  <Text
-                    className="flex-1 font-medium"
-                    style={{
-                      fontSize: 14,
-                      color: isSelected ? "#af674d" : "#1F2937",
-                    }}
-                  >
-                    {label}
-                  </Text>
-                  {isSelected && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={20}
-                      color="#af674d"
-                    />
-                  )}
-                </Pressable>
-              );
-            })}
-            {ALL_PET_TYPES.filter((t) =>
-              t.label
-                .toLowerCase()
-                .includes(otherSpeciesText.toLowerCase().trim()),
-            ).length === 0 &&
-              otherSpeciesText.trim().length > 0 && (
+        expandable
+        header={
+          <View className="px-5 pb-2">
+            <Text
+              className="text-center font-semibold text-text-primary"
+              style={{ fontSize: 16 }}
+            >
+              Choose pet type
+            </Text>
+            <View
+              className="mt-3 flex-row items-center rounded-full bg-surface px-3"
+              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 42 }}
+            >
+              <Ionicons name="search" size={16} color="#9CA3AF" />
+              <TextInput
+                value={otherSpeciesText}
+                onChangeText={setOtherSpeciesText}
+                placeholder="Search pet type..."
+                placeholderTextColor="#C0C4CC"
+                autoFocus
+                autoCorrect={false}
+                className="mx-2.5 flex-1 text-body text-text-primary"
+                style={{ lineHeight: undefined, paddingVertical: 0 }}
+              />
+              {otherSpeciesText.length > 0 && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Use "${otherSpeciesText.trim()}"`}
-                  onPress={() => {
-                    updateField("species", otherSpeciesText.trim());
-                    setShowOtherSpecies(false);
-                    setOtherSpeciesText("");
-                  }}
-                  className="flex-row items-center rounded-input px-2.5 py-2.5"
+                  accessibilityLabel="Clear search"
+                  onPress={() => setOtherSpeciesText("")}
+                  className="h-5 w-5 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "#E5E7EB" }}
                 >
-                  <View
-                    className="mr-2.5 items-center justify-center rounded-full"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      backgroundColor: "#F3F4F6",
-                    }}
-                  >
-                    <Ionicons name="add" size={18} color="#af674d" />
-                  </View>
-                  <Text
-                    className="flex-1 font-medium"
-                    style={{ fontSize: 14, color: "#af674d" }}
-                  >
-                    {`Use "${otherSpeciesText.trim()}"`}
-                  </Text>
+                  <Ionicons name="close" size={12} color="#6B7280" />
                 </Pressable>
               )}
-          </ScrollView>
-        </View>
+            </View>
+          </View>
+        }
+      >
+        {/* Fills the sheet below the header and scrolls; drag the header to go full screen. */}
+        <ScrollView
+          className="flex-1 px-5"
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {ALL_PET_TYPES.filter((t) =>
+            t.label
+              .toLowerCase()
+              .includes(otherSpeciesText.toLowerCase().trim()),
+          ).map(({ label, icon }) => {
+            const isSelected = fields.species === label;
+            return (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => {
+                  updateField("species", label);
+                  setShowOtherSpecies(false);
+                  setOtherSpeciesText("");
+                }}
+                className="flex-row items-center rounded-input px-2.5 py-2.5"
+                style={
+                  isSelected
+                    ? { backgroundColor: "rgba(175,103,77,0.08)" }
+                    : undefined
+                }
+              >
+                <View
+                  className="mr-2.5 items-center justify-center rounded-full"
+                  style={{
+                    width: 34,
+                    height: 34,
+                    backgroundColor: isSelected
+                      ? "rgba(175,103,77,0.12)"
+                      : "#F3F4F6",
+                  }}
+                >
+                  <MaterialCommunityIcons
+                    name={icon}
+                    size={18}
+                    color={isSelected ? "#af674d" : "#9CA3AF"}
+                  />
+                </View>
+                <Text
+                  className="flex-1 font-medium"
+                  style={{
+                    fontSize: 14,
+                    color: isSelected ? "#af674d" : "#1F2937",
+                  }}
+                >
+                  {label}
+                </Text>
+                {isSelected && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={20}
+                    color="#af674d"
+                  />
+                )}
+              </Pressable>
+            );
+          })}
+          {ALL_PET_TYPES.filter((t) =>
+            t.label
+              .toLowerCase()
+              .includes(otherSpeciesText.toLowerCase().trim()),
+          ).length === 0 &&
+            otherSpeciesText.trim().length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Use "${otherSpeciesText.trim()}"`}
+                onPress={() => {
+                  updateField("species", otherSpeciesText.trim());
+                  setShowOtherSpecies(false);
+                  setOtherSpeciesText("");
+                }}
+                className="flex-row items-center rounded-input px-2.5 py-2.5"
+              >
+                <View
+                  className="mr-2.5 items-center justify-center rounded-full"
+                  style={{
+                    width: 34,
+                    height: 34,
+                    backgroundColor: "#F3F4F6",
+                  }}
+                >
+                  <Ionicons name="add" size={18} color="#af674d" />
+                </View>
+                <Text
+                  className="flex-1 font-medium"
+                  style={{ fontSize: 14, color: "#af674d" }}
+                >
+                  {`Use "${otherSpeciesText.trim()}"`}
+                </Text>
+              </Pressable>
+            )}
+        </ScrollView>
       </BottomSheet>
     </View>
   );

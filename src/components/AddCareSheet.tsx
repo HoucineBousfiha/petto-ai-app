@@ -1,26 +1,35 @@
-import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useCallback, useState } from "react";
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { BottomSheet } from "./BottomSheet";
 import { PrimaryButton } from "./PrimaryButton";
+import {
+  RemindBeforeSelect,
+  RemindBeforeSummary,
+  useRemindBefore,
+} from "./RemindBeforePicker";
+import {
+  ChoiceGrid,
+  ChoicePill,
+  ChoiceTile,
+  CircleIconButton,
+  SheetCard,
+  SheetFooter,
+  SheetHeader,
+  SheetTextField,
+  type SheetIconName,
+} from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
-import { CARE_TYPE_ICONS } from "@/server/care/types";
 import type { CareType } from "@/server/care/types";
 
-const CARE_TYPES: { value: CareType; label: string }[] = [
-  { value: "feeding", label: "Feeding" },
-  { value: "medication", label: "Medication" },
-  { value: "exercise", label: "Exercise" },
-  { value: "grooming", label: "Grooming" },
-  { value: "appointment", label: "Appointment" },
-  { value: "custom", label: "Custom" },
+const CARE_TYPES: { value: CareType; label: string; icon: SheetIconName }[] = [
+  { value: "feeding", label: "Feeding", icon: "silverware-fork-knife" },
+  { value: "medication", label: "Medication", icon: "pill" },
+  { value: "exercise", label: "Exercise", icon: "run" },
+  { value: "grooming", label: "Grooming", icon: "brush" },
+  { value: "appointment", label: "Appointment", icon: "calendar-month-outline" },
+  { value: "custom", label: "Custom", icon: "dots-horizontal" },
 ];
 
 const REPEAT_OPTIONS = [
@@ -31,9 +40,34 @@ const REPEAT_OPTIONS = [
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+/** The time stepper's arrows move by this much; tapping the time picks it exactly. */
+const TIME_STEP_MINUTES = 15;
+const MINUTES_PER_DAY = 24 * 60;
+
 function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function toMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function toTimeStr(minutes: number): string {
+  const wrapped = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
+}
+
+function toDate(time: string): Date {
+  const [h, m] = time.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function fromDate(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 type AddCareSheetProps = {
@@ -74,7 +108,8 @@ export function AddCareSheet({
   );
 }
 
-function AddCareForm({
+/** The new-activity form; the sheet above hosts it, and so does the `care/add` route. */
+export function AddCareForm({
   petId,
   preselectedType,
   onClose,
@@ -90,11 +125,16 @@ function AddCareForm({
   const [type, setType] = useState<CareType>(preselectedType ?? "feeding");
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("08:00");
+  const [showIosTimePicker, setShowIosTimePicker] = useState(false);
   const [repeatType, setRepeatType] = useState<"once" | "daily" | "weekdays">(
     "daily",
   );
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
+  const repeat = { type: repeatType, weekdays };
+  const [remindBefore, setRemindBefore] = useRemindBefore(type, repeat);
   const [saving, setSaving] = useState(false);
+
+  const [hours, minutes] = time.split(":");
 
   const toggleWeekday = useCallback((day: number) => {
     setWeekdays((prev) =>
@@ -104,16 +144,32 @@ function AddCareForm({
     );
   }, []);
 
+  const stepTime = (delta: number) => {
+    // Snap to the step first, so 08:07 moves to 08:15 or 08:00 rather than 08:22.
+    const current = toMinutes(time);
+    const snapped =
+      delta > 0
+        ? Math.floor(current / TIME_STEP_MINUTES) * TIME_STEP_MINUTES + TIME_STEP_MINUTES
+        : Math.ceil(current / TIME_STEP_MINUTES) * TIME_STEP_MINUTES - TIME_STEP_MINUTES;
+    setTime(toTimeStr(snapped));
+  };
+
+  const pickExactTime = () => {
+    if (Platform.OS === "android") {
+      DateTimePickerAndroid.open({
+        value: toDate(time),
+        mode: "time",
+        is24Hour: true,
+        onChange: (event, date) => {
+          if (event.type === "set" && date) setTime(fromDate(date));
+        },
+      });
+    } else {
+      setShowIosTimePicker((v) => !v);
+    }
+  };
+
   const handleSave = useCallback(async () => {
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      Alert.alert("Title required", "Give this activity a name.");
-      return;
-    }
-    if (!time.match(/^\d{2}:\d{2}$/)) {
-      Alert.alert("Invalid time", "Enter a time in HH:MM format.");
-      return;
-    }
     if (repeatType === "weekdays" && weekdays.length === 0) {
       Alert.alert("Select days", "Pick at least one day of the week.");
       return;
@@ -122,10 +178,12 @@ function AddCareForm({
     setSaving(true);
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      // The title is optional; without one the activity is named after its type.
+      const typeLabel = CARE_TYPES.find((ct) => ct.value === type)?.label ?? "Activity";
       await createPlan({
         petId,
         type,
-        title: trimmedTitle,
+        title: title.trim() || typeLabel,
         description: null,
         timesOfDay: [time],
         timezone: tz,
@@ -135,6 +193,7 @@ function AddCareForm({
         },
         startDate: todayStr(),
         extraDetails: null,
+        remindBeforeMinutes: remindBefore,
       });
       onCreated?.();
       onClose();
@@ -142,169 +201,164 @@ function AddCareForm({
       Alert.alert("Error", "Failed to create care plan. Try again.");
       setSaving(false);
     }
-  }, [petId, title, time, type, repeatType, weekdays, createPlan, onClose, onCreated]);
+  }, [petId, title, time, type, repeatType, weekdays, remindBefore, createPlan, onClose, onCreated]);
 
   return (
-      <View className="flex-1">
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ paddingBottom: 24 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View className="px-5 pb-2 pt-2">
-            <Text className="text-h2 font-bold text-text-primary">
-              New Activity
-            </Text>
-          </View>
+    <View className="flex-1">
+      <SheetHeader title="New Activity" onBack={onClose} onClose={onClose} />
 
-          {/* Type Picker */}
-          <View className="px-5 pt-4">
-            <Text className="mb-2 text-caption font-semibold uppercase text-text-secondary">
-              Type
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {CARE_TYPES.map((ct) => {
-                const isActive = ct.value === type;
-                const iconConfig = CARE_TYPE_ICONS[ct.value];
-                return (
-                  <Pressable
-                    key={ct.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    onPress={() => setType(ct.value)}
-                    className="flex-row items-center gap-1.5 rounded-full px-3.5 py-2"
-                    style={{
-                      backgroundColor: isActive ? "#FDF0ED" : "#FFFFFF",
-                      borderWidth: isActive ? 1.5 : 1,
-                      borderColor: isActive ? "#af674d" : "#E5E7EB",
-                    }}
-                  >
-                    <Ionicons
-                      name={iconConfig.icon as keyof typeof Ionicons.glyphMap}
-                      size={16}
-                      color={isActive ? "#af674d" : "#6B7280"}
-                    />
-                    <Text
-                      className="text-caption font-semibold"
-                      style={{ color: isActive ? "#af674d" : "#6B7280" }}
-                    >
-                      {ct.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-
-          {/* Title */}
-          <View className="px-5 pt-5">
-            <Text className="mb-2 text-caption font-semibold uppercase text-text-secondary">
-              Title
-            </Text>
-            <TextInput
-              value={title}
-              onChangeText={setTitle}
-              placeholder="e.g. Breakfast, Evening walk"
-              placeholderTextColor="#9CA3AF"
-              maxLength={100}
-              className="rounded-input bg-white px-4 py-3.5 text-body text-text-primary"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB" }}
-            />
-          </View>
-
-          {/* Time */}
-          <View className="px-5 pt-5">
-            <Text className="mb-2 text-caption font-semibold uppercase text-text-secondary">
-              Time
-            </Text>
-            <TextInput
-              value={time}
-              onChangeText={setTime}
-              placeholder="08:00"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
-              className="rounded-input bg-white px-4 py-3.5 text-body text-text-primary"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB", width: 120 }}
-            />
-            <Text className="mt-1 text-caption text-text-secondary">
-              24-hour format (HH:MM)
-            </Text>
-          </View>
-
-          {/* Repeat */}
-          <View className="px-5 pt-5">
-            <Text className="mb-2 text-caption font-semibold uppercase text-text-secondary">
-              Repeat
-            </Text>
-            <View className="flex-row gap-2">
-              {REPEAT_OPTIONS.map((opt) => {
-                const isActive = opt.value === repeatType;
-                return (
-                  <Pressable
-                    key={opt.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    onPress={() => setRepeatType(opt.value)}
-                    className="rounded-full px-4 py-2.5"
-                    style={{
-                      backgroundColor: isActive ? "#af674d" : "#FFFFFF",
-                      borderWidth: 1,
-                      borderColor: isActive ? "#af674d" : "#E5E7EB",
-                    }}
-                  >
-                    <Text
-                      className="text-caption font-semibold"
-                      style={{ color: isActive ? "#FFFFFF" : "#6B7280" }}
-                    >
-                      {opt.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {repeatType === "weekdays" && (
-              <View className="mt-3 flex-row gap-1.5">
-                {DAY_LABELS.map((label, i) => {
-                  const isActive = weekdays.includes(i);
-                  return (
-                    <Pressable
-                      key={i}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isActive }}
-                      onPress={() => toggleWeekday(i)}
-                      className="h-10 w-10 items-center justify-center rounded-full"
-                      style={{
-                        backgroundColor: isActive ? "#af674d" : "#FFFFFF",
-                        borderWidth: 1,
-                        borderColor: isActive ? "#af674d" : "#E5E7EB",
-                      }}
-                    >
-                      <Text
-                        className="text-caption font-semibold"
-                        style={{ color: isActive ? "#FFFFFF" : "#6B7280" }}
-                      >
-                        {label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName="gap-2.5 px-4 pb-4 pt-1"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <SheetCard icon="paw-outline" title="Activity Type" subtitle="Choose what your pet needs">
+          <ChoiceGrid
+            items={CARE_TYPES}
+            perRow={3}
+            renderItem={(ct) => (
+              <ChoiceTile
+                key={ct.value}
+                icon={ct.icon}
+                label={ct.label}
+                selected={ct.value === type}
+                onPress={() => setType(ct.value)}
+              />
             )}
-          </View>
-        </ScrollView>
-
-        <View className="px-5 pb-6">
-          <PrimaryButton
-            label="Save"
-            onPress={handleSave}
-            loading={saving}
-            disabled={!title.trim()}
-            icon="checkmark"
           />
-        </View>
-      </View>
+        </SheetCard>
+
+        <SheetCard icon="pencil-outline" title="Title" subtitle="Add a short description (optional)">
+          <SheetTextField
+            icon="note-text-outline"
+            value={title}
+            onChangeText={setTitle}
+            placeholder="e.g. Breakfast, Evening walk…"
+            maxLength={100}
+            accessibilityLabel="Title"
+          />
+        </SheetCard>
+
+        <SheetCard
+          icon="clock-outline"
+          title="Time"
+          subtitle="When should it happen?"
+          accessory={
+            <View className="rounded-full border border-line px-2.5 py-1">
+              <Text className="text-caption font-medium text-text-secondary">24h</Text>
+            </View>
+          }
+        >
+          <View className="flex-row items-center rounded-full border border-card-line bg-well p-1">
+            <CircleIconButton
+              icon="chevron-back"
+              label={`${TIME_STEP_MINUTES} minutes earlier`}
+              onPress={() => stepTime(-1)}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Time, ${time}`}
+              accessibilityHint="Opens a picker to choose an exact time"
+              onPress={pickExactTime}
+              className="flex-1 flex-row items-center justify-center active:opacity-70"
+            >
+              <Text className="text-[26px] font-bold leading-8 text-text-primary" style={{ fontVariant: ["tabular-nums"] }}>
+                {hours}
+              </Text>
+              <Text className="mx-3 text-[22px] font-bold leading-8 text-text-secondary">:</Text>
+              <Text className="text-[26px] font-bold leading-8 text-text-primary" style={{ fontVariant: ["tabular-nums"] }}>
+                {minutes}
+              </Text>
+            </Pressable>
+            <CircleIconButton
+              icon="chevron-forward"
+              label={`${TIME_STEP_MINUTES} minutes later`}
+              onPress={() => stepTime(1)}
+            />
+          </View>
+          {Platform.OS === "ios" && showIosTimePicker && (
+            <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+              <DateTimePicker
+                value={toDate(time)}
+                mode="time"
+                display="spinner"
+                locale="en_GB"
+                onChange={(_, date) => {
+                  if (date) setTime(fromDate(date));
+                }}
+                style={{ alignSelf: "center" }}
+              />
+            </Animated.View>
+          )}
+        </SheetCard>
+
+        <SheetCard icon="calendar-sync-outline" title="Repeat" subtitle="How often should we do this?">
+          <View className="flex-row gap-2.5">
+            {REPEAT_OPTIONS.map((opt) => (
+              <ChoicePill
+                key={opt.value}
+                label={opt.label}
+                selected={opt.value === repeatType}
+                onPress={() => setRepeatType(opt.value)}
+              />
+            ))}
+          </View>
+
+          {repeatType === "weekdays" && (
+            <Animated.View
+              entering={FadeIn.duration(180)}
+              exiting={FadeOut.duration(120)}
+              className="mt-3 flex-row gap-1.5"
+            >
+              {DAY_LABELS.map((label, i) => {
+                const isActive = weekdays.includes(i);
+                return (
+                  <Pressable
+                    key={i}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: isActive }}
+                    onPress={() => toggleWeekday(i)}
+                    className={`aspect-square flex-1 items-center justify-center rounded-full border ${
+                      isActive ? "border-primary bg-primary" : "border-line bg-field"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[12px] font-semibold ${
+                        isActive ? "text-white" : "text-text-secondary"
+                      }`}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </Animated.View>
+          )}
+        </SheetCard>
+
+        <SheetCard icon="bell-outline" title="Reminder" subtitle="Get a heads-up before the activity">
+          <RemindBeforeSelect
+            type={type}
+            repeat={repeat}
+            value={remindBefore}
+            onChange={setRemindBefore}
+          />
+        </SheetCard>
+
+        <RemindBeforeSummary type={type} time={time} value={remindBefore} />
+      </ScrollView>
+
+      <SheetFooter>
+        <PrimaryButton
+          label="Save"
+          onPress={handleSave}
+          loading={saving}
+          icon="checkmark"
+          className="flex-1"
+        />
+      </SheetFooter>
+    </View>
   );
 }

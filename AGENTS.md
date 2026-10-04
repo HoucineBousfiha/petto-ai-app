@@ -49,12 +49,14 @@ Run lint and typecheck before declaring any task done.
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - **Always use native tabs** for bottom tab navigation — Expo Router's native-tabs (backed by `@expo/ui`, i.e. SwiftUI `TabView` on iOS / Jetpack Compose on Android). Never use the JS-rendered `Tabs` navigator. Check the versioned docs for the current native-tabs API before implementing, since this is a newer Expo Router feature.
+  - **Android exception (owner's decision, 2026-10-04):** on Android, `src/app/(tabs)/_layout.tsx` renders a custom bar (`src/components/AndroidTabBar.tsx`) with `expo-router/ui` headless tabs, because the native Android bar can't have the rounded top corners and shadow in PETTO's design. iOS stays on native tabs. Don't switch Android back to native tabs or the JS `Tabs` navigator.
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Styling
 
 - **NativeWind only** — style with the `className` prop and Tailwind utilities. Do not use `StyleSheet.create` or inline `style` objects except for values Tailwind can't express (e.g. dynamic runtime values).
 - Keep `tailwind.config.js` `content` globs in sync when adding new source directories.
+- **Bottom sheets** use the sheet design system in `src/components/sheet` (`SheetHeader`, `SheetCard`, `ChoiceTile`/`ChoicePill`, `SheetTextField`, `SelectRow`, `TipCard`, `ActionRow`, `SheetFooter`) and its color tokens (`card-line`, `line`, `field`, `well`, `tint`, `tip`), with `surface="cream"` on short sheets. The New Activity sheet (`src/components/AddCareSheet.tsx`) is the reference. The Add a pet flow keeps its own design by the owner's choice.
 - Match the visual language in `design/` (`app-design-system.png`, `auth-ui-screen.png`, etc.) when building new screens.
 
 ## Building with EAS

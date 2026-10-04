@@ -10,6 +10,7 @@ import {
   errorResponse,
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
+import { defaultRemindBefore, MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
 
 const createPlanSchema = z.object({
   petId: z.string().uuid(),
@@ -26,6 +27,8 @@ const createPlanSchema = z.object({
   }),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   extraDetails: z.record(z.string(), z.string()).nullable().optional(),
+  // Null for no heads-up; left out, the activity gets its type's default.
+  remindBeforeMinutes: z.number().int().min(1).max(MAX_REMIND_BEFORE_MINUTES).nullable().optional(),
   source: z.enum(["user", "ai", "suggestion"]).optional(),
 });
 
@@ -72,6 +75,10 @@ export const POST = withAuth(async ({ user, body }) => {
         repeatRule: data.repeatRule,
         startDate: data.startDate,
         extraDetails: data.extraDetails ?? null,
+        remindBeforeMinutes:
+          data.remindBeforeMinutes === undefined
+            ? defaultRemindBefore(data.type, data.repeatRule)
+            : data.remindBeforeMinutes,
         source: data.source ?? "user",
       })
       .returning();

@@ -17,6 +17,15 @@ module.exports = {
         "text-primary": "#1F2937",
         "text-secondary": "#6B7280",
         border: "#E5E7EB",
+        // Sheets and forms (src/components/sheet): white cards on the cream
+        // surface, warm-toned controls inside them.
+        "card-line": "#F0E8E0", // card borders
+        line: "#EAE2DA", // borders of tiles, pills and fields
+        field: "#FFFDFB", // tiles, pills and fields at rest
+        well: "#FBF7F3", // inset tracks, e.g. the time stepper
+        tint: "#FDF3EC", // highlighted rows and selected list items
+        "tint-line": "#F3E2D6",
+        tip: "#F3EEE8", // tip and info cards
       },
       fontSize: {
         h1: ["28px", { lineHeight: "34px", fontWeight: "700" }],

@@ -1,13 +1,14 @@
 import { eq, and } from "drizzle-orm";
 import { inngest } from "./client";
 import { db } from "../db";
-import { pets, carePlans, careLogs, careSuggestions, careOccurrenceOverrides } from "../db/schema";
+import { pets, carePlans, careLogs, careSuggestions, users } from "../db/schema";
 import { generateRoutine } from "../ai/generate-routine";
 import { generateSuggestions } from "../care/suggestion-rules";
 import { normalizePetInfo, synthesizeDescription, hasRoutineAnswers } from "../care/normalize";
 import type { RoutinePreferences, PlanSource } from "../care/normalize";
-import { computeOccurrences, formatDateStr } from "../care/occurrences";
-import type { CarePlan } from "../care/types";
+import { resolveTimeZone, utcToZonedParts } from "../care/timezone";
+import { defaultRemindBefore } from "../care/remind-before";
+import type { CareType } from "../care/types";
 
 export const generateRoutineUnified = inngest.createFunction(
   {
@@ -92,8 +93,13 @@ export const generateRoutineUnified = inngest.createFunction(
 
     if (shouldCreatePlansDirectly) {
       const savedPlans = await step.run("persist-plans", async () => {
-        const today = formatDateStr(new Date());
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        // Plan times are wall-clock times in the owner's zone, not the server's.
+        const [owner] = await db
+          .select({ timezone: users.timezone })
+          .from(users)
+          .where(eq(users.clerkId, userId));
+        const timezone = resolveTimeZone(owner?.timezone);
+        const today = utcToZonedParts(new Date(), timezone).date;
 
         if (generatedPlans && generatedPlans.length > 0) {
           await db
@@ -114,6 +120,7 @@ export const generateRoutineUnified = inngest.createFunction(
             },
             startDate: today,
             extraDetails: (p.extraDetails ?? null) as Record<string, string> | null,
+            remindBeforeMinutes: defaultRemindBefore(p.type as CareType, p.repeatRule),
             source: source as string,
             isActive: true,
           }));
@@ -154,6 +161,7 @@ export const generateRoutineUnified = inngest.createFunction(
           },
           startDate: today,
           extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
+          remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
           source: "default" as const,
           isActive: true,
         }));
@@ -165,6 +173,13 @@ export const generateRoutineUnified = inngest.createFunction(
 
         return inserted;
       });
+
+      if (savedPlans.length > 0) {
+        await step.sendEvent("sync-reminders", {
+          name: "care/reminders.sync",
+          data: { petId, userId },
+        });
+      }
 
       return {
         success: true,
@@ -252,25 +267,14 @@ export const onCarePlanCreated = inngest.createFunction(
     id: "care-plan-created",
     triggers: [{ event: "care/plan.created" }],
   },
-  async ({ event, step }) => {
-    const { planId, petId, userId, title, type } = event.data as {
+  async ({ event }) => {
+    const { planId, petId, title, type } = event.data as {
       planId: string;
       petId: string;
       userId: string;
       title: string;
       type: string;
     };
-
-    await step.run("schedule-timers", async () => {
-      try {
-        await inngest.send({
-          name: "care/timers.schedule",
-          data: { petId, userId },
-        });
-      } catch {
-        console.error(`[inngest] Failed to schedule timers for pet ${petId}`);
-      }
-    });
 
     return { success: true, planId, petId, title, type };
   },
@@ -358,200 +362,5 @@ export const onOccurrenceAction = inngest.createFunction(
     }
 
     return { success: true, action, planId, occurrenceDate, occurrenceTime };
-  },
-);
-
-export const scheduleOccurrenceTimers = inngest.createFunction(
-  {
-    id: "schedule-occurrence-timers",
-    triggers: [{ event: "care/timers.schedule" }],
-    concurrency: [{ key: "event.data.petId", limit: 1 }],
-  },
-  async ({ event, step }) => {
-    const { petId, userId } = event.data as {
-      petId: string;
-      userId: string;
-    };
-
-    const plans = await step.run("load-plans", async () => {
-      return db
-        .select()
-        .from(carePlans)
-        .where(and(eq(carePlans.petId, petId), eq(carePlans.isActive, true)));
-    });
-
-    if (plans.length === 0) return { success: true, scheduled: 0 };
-
-    const now = new Date();
-    const todayDate = formatDateStr(now);
-    const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-
-    const overrides = await step.run("load-overrides", async () => {
-      return db
-        .select()
-        .from(careOccurrenceOverrides)
-        .where(
-          and(
-            eq(careOccurrenceOverrides.petId, petId),
-            eq(careOccurrenceOverrides.occurrenceDate, todayDate),
-          ),
-        );
-    });
-
-    const occurrences = computeOccurrences(
-      plans as unknown as CarePlan[],
-      todayDate,
-      todayDate,
-      overrides as unknown as Parameters<typeof computeOccurrences>[3],
-    );
-
-    const pending = occurrences.filter(
-      (o) => o.status === "pending" && o.date === todayDate && o.time > nowTime,
-    );
-
-    let scheduled = 0;
-    for (const occ of pending) {
-      const [h, m] = occ.time.split(":").map(Number);
-      const dueAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
-
-      if (dueAt.getTime() <= now.getTime()) continue;
-
-      await step.sleepUntil(`wait-${occ.planId}-${occ.time}`, dueAt);
-
-      await step.run(`notify-due-${occ.planId}-${occ.time}`, async () => {
-        try {
-          await inngest.send({
-            name: "care/occurrence.due",
-            data: {
-              petId,
-              userId,
-              planId: occ.planId,
-              title: occ.title,
-              type: occ.type,
-              date: occ.date,
-              time: occ.time,
-            },
-          });
-        } catch {
-          console.error(`[inngest] Failed to send due event for ${occ.planId}`);
-        }
-      });
-
-      scheduled++;
-    }
-
-    return { success: true, petId, scheduled };
-  },
-);
-
-export const careOverdueCron = inngest.createFunction(
-  {
-    id: "care-overdue-cron",
-    triggers: [{ cron: "* * * * *" }],
-  },
-  async ({ step }) => {
-    const activePets = await step.run("find-active-pets", async () => {
-      const rows = await db
-        .select({ petId: carePlans.petId, userId: carePlans.userId })
-        .from(carePlans)
-        .where(eq(carePlans.isActive, true))
-        .groupBy(carePlans.petId, carePlans.userId);
-      return rows;
-    });
-
-    if (activePets.length === 0) return { success: true, checked: 0 };
-
-    const now = new Date();
-    const todayDate = formatDateStr(now);
-    const nowTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    const oneMinAgo = new Date(now.getTime() - 60_000);
-    const oneMinAgoTime = `${String(oneMinAgo.getHours()).padStart(2, "0")}:${String(oneMinAgo.getMinutes()).padStart(2, "0")}`;
-
-    let overdueFound = 0;
-
-    for (const { petId, userId } of activePets) {
-      await step.run(`check-${petId}`, async () => {
-        const plans = await db
-          .select()
-          .from(carePlans)
-          .where(and(eq(carePlans.petId, petId), eq(carePlans.isActive, true)));
-
-        const overrides = await db
-          .select()
-          .from(careOccurrenceOverrides)
-          .where(
-            and(
-              eq(careOccurrenceOverrides.petId, petId),
-              eq(careOccurrenceOverrides.occurrenceDate, todayDate),
-            ),
-          );
-
-        const occurrences = computeOccurrences(
-          plans as unknown as CarePlan[],
-          todayDate,
-          todayDate,
-          overrides,
-        );
-
-        const justBecameOverdue = occurrences.filter(
-          (o) =>
-            o.status === "pending" &&
-            o.date === todayDate &&
-            o.time >= oneMinAgoTime &&
-            o.time < nowTime,
-        );
-
-        for (const occ of justBecameOverdue) {
-          overdueFound++;
-          try {
-            await inngest.send({
-              name: "care/occurrence.due",
-              data: {
-                petId,
-                userId,
-                planId: occ.planId,
-                title: occ.title,
-                type: occ.type,
-                date: occ.date,
-                time: occ.time,
-              },
-            });
-          } catch {
-            console.error(`[cron] Failed to send due event for ${occ.planId}`);
-          }
-        }
-      });
-    }
-
-    return { success: true, checked: activePets.length, overdueFound };
-  },
-);
-
-export const onOccurrenceDue = inngest.createFunction(
-  {
-    id: "occurrence-due",
-    triggers: [{ event: "care/occurrence.due" }],
-  },
-  async ({ event }) => {
-    const { petId, planId, title, type, date, time } = event.data as {
-      petId: string;
-      userId: string;
-      planId: string;
-      title: string;
-      type: string;
-      date: string;
-      time: string;
-    };
-
-    return {
-      success: true,
-      overdue: true,
-      petId,
-      planId,
-      title,
-      type,
-      date,
-      time,
-    };
   },
 );

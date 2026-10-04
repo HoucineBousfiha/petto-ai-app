@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -86,6 +87,9 @@ export const carePlans = pgTable(
       }>(),
     startDate: text("start_date").notNull(),
     extraDetails: jsonb("extra_details").$type<Record<string, string>>(),
+    // Minutes ahead of each occurrence to send a heads-up, on top of the
+    // reminder at its time; null for none.
+    remindBeforeMinutes: integer("remind_before_minutes"),
     source: text("source").notNull().default("user"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -189,6 +193,96 @@ export const careSuggestions = pgTable(
   },
   (t) => [
     index("care_suggestions_pet_idx").on(t.petId, t.status),
+  ],
+);
+
+export const pushTokens = pgTable(
+  "push_tokens",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    token: text("token").notNull(),
+    platform: text("platform").notNull(),
+    deviceName: text("device_name"),
+    timezone: text("timezone"),
+    lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("push_tokens_token_idx").on(t.token),
+    index("push_tokens_user_idx").on(t.userId),
+  ],
+);
+
+// One row per reminder push. The unique reminder_key is the at-most-once guard
+// for a reminder; status and tickets record what Expo/FCM did with it.
+export const careReminderDeliveries = pgTable(
+  "care_reminder_deliveries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reminderKey: text("reminder_key").notNull(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => carePlans.id, { onDelete: "cascade" }),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    occurrenceDate: text("occurrence_date").notNull(),
+    occurrenceTime: text("occurrence_time").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    remindAt: timestamp("remind_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull(),
+    title: text("title"),
+    body: text("body"),
+    tickets: jsonb("tickets").$type<
+      {
+        token: string;
+        ticketId: string | null;
+        status: "ok" | "error";
+        error: string | null;
+        receiptStatus?: "ok" | "error";
+        receiptError?: string | null;
+      }[]
+    >(),
+    error: text("error"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("care_reminder_deliveries_key_idx").on(t.reminderKey),
+    index("care_reminder_deliveries_plan_idx").on(t.planId, t.occurrenceDate),
+  ],
+);
+
+// The in-app notification history: one row per push the user was sent. Clearing
+// a notification deletes its row; reading it sets read_at.
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    petId: uuid("pet_id").references(() => pets.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    // What produced the notification (for a care reminder, its reminder key), so
+    // a retried send reuses the same row.
+    dedupeKey: text("dedupe_key").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("notifications_dedupe_key_idx").on(t.dedupeKey),
+    index("notifications_user_created_idx").on(t.userId, t.createdAt),
   ],
 );
 

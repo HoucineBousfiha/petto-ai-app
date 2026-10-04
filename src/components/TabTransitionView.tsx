@@ -56,5 +56,11 @@ export function TabTransitionView({ tabName, children }: Props) {
     flex: 1,
   }));
 
-  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
+  // Composite before fading: Android otherwise fades every layer of each card
+  // separately and they show through each other mid-transition.
+  return (
+    <Animated.View style={animatedStyle} needsOffscreenAlphaCompositing>
+      {children}
+    </Animated.View>
+  );
 }
