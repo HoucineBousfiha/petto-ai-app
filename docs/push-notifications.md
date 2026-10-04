@@ -20,18 +20,20 @@ Activity created/edited/completed ──▶ API route ──▶ Inngest event
        ┌──────────────────────────────────────────────┘
        ▼
 plan-care-reminders (events + a 30-min cron)
-   reads care_plans + overrides from Neon, finds every reminder due in the next 2 h,
-   emits one care/reminder.scheduled event per reminder
+   reads care_plans + overrides from Neon, finds every reminder (and heads-up) going out
+   in the next 2 h, emits one care/reminder.scheduled event per reminder
        │
        ▼
 deliver-care-reminder (one run per reminder)
    sleeps until the reminder time → re-checks the activity in Neon
    (still pending? same time? not deleted?) → claims it in care_reminder_deliveries
+   → adds it to the user's notification history (notifications table)
    → Expo Push API ──▶ FCM (Android) / APNs (iOS) ──▶ device
    → checks push receipts 1 min (and 15 min) later
        │
        ▼
-Tap ──▶ app opens Home on that pet and day, with the activity's sheet open
+Tap ──▶ app opens Home on that pet and day, with the activity's sheet open,
+        and marks the reminder read in the history
 ```
 
 - **Firebase Cloud Messaging is the Android transport.** The app gets an *Expo push token*.
@@ -46,9 +48,11 @@ Tap ──▶ app opens Home on that pet and day, with the activity's sheet open
   `deliver-care-reminder` is idempotent on that key. On the device, a later push for the same
   activity replaces the earlier one instead of stacking.
 - **Timing.**
-  - Every activity type fires at its due time, except appointments, which fire 60 minutes early.
-  - An activity added or edited after its own time doesn't fire.
+  - Every activity's reminder fires at its due time. An activity can also have a
+    [heads-up](#heads-up-remind-me-before) ahead of it.
+  - A reminder whose time had already passed when the activity was added or edited doesn't fire.
   - A reminder that would be more than 30 minutes late (for example after an outage) is dropped.
+    A heads-up is dropped once less than half its lead is left.
 - **Time zones.** Activity times are wall-clock times in the owner's time zone, and the server
   converts them using the plan's zone (DST-safe), never its own.
 
@@ -126,7 +130,9 @@ account key under "Push Notifications (FCM V1)".
 npm run db:migrate
 ```
 
-This applies `0004` (`push_tokens`) and `0005` (`care_reminder_deliveries`) to your Neon database.
+This applies `0004` (`push_tokens`), `0005` (`care_reminder_deliveries`), `0006`
+(`notifications`, the in-app history), and `0007` (`care_plans.remind_before_minutes`, the
+heads-up lead) to your Neon database.
 
 ## Run it on the Android emulator
 
@@ -257,6 +263,76 @@ events from the API routes go to this local server.
   2. Its `push_tokens` row is removed, and no new reminders are scheduled for that user.
 - **Sign out:** the device is unregistered before the session ends.
 
+## Heads-up ("Remind me before")
+
+The new-activity form has a **Remind me before** row. When it's on, the owner gets a heads-up
+ahead of the activity, then the reminder at its time as usual.
+
+- **The choices depend on the activity type.** Each type offers leads that make sense for it, and
+  marks one as suggested (✨):
+
+  | Type | Choices | Suggested | Starts on? |
+  |---|---|---|---|
+  | Feeding | 5, 10, 15, 30 min | 10 min | Off |
+  | Medication | 5, 10, 15, 30 min, 1 hour | 15 min | Off |
+  | Exercise | 10, 15, 30 min, 1 hour | 15 min | Off |
+  | Grooming | 15, 30 min, 1, 2 hours, 1 day | 30 min | On, unless it repeats daily |
+  | Appointment | 30 min, 1, 2 hours, 1 day | 1 hour | On |
+  | Custom | 5, 15, 30 min, 1 hour, 1 day | 15 min | Off |
+
+  - Routine daily care starts with the heads-up off, so it doesn't double the day's notifications.
+  - "1 day" isn't offered for an activity that repeats every day: it would land at the same time
+    as the day before's activity.
+  - The form previews the result live, for example "Heads-up at 5:45 PM, then your reminder at
+    6:00 PM", along with what the heads-up gives time for.
+  - Activities created on the server (AI routine, accepted suggestions, defaults) get the same
+    starting value. Appointments that existed before `0007` got a 1-hour heads-up, which matches
+    the hour-early reminder they used to have.
+- **It reads as a heads-up, not the activity being due.** The push title leads with 🔔 instead of
+  the type's emoji and says when, for example **"🔔 Max's walk is in 15 min"** / "Evening walk at
+  6:00 PM · Grab the leash", or **"🔔 Max's appointment is tomorrow"**. The reminder at the
+  activity's time keeps its type emoji: "🐾 Time to walk Max". Custom activities now use 📌, so
+  🔔 only ever means a heads-up.
+- **The wording uses the time actually left** when it's sent, so a heads-up that goes out a
+  little late still says the right thing.
+- **On the device**, the reminder at the activity's time replaces its heads-up instead of stacking.
+  An undelivered heads-up expires once the activity is due.
+- **In the history** a heads-up shows a bell, with a small badge of the activity's icon. On Home,
+  an activity with a heads-up shows "🔔 15 min before" under its time.
+- **When it's skipped:**
+  - The activity was completed or skipped first.
+  - The activity is snoozed. The owner just picked when to be reminded.
+  - The heads-up's time had already passed when the activity was added or edited.
+- **Changing or turning off the lead** (`PUT /api/care/plans/:id` with `remindBeforeMinutes`) works
+  like any edit. The heads-up's key includes the lead, so the planner schedules the new one, and
+  the old run drops itself (`lead_changed` or `heads_up_off`).
+
+To check it:
+
+1. Add an activity 20 minutes out with **Remind me before: 15 min**.
+2. In Inngest, the planner run schedules two `care/reminder.scheduled` events. The heads-up's
+   key ends in `-15m`.
+3. Five minutes later, "🔔 … is in 15 min" arrives. At the activity's time, the regular reminder
+   replaces it.
+
+## Notification history
+
+Every reminder that goes out is also kept in the app, so the user can always find it again:
+the bell on Home (or **Notifications** in the menu) opens the history.
+
+- **Written just before the push is sent**, so the push can carry the entry's id
+  (`notificationId` in the payload). If Expo rejects the push, the entry is removed again; a
+  push that never went out isn't part of the history.
+- **Unread** entries light a red dot on Home's bell and a count in the menu. Tapping a reminder,
+  either the push or the entry in the history, marks it read.
+- **Read all** and **Clear all** act on the whole history, but only up to the newest entry on the
+  screen, so a reminder that arrives meanwhile isn't read or cleared unseen. Swiping an entry
+  left offers **Read**/**Unread** and **Clear** for that one.
+- The screen shows the 100 most recent entries. Clearing deletes the rows.
+
+To check it: after the end-to-end test above, the bell shows a red dot, and the history lists
+the reminder under **Today**. Tapping it opens the activity on Home and the dot goes away.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
@@ -306,15 +382,17 @@ Still to do once you have a paid Apple Developer Program membership:
 
 | What | Where |
 |---|---|
-| Lead times per activity type | `REMINDER_LEAD_MINUTES` in `src/server/care/reminders.ts` |
+| Heads-up choices, suggested lead and default per activity type | `src/server/care/remind-before.ts` |
+| The "Remind me before" picker | `src/components/RemindBeforePicker.tsx` |
 | Planning horizon, catch-up window, lateness limit | same file |
-| Notification wording, emoji per activity type, iOS relevance per type | `src/server/notifications/reminder-copy.ts` |
-| App icon (also shown on notifications) | `assets/images/app-icon.png`, `adaptive-icon-foreground.png`, `adaptive-icon-monochrome.png`, generated from `design/app-logo.png` |
+| Notification wording (reminder and heads-up), emoji per activity type, iOS relevance per type | `src/server/notifications/reminder-copy.ts` |
+| App icon (also shown on notifications) and splash logo | `assets/images/app-icon.png`, `adaptive-icon-foreground.png`, `adaptive-icon-monochrome.png`, `splash-logo.png`, generated from `design/app-logo.png` |
 | Android channel ID, tap payload | `src/server/notifications/care-reminder-payload.ts` |
 | Expo Push API client, error hints | `src/server/notifications/expo-push.ts` |
 | Inngest functions | `src/server/inngest/reminder-functions.ts` |
 | Device registration endpoint | `src/app/api/push-tokens+api.ts` |
 | App-side registration, prompt, tap handling | `src/hooks/use-push-notifications.ts`, `src/utils/push-notifications.ts` |
+| Notification history: screen, app-side store, API | `src/app/notifications.tsx`, `src/hooks/use-notifications.ts`, `src/app/api/notifications+api.ts`, `src/app/api/notifications/[id]+api.ts` |
 
 Events:
 

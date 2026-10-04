@@ -6,6 +6,7 @@ import {
   careOccurrenceOverrides,
   carePlans,
   careReminderDeliveries,
+  notifications,
   pets,
   pushTokens,
 } from "../db/schema";
@@ -14,7 +15,7 @@ import {
   planReminders,
   type PlannedReminder,
 } from "../care/reminders";
-import { addDaysToDate } from "../care/timezone";
+import { addDaysToDate, resolveTimeZone, utcToZonedParts } from "../care/timezone";
 import type { CarePlan } from "../care/types";
 import {
   CARE_REMINDER_CHANNEL_ID,
@@ -27,7 +28,12 @@ import {
   sendExpoPushMessages,
   type ExpoPushMessage,
 } from "../notifications/expo-push";
-import { buildReminderCopy, REMINDER_RELEVANCE } from "../notifications/reminder-copy";
+import {
+  buildReminderCopy,
+  buildReminderHeadline,
+  REMINDER_RELEVANCE,
+  type ReminderCopyInput,
+} from "../notifications/reminder-copy";
 
 // How reminders work:
 //   1. planCareReminders runs whenever a care plan or occurrence changes (and on
@@ -36,6 +42,8 @@ import { buildReminderCopy, REMINDER_RELEVANCE } from "../notifications/reminder
 //   2. deliverCareReminder sleeps until that reminder's time, re-checks it
 //      against Neon (edited, completed, snoozed, or deleted since?), then sends
 //      it through Expo Push, which hands it to FCM (Android) or APNs (iOS).
+// Each occurrence gets a reminder at its time and, when the plan asks for one
+// (remindBeforeMinutes), a heads-up ahead of it.
 // A reminder that went stale while sleeping is dropped; its replacement was
 // already scheduled by the planner run that the change triggered.
 
@@ -47,8 +55,8 @@ type PlannerScope = { planId?: string; petId?: string; userId?: string };
 
 // A "sending" row older than this belongs to an attempt that died mid-send.
 const STALE_CLAIM_MS = 2 * 60 * 1000;
-// Within this long before the due time, a reminder reads as a heads-up.
-const HEADS_UP_THRESHOLD_MS = 5 * 60 * 1000;
+// A heads-up this far ahead of an activity on the next day says "tomorrow" rather than "in 13 hours".
+const SAY_TOMORROW_AFTER_MINUTES = 6 * 60;
 
 async function findRemindersToSchedule(scope: PlannerScope): Promise<PlannedReminder[]> {
   const now = new Date();
@@ -193,6 +201,57 @@ async function updateDelivery(
     .where(eq(careReminderDeliveries.id, id));
 }
 
+// The reminder's entry in the app's notification history. It's written just
+// before the push goes out so the push can carry its id, and upserting on the
+// reminder key hands a retried send the same entry. The reminder matters more
+// than its entry, so a failure here is logged and the push goes out anyway.
+async function addToNotificationHistory(
+  reminder: PlannedReminder,
+  target: CareReminderPayload,
+  plan: CarePlan,
+  copy: { title: string; body: string },
+): Promise<string | undefined> {
+  try {
+    return await insertHistoryEntry(reminder, target, plan, copy);
+  } catch (err) {
+    console.error(
+      `[inngest:reminders] Couldn't add ${reminder.reminderKey} to the notification history: ${(err as Error).message}`,
+    );
+    return undefined;
+  }
+}
+
+async function insertHistoryEntry(
+  reminder: PlannedReminder,
+  target: CareReminderPayload,
+  plan: CarePlan,
+  copy: { title: string; body: string },
+): Promise<string> {
+  const [entry] = await db
+    .insert(notifications)
+    .values({
+      userId: plan.userId,
+      petId: plan.petId,
+      type: "care-reminder",
+      title: copy.title,
+      body: copy.body,
+      data: { ...target, careType: plan.type },
+      dedupeKey: reminder.reminderKey,
+    })
+    .onConflictDoUpdate({
+      target: notifications.dedupeKey,
+      set: { title: copy.title, body: copy.body },
+    })
+    .returning({ id: notifications.id });
+  return entry.id;
+}
+
+// A push that never went out isn't part of the history.
+async function removeFromNotificationHistory(id: string | undefined): Promise<void> {
+  if (!id) return;
+  await db.delete(notifications).where(eq(notifications.id, id));
+}
+
 async function removeUnregisteredTokens(tokens: string[]): Promise<void> {
   if (tokens.length === 0) return;
   await db.delete(pushTokens).where(inArray(pushTokens.token, tokens));
@@ -232,13 +291,28 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
   const delivery = await claimDelivery(reminder, now, isRetry);
   if (!delivery) return { status: "skipped", reason: "already_sent" };
 
-  const copy = buildReminderCopy({
+  const kind = reminder.kind ?? "due";
+  const untilDueMs = Date.parse(reminder.dueAt) - now.getTime();
+  let headsUp: ReminderCopyInput["headsUp"];
+  if (kind === "heads-up") {
+    // Worded from the time actually left, so a heads-up that went out a little late still reads right.
+    const minutesUntilDue = Math.max(1, Math.round(untilDueMs / 60_000));
+    const today = utcToZonedParts(now, resolveTimeZone(plan.timezone)).date;
+    headsUp = {
+      minutesUntilDue,
+      dueTomorrow:
+        check.due.date === addDaysToDate(today, 1) &&
+        minutesUntilDue >= SAY_TOMORROW_AFTER_MINUTES,
+    };
+  }
+  const copyInput: ReminderCopyInput = {
     petName: row.petName,
     type: plan.type,
     activityTitle: plan.title,
-    dueTime: check.dueTime,
-    isHeadsUp: Date.parse(reminder.dueAt) - now.getTime() >= HEADS_UP_THRESHOLD_MS,
-  });
+    dueTime: check.due.time,
+    headsUp,
+  };
+  const copy = buildReminderCopy(copyInput);
 
   const devices = await db
     .select({ token: pushTokens.token })
@@ -249,23 +323,32 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     return { status: "no_devices", deliveryId: delivery.id };
   }
 
-  const data: CareReminderPayload = {
+  const target: CareReminderPayload = {
     type: "care-reminder",
+    kind,
     petId: plan.petId,
     planId: plan.id,
     occurrenceDate: reminder.occurrenceDate,
     occurrenceTime: reminder.occurrenceTime,
   };
-  // One notification per occurrence on the device: a snoozed reminder replaces
-  // the original, and an accidental duplicate replaces itself.
+  const notificationId = await addToNotificationHistory(reminder, target, plan, {
+    title: buildReminderHeadline(copyInput),
+    body: copy.body,
+  });
+  const data: CareReminderPayload = { ...target, notificationId };
+  // One notification per occurrence on the device: the reminder at the
+  // activity's time replaces its heads-up, a snoozed reminder replaces the
+  // original, and an accidental duplicate replaces itself.
   const slotId = `${plan.id}:${reminder.occurrenceDate}:${reminder.occurrenceTime}`;
-  // An undelivered reminder expires an hour after the activity was due.
+  // An undelivered heads-up expires once the activity is due, since its own
+  // reminder takes over; an undelivered reminder an hour after that.
   const ttl = Math.round(
-    Math.min(
-      4 * 60 * 60,
-      Math.max(10 * 60, (Date.parse(reminder.dueAt) + 60 * 60 * 1000 - now.getTime()) / 1000),
-    ),
+    kind === "heads-up"
+      ? Math.max(60, untilDueMs / 1000)
+      : Math.min(4 * 60 * 60, Math.max(10 * 60, (untilDueMs + 60 * 60 * 1000) / 1000)),
   );
+  // iOS: a heads-up ranks below the reminders that are due now.
+  const relevance = (REMINDER_RELEVANCE[plan.type] ?? 0.5) * (kind === "heads-up" ? 0.5 : 1);
   const messages: ExpoPushMessage[] = devices.map(({ token }) => ({
     to: token,
     title: copy.title,
@@ -278,7 +361,7 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     tag: slotId,
     collapseId: slotId,
     threadId: plan.petId,
-    relevanceScore: REMINDER_RELEVANCE[plan.type] ?? 0.5,
+    relevanceScore: relevance,
   }));
 
   let tickets;
@@ -286,6 +369,7 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     tickets = await sendExpoPushMessages(messages);
   } catch (err) {
     const message = (err as Error).message;
+    await removeFromNotificationHistory(notificationId);
     await updateDelivery(delivery.id, { status: "failed", error: message, ...copy });
     // Transient errors rethrow so Inngest retries the step; the failed claim can be retaken.
     if (err instanceof ExpoPushRequestError && !err.retriable) {
@@ -308,6 +392,7 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
   if (accepted === 0) {
     const error = recorded.map((t) => `${t.error}: ${describePushError(t.error)}`).join("; ");
     console.error(`[inngest:reminders] Expo rejected ${reminder.reminderKey}: ${error}`);
+    await removeFromNotificationHistory(notificationId);
     await updateDelivery(delivery.id, { status: "failed", tickets: recorded, error, ...copy });
     return { status: "failed", deliveryId: delivery.id, error };
   }

@@ -1,0 +1,416 @@
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import type { ReactNode } from "react";
+import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
+import type { SheetIconName } from "./SheetLayout";
+import { CARD_SHADOW, RAISED_SHADOW, SHEET_COLORS } from "./tokens";
+
+/** A choice shown as an icon over its label, in an even grid (activity types, pet types). */
+export function ChoiceTile({
+  icon,
+  label,
+  selected,
+  onPress,
+  accessibilityLabel,
+}: {
+  icon: SheetIconName;
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className={`h-16 flex-1 items-center justify-center rounded-2xl border px-1 ${
+        selected ? "border-primary bg-primary" : "border-line bg-field"
+      }`}
+    >
+      <MaterialCommunityIcons
+        name={icon}
+        size={24}
+        color={selected ? SHEET_COLORS.white : SHEET_COLORS.ink}
+      />
+      <Text
+        numberOfLines={1}
+        className={`mt-1 text-[12px] font-medium leading-4 ${
+          selected ? "text-white" : "text-text-primary"
+        }`}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** One of a row of equal-width options (repeat, sex, meals per day). */
+export function ChoicePill({
+  label,
+  selected,
+  onPress,
+  icon,
+  suggested,
+  accessibilityLabel,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: SheetIconName;
+  /** Marks the option the app recommends with a sparkle. */
+  suggested?: boolean;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className={`h-9 flex-1 flex-row items-center justify-center gap-1 rounded-full border px-2 ${
+        selected ? "border-primary bg-primary" : "border-line bg-field"
+      }`}
+    >
+      {suggested && (
+        <Ionicons
+          name="sparkles"
+          size={12}
+          color={selected ? SHEET_COLORS.white : SHEET_COLORS.suggested}
+        />
+      )}
+      {icon && (
+        <MaterialCommunityIcons
+          name={icon}
+          size={15}
+          color={selected ? SHEET_COLORS.white : SHEET_COLORS.muted}
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        className={`text-caption font-semibold ${selected ? "text-white" : "text-text-primary"}`}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Lays out choices in rows of `perRow`, keeping a short last row the same width as the rest. */
+export function ChoiceGrid<T>({
+  items,
+  perRow,
+  renderItem,
+  gap = "gap-2",
+}: {
+  items: T[];
+  perRow: number;
+  renderItem: (item: T) => ReactNode;
+  gap?: "gap-2" | "gap-2.5";
+}) {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
+  return (
+    <View className={gap}>
+      {rows.map((row, i) => (
+        <View key={i} className={`flex-row ${gap}`}>
+          {row.map(renderItem)}
+          {Array.from({ length: perRow - row.length }, (_, k) => (
+            <View key={`gap-${k}`} className="flex-1" />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The label over a field inside a card. */
+export function FieldLabel({ children }: { children: string }) {
+  return (
+    <Text className="mb-1.5 text-[13px] font-semibold leading-[18px] text-text-primary">
+      {children}
+    </Text>
+  );
+}
+
+/** A text input with a leading icon; `multiline` makes it a notes box. */
+export function SheetTextField({
+  icon,
+  trailing,
+  multiline,
+  style,
+  ...input
+}: TextInputProps & { icon?: SheetIconName; trailing?: ReactNode }) {
+  if (multiline) {
+    return (
+      <View className="rounded-input border border-line bg-field px-3.5">
+        <TextInput
+          multiline
+          textAlignVertical="top"
+          placeholderTextColor={SHEET_COLORS.faint}
+          className="min-h-[110px] py-3 text-body text-text-primary"
+          style={style}
+          {...input}
+        />
+      </View>
+    );
+  }
+  return (
+    <View className="h-11 flex-row items-center rounded-input border border-line bg-field px-3.5">
+      {icon && <MaterialCommunityIcons name={icon} size={20} color={SHEET_COLORS.faint} />}
+      <TextInput
+        placeholderTextColor={SHEET_COLORS.faint}
+        className={`flex-1 text-body text-text-primary ${icon ? "ml-2.5" : ""}`}
+        // A line height inside a fixed-height input clips the text on Android.
+        style={[{ lineHeight: undefined, paddingVertical: 0 }, style]}
+        {...input}
+      />
+      {trailing}
+    </View>
+  );
+}
+
+/** A field that opens a picker: shows the value, or the placeholder until there is one. */
+export function SheetSelectField({
+  icon,
+  value,
+  placeholder,
+  onPress,
+  accessibilityLabel,
+}: {
+  icon: SheetIconName;
+  value: string;
+  placeholder: string;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${accessibilityLabel}: ${value}` : accessibilityLabel}
+      onPress={onPress}
+      className="h-11 flex-row items-center rounded-input border border-line bg-field px-3.5 active:opacity-80"
+    >
+      <MaterialCommunityIcons name={icon} size={20} color={SHEET_COLORS.faint} />
+      <Text
+        numberOfLines={1}
+        className={`ml-2.5 flex-1 text-body ${value ? "text-text-primary" : "text-[#9CA3AF]"}`}
+      >
+        {value || placeholder}
+      </Text>
+      <Ionicons name="chevron-down" size={16} color={SHEET_COLORS.faint} />
+    </Pressable>
+  );
+}
+
+/** A highlighted row showing a current choice; tapping it reveals the choices. */
+export function SelectRow({
+  icon,
+  label,
+  badge,
+  expanded,
+  onPress,
+  accessibilityLabel,
+  accessibilityHint,
+}: {
+  icon: SheetIconName;
+  label: string;
+  badge?: ReactNode;
+  expanded?: boolean;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ expanded }}
+      onPress={onPress}
+      className="flex-row items-center rounded-2xl border border-tint-line bg-tint px-4 py-3 active:opacity-80"
+    >
+      <MaterialCommunityIcons name={icon} size={20} color={SHEET_COLORS.ink} />
+      <Text className="ml-3 flex-1 text-body font-medium text-text-primary">{label}</Text>
+      {badge}
+      <Ionicons
+        name={expanded ? "chevron-down" : "chevron-forward"}
+        size={18}
+        color={SHEET_COLORS.muted}
+      />
+    </Pressable>
+  );
+}
+
+/** "✨ Suggested", for the option the app recommends. */
+export function SuggestedBadge() {
+  return (
+    <View className="mr-2 flex-row items-center gap-1 rounded-full bg-white px-2 py-0.5">
+      <Ionicons name="sparkles" size={10} color={SHEET_COLORS.suggested} />
+      <Text className="text-[11px] font-semibold text-[#C2703F]">Suggested</Text>
+    </View>
+  );
+}
+
+/** A soft card with a lightbulb: what a choice means, or a hint about the form. */
+export function TipCard({
+  title,
+  body,
+  icon = "lightbulb-outline",
+}: {
+  title?: string;
+  body: string;
+  icon?: SheetIconName;
+}) {
+  return (
+    <View className="flex-row rounded-[18px] bg-tip px-4 py-3">
+      <MaterialCommunityIcons name={icon} size={22} color={SHEET_COLORS.tipIcon} />
+      <View className="ml-3 flex-1 justify-center">
+        {title ? (
+          <Text className="text-caption font-semibold text-text-primary">{title}</Text>
+        ) : null}
+        <Text className={`text-caption text-text-secondary ${title ? "mt-1" : ""}`}>{body}</Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A tappable row in a sheet's list: something to do (take a photo, complete
+ * an activity) or something to pick (a pet, a pet type).
+ */
+export function ActionRow({
+  title,
+  description,
+  icon,
+  iconColor = SHEET_COLORS.primary,
+  iconBg = "#FDF3EC",
+  leading,
+  selected,
+  dashed,
+  compact,
+  trailing = "chevron",
+  onPress,
+  accessibilityLabel,
+}: {
+  title: string;
+  description?: string;
+  icon?: SheetIconName;
+  iconColor?: string;
+  iconBg?: string;
+  /** Replaces the icon, e.g. with a pet's photo. */
+  leading?: ReactNode;
+  selected?: boolean;
+  /** For "add another" rows. */
+  dashed?: boolean;
+  /** Tighter rows for long lists. */
+  compact?: boolean;
+  trailing?: "chevron" | "check" | "none";
+  onPress: () => void;
+  accessibilityLabel?: string;
+}) {
+  const border = selected
+    ? "border-primary bg-tint"
+    : dashed
+      ? "border-dashed border-primary-light bg-field"
+      : "border-card-line bg-white";
+  const circle = compact ? "h-9 w-9" : "h-10 w-10";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ selected: !!selected }}
+      onPress={onPress}
+      className={`flex-row items-center rounded-2xl border px-3.5 active:opacity-80 ${border} ${
+        compact ? "py-2" : "py-3"
+      }`}
+      style={selected || dashed ? undefined : CARD_SHADOW}
+    >
+      {leading ??
+        (icon && (
+          <View
+            className={`${circle} items-center justify-center rounded-full`}
+            style={{ backgroundColor: iconBg }}
+          >
+            <MaterialCommunityIcons name={icon} size={compact ? 18 : 20} color={iconColor} />
+          </View>
+        ))}
+      <View className="ml-3 flex-1">
+        <Text
+          numberOfLines={1}
+          className={`font-semibold ${compact ? "text-caption" : "text-body"} ${
+            dashed ? "text-primary" : "text-text-primary"
+          }`}
+        >
+          {title}
+        </Text>
+        {description ? (
+          <Text numberOfLines={1} className="text-[12px] leading-4 text-text-secondary">
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      {trailing === "check" && selected && (
+        <Ionicons name="checkmark-circle" size={22} color={SHEET_COLORS.primary} />
+      )}
+      {trailing === "chevron" && (
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={dashed ? SHEET_COLORS.primary : SHEET_COLORS.faint}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+/** A small round button on a card, like the time stepper's arrows. */
+export function CircleIconButton({
+  icon,
+  label,
+  onPress,
+  size = "md",
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  size?: "sm" | "md";
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={size === "sm" ? 6 : 0}
+      className={`${size === "sm" ? "h-8 w-8" : "h-10 w-10"} items-center justify-center rounded-full border border-card-line bg-white active:opacity-70`}
+      style={RAISED_SHADOW}
+    >
+      <Ionicons name={icon} size={size === "sm" ? 16 : 20} color={SHEET_COLORS.ink} />
+    </Pressable>
+  );
+}
+
+/** The outlined partner to PrimaryButton, for Back, Clear and Cancel. */
+export function SecondaryButton({
+  label,
+  onPress,
+  icon,
+  className = "",
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+  className?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className={`h-14 flex-row items-center justify-center gap-1.5 rounded-full border border-line bg-white px-6 active:opacity-80 ${className}`}
+    >
+      {icon && <Ionicons name={icon} size={18} color={SHEET_COLORS.ink} />}
+      <Text className="text-button font-semibold text-text-primary">{label}</Text>
+    </Pressable>
+  );
+}

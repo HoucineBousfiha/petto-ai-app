@@ -1,0 +1,479 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  SlideInDown,
+  SlideOutDown,
+} from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
+import { ScreenBackground } from "@/components/ScreenBackground";
+import { SwipeableRow, type SwipeAction } from "@/components/SwipeableRow";
+import { useActivePet } from "@/hooks/use-active-pet";
+import { requestCareFocus } from "@/hooks/use-care-focus";
+import { useNotifications, type AppNotification } from "@/hooks/use-notifications";
+import { CARE_TYPE_ICONS, type CareType } from "@/server/care/types";
+import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const UNREAD_DOT = "#E36A5A";
+/** The action bar rises this far over the list, so its rounded corners show the list beneath. */
+const ACTION_BAR_RADIUS = 24;
+const FALLBACK_ICON = { icon: "notifications", iconBg: "#FDF0ED", iconColor: "#af674d" };
+// A heads-up shows a bell, so it never reads as the activity itself being due;
+// a badge with the activity's own icon says what it's for.
+const HEADS_UP_ICON = { icon: "notifications", iconBg: "#F0C9B8", iconColor: "#af674d" };
+
+function toDateStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function formatDayHeader(d: Date): string {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((today.getTime() - day.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return DAYS[d.getDay()];
+  const label = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+  return d.getFullYear() === now.getFullYear() ? label : `${label}, ${d.getFullYear()}`;
+}
+
+function formatTime(d: Date): string {
+  const h = d.getHours();
+  const period = h >= 12 ? "PM" : "AM";
+  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${period}`;
+}
+
+/** Newest first, so each day's group comes out in order too. */
+function groupByDay(items: AppNotification[]) {
+  const groups = new Map<string, { label: string; items: AppNotification[] }>();
+  for (const item of items) {
+    const created = new Date(item.createdAt);
+    const key = toDateStr(created);
+    const group = groups.get(key);
+    if (group) group.items.push(item);
+    else groups.set(key, { label: formatDayHeader(created), items: [item] });
+  }
+  return Array.from(groups, ([key, group]) => ({ key, ...group }));
+}
+
+function getIcons(notification: AppNotification) {
+  const careType = notification.data?.careType as CareType | undefined;
+  const typeIcon = (careType && CARE_TYPE_ICONS[careType]) || FALLBACK_ICON;
+  return parseCareReminderPayload(notification.data)?.kind === "heads-up"
+    ? { icon: HEADS_UP_ICON, badge: typeIcon }
+    : { icon: typeIcon, badge: null };
+}
+
+export default function NotificationsScreen() {
+  const {
+    notifications,
+    loading,
+    error,
+    unreadCount,
+    refetch,
+    setRead,
+    remove,
+    readAll,
+    clearAll,
+  } = useNotifications();
+  const { setActivePetId } = useActivePet();
+  const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const sections = useMemo(() => groupByDay(notifications), [notifications]);
+  const hasNotifications = notifications.length > 0;
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
+
+  const handleOpen = useCallback(
+    (notification: AppNotification) => {
+      // A failed mark-as-read reloads the history; not worth stopping the user for.
+      if (!notification.readAt) void setRead(notification.id, true).catch(() => {});
+
+      const reminder = parseCareReminderPayload(notification.data);
+      if (!reminder) return;
+      if (reminder.occurrenceDate >= toDateStr(new Date())) {
+        requestCareFocus({
+          petId: reminder.petId,
+          planId: reminder.planId,
+          occurrenceDate: reminder.occurrenceDate,
+          occurrenceTime: reminder.occurrenceTime,
+        });
+      } else {
+        // Home only shows today onward, so a past day's activity can't be opened;
+        // show its pet instead.
+        setActivePetId(reminder.petId);
+      }
+      router.dismissTo("/(tabs)");
+    },
+    [setRead, setActivePetId],
+  );
+
+  const handleToggleRead = useCallback(
+    (notification: AppNotification) => {
+      setRead(notification.id, !notification.readAt).catch(() =>
+        Alert.alert("Error", "Couldn't update the notification. Please try again."),
+      );
+    },
+    [setRead],
+  );
+
+  const handleClear = useCallback(
+    (notification: AppNotification) => {
+      remove(notification.id).catch(() =>
+        Alert.alert("Error", "Couldn't clear the notification. Please try again."),
+      );
+    },
+    [remove],
+  );
+
+  const handleReadAll = useCallback(() => {
+    readAll().catch(() =>
+      Alert.alert("Error", "Couldn't mark your notifications as read. Please try again."),
+    );
+  }, [readAll]);
+
+  const handleClearAll = useCallback(() => {
+    Alert.alert("Clear all notifications?", "This removes your whole notification history.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Clear all",
+        style: "destructive",
+        onPress: () => {
+          clearAll().catch(() =>
+            Alert.alert("Error", "Couldn't clear your notifications. Please try again."),
+          );
+        },
+      },
+    ]);
+  }, [clearAll]);
+
+  return (
+    <ScreenBackground>
+      <StatusBar style="dark" />
+      <SafeAreaView className="flex-1" edges={["top"]}>
+        {/* Header */}
+        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.back()}
+            className="h-10 w-10 items-center justify-center active:opacity-70"
+          >
+            <Ionicons name="chevron-back" size={24} color="#1F2937" />
+          </Pressable>
+          <View className="items-center">
+            <Text className="text-h1 font-bold text-text-primary">Notifications</Text>
+            {hasNotifications && (
+              <Text className="text-caption text-text-secondary">
+                {unreadCount > 0 ? `${unreadCount} unread` : "All read"}
+              </Text>
+            )}
+          </View>
+          <View className="h-10 w-10" />
+        </View>
+
+        {loading ? (
+          <View className="px-5 pt-2">
+            <CareActivitySkeleton count={5} variant="home" />
+          </View>
+        ) : error ? (
+          <View className="flex-1 items-center justify-center px-8">
+            <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
+            <Text className="mt-4 text-h2 font-semibold text-text-primary">
+              Something went wrong
+            </Text>
+            <Text className="mt-2 text-center text-body text-text-secondary">{error}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void refetch()}
+              className="mt-6 rounded-full bg-primary px-8 py-3 active:opacity-80"
+            >
+              <Text className="text-button font-semibold text-white">Try again</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{
+              paddingBottom: hasNotifications ? ACTION_BAR_RADIUS + 16 : 48,
+              flexGrow: 1,
+            }}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                tintColor="#af674d"
+                colors={["#af674d"]}
+              />
+            }
+          >
+            {!hasNotifications ? (
+              <Animated.View
+                entering={FadeIn.duration(300)}
+                className="flex-1 items-center justify-center px-8 pb-24"
+              >
+                <View
+                  className="h-20 w-20 items-center justify-center rounded-full"
+                  style={{ backgroundColor: "#F0C9B8" }}
+                >
+                  <Ionicons name="notifications-outline" size={40} color="#af674d" />
+                </View>
+                <Text className="mt-5 text-h2 font-semibold text-text-primary">
+                  You&apos;re all caught up
+                </Text>
+                <Text className="mt-2 text-center text-body text-text-secondary">
+                  Reminders for your pets&apos; care will show up here.
+                </Text>
+              </Animated.View>
+            ) : (
+              sections.map((section) => (
+                <Animated.View
+                  key={section.key}
+                  exiting={FadeOut.duration(200)}
+                  layout={LinearTransition.duration(250)}
+                  className="px-5 pt-3"
+                >
+                  <Text className="mb-2 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary">
+                    {section.label}
+                  </Text>
+                  {section.items.map((notification) => (
+                    <Animated.View
+                      key={notification.id}
+                      exiting={FadeOut.duration(200)}
+                      layout={LinearTransition.duration(250)}
+                      needsOffscreenAlphaCompositing
+                    >
+                      <NotificationRow
+                        notification={notification}
+                        onOpen={handleOpen}
+                        onToggleRead={handleToggleRead}
+                        onClear={handleClear}
+                      />
+                    </Animated.View>
+                  ))}
+                </Animated.View>
+              ))
+            )}
+          </ScrollView>
+        )}
+
+        {/* Pinned under the list so both stay in reach however far it scrolls. */}
+        {hasNotifications && (
+          <Animated.View
+            entering={SlideInDown.duration(250)}
+            exiting={SlideOutDown.duration(200)}
+            className="flex-row px-5"
+            style={{
+              gap: 12,
+              marginTop: -ACTION_BAR_RADIUS,
+              paddingTop: 14,
+              paddingBottom: insets.bottom + 12,
+              backgroundColor: "#FFFFFF",
+              borderTopLeftRadius: ACTION_BAR_RADIUS,
+              borderTopRightRadius: ACTION_BAR_RADIUS,
+              // Same upward shadow as the Android tab bar.
+              boxShadow: "0px -3px 12px rgba(122, 74, 54, 0.16)",
+            }}
+          >
+            <BulkActionButton
+              label="Clear all"
+              icon="trash-outline"
+              variant="destructive"
+              onPress={handleClearAll}
+            />
+            <BulkActionButton
+              label="Read all"
+              icon="checkmark-done"
+              variant="primary"
+              disabled={unreadCount === 0}
+              onPress={handleReadAll}
+            />
+          </Animated.View>
+        )}
+      </SafeAreaView>
+    </ScreenBackground>
+  );
+}
+
+function BulkActionButton({
+  label,
+  icon,
+  variant,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  variant: "primary" | "destructive";
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const isPrimary = variant === "primary";
+  const color = isPrimary ? "#FFFFFF" : "#E36A5A";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      className="flex-1 flex-row items-center justify-center gap-2 rounded-full active:opacity-80"
+      style={{
+        height: 48,
+        backgroundColor: isPrimary ? "#af674d" : "#FFFFFF",
+        borderWidth: isPrimary ? 0 : 1.5,
+        borderColor: "#E5E7EB",
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      <Ionicons name={icon} size={18} color={color} />
+      {/* Explicit text style, as on Home's add button: Android can clip a label
+          sized by Tailwind classes inside a fixed-height button. */}
+      <Text
+        numberOfLines={1}
+        style={{ fontSize: 16, lineHeight: 20, fontWeight: "600", color }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function NotificationRow({
+  notification,
+  onOpen,
+  onToggleRead,
+  onClear,
+}: {
+  notification: AppNotification;
+  onOpen: (notification: AppNotification) => void;
+  onToggleRead: (notification: AppNotification) => void;
+  onClear: (notification: AppNotification) => void;
+}) {
+  const isUnread = !notification.readAt;
+  const { icon: iconConfig, badge } = getIcons(notification);
+
+  const actions: SwipeAction[] = [
+    isUnread
+      ? {
+          key: "read",
+          label: "Read",
+          icon: "checkmark-done-circle",
+          color: "#6B8F71",
+          onPress: () => onToggleRead(notification),
+        }
+      : {
+          key: "unread",
+          label: "Unread",
+          icon: "mail-unread",
+          color: "#E8965A",
+          onPress: () => onToggleRead(notification),
+        },
+    {
+      key: "clear",
+      label: "Clear",
+      icon: "trash",
+      color: "#E36A5A",
+      onPress: () => onClear(notification),
+    },
+  ];
+
+  return (
+    <SwipeableRow
+      actions={actions}
+      onPress={() => onOpen(notification)}
+      accessibilityLabel={`${isUnread ? "Unread. " : ""}${badge ? "Heads-up. " : ""}${notification.title}. ${notification.body}`}
+      cardStyle={{
+        backgroundColor: isUnread ? "#FFFFFF" : "#FBF8F4",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: isUnread ? 0.04 : 0,
+        shadowRadius: 3,
+        elevation: isUnread ? 1 : 0,
+      }}
+    >
+      <View className="flex-row items-center px-4 py-3.5">
+        <View className="mr-3" style={{ opacity: isUnread ? 1 : 0.7 }}>
+          <View
+            className="h-10 w-10 items-center justify-center rounded-full"
+            style={{ backgroundColor: iconConfig.iconBg }}
+          >
+            <Ionicons
+              name={iconConfig.icon as keyof typeof Ionicons.glyphMap}
+              size={20}
+              color={iconConfig.iconColor}
+            />
+          </View>
+          {badge && (
+            <View
+              className="absolute h-5 w-5 items-center justify-center rounded-full"
+              style={{
+                right: -3,
+                bottom: -3,
+                backgroundColor: badge.iconBg,
+                borderWidth: 2,
+                borderColor: isUnread ? "#FFFFFF" : "#FBF8F4",
+              }}
+            >
+              <Ionicons
+                name={badge.icon as keyof typeof Ionicons.glyphMap}
+                size={10}
+                color={badge.iconColor}
+              />
+            </View>
+          )}
+        </View>
+        <View className="flex-1">
+          <View className="flex-row items-center">
+            <Text
+              className={`flex-1 text-body ${isUnread ? "font-semibold text-text-primary" : "font-medium text-text-secondary"}`}
+              numberOfLines={1}
+            >
+              {notification.title}
+            </Text>
+            <Text className="ml-2 text-caption text-text-secondary">
+              {formatTime(new Date(notification.createdAt))}
+            </Text>
+          </View>
+          <View className="mt-0.5 flex-row items-center">
+            <Text className="flex-1 text-caption text-text-secondary" numberOfLines={2}>
+              {notification.body}
+            </Text>
+            {isUnread && (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                className="ml-2 rounded-full"
+                style={{ width: 8, height: 8, backgroundColor: UNREAD_DOT }}
+              />
+            )}
+          </View>
+        </View>
+      </View>
+    </SwipeableRow>
+  );
+}

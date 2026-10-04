@@ -32,7 +32,7 @@ export async function ensureReminderChannel(): Promise<void> {
   // even "default", is read as a custom sound file name.
   await Notifications.setNotificationChannelAsync(CARE_REMINDER_CHANNEL_ID, {
     name: "Care reminders",
-    description: "Feeding, walks, medication and appointments when they're due",
+    description: "Feeding, walks, medication and appointments when they're due, and any heads-ups you set",
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#af674d",

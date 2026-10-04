@@ -5,6 +5,7 @@ import { useCallback, useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import { useApi } from "./use-api";
 import { requestCareFocus } from "./use-care-focus";
+import { refreshNotifications, setNotificationRead } from "./use-notifications";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
 import {
   clearStoredRegistration,
@@ -83,8 +84,9 @@ function syncDeviceRegistration(apiFetch: ApiFetch, userId: string): Promise<voi
 }
 
 /**
- * Keeps this device registered for care reminders while signed in, and turns a
- * tapped reminder into a request for Home to open that activity.
+ * Keeps this device registered for care reminders while signed in, keeps the
+ * notification history current as reminders arrive, and turns a tapped
+ * reminder into a request for Home to open that activity.
  */
 export function usePushNotifications() {
   const { apiFetch } = useApi();
@@ -109,6 +111,21 @@ export function usePushNotifications() {
     return () => appState.remove();
   }, [apiFetch, userId]);
 
+  // Reminders that arrived while the app was in the background, or that
+  // arrive while it's open, show up in the history and light Home's bell.
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => void refreshNotifications(apiFetch, userId);
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    });
+    const received = Notifications.addNotificationReceivedListener(refresh);
+    return () => {
+      appState.remove();
+      received.remove();
+    };
+  }, [apiFetch, userId]);
+
   useEffect(() => {
     function open(response: Notifications.NotificationResponse | null) {
       if (response?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
@@ -119,6 +136,11 @@ export function usePushNotifications() {
 
       const reminder = parseCareReminderPayload(response.notification.request.content.data);
       if (!reminder) return;
+      if (reminder.notificationId && userId) {
+        setNotificationRead(apiFetch, userId, reminder.notificationId, true).catch((err) =>
+          console.warn("[push] Could not mark the notification read:", (err as Error).message),
+        );
+      }
       requestCareFocus({
         petId: reminder.petId,
         planId: reminder.planId,
@@ -133,7 +155,7 @@ export function usePushNotifications() {
     open(Notifications.getLastNotificationResponse());
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     return () => subscription.remove();
-  }, [navigationRef]);
+  }, [navigationRef, apiFetch, userId]);
 }
 
 /**

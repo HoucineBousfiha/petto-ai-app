@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -86,6 +87,9 @@ export const carePlans = pgTable(
       }>(),
     startDate: text("start_date").notNull(),
     extraDetails: jsonb("extra_details").$type<Record<string, string>>(),
+    // Minutes ahead of each occurrence to send a heads-up, on top of the
+    // reminder at its time; null for none.
+    remindBeforeMinutes: integer("remind_before_minutes"),
     source: text("source").notNull().default("user"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -253,6 +257,32 @@ export const careReminderDeliveries = pgTable(
   (t) => [
     uniqueIndex("care_reminder_deliveries_key_idx").on(t.reminderKey),
     index("care_reminder_deliveries_plan_idx").on(t.planId, t.occurrenceDate),
+  ],
+);
+
+// The in-app notification history: one row per push the user was sent. Clearing
+// a notification deletes its row; reading it sets read_at.
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    petId: uuid("pet_id").references(() => pets.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    // What produced the notification (for a care reminder, its reminder key), so
+    // a retried send reuses the same row.
+    dedupeKey: text("dedupe_key").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("notifications_dedupe_key_idx").on(t.dedupeKey),
+    index("notifications_user_created_idx").on(t.userId, t.createdAt),
   ],
 );
 

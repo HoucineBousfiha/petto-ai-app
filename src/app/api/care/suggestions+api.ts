@@ -11,6 +11,8 @@ import {
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
 import { resolveTimeZone, utcToZonedParts } from "@/server/care/timezone";
+import { defaultRemindBefore } from "@/server/care/remind-before";
+import type { CareType } from "@/server/care/types";
 
 export const GET = withAuth(async ({ user }, request) => {
   try {
@@ -85,6 +87,7 @@ export const POST = withAuth(async ({ user, body }) => {
         },
         startDate: today,
         extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
+        remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
         source: "suggestion" as const,
         isActive: true,
       };

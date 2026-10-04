@@ -7,10 +7,14 @@ export const CARE_REMINDER_CHANNEL_ID = "care-reminders";
 /** The `data` object attached to every care reminder push. */
 export type CareReminderPayload = {
   type: "care-reminder";
+  /** "heads-up" for one sent ahead of the activity; absent on pushes from before heads-ups existed. */
+  kind?: "due" | "heads-up";
   petId: string;
   planId: string;
   occurrenceDate: string;
   occurrenceTime: string;
+  /** The reminder's entry in the in-app notification history; a tap marks it read. */
+  notificationId?: string;
 };
 
 export function parseCareReminderPayload(data: unknown): CareReminderPayload | null {
@@ -27,9 +31,11 @@ export function parseCareReminderPayload(data: unknown): CareReminderPayload | n
   }
   return {
     type: "care-reminder",
+    kind: d.kind === "heads-up" ? "heads-up" : "due",
     petId: d.petId,
     planId: d.planId,
     occurrenceDate: d.occurrenceDate,
     occurrenceTime: d.occurrenceTime,
+    notificationId: typeof d.notificationId === "string" ? d.notificationId : undefined,
   };
 }

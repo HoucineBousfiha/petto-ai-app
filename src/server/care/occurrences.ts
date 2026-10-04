@@ -105,6 +105,7 @@ export function computeOccurrences(
             date: current,
             time,
             extraDetails: plan.extraDetails,
+            remindBeforeMinutes: plan.remindBeforeMinutes ?? null,
             source: plan.source,
             status: (override?.status as ComputedOccurrence["status"]) ?? "pending",
             completedAt: override?.completedAt ?? null,

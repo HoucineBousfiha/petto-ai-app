@@ -7,6 +7,8 @@ import { generateSuggestions } from "../care/suggestion-rules";
 import { normalizePetInfo, synthesizeDescription, hasRoutineAnswers } from "../care/normalize";
 import type { RoutinePreferences, PlanSource } from "../care/normalize";
 import { resolveTimeZone, utcToZonedParts } from "../care/timezone";
+import { defaultRemindBefore } from "../care/remind-before";
+import type { CareType } from "../care/types";
 
 export const generateRoutineUnified = inngest.createFunction(
   {
@@ -118,6 +120,7 @@ export const generateRoutineUnified = inngest.createFunction(
             },
             startDate: today,
             extraDetails: (p.extraDetails ?? null) as Record<string, string> | null,
+            remindBeforeMinutes: defaultRemindBefore(p.type as CareType, p.repeatRule),
             source: source as string,
             isActive: true,
           }));
@@ -158,6 +161,7 @@ export const generateRoutineUnified = inngest.createFunction(
           },
           startDate: today,
           extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
+          remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
           source: "default" as const,
           isActive: true,
         }));

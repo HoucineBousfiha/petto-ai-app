@@ -1,0 +1,228 @@
+import { CARE_TYPE_ICONS, type CareType } from "@/server/care/types";
+import { Ionicons } from "@expo/vector-icons";
+import { useEffect } from "react";
+import { Pressable, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+
+export type CareActivityStatus =
+  | "upcoming"
+  | "overdue"
+  | "snoozed"
+  | "rescheduled"
+  | "completed"
+  | "skipped"
+  | "missed";
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+type Chip = { label: string; icon: IconName; bg: string; color: string };
+
+const STATUS_CHIPS: Partial<Record<CareActivityStatus, Chip>> = {
+  overdue: { label: "Overdue", icon: "alert-circle", bg: "#FDECEA", color: "#C0392B" },
+  snoozed: { label: "Snoozed", icon: "alarm", bg: "#FEF3E7", color: "#C2702F" },
+  rescheduled: { label: "Moved", icon: "arrow-redo", bg: "#FDF3EC", color: "#af674d" },
+  completed: { label: "Done", icon: "checkmark-circle", bg: "#E6F4EA", color: "#4F7A56" },
+  skipped: { label: "Skipped", icon: "close-circle", bg: "#F1EEEA", color: "#6B7280" },
+  missed: { label: "Missed", icon: "remove-circle", bg: "#F1EEEA", color: "#6B7280" },
+};
+
+// Warm, soft lift that matches the cream surfaces; Tailwind can't tint shadows.
+const CARD_SHADOW = {
+  shadowColor: "#8A5A44",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.06,
+  shadowRadius: 8,
+  elevation: 1,
+} as const;
+
+function isFinished(status: CareActivityStatus): boolean {
+  return status === "completed" || status === "skipped" || status === "missed";
+}
+
+/**
+ * One care activity, as Home and History list them: type tile, title, time,
+ * a status chip and the check circle.
+ */
+export function CareActivityCard({
+  type,
+  title,
+  time,
+  status,
+  lateLabel,
+  headsUp,
+  note,
+  dimFinished = true,
+  onComplete,
+  onPress,
+}: {
+  type: string;
+  title: string;
+  /** Display time, e.g. "8:00 AM". */
+  time: string;
+  status: CareActivityStatus;
+  /** Overdue only: how late it is, e.g. "2h late". Falls back to "Overdue". */
+  lateLabel?: string | null;
+  /** Upcoming only: the heads-up lead time, e.g. "15m". */
+  headsUp?: string | null;
+  note?: string | null;
+  /**
+   * Fades done, skipped and missed activities so open ones stand out. Off where
+   * every row is finished, like History, which would otherwise read as all faded.
+   */
+  dimFinished?: boolean;
+  /** Makes the check circle a button; without it the circle only shows status. */
+  onComplete?: () => void;
+  onPress?: () => void;
+}) {
+  const iconConfig = CARE_TYPE_ICONS[type as CareType] ?? CARE_TYPE_ICONS.custom;
+  const dim = dimFinished && isFinished(status);
+  const isOverdue = status === "overdue";
+
+  const statusChip = STATUS_CHIPS[status];
+  const chip: Chip | null = statusChip
+    ? isOverdue && lateLabel
+      ? { ...statusChip, label: lateLabel }
+      : statusChip
+    : status === "upcoming" && headsUp
+      ? { label: `${headsUp} before`, icon: "notifications", bg: "#FDF3EC", color: "#af674d" }
+      : null;
+
+  return (
+    <View
+      style={dim ? undefined : CARD_SHADOW}
+      className={`flex-row items-center rounded-[18px] border px-3 py-[11px] ${
+        isOverdue
+          ? "border-[#F6DDD6] bg-[#FFF8F6]"
+          : dim
+            ? "border-card-line bg-white/60"
+            : "border-card-line bg-white"
+      }`}
+    >
+      <Pressable
+        accessibilityRole={onPress ? "button" : undefined}
+        accessibilityLabel={[title, time, chip?.label].filter(Boolean).join(", ")}
+        disabled={!onPress}
+        onPress={onPress}
+        className="flex-1 flex-row items-center"
+      >
+        <View
+          className={`h-[44px] w-[44px] items-center justify-center rounded-[13px] ${
+            dim ? "opacity-50" : ""
+          }`}
+          style={{ backgroundColor: iconConfig.iconBg }}
+        >
+          <Ionicons name={iconConfig.icon as IconName} size={21} color={iconConfig.iconColor} />
+        </View>
+
+        <View className="ml-3 flex-1">
+          <Text
+            numberOfLines={1}
+            className={`text-[16px] font-semibold leading-[21px] ${
+              dim ? "text-[#9CA3AF]" : "text-text-primary"
+            }`}
+          >
+            {title}
+          </Text>
+          <View className="mt-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            <Text
+              className={`text-[13px] font-medium leading-[17px] ${
+                dim ? "text-[#9CA3AF]" : "text-text-secondary"
+              }`}
+            >
+              {time}
+            </Text>
+            {chip && (
+              <View
+                className="h-[22px] flex-row items-center gap-1 rounded-full px-2"
+                style={{ backgroundColor: chip.bg }}
+              >
+                <Ionicons name={chip.icon} size={11} color={chip.color} />
+                <Text className="text-[11px] font-semibold" style={{ color: chip.color }}>
+                  {chip.label}
+                </Text>
+              </View>
+            )}
+          </View>
+          {note ? (
+            <Text numberOfLines={1} className="mt-1 text-[12px] leading-[16px] text-text-secondary">
+              {note}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+
+      <StatusCheck status={status} onPress={onComplete} />
+    </View>
+  );
+}
+
+function StatusCheck({
+  status,
+  onPress,
+}: {
+  status: CareActivityStatus;
+  onPress?: () => void;
+}) {
+  const isDone = status === "completed";
+  const isDismissed = status === "skipped" || status === "missed";
+  const fill = useSharedValue(isDone ? 1 : 0);
+  const scale = useSharedValue(1);
+
+  // Pop when an activity becomes done; reset if an optimistic completion is rolled back.
+  useEffect(() => {
+    if (isDone && fill.get() === 0) {
+      fill.set(withTiming(1, { duration: 160 }));
+      scale.set(
+        withSequence(
+          withSpring(1.2, { damping: 8, stiffness: 400 }),
+          withSpring(1, { damping: 12, stiffness: 300 }),
+        ),
+      );
+    } else if (!isDone) {
+      fill.set(0);
+    }
+  }, [isDone, fill, scale]);
+
+  const circleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+    backgroundColor: `rgba(107, 143, 113, ${fill.get()})`,
+  }));
+  const checkStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
+
+  if (isDismissed) {
+    return (
+      <View className="ml-3 h-[30px] w-[30px] items-center justify-center rounded-full bg-[#EEEAE5]">
+        <Ionicons name="close" size={16} color="#9CA3AF" />
+      </View>
+    );
+  }
+
+  const canPress = !!onPress && !isDone;
+  return (
+    <Pressable
+      accessibilityRole={canPress ? "button" : undefined}
+      accessibilityLabel={isDone ? "Completed" : "Mark as complete"}
+      disabled={!canPress}
+      onPress={onPress}
+      hitSlop={10}
+      className="ml-3"
+    >
+      <Animated.View
+        style={circleStyle}
+        className={`h-[30px] w-[30px] items-center justify-center rounded-full ${
+          isDone ? "" : status === "overdue" ? "border-2 border-[#EFB1A6]" : "border-2 border-[#E3DCD5]"
+        }`}
+      >
+        <Animated.View style={checkStyle}>
+          <Ionicons name="checkmark" size={17} color="#FFFFFF" />
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}

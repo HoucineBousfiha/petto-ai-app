@@ -16,6 +16,8 @@ import {
 } from "@/server/idempotency";
 import { inngest } from "@/server/inngest/client";
 import { generateSuggestions } from "@/server/care/suggestion-rules";
+import { defaultRemindBefore } from "@/server/care/remind-before";
+import type { CareType } from "@/server/care/types";
 import { hasRoutineAnswers } from "@/server/care/normalize";
 import {
   isValidTimeZone,
@@ -158,6 +160,7 @@ export const POST = withAuth(async ({ user, body }) => {
             },
             startDate,
             extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
+            remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
             source: "default" as const,
             isActive: true,
           })),

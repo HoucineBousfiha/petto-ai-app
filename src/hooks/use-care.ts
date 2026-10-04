@@ -20,6 +20,8 @@ export type CarePlanData = {
   };
   startDate: string;
   extraDetails: Record<string, string> | null;
+  /** Minutes ahead of each occurrence to send a heads-up; null for none. */
+  remindBeforeMinutes: number | null;
   source: string;
   isActive: boolean;
   createdAt: string;
@@ -291,16 +293,31 @@ export function useCarePlans(petId: string | null) {
 
 const logsCacheMap = new Map<string, CareLogData[]>();
 
-export function useCareLogs(petId: string | null) {
+/** Local calendar days as YYYY-MM-DD, both ends inclusive. */
+export type DateRange = { from: string; to: string };
+
+function localDayStart(dateStr: string, addDays = 0): Date {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d + addDays);
+}
+
+function logsCacheKey(petId: string, range: DateRange | null): string {
+  return range ? `${petId}|${range.from}|${range.to}` : petId;
+}
+
+export function useCareLogs(petId: string | null, range: DateRange | null = null) {
   const { apiFetch } = useApi();
   const [logs, setLogs] = useState<CareLogData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const prevPetIdRef = useRef<string | null>(null);
+  const from = range?.from ?? null;
+  const to = range?.to ?? null;
+  const cacheKey = petId ? logsCacheKey(petId, from && to ? { from, to } : null) : null;
+  const prevKeyRef = useRef<string | null>(null);
 
-  if (petId !== prevPetIdRef.current) {
-    prevPetIdRef.current = petId;
-    const cached = petId ? logsCacheMap.get(petId) : null;
+  if (cacheKey !== prevKeyRef.current) {
+    prevKeyRef.current = cacheKey;
+    const cached = cacheKey ? logsCacheMap.get(cacheKey) : null;
     if (cached) {
       setLogs(cached);
       setLoading(false);
@@ -313,18 +330,26 @@ export function useCareLogs(petId: string | null) {
 
   const refetch = useCallback(async () => {
     if (!petId) return;
+    const key = logsCacheKey(petId, from && to ? { from, to } : null);
+    // Send the local days' bounds as instants, so the server needs no timezone.
+    const query =
+      from && to
+        ? `&after=${encodeURIComponent(localDayStart(from).toISOString())}` +
+          `&before=${encodeURIComponent(localDayStart(to, 1).toISOString())}&limit=100`
+        : "";
     try {
       setError(null);
-      const data = await apiFetch(`/api/care/logs?petId=${petId}`);
+      const data = await apiFetch(`/api/care/logs?petId=${petId}${query}`);
       const result = data.logs ?? [];
-      logsCacheMap.set(petId, result);
-      setLogs(result);
+      logsCacheMap.set(key, result);
+      // A response for a pet or range the screen has since left is only cached.
+      if (prevKeyRef.current === key) setLogs(result);
     } catch (err) {
-      setError((err as Error).message);
+      if (prevKeyRef.current === key) setError((err as Error).message);
     } finally {
-      setLoading(false);
+      if (prevKeyRef.current === key) setLoading(false);
     }
-  }, [petId, apiFetch]);
+  }, [petId, from, to, apiFetch]);
 
   useFocusEffect(
     useCallback(() => {

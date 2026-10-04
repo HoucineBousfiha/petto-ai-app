@@ -1,28 +1,34 @@
 import { AddCareSheet } from "@/components/AddCareSheet";
 import { AddPetSheet } from "@/components/AddPetSheet";
+import { ANDROID_TAB_BAR_RADIUS } from "@/components/AndroidTabBar";
 import { BottomSheet } from "@/components/BottomSheet";
+import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { DatePickerSheet } from "@/components/DatePickerSheet";
+import { ActionRow, SheetHeader } from "@/components/sheet";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
-import { MenuSheet } from "@/components/MenuSheet";
+import { useMenu } from "@/components/MenuSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
+import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
 import type { CareType, ComputedOccurrence } from "@/server/care/types";
-import { CARE_TYPE_ICONS } from "@/server/care/types";
+import { formatLeadTime } from "@/server/care/remind-before";
 import { getPetImageUrl } from "@/utils/imagekit";
+import { formatPetDetails } from "@/utils/pet-details";
 import { Ionicons } from "@expo/vector-icons";
 import { GlassView } from "expo-glass-effect";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -40,11 +46,13 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+// The floating button sits just above the tab bar. On Android the screen runs
+// under the custom bar's rounded top edge; on iOS it runs under the whole bar.
+const ADD_BUTTON_BOTTOM = Platform.OS === "android" ? ANDROID_TAB_BAR_RADIUS + 16 : 90;
 
 function formatTime(time: string): string {
   const [h, m] = time.split(":").map(Number);
@@ -68,23 +76,24 @@ function getTimePeriod(time: string): TimePeriod {
   return "evening";
 }
 
-function formatUpcomingDate(dateStr: string): string {
+function formatDayHeading(dateStr: string): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   const date = new Date(y, m - 1, d);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
 
   if (date.toDateString() === tomorrow.toDateString()) {
     return "Tomorrow";
+  }
+  if (date.toDateString() === yesterday.toDateString()) {
+    return "Yesterday";
   }
 
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}`;
-}
-
-function getIconConfig(type: CareType) {
-  return CARE_TYPE_ICONS[type] ?? CARE_TYPE_ICONS.custom;
 }
 
 const QUICK_ADD_PRESETS = [
@@ -113,6 +122,22 @@ function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// Whole calendar days from dateStr back to todayStr (UTC math, so DST can't skew it).
+function daysBefore(dateStr: string, todayStr: string): number {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const [ty, tm, td] = todayStr.split("-").map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86_400_000);
+}
+
+function formatDaysAgo(days: number): string {
+  if (days === 1) return "Yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+  if (days < 365) return `${Math.floor(days / 30)} months ago`;
+  const years = Math.floor(days / 365);
+  return years === 1 ? "A year ago" : `${years} years ago`;
+}
+
 function getTimelineDays() {
   const now = new Date();
   return Array.from({ length: 4 }, (_, i) => {
@@ -131,7 +156,7 @@ export default function HomeScreen() {
   const { isCompleted: onboardingCompleted } = useOnboarding();
   const { activePetId, setActivePetId } = useActivePet();
   const [sheetVisible, setSheetVisible] = useState(false);
-  const [menuVisible, setMenuVisible] = useState(false);
+  const { openMenu } = useMenu();
   const [addPetSheetVisible, setAddPetSheetVisible] = useState(false);
   const [actionSheetOcc, setActionSheetOcc] = useState<ComputedOccurrence | null>(null);
   const [selectedRange, setSelectedRangeRaw] = useState(() => {
@@ -221,6 +246,8 @@ export default function HomeScreen() {
   } = useOccurrences(currentPet?.id ?? null);
 
   const { completeOccurrence, skipOccurrence } = useCareActions();
+  const { unreadCount } = useNotifications();
+  const hasUnreadNotifications = unreadCount > 0;
   const [optimisticStatuses, setOptimisticStatuses] = useState<
     Map<string, "completed" | "skipped">
   >(new Map());
@@ -414,6 +441,7 @@ export default function HomeScreen() {
     return <Redirect href="/pet/new" />;
   }
 
+  const currentPetDetails = formatPetDetails(currentPet);
   const hasTypeFilter = typeFilters.size > 0;
   const allOccurrences = [...overdue, ...today, ...upcoming]
     .map(applyOptimistic)
@@ -421,6 +449,7 @@ export default function HomeScreen() {
   const isRange = selectedRange.from !== selectedRange.to;
   const isToday =
     !isRange && selectedRange.from === todayStr;
+  const isPastDay = !isRange && selectedDate < todayStr;
   const dateFiltered = allOccurrences.filter(
     (o) => o.date >= selectedRange.from && o.date <= selectedRange.to,
   );
@@ -477,15 +506,10 @@ export default function HomeScreen() {
     <ScreenBackground>
       <TabTransitionView tabName="index">
       <StatusBar style="dark" />
-      <MenuSheet
-        visible={menuVisible}
-        onClose={() => setMenuVisible(false)}
-        activePet={currentPet}
-      >
       <SafeAreaView className="flex-1" edges={["top"]}>
         <Animated.ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 180 }}
+          contentContainerStyle={{ paddingBottom: ADD_BUTTON_BOTTOM + 90 }}
           showsVerticalScrollIndicator={false}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
@@ -495,7 +519,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Open menu"
-              onPress={() => setMenuVisible(true)}
+              onPress={openMenu}
               hitSlop={10}
               className="active:opacity-70"
             >
@@ -504,9 +528,11 @@ export default function HomeScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Switch pet, current: ${currentPet.name}`}
+              accessibilityLabel={`Switch pet, current: ${[currentPet.name, currentPetDetails]
+                .filter(Boolean)
+                .join(", ")}`}
               onPress={handlePetSwitcherPress}
-              className="active:opacity-80"
+              className="mx-3 shrink active:opacity-80"
             >
               <GlassView
                 glassEffectStyle="regular"
@@ -528,8 +554,8 @@ export default function HomeScreen() {
                   const isActive = pet.id === currentPet.id;
                   const size = isActive ? 38 : 30;
                   return (
+                    <Fragment key={pet.id}>
                     <View
-                      key={pet.id}
                       className="items-center justify-center overflow-hidden rounded-full"
                       style={{
                         width: size,
@@ -560,6 +586,25 @@ export default function HomeScreen() {
                         />
                       )}
                     </View>
+                    {isActive && (
+                      <View className="ml-1 mr-1.5 max-w-[124px] shrink">
+                        <Text
+                          numberOfLines={1}
+                          className="text-[14px] font-semibold leading-[18px] text-text-primary"
+                        >
+                          {pet.name}
+                        </Text>
+                        {!!currentPetDetails && (
+                          <Text
+                            numberOfLines={1}
+                            className="text-[11px] leading-[14px] text-text-secondary"
+                          >
+                            {currentPetDetails}
+                          </Text>
+                        )}
+                      </View>
+                    )}
+                    </Fragment>
                   );
                 })}
                 <Ionicons
@@ -573,7 +618,10 @@ export default function HomeScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Notifications"
+              accessibilityLabel={
+                hasUnreadNotifications ? "Notifications, unread" : "Notifications"
+              }
+              onPress={() => router.push("/notifications")}
               hitSlop={10}
               className="active:opacity-70"
             >
@@ -583,30 +631,22 @@ export default function HomeScreen() {
                   size={26}
                   color="#1F2937"
                 />
-                <View
-                  className="absolute items-center justify-center rounded-full"
-                  style={{
-                    top: -4,
-                    right: -4,
-                    minWidth: 16,
-                    height: 16,
-                    paddingHorizontal: 4,
-                    backgroundColor: "#E36A5A",
-                    borderWidth: 1.5,
-                    borderColor: "#FFFFFF",
-                  }}
-                >
-                  <Text
+                {hasUnreadNotifications && (
+                  <Animated.View
+                    entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(150)}
+                    className="absolute rounded-full"
                     style={{
-                      color: "#FFFFFF",
-                      fontSize: 10,
-                      fontWeight: "700",
-                      lineHeight: 12,
+                      top: 0,
+                      right: 1,
+                      width: 11,
+                      height: 11,
+                      backgroundColor: "#E36A5A",
+                      borderWidth: 1.5,
+                      borderColor: "#FFFFFF",
                     }}
-                  >
-                    2
-                  </Text>
-                </View>
+                  />
+                )}
               </View>
             </Pressable>
           </View>
@@ -651,6 +691,31 @@ export default function HomeScreen() {
                     }}
                   >
                     <Ionicons name="close" size={18} color="#b58371" />
+                  </Pressable>
+                </Animated.View>
+              ) : isPastDay ? (
+                /* A past day isn't in the strip, so say so instead of highlighting nothing. */
+                <Animated.View
+                  key="past-mode"
+                  entering={FadeIn.duration(140)}
+                  exiting={FadeOut.duration(90)}
+                  className="absolute inset-x-4 inset-y-0 flex-row items-center gap-1.5"
+                >
+                  <PastDayBox
+                    dateStr={selectedDate}
+                    todayStr={todayStr}
+                    onPress={() => setDatePickerVisible(true)}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to today"
+                    onPress={() => setSelectedDate(todayStr)}
+                    className="h-[60px] w-[76px] items-center justify-center rounded-[14px] bg-primary active:opacity-80"
+                  >
+                    <Ionicons name="today-outline" size={18} color="#FFFFFF" />
+                    <Text className="mt-0.5 text-[11px] font-bold text-white">
+                      Today
+                    </Text>
                   </Pressable>
                 </Animated.View>
               ) : (
@@ -821,9 +886,16 @@ export default function HomeScreen() {
             </View>
           )}
 
-          <Animated.View key={currentPet.id} entering={FadeIn.duration(200)}>
+          {/* Lists fade in when the pet or day changes. Android fades every layer of a
+              card separately unless the list is composited first (only costs while fading). */}
+          <Animated.View
+            key={currentPet.id}
+            entering={FadeIn.duration(200)}
+            needsOffscreenAlphaCompositing
+          >
           <Animated.View
             key={selectedDate}
+            needsOffscreenAlphaCompositing
             entering={() => {
               "worklet";
               const offset = slideDirection.current === "right" ? 50 : -50;
@@ -898,6 +970,7 @@ export default function HomeScreen() {
                       key={`${occ.planId}-${occ.date}-${occ.time}`}
                       exiting={FadeOut.duration(200)}
                       layout={LinearTransition.duration(250)}
+                      needsOffscreenAlphaCompositing
                     >
                       <OccurrenceRow
                         occurrence={occ}
@@ -917,7 +990,7 @@ export default function HomeScreen() {
                   <View className="mb-3">
                     <View className="flex-row items-center justify-between">
                       <Text className="text-h3 font-semibold text-text-primary">
-                        {isToday ? "Today" : formatUpcomingDate(selectedDate)}
+                        {isToday ? "Today" : formatDayHeading(selectedDate)}
                       </Text>
                       <Text className="text-body text-text-secondary">
                         {completedToday} of {totalToday} done
@@ -972,7 +1045,7 @@ export default function HomeScreen() {
                           <Text className="text-h3 font-semibold text-text-primary">
                             {dayGroup.date === todayStr
                               ? "Today"
-                              : formatUpcomingDate(dayGroup.date)}
+                              : formatDayHeading(dayGroup.date)}
                           </Text>
                           <Text className="text-body text-text-secondary">
                             {dayCompleted} of {dayTotal} done
@@ -1019,6 +1092,7 @@ export default function HomeScreen() {
                                 key={`${occ.planId}-${occ.date}-${occ.time}`}
                                 exiting={FadeOut.duration(200)}
                                 layout={LinearTransition.duration(250)}
+                                needsOffscreenAlphaCompositing
                               >
                                 <OccurrenceRow
                                   occurrence={occ}
@@ -1063,6 +1137,7 @@ export default function HomeScreen() {
                             key={`${occ.planId}-${occ.date}-${occ.time}`}
                             exiting={FadeOut.duration(200)}
                             layout={LinearTransition.duration(250)}
+                            needsOffscreenAlphaCompositing
                           >
                             <OccurrenceRow
                               occurrence={occ}
@@ -1095,7 +1170,7 @@ export default function HomeScreen() {
               position: "absolute",
               left: 0,
               right: 0,
-              bottom: 90,
+              bottom: ADD_BUTTON_BOTTOM,
               alignItems: "center",
             },
           ]}
@@ -1119,111 +1194,71 @@ export default function HomeScreen() {
             }}
           >
             <Ionicons name="add" size={20} color="#FFFFFF" />
-            <Text className="text-button font-medium text-white">
+            {/* Explicit text style: with the Tailwind classes, Android measured this
+                label at the default size, then drew it at 16 and clipped "activity". */}
+            <Text
+              numberOfLines={1}
+              style={{ fontSize: 16, lineHeight: 20, fontWeight: "500", color: "#FFFFFF" }}
+            >
               Add care activity
             </Text>
           </Pressable>
         </Animated.View>
       </SafeAreaView>
-      </MenuSheet>
 
       {/* Pet Switcher Bottom Sheet */}
-      <BottomSheet visible={sheetVisible} onClose={() => setSheetVisible(false)}>
-        <View className="px-5 pb-2">
-          <Text className="mb-4 text-h2 font-bold text-text-primary">
-            Your pets
-          </Text>
+      <BottomSheet
+        visible={sheetVisible}
+        onClose={() => setSheetVisible(false)}
+        surface="cream"
+      >
+        <SheetHeader
+          title="Your pets"
+          subtitle="Choose who you're caring for"
+          onClose={() => setSheetVisible(false)}
+        />
+        <View className="gap-2.5 px-4 pt-1">
           {pets.map((pet) => {
             const isActive = pet.id === currentPet.id;
-            const subtitle = [pet.species, pet.breed]
-              .filter(Boolean)
-              .join(" · ");
-
+            const subtitle = formatPetDetails(pet);
             return (
-              <Pressable
+              <ActionRow
                 key={pet.id}
-                accessibilityRole="button"
+                title={pet.name}
+                description={subtitle || undefined}
                 accessibilityLabel={`Select ${pet.name}`}
-                accessibilityState={{ selected: isActive }}
+                selected={isActive}
+                trailing="check"
                 onPress={() => handleSelectPet(pet.id)}
-                className="mb-2 flex-row items-center rounded-card px-4 py-3.5 active:opacity-90"
-                style={{
-                  backgroundColor: isActive ? "#FDF0ED" : "#FFFFFF",
-                  borderWidth: isActive ? 1.5 : 1,
-                  borderColor: isActive ? "#af674d" : "#F3F2EF",
-                }}
-              >
-                <View
-                  className="items-center justify-center overflow-hidden rounded-full"
-                  style={{
-                    width: 44,
-                    height: 44,
-                    backgroundColor: isActive ? "#F0C9B8" : "#F6F4EE",
-                  }}
-                >
-                  {pet.photoUrl ? (
-                    <ImageWithSkeleton
-                      source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
-                      style={{ width: 44, height: 44, borderRadius: 22 }}
-                      contentFit="cover"
-                    />
-                  ) : (
-                    <Ionicons
-                      name="paw"
-                      size={22}
-                      color={isActive ? "#af674d" : "#9CA3AF"}
-                    />
-                  )}
-                </View>
-                <View className="ml-3 flex-1">
-                  <Text className="text-h3 font-semibold text-text-primary">
-                    {pet.name}
-                  </Text>
-                  {subtitle ? (
-                    <Text className="mt-0.5 text-caption text-text-secondary">
-                      {subtitle}
-                    </Text>
-                  ) : null}
-                </View>
-                {isActive && (
-                  <Ionicons name="checkmark-circle" size={24} color="#af674d" />
-                )}
-              </Pressable>
+                leading={
+                  <View
+                    className={`h-10 w-10 items-center justify-center overflow-hidden rounded-full ${
+                      isActive ? "bg-primary-light" : "bg-surface"
+                    }`}
+                  >
+                    {pet.photoUrl ? (
+                      <ImageWithSkeleton
+                        source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
+                        style={{ width: 40, height: 40, borderRadius: 20 }}
+                        contentFit="cover"
+                      />
+                    ) : (
+                      <Ionicons name="paw" size={20} color={isActive ? "#af674d" : "#9CA3AF"} />
+                    )}
+                  </View>
+                }
+              />
             );
           })}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add a new pet"
+          <ActionRow
+            dashed
+            icon="plus"
+            title="Add a new pet"
             onPress={() => {
               setSheetVisible(false);
               setTimeout(() => setAddPetSheetVisible(true), 400);
             }}
-            className="mt-1 flex-row items-center rounded-card px-4 py-3.5 active:opacity-90"
-            style={{
-              borderWidth: 1.5,
-              borderColor: "#F0C9B8",
-              borderStyle: "dashed",
-              backgroundColor: "#FFFCFA",
-            }}
-          >
-            <View
-              className="items-center justify-center rounded-full"
-              style={{
-                width: 44,
-                height: 44,
-                backgroundColor: "#FDF0ED",
-              }}
-            >
-              <Ionicons name="add" size={24} color="#af674d" />
-            </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-h3 font-semibold text-primary">
-                Add a new pet
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#af674d" />
-          </Pressable>
+          />
         </View>
       </BottomSheet>
 
@@ -1231,56 +1266,46 @@ export default function HomeScreen() {
       <BottomSheet
         visible={!!actionSheetOcc}
         onClose={() => setActionSheetOcc(null)}
+        surface="cream"
       >
         {actionSheetOcc && (
-          <View className="px-5 pb-4">
-            <Text className="mb-1 text-h2 font-bold text-text-primary">
-              {actionSheetOcc.title}
-            </Text>
-            <Text className="mb-5 text-body text-text-secondary">
-              {formatTime(actionSheetOcc.time)}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                const occ = actionSheetOcc;
-                setActionSheetOcc(null);
-                void handleComplete(occ);
-              }}
-              className="mb-2 flex-row items-center rounded-card bg-white px-4 py-3.5"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB" }}
-            >
-              <View
-                className="mr-3 h-8 w-8 items-center justify-center rounded-full"
-                style={{ backgroundColor: "#E6F4EA" }}
-              >
-                <Ionicons name="checkmark" size={18} color="#6B8F71" />
-              </View>
-              <Text className="text-body font-medium text-text-primary">
-                Complete
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                const occ = actionSheetOcc;
-                setActionSheetOcc(null);
-                void handleSkip(occ);
-              }}
-              className="mb-2 flex-row items-center rounded-card bg-white px-4 py-3.5"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB" }}
-            >
-              <View
-                className="mr-3 h-8 w-8 items-center justify-center rounded-full"
-                style={{ backgroundColor: "#F6F4EE" }}
-              >
-                <Ionicons name="close" size={18} color="#6B7280" />
-              </View>
-              <Text className="text-body font-medium text-text-primary">
-                Skip
-              </Text>
-            </Pressable>
-          </View>
+          <>
+            <SheetHeader
+              title={actionSheetOcc.title}
+              subtitle={`${formatTime(actionSheetOcc.time)}${
+                actionSheetOcc.remindBeforeMinutes && actionSheetOcc.status !== "snoozed"
+                  ? ` · Heads-up ${formatLeadTime(actionSheetOcc.remindBeforeMinutes)} before`
+                  : ""
+              }`}
+              onClose={() => setActionSheetOcc(null)}
+            />
+            <View className="gap-2.5 px-4 pt-1">
+              <ActionRow
+                icon="check"
+                iconBg="#E6F4EA"
+                iconColor="#6B8F71"
+                title="Complete"
+                description="Mark it as done"
+                onPress={() => {
+                  const occ = actionSheetOcc;
+                  setActionSheetOcc(null);
+                  void handleComplete(occ);
+                }}
+              />
+              <ActionRow
+                icon="close"
+                iconBg="#F6F4EE"
+                iconColor="#6B7280"
+                title="Skip"
+                description="Skip it this time"
+                onPress={() => {
+                  const occ = actionSheetOcc;
+                  setActionSheetOcc(null);
+                  void handleSkip(occ);
+                }}
+              />
+            </View>
+          </>
         )}
       </BottomSheet>
 
@@ -1352,8 +1377,78 @@ function RangeEndpointBox({
   );
 }
 
-const SWIPE_BUTTON_WIDTH = 72;
-const SWIPE_THRESHOLD = SWIPE_BUTTON_WIDTH * 3;
+function PastDayBox({
+  dateStr,
+  todayStr,
+  onPress,
+}: {
+  dateStr: string;
+  todayStr: string;
+  onPress: () => void;
+}) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const sameYear = dateStr.slice(0, 4) === todayStr.slice(0, 4);
+  const dateLabel = `${DAY_LABELS[date.getDay()]}, ${RANGE_BOX_MONTHS[m - 1]} ${d}${sameYear ? "" : `, ${y}`}`;
+  const ago = formatDaysAgo(daysBefore(dateStr, todayStr));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Viewing a past day, ${dateLabel}, ${ago}`}
+      accessibilityHint="Opens the calendar to pick another day"
+      onPress={onPress}
+      className="h-[60px] flex-1 flex-row items-center rounded-[14px] border-[1.5px] border-dashed border-[#b58371] bg-tip px-3 active:opacity-80"
+    >
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-white">
+        <Ionicons name="time-outline" size={18} color="#b58371" />
+      </View>
+      <View className="ml-2.5 flex-1">
+        <Text numberOfLines={1} className="text-[11px] font-bold text-[#b58371]">
+          Past day · {ago}
+        </Text>
+        <Text numberOfLines={1} className="mt-0.5 text-[15px] font-bold text-text-primary">
+          {dateLabel}
+        </Text>
+      </View>
+      <Ionicons name="calendar-outline" size={16} color="#b58371" />
+    </Pressable>
+  );
+}
+
+const SWIPE_ACTION_WIDTH = 64;
+const SWIPE_ACTION_GAP = 8;
+// Three actions, with a gap before each, so the first sits clear of the card.
+const SWIPE_OPEN = 3 * (SWIPE_ACTION_WIDTH + SWIPE_ACTION_GAP);
+
+function toCardStatus(
+  occurrence: ComputedOccurrence,
+  variant: "overdue" | "today",
+): CareActivityStatus {
+  if (occurrence.status !== "pending") return occurrence.status;
+  return variant === "overdue" ? "overdue" : "upcoming";
+}
+
+// "35m late", "2h late"; null from a day on, where the plain "Overdue" reads better.
+function formatLateBy(date: string, time: string, now: number): string | null {
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, min] = time.split(":").map(Number);
+  const minutes = Math.floor((now - new Date(y, m - 1, d, h, min).getTime()) / 60_000);
+  if (minutes < 1) return null;
+  if (minutes < 60) return `${minutes}m late`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h late` : null;
+}
+
+/** Date.now(), refreshed every minute while `live` is true. */
+function useMinuteClock(live: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!live) return;
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, [live]);
+  return now;
+}
 
 function OccurrenceRow({
   occurrence,
@@ -1369,240 +1464,116 @@ function OccurrenceRow({
   onRowPress: () => void;
 }) {
   "use no memo";
-  const iconConfig = getIconConfig(occurrence.type);
-  const isDone = occurrence.status === "completed";
-  const isSkipped = occurrence.status === "skipped";
-  const acted = isDone || isSkipped;
+  const status = toCardStatus(occurrence, variant);
+  const acted = status === "completed" || status === "skipped";
+  const now = useMinuteClock(status === "overdue");
+  // Past due, a heads-up has nothing left to say; a snoozed activity doesn't get one.
+  const headsUpMinutes = status === "upcoming" ? occurrence.remindBeforeMinutes : null;
 
-  const rowOpacity = useSharedValue(acted ? 0.5 : 1);
-  const checkProgress = useSharedValue(isDone ? 1 : 0);
-  const checkScale = useSharedValue(1);
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
 
-  useEffect(() => {
-    if (isDone && checkProgress.value === 0) {
-      checkProgress.value = withTiming(1, { duration: 150 });
-      checkScale.value = withSequence(
-        withSpring(1.25, { damping: 8, stiffness: 400 }),
-        withSpring(1, { damping: 12, stiffness: 300 }),
-      );
-      rowOpacity.value = withTiming(0.5, { duration: 200 });
-    }
-    if (isSkipped) {
-      rowOpacity.value = withTiming(0.5, { duration: 200 });
-    }
-  }, [isDone, isSkipped, checkProgress, checkScale, rowOpacity]);
-
-  const handleCirclePress = useCallback(() => {
-    if (acted) return;
-    checkProgress.value = withTiming(1, { duration: 150 });
-    checkScale.value = withSequence(
-      withSpring(1.25, { damping: 8, stiffness: 400 }),
-      withSpring(1, { damping: 12, stiffness: 300 }),
-    );
-    rowOpacity.value = withTiming(0.5, { duration: 200 });
-    onComplete();
-  }, [acted, onComplete, checkProgress, checkScale, rowOpacity]);
-
-  const closeSwipe = useCallback(() => {
-    translateX.value = withTiming(0, { duration: 250 });
-  }, [translateX]);
-
-  const handleSwipeComplete = useCallback(() => {
-    closeSwipe();
-    setTimeout(onComplete, 200);
-  }, [closeSwipe, onComplete]);
-
-  const handleSwipeSkip = useCallback(() => {
-    closeSwipe();
-    setTimeout(onSkip, 200);
-  }, [closeSwipe, onSkip]);
-
-  const handleSwipeModify = useCallback(() => {
-    closeSwipe();
-    setTimeout(onRowPress, 200);
-  }, [closeSwipe, onRowPress]);
+  const runAfterClosing = useCallback(
+    (action: () => void) => {
+      translateX.set(withTiming(0, { duration: 220 }));
+      setTimeout(action, 200);
+    },
+    [translateX],
+  );
 
   const panGesture = Gesture.Pan()
     .activeOffsetX([-15, 15])
     .failOffsetY([-10, 10])
     .enabled(!acted)
     .onStart(() => {
-      startX.value = translateX.value;
+      startX.set(translateX.get());
     })
     .onUpdate((e) => {
-      const next = startX.value + e.translationX;
-      translateX.value = Math.max(-SWIPE_THRESHOLD, Math.min(0, next));
+      translateX.set(Math.max(-SWIPE_OPEN, Math.min(0, startX.get() + e.translationX)));
     })
     .onEnd(() => {
-      if (translateX.value < -SWIPE_THRESHOLD * 0.4) {
-        translateX.value = withTiming(-SWIPE_THRESHOLD, { duration: 200 });
-      } else {
-        translateX.value = withTiming(0, { duration: 200 });
-      }
+      const open = translateX.get() < -SWIPE_OPEN * 0.4;
+      translateX.set(withTiming(open ? -SWIPE_OPEN : 0, { duration: 200 }));
     });
 
-  const rowAnimStyle = useAnimatedStyle(() => ({
-    opacity: rowOpacity.value,
-  }));
-
   const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
+    transform: [{ translateX: translateX.get() }],
   }));
-
-  const actionsOpacity = useAnimatedStyle(() => ({
-    opacity: translateX.value < -10 ? 1 : 0,
+  // The actions fade in as the card uncovers them.
+  const actionsStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, -translateX.get() / 60)),
   }));
-
-  const checkAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: checkScale.value }],
-  }));
-
-  const checkBgStyle = useAnimatedStyle(() => ({
-    backgroundColor: `rgba(107, 143, 113, ${checkProgress.value})`,
-    borderWidth: 2 * (1 - checkProgress.value),
-    borderColor: "#D1D5DB",
-  }));
-
-  const checkIconStyle = useAnimatedStyle(() => ({
-    opacity: checkProgress.value,
-  }));
-
-  const cardBg =
-    variant === "overdue"
-      ? { backgroundColor: "#FDF0ED" }
-      : {
-          backgroundColor: "#FFFFFF",
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 1 },
-          shadowOpacity: 0.04,
-          shadowRadius: 3,
-          elevation: 1,
-        };
 
   return (
-    <Animated.View style={rowAnimStyle} className="mb-2">
-      <View style={{ position: "relative", overflow: "hidden", borderRadius: 16, backgroundColor: "#6B8F71" }}>
-        {/* Action buttons behind the card — fixed width, revealed by the sliding card */}
+    <View className="mb-2.5">
+      {!acted && (
         <Animated.View
-          style={[
-            actionsOpacity,
-            {
-              position: "absolute",
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: SWIPE_THRESHOLD,
-              flexDirection: "row",
-              borderTopRightRadius: 16,
-              borderBottomRightRadius: 16,
-              overflow: "hidden",
-            },
-          ]}
+          style={actionsStyle}
+          className="absolute inset-y-0 right-0 flex-row"
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Complete"
-            onPress={handleSwipeComplete}
-            style={{
-              width: SWIPE_BUTTON_WIDTH,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#6B8F71",
-            }}
-          >
-            <Ionicons name="checkmark-circle" size={22} color="#FFFFFF" />
-            <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "600", marginTop: 2 }}>
-              Done
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Skip"
-            onPress={handleSwipeSkip}
-            style={{
-              width: SWIPE_BUTTON_WIDTH,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#9CA3AF",
-            }}
-          >
-            <Ionicons name="close-circle" size={22} color="#FFFFFF" />
-            <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "600", marginTop: 2 }}>
-              Skip
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Modify"
-            onPress={handleSwipeModify}
-            style={{
-              width: SWIPE_BUTTON_WIDTH,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#E8965A",
-            }}
-          >
-            <Ionicons name="create" size={22} color="#FFFFFF" />
-            <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "600", marginTop: 2 }}>
-              Edit
-            </Text>
-          </Pressable>
+          <SwipeAction
+            icon="checkmark"
+            label="Done"
+            className="bg-success"
+            onPress={() => runAfterClosing(onComplete)}
+          />
+          <SwipeAction
+            icon="close"
+            label="Skip"
+            className="bg-[#A8A29E]"
+            onPress={() => runAfterClosing(onSkip)}
+          />
+          <SwipeAction
+            icon="create-outline"
+            label="Edit"
+            className="bg-[#E8965A]"
+            onPress={() => runAfterClosing(onRowPress)}
+          />
         </Animated.View>
+      )}
 
-        {/* Swipeable card content */}
-        <GestureDetector gesture={panGesture}>
-          <Animated.View
-            style={[slideStyle, cardBg, { borderRadius: 16 }]}
-            className="flex-row items-center px-4 py-3.5"
-          >
-            <Pressable
-              accessibilityRole="button"
-              onPress={acted ? undefined : onRowPress}
-              className="flex-1 flex-row items-center"
-            >
-              <View
-                className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: iconConfig.iconBg }}
-              >
-                <Ionicons
-                  name={iconConfig.icon as keyof typeof Ionicons.glyphMap}
-                  size={20}
-                  color={iconConfig.iconColor}
-                />
-              </View>
-              <View className="flex-1">
-                <Text
-                  className="text-body font-medium text-text-primary"
-                  style={isDone ? { textDecorationLine: "line-through" } : undefined}
-                >
-                  {occurrence.title}
-                </Text>
-                <Text className="text-caption text-text-secondary">
-                  {formatTime(occurrence.time)}
-                  {isSkipped ? " · Skipped" : ""}
-                </Text>
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={isDone ? "Completed" : "Mark as complete"}
-              onPress={handleCirclePress}
-              hitSlop={8}
-            >
-              <Animated.View
-                className="h-7 w-7 items-center justify-center rounded-full"
-                style={[checkAnimStyle, checkBgStyle]}
-              >
-                <Animated.View style={checkIconStyle}>
-                  <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                </Animated.View>
-              </Animated.View>
-            </Pressable>
-          </Animated.View>
-        </GestureDetector>
-      </View>
-    </Animated.View>
+      <GestureDetector gesture={panGesture}>
+        <Animated.View style={slideStyle}>
+          <CareActivityCard
+            type={occurrence.type}
+            title={occurrence.title}
+            time={formatTime(occurrence.time)}
+            status={status}
+            lateLabel={
+              status === "overdue" ? formatLateBy(occurrence.date, occurrence.time, now) : null
+            }
+            headsUp={headsUpMinutes ? formatLeadTime(headsUpMinutes) : null}
+            note={occurrence.notes}
+            onComplete={acted ? undefined : onComplete}
+            onPress={acted ? undefined : onRowPress}
+          />
+        </Animated.View>
+      </GestureDetector>
+    </View>
+  );
+}
+
+function SwipeAction({
+  icon,
+  label,
+  className,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  className: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ width: SWIPE_ACTION_WIDTH, marginLeft: SWIPE_ACTION_GAP }}
+      className={`items-center justify-center rounded-[16px] active:opacity-80 ${className}`}
+    >
+      <Ionicons name={icon} size={20} color="#FFFFFF" />
+      <Text className="mt-0.5 text-[11px] font-semibold text-white">{label}</Text>
+    </Pressable>
   );
 }

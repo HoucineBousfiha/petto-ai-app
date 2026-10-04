@@ -520,8 +520,12 @@ Setup and test guide: `docs/push-notifications.md`.
 - [x] Android notification channel `care-reminders`, created on every launch
 - [x] Per-type display: an emoji per activity type leads the title (both platforms); on iOS each
       pet's reminders stack together (`threadId`) and medication ranks highest in the summary
+- [x] "Remind me before": an optional heads-up ahead of each activity
+      (`care_plans.remind_before_minutes`, migration 0007). The choices, suggested lead and
+      default depend on the type. The push leads with 🔔, and the history shows a bell. The
+      reminder at the activity's time replaces the heads-up on the device.
 - [x] App icon is the PETTO logo (iOS icon, Android adaptive + themed monochrome), so the logo
-      shows on notifications too (needs a rebuild to appear)
+      shows on notifications too; the splash screen is PETTO-branded as well (needs a rebuild)
 - [x] One-time setup: EAS project `@houcine-expo/petto`, app ID `com.houcinebousfiha.petto`,
       Firebase project `petto-38110` + `google-services.json`, FCM V1 key in EAS credentials,
       migrations 0004 `push_tokens` and 0005 `care_reminder_deliveries` applied
@@ -535,6 +539,8 @@ Setup and test guide: `docs/push-notifications.md`.
       Allow registers the device (verified 2026-10-04, when the prompt was still on Home)
 - [ ] The prompt appears on the "You're all set" screen after creating a pet (its new placement)
 - [ ] Completing or editing an activity before it fires drops or moves its reminder
+- [ ] A 15-min heads-up arrives 15 minutes early with 🔔, then the reminder at the activity's time
+      replaces it
 - [ ] Revoking notification permission degrades gracefully (device unregistered, no errors)
 - [ ] On a physical iOS device: same checks — **blocked on the Apple Developer account**
 

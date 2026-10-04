@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -8,18 +8,18 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
+import { DatePickerSheet } from "@/components/DatePickerSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { usePets } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
-import { useCareLogs, type CareLogData } from "@/hooks/use-care";
-import { CARE_TYPE_ICONS } from "@/server/care/types";
-import type { CareType } from "@/server/care/types";
+import { useCareLogs, type CareLogData, type DateRange } from "@/hooks/use-care";
 
-function getIconConfig(type: string) {
-  return CARE_TYPE_ICONS[type as CareType] ?? CARE_TYPE_ICONS.custom;
+function toCardStatus(status: string): CareActivityStatus {
+  return status === "skipped" || status === "missed" ? status : "completed";
 }
 
 function formatTime(dateStr: string): string {
@@ -31,31 +31,48 @@ function formatTime(dateStr: string): string {
   return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
 }
 
-function formatDateHeader(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  const diffMs = today.getTime() - target.getTime();
-  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+function toDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
+function parseDateKey(dateKey: string): Date {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
 
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function withYearIfNotThisYear(label: string, date: Date): string {
+  return date.getFullYear() === new Date().getFullYear() ? label : `${label}, ${date.getFullYear()}`;
+}
 
-  if (diffDays < 7) return days[date.getDay()];
-  return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+/** "Mon, Sep 22", plus the year when it isn't this year. */
+function formatFullDate(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return withYearIfNotThisYear(
+    `${SHORT_DAYS[date.getDay()]}, ${SHORT_MONTHS[date.getMonth()]} ${date.getDate()}`,
+    date,
+  );
+}
+
+/** "Sep 22", plus the year when it isn't this year. */
+function formatShortDate(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return withYearIfNotThisYear(`${SHORT_MONTHS[date.getMonth()]} ${date.getDate()}`, date);
+}
+
+function formatRange(range: DateRange): string {
+  return range.from === range.to
+    ? formatFullDate(range.from)
+    : `${formatShortDate(range.from)} – ${formatShortDate(range.to)}`;
 }
 
 function groupByDate(logs: CareLogData[]): { date: string; label: string; logs: CareLogData[] }[] {
   const groups = new Map<string, CareLogData[]>();
 
   for (const log of logs) {
-    const d = new Date(log.scheduledAt);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const key = toDateKey(new Date(log.scheduledAt));
     const existing = groups.get(key);
     if (existing) {
       existing.push(log);
@@ -66,7 +83,7 @@ function groupByDate(logs: CareLogData[]): { date: string; label: string; logs: 
 
   return Array.from(groups.entries()).map(([date, items]) => ({
     date,
-    label: formatDateHeader(items[0].scheduledAt),
+    label: formatFullDate(date),
     logs: items,
   }));
 }
@@ -78,11 +95,22 @@ export default function HistoryScreen() {
   const currentPet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
 
-  const { logs, loading, error, refetch } = useCareLogs(currentPet?.id ?? null);
+  // null shows all history; a range shows only the days picked in the calendar.
+  const [range, setRange] = useState<DateRange | null>(null);
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
+  // The sheet resets its draft whenever `range` changes identity, so keep this stable.
+  const todayKey = useMemo(() => toDateKey(new Date()), []);
+  const pickerRange = useMemo(
+    () => range ?? { from: todayKey, to: todayKey },
+    [range, todayKey],
+  );
+
+  const { logs, loading, error, refetch } = useCareLogs(currentPet?.id ?? null, range);
 
   const grouped = useMemo(() => groupByDate(logs), [logs]);
 
   const hasLogs = logs.length > 0;
+  const rangeLabel = range ? formatRange(range) : "";
 
   return (
     <ScreenBackground>
@@ -92,20 +120,50 @@ export default function HistoryScreen() {
           {/* Header */}
           <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
             <Text className="text-h1 font-bold text-text-primary">History</Text>
-            {pets.length > 1 && currentPet && (
-              <View className="flex-row items-center gap-1.5 rounded-full px-3 py-1.5"
-                style={{ backgroundColor: "#FDF0ED" }}
-              >
-                <Ionicons name="paw" size={14} color="#af674d" />
-                <Text className="text-caption font-semibold" style={{ color: "#af674d" }}>
-                  {currentPet.name}
-                </Text>
-              </View>
-            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open calendar"
+              accessibilityState={{ selected: !!range }}
+              onPress={() => setDatePickerVisible(true)}
+              className={`flex-row items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 active:opacity-80 ${
+                range ? "border-primary bg-primary" : "border-[#b58371] bg-background"
+              }`}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={16}
+                color={range ? "#FFFFFF" : "#b58371"}
+              />
+              <Text className={`text-[13px] font-bold ${range ? "text-white" : "text-[#b58371]"}`}>
+                Calendar
+              </Text>
+            </Pressable>
           </View>
 
+          {range && (
+            <Animated.View
+              entering={FadeIn.duration(160)}
+              exiting={FadeOut.duration(120)}
+              className="flex-row px-5 pb-1"
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Showing ${rangeLabel}. Show all history`}
+                onPress={() => setRange(null)}
+                hitSlop={6}
+                className="flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint py-1.5 pl-3 pr-2 active:opacity-80"
+              >
+                <Text className="text-caption font-semibold text-primary">{rangeLabel}</Text>
+                <Ionicons name="close-circle" size={16} color="#af674d" />
+              </Pressable>
+            </Animated.View>
+          )}
 
-          <Animated.View key={currentPet?.id ?? "none"} entering={FadeIn.duration(200)} className="flex-1">
+          <Animated.View
+            key={`${currentPet?.id ?? "none"}|${range?.from ?? ""}|${range?.to ?? ""}`}
+            entering={FadeIn.duration(200)}
+            className="flex-1"
+          >
           {loading ? (
             <View className="flex-1 items-center justify-center">
               <ActivityIndicator size="large" color="#af674d" />
@@ -122,6 +180,27 @@ export default function HistoryScreen() {
                 className="mt-4 rounded-full bg-primary px-6 py-2.5"
               >
                 <Text className="text-button font-medium text-white">Retry</Text>
+              </Pressable>
+            </View>
+          ) : !hasLogs && range ? (
+            <View className="flex-1 items-center justify-center px-8">
+              <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
+                <Ionicons name="calendar-outline" size={40} color="#af674d" />
+              </View>
+              <Text className="mt-5 text-h2 font-semibold text-text-primary">
+                Nothing logged
+              </Text>
+              <Text className="mt-2 text-center text-body text-text-secondary">
+                {range.from === range.to
+                  ? `No completed or skipped activities on ${rangeLabel}.`
+                  : `No completed or skipped activities from ${formatShortDate(range.from)} to ${formatShortDate(range.to)}.`}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setRange(null)}
+                className="mt-6 rounded-full bg-primary px-6 py-2.5 active:opacity-80"
+              >
+                <Text className="text-button font-medium text-white">Show all history</Text>
               </Pressable>
             </View>
           ) : !hasLogs ? (
@@ -150,62 +229,31 @@ export default function HistoryScreen() {
                   <Text className="mb-2 mt-5 text-caption font-semibold uppercase text-text-secondary">
                     {group.label}
                   </Text>
-                  {group.logs.map((log) => {
-                    const iconConfig = getIconConfig(log.type);
-                    const isCompleted = log.status === "completed";
-
-                    return (
-                      <View
-                        key={log.id}
-                        className="mb-2 flex-row items-center rounded-card bg-white px-4 py-3.5"
-                        style={{
-                          shadowColor: "#000",
-                          shadowOffset: { width: 0, height: 1 },
-                          shadowOpacity: 0.04,
-                          shadowRadius: 3,
-                          elevation: 1,
-                        }}
-                      >
-                        <View
-                          className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-                          style={{ backgroundColor: iconConfig.iconBg }}
-                        >
-                          <Ionicons
-                            name={iconConfig.icon as keyof typeof Ionicons.glyphMap}
-                            size={20}
-                            color={iconConfig.iconColor}
-                          />
-                        </View>
-                        <View className="flex-1">
-                          <Text className="text-body font-medium text-text-primary">
-                            {log.title}
-                          </Text>
-                          <Text className="text-caption text-text-secondary">
-                            {formatTime(log.scheduledAt)}
-                            {log.notes ? ` · ${log.notes}` : ""}
-                          </Text>
-                        </View>
-                        <View
-                          className="h-7 w-7 items-center justify-center rounded-full"
-                          style={{
-                            backgroundColor: isCompleted ? "#6B8F71" : "#F6F4EE",
-                          }}
-                        >
-                          <Ionicons
-                            name={isCompleted ? "checkmark" : "close"}
-                            size={14}
-                            color={isCompleted ? "#FFFFFF" : "#6B7280"}
-                          />
-                        </View>
-                      </View>
-                    );
-                  })}
+                  {group.logs.map((log) => (
+                    <View key={log.id} className="mb-2.5">
+                      <CareActivityCard
+                        type={log.type}
+                        title={log.title}
+                        time={formatTime(log.scheduledAt)}
+                        status={toCardStatus(log.status)}
+                        note={log.notes}
+                        dimFinished={false}
+                      />
+                    </View>
+                  ))}
                 </View>
               ))}
             </ScrollView>
           )}
           </Animated.View>
         </SafeAreaView>
+
+        <DatePickerSheet
+          visible={datePickerVisible}
+          onClose={() => setDatePickerVisible(false)}
+          range={pickerRange}
+          onSelect={setRange}
+        />
       </TabTransitionView>
     </ScreenBackground>
   );

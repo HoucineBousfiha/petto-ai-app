@@ -5,29 +5,29 @@ import {
   utcToZonedParts,
   zonedTimeToUtc,
 } from "./timezone";
-import type { CarePlan, CareType, ComputedOccurrence } from "./types";
+import type { CarePlan, ComputedOccurrence } from "./types";
 
 type OccurrenceOverride = Parameters<typeof computeOccurrences>[3][number];
 
-/** Minutes before an activity is due that its reminder goes out. */
-export const REMINDER_LEAD_MINUTES: Record<CareType, number> = {
-  feeding: 0,
-  medication: 0,
-  exercise: 0,
-  grooming: 0,
-  appointment: 60,
-  custom: 0,
-};
-
 /** How far ahead reminders are scheduled. Must exceed the planner cron interval (30 min). */
 export const PLANNING_HORIZON_MS = 2 * 60 * 60 * 1000;
-/** An activity that came due this recently still gets its reminder (covers a late or restarted planner). */
+/** A reminder whose time passed this recently still goes out (covers a late or restarted planner). */
 export const CATCH_UP_MS = 10 * 60 * 1000;
 /** A reminder whose delivery slips this far past the due time is dropped rather than sent late. */
 export const MAX_DELIVERY_DELAY_MS = 30 * 60 * 1000;
 
+/**
+ * "due" is the reminder at the activity's own time. "heads-up" is the one the
+ * owner asked for ahead of it (the plan's remindBeforeMinutes).
+ */
+export type ReminderKind = "due" | "heads-up";
+
+const REMINDER_KINDS: ReminderKind[] = ["due", "heads-up"];
+
 export type PlannedReminder = {
   reminderKey: string;
+  /** Absent on events planned before heads-ups existed, which were all "due". */
+  kind?: ReminderKind;
   planId: string;
   petId: string;
   userId: string;
@@ -36,7 +36,7 @@ export type PlannedReminder = {
   occurrenceTime: string;
   /** When the activity is due after any snooze or reschedule (ISO instant). */
   dueAt: string;
-  /** When the push goes out: dueAt minus the type's lead (ISO instant). */
+  /** When the push goes out: dueAt, or for a heads-up dueAt minus the plan's lead (ISO instant). */
   remindAt: string;
 };
 
@@ -68,35 +68,50 @@ export function effectiveDue(occ: OccurrenceState): { date: string; time: string
   }
 }
 
+/**
+ * The heads-up lead for an occurrence, or null for none. A snoozed occurrence
+ * gets none: the owner just picked when to be reminded.
+ */
+function headsUpLeadMinutes(plan: CarePlan, occ: OccurrenceState): number | null {
+  if (occ.status === "snoozed") return null;
+  const lead = plan.remindBeforeMinutes;
+  return lead && lead > 0 ? lead : null;
+}
+
 function toReminder(
   plan: CarePlan,
   occ: ComputedOccurrence,
-): { reminder: PlannedReminder; dueTime: string } | null {
+  kind: ReminderKind,
+): { reminder: PlannedReminder; due: { date: string; time: string } } | null {
   const due = effectiveDue(occ);
   if (!due) return null;
+  const leadMinutes = kind === "heads-up" ? headsUpLeadMinutes(plan, occ) : 0;
+  if (leadMinutes === null) return null;
 
   const dueAt = zonedTimeToUtc(due.date, due.time, resolveTimeZone(plan.timezone));
-  const leadMs = (REMINDER_LEAD_MINUTES[plan.type] ?? 0) * 60_000;
+  const slotKey = `${plan.id}:${occ.date}:${occ.time}@${dueAt.toISOString()}`;
   return {
-    dueTime: due.time,
+    due,
     reminder: {
-      reminderKey: `${plan.id}:${occ.date}:${occ.time}@${dueAt.toISOString()}`,
+      // The lead is part of a heads-up's key, so changing it plans a new one.
+      reminderKey: kind === "due" ? slotKey : `${slotKey}-${leadMinutes}m`,
+      kind,
       planId: plan.id,
       petId: plan.petId,
       userId: plan.userId,
       occurrenceDate: occ.date,
       occurrenceTime: occ.time,
       dueAt: dueAt.toISOString(),
-      remindAt: new Date(dueAt.getTime() - leadMs).toISOString(),
+      remindAt: new Date(dueAt.getTime() - leadMinutes * 60_000).toISOString(),
     },
   };
 }
 
 /**
  * Reminders to schedule now: those going out within the planning horizon whose
- * activity is still pending, came due no earlier than the catch-up window, and
- * was already on the plan before it came due — creating or editing an activity
- * after its own time doesn't fire a reminder for it.
+ * activity is still pending, whose time passed no earlier than the catch-up
+ * window, and that were already on the plan when their time came — creating or
+ * editing an activity after a reminder's time doesn't fire that reminder.
  */
 export function planReminders(
   plans: CarePlan[],
@@ -110,7 +125,7 @@ export function planReminders(
     if (!plan.isActive) continue;
 
     const timeZone = resolveTimeZone(plan.timezone);
-    const leadMs = (REMINDER_LEAD_MINUTES[plan.type] ?? 0) * 60_000;
+    const leadMs = (plan.remindBeforeMinutes ?? 0) * 60_000;
     // From the day before the catch-up window (a snooze can carry a slot past
     // midnight) to the last day a reminder inside the horizon can be due.
     const firstDate = addDaysToDate(
@@ -140,13 +155,15 @@ export function planReminders(
     }
 
     for (const occ of occurrences) {
-      const reminder = toReminder(plan, occ)?.reminder;
-      if (!reminder) continue;
-      const dueMs = Date.parse(reminder.dueAt);
-      if (Date.parse(reminder.remindAt) > nowMs + PLANNING_HORIZON_MS) continue;
-      if (dueMs < nowMs - CATCH_UP_MS) continue;
-      if (dueMs <= new Date(plan.updatedAt).getTime()) continue;
-      planned.push(reminder);
+      for (const kind of REMINDER_KINDS) {
+        const reminder = toReminder(plan, occ, kind)?.reminder;
+        if (!reminder) continue;
+        const remindMs = Date.parse(reminder.remindAt);
+        if (remindMs > nowMs + PLANNING_HORIZON_MS) continue;
+        if (remindMs < nowMs - CATCH_UP_MS) continue;
+        if (remindMs <= new Date(plan.updatedAt).getTime()) continue;
+        planned.push(reminder);
+      }
     }
   }
 
@@ -154,15 +171,29 @@ export function planReminders(
 }
 
 export type ReminderCheck =
-  | { ok: true; occurrence: ComputedOccurrence; dueTime: string }
+  | {
+      ok: true;
+      occurrence: ComputedOccurrence;
+      /** Where the activity lands after any snooze or reschedule, in the plan's zone. */
+      due: { date: string; time: string };
+    }
   | {
       ok: false;
-      reason: "plan_inactive" | "not_scheduled" | "already_done" | "moved" | "too_late";
+      reason:
+        | "plan_inactive"
+        | "not_scheduled"
+        | "already_done"
+        | "snoozed"
+        | "heads_up_off"
+        | "moved"
+        | "lead_changed"
+        | "too_late";
     };
 
 /**
  * Re-derives a scheduled reminder from the plan as it is now. Anything that
- * changed after scheduling — an edit, a completion, a snooze — makes it stale.
+ * changed after scheduling — an edit, a completion, a snooze, a new heads-up
+ * lead — makes it stale.
  */
 export function checkReminderStillDue(
   plan: CarePlan,
@@ -179,13 +210,23 @@ export function checkReminderStillDue(
     overrides,
   ).find((o) => o.time === reminder.occurrenceTime);
   if (!occurrence) return { ok: false, reason: "not_scheduled" };
+  if (!effectiveDue(occurrence)) return { ok: false, reason: "already_done" };
 
-  const current = toReminder(plan, occurrence);
-  if (!current) return { ok: false, reason: "already_done" };
-  if (current.reminder.dueAt !== reminder.dueAt) return { ok: false, reason: "moved" };
-  if (now.getTime() - Date.parse(reminder.dueAt) > MAX_DELIVERY_DELAY_MS) {
-    return { ok: false, reason: "too_late" };
+  const kind = reminder.kind ?? "due";
+  const current = toReminder(plan, occurrence, kind);
+  if (!current) {
+    return { ok: false, reason: occurrence.status === "snoozed" ? "snoozed" : "heads_up_off" };
   }
+  if (current.reminder.dueAt !== reminder.dueAt) return { ok: false, reason: "moved" };
+  if (current.reminder.remindAt !== reminder.remindAt) return { ok: false, reason: "lead_changed" };
 
-  return { ok: true, occurrence, dueTime: current.dueTime };
+  const untilDueMs = Date.parse(reminder.dueAt) - now.getTime();
+  const leadMs = Date.parse(reminder.dueAt) - Date.parse(reminder.remindAt);
+  // A heads-up that arrives with less than half its lead left tells the owner
+  // little the reminder at the activity's time won't.
+  const tooLate =
+    kind === "heads-up" ? untilDueMs < leadMs / 2 : -untilDueMs > MAX_DELIVERY_DELAY_MS;
+  if (tooLate) return { ok: false, reason: "too_late" };
+
+  return { ok: true, occurrence, due: current.due };
 }

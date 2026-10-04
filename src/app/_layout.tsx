@@ -79,6 +79,7 @@ function RootNavigation() {
         <Stack.Screen name="pet/routine-setup" redirect={!isSignedIn} />
         <Stack.Screen name="care/add" redirect={!isSignedIn} />
         <Stack.Screen name="profile" redirect={!isSignedIn} />
+        <Stack.Screen name="notifications" redirect={!isSignedIn} />
       </Stack>
     </>
   );
