@@ -1,4 +1,6 @@
-import { CARE_TYPE_ICONS, type CareType } from "@/server/care/types";
+import type { CareType } from "@/server/care/types";
+import { hexToRgb, useTheme, type ThemeColors } from "@/theme";
+import { useCareTypeIcons } from "@/theme/care-types";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -21,24 +23,27 @@ export type CareActivityStatus =
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-type Chip = { label: string; icon: IconName; bg: string; color: string };
+/** A chip's fill and text colour, as theme tokens. */
+type ChipTone = { bg: keyof ThemeColors; color: keyof ThemeColors };
+type Chip = { label: string; icon: IconName } & ChipTone;
+
+const NEUTRAL_CHIP: ChipTone = { bg: "tip", color: "textSecondary" };
+const PRIMARY_CHIP: ChipTone = { bg: "tint", color: "primary" };
 
 const STATUS_CHIPS: Partial<Record<CareActivityStatus, Chip>> = {
-  overdue: { label: "Overdue", icon: "alert-circle", bg: "#FDECEA", color: "#C0392B" },
-  snoozed: { label: "Snoozed", icon: "alarm", bg: "#FEF3E7", color: "#C2702F" },
-  rescheduled: { label: "Moved", icon: "arrow-redo", bg: "#FDF3EC", color: "#af674d" },
-  completed: { label: "Done", icon: "checkmark-circle", bg: "#E6F4EA", color: "#4F7A56" },
-  skipped: { label: "Skipped", icon: "close-circle", bg: "#F1EEEA", color: "#6B7280" },
-  missed: { label: "Missed", icon: "remove-circle", bg: "#F1EEEA", color: "#6B7280" },
+  overdue: { label: "Overdue", icon: "alert-circle", bg: "dangerTint", color: "danger" },
+  snoozed: { label: "Snoozed", icon: "alarm", bg: "accentTint", color: "accentText" },
+  rescheduled: { label: "Moved", icon: "arrow-redo", ...PRIMARY_CHIP },
+  completed: { label: "Done", icon: "checkmark-circle", bg: "successLight", color: "successText" },
+  skipped: { label: "Skipped", icon: "close-circle", ...NEUTRAL_CHIP },
+  missed: { label: "Missed", icon: "remove-circle", ...NEUTRAL_CHIP },
 };
 
 // Warm, soft lift that matches the cream surfaces; Tailwind can't tint shadows.
+// A warm shadow disappears on dark surfaces, so dark mode uses black.
 const CARD_SHADOW = {
-  shadowColor: "#8A5A44",
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.06,
-  shadowRadius: 8,
-  elevation: 1,
+  light: { shadowColor: "#8A5A44", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 1 },
+  dark: { shadowColor: "#000000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 1 },
 } as const;
 
 function isFinished(status: CareActivityStatus): boolean {
@@ -83,7 +88,9 @@ export function CareActivityCard({
   onComplete?: () => void;
   onPress?: () => void;
 }) {
-  const iconConfig = CARE_TYPE_ICONS[type as CareType] ?? CARE_TYPE_ICONS.custom;
+  const { colors, scheme } = useTheme();
+  const careTypeIcons = useCareTypeIcons();
+  const iconConfig = careTypeIcons[type as CareType] ?? careTypeIcons.custom;
   const dim = dimFinished && isFinished(status);
   const isOverdue = status === "overdue";
 
@@ -93,20 +100,20 @@ export function CareActivityCard({
       ? { ...statusChip, label: lateLabel }
       : statusChip
     : status === "upcoming" && remindersOff
-      ? { label: "No reminder", icon: "notifications-off", bg: "#F1EEEA", color: "#6B7280" }
+      ? { label: "No reminder", icon: "notifications-off", ...NEUTRAL_CHIP }
       : status === "upcoming" && headsUp
-        ? { label: `${headsUp} before`, icon: "notifications", bg: "#FDF3EC", color: "#af674d" }
+        ? { label: `${headsUp} before`, icon: "notifications", ...PRIMARY_CHIP }
         : null;
 
   return (
     <View
-      style={dim ? undefined : CARD_SHADOW}
+      style={dim ? undefined : CARD_SHADOW[scheme]}
       className={`flex-row items-center rounded-[18px] border px-3 py-[11px] ${
         isOverdue
-          ? "border-[#F6DDD6] bg-[#FFF8F6]"
+          ? "border-danger-surface-line bg-danger-surface"
           : dim
-            ? "border-card-line bg-white/60"
-            : "border-card-line bg-white"
+            ? "border-card-line bg-card/60"
+            : "border-card-line bg-card"
       }`}
     >
       <Pressable
@@ -129,7 +136,7 @@ export function CareActivityCard({
           <Text
             numberOfLines={1}
             className={`text-[16px] font-semibold leading-[21px] ${
-              dim ? "text-[#9CA3AF]" : "text-text-primary"
+              dim ? "text-text-muted" : "text-text-primary"
             }`}
           >
             {title}
@@ -137,7 +144,7 @@ export function CareActivityCard({
           <View className="mt-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <Text
               className={`text-[13px] font-medium leading-[17px] ${
-                dim ? "text-[#9CA3AF]" : "text-text-secondary"
+                dim ? "text-text-muted" : "text-text-secondary"
               }`}
             >
               {time}
@@ -145,10 +152,10 @@ export function CareActivityCard({
             {chip && (
               <View
                 className="h-[22px] flex-row items-center gap-1 rounded-full px-2"
-                style={{ backgroundColor: chip.bg }}
+                style={{ backgroundColor: colors[chip.bg] }}
               >
-                <Ionicons name={chip.icon} size={11} color={chip.color} />
-                <Text className="text-[11px] font-semibold" style={{ color: chip.color }}>
+                <Ionicons name={chip.icon} size={11} color={colors[chip.color]} />
+                <Text className="text-[11px] font-semibold" style={{ color: colors[chip.color] }}>
                   {chip.label}
                 </Text>
               </View>
@@ -176,6 +183,8 @@ function StatusCheck({
 }) {
   const isDone = status === "completed";
   const isDismissed = status === "skipped" || status === "missed";
+  const { colors } = useTheme();
+  const [r, g, b] = hexToRgb(colors.success);
   const fill = useSharedValue(isDone ? 1 : 0);
   const scale = useSharedValue(1);
 
@@ -196,14 +205,14 @@ function StatusCheck({
 
   const circleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
-    backgroundColor: `rgba(107, 143, 113, ${fill.get()})`,
+    backgroundColor: `rgba(${r}, ${g}, ${b}, ${fill.get()})`,
   }));
   const checkStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
 
   if (isDismissed) {
     return (
-      <View className="ml-3 h-[30px] w-[30px] items-center justify-center rounded-full bg-[#EEEAE5]">
-        <Ionicons name="close" size={16} color="#9CA3AF" />
+      <View className="ml-3 h-[30px] w-[30px] items-center justify-center rounded-full bg-track">
+        <Ionicons name="close" size={16} color={colors.textMuted} />
       </View>
     );
   }
@@ -221,11 +230,11 @@ function StatusCheck({
       <Animated.View
         style={circleStyle}
         className={`h-[30px] w-[30px] items-center justify-center rounded-full ${
-          isDone ? "" : status === "overdue" ? "border-2 border-[#EFB1A6]" : "border-2 border-[#E3DCD5]"
+          isDone ? "" : status === "overdue" ? "border-2 border-error/50" : "border-2 border-ring"
         }`}
       >
         <Animated.View style={checkStyle}>
-          <Ionicons name="checkmark" size={17} color="#FFFFFF" />
+          <Ionicons name="checkmark" size={17} color={colors.onPrimary} />
         </Animated.View>
       </Animated.View>
     </Pressable>

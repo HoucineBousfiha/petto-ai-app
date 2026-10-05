@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,8 +9,9 @@ import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useOccurrences } from "@/hooks/use-care";
 import { useReminderPrompt } from "@/hooks/use-push-notifications";
-import { CARE_TYPE_ICONS } from "@/server/care/types";
-import type { CareType } from "@/server/care/types";
+import type { CareIconConfig, CareType } from "@/server/care/types";
+import { useTheme, withAlpha } from "@/theme";
+import { useCareTypeIcons } from "@/theme/care-types";
 
 const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
 const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
@@ -23,8 +23,8 @@ function formatTime(time: string): string {
   return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
 }
 
-function getOccurrenceIcon(type: CareType) {
-  const config = CARE_TYPE_ICONS[type] ?? CARE_TYPE_ICONS.custom;
+function getOccurrenceIcon(type: CareType, careTypeIcons: Record<CareType, CareIconConfig>) {
+  const config = careTypeIcons[type] ?? careTypeIcons.custom;
   const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
     restaurant: "restaurant",
     medkit: "medkit",
@@ -40,6 +40,8 @@ function getOccurrenceIcon(type: CareType) {
 }
 
 export default function PetCreatedDoneScreen() {
+  const { colors } = useTheme();
+  const careTypeIcons = useCareTypeIcons();
   const { petId, name, photoUrl, fromAi } = useLocalSearchParams<{
     petId?: string;
     name: string;
@@ -97,7 +99,6 @@ export default function PetCreatedDoneScreen() {
   return (
     <ScreenBackground>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
           className="flex-1"
@@ -106,7 +107,7 @@ export default function PetCreatedDoneScreen() {
         >
           <Text
             className="mt-8 text-center font-semibold"
-            style={{ fontSize: 28, lineHeight: 36, color: "#1B3A4B" }}
+            style={{ fontSize: 28, lineHeight: 36, color: colors.inkNavy }}
           >
             You{"'"}re all set
           </Text>
@@ -122,7 +123,7 @@ export default function PetCreatedDoneScreen() {
                 style={{
                   width: 160,
                   height: 160,
-                  backgroundColor: "#F0C9B8",
+                  backgroundColor: colors.primaryLight,
                   marginBottom: 32,
                   marginRight: 6,
                 }}
@@ -168,7 +169,7 @@ export default function PetCreatedDoneScreen() {
 
           <Text
             className="mt-1 px-10 text-center font-medium"
-            style={{ fontSize: 17, lineHeight: 24, color: "#1B3A4B" }}
+            style={{ fontSize: 17, lineHeight: 24, color: colors.inkNavy }}
           >
             PETTO is ready to help you care{"\n"}for {petName} every day.
           </Text>
@@ -178,10 +179,10 @@ export default function PetCreatedDoneScreen() {
             <View className="mx-5 mt-5">
               <View
                 className="flex-row items-center rounded-card px-4 py-3"
-                style={{ backgroundColor: "#FDE8E0" }}
+                style={{ backgroundColor: colors.primaryWash }}
               >
-                <Ionicons name="sparkles" size={18} color="#af674d" />
-                <Text className="ml-2 flex-1 text-caption font-medium" style={{ color: "#af674d" }}>
+                <Ionicons name="sparkles" size={18} color={colors.primary} />
+                <Text className="ml-2 flex-1 text-caption font-medium" style={{ color: colors.primary }}>
                   {fromAi === "form-routine"
                     ? `We built ${petName}'s routine from your preferences. Edit anytime.`
                     : `We set up ${petName}'s routine from what you told us. Edit anytime.`}
@@ -193,10 +194,10 @@ export default function PetCreatedDoneScreen() {
           {/* Today's care card */}
           <View className="mx-5 mt-5">
             <View
-              className="rounded-card bg-white px-5 py-5"
+              className="rounded-card bg-card px-5 py-5"
               style={{
                 borderWidth: 1,
-                borderColor: "#F0EDE8",
+                borderColor: colors.cardLine,
                 shadowColor: "#000",
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.04,
@@ -207,7 +208,7 @@ export default function PetCreatedDoneScreen() {
               <View className="mb-4 flex-row items-center justify-between">
                 <Text
                   className="font-bold"
-                  style={{ fontSize: 20, color: "#1B3A4B" }}
+                  style={{ fontSize: 20, color: colors.inkNavy }}
                 >
                   Today{"'"}s care
                 </Text>
@@ -218,13 +219,13 @@ export default function PetCreatedDoneScreen() {
                     hitSlop={8}
                     className="flex-row items-center gap-1"
                   >
-                    <Text className="text-caption font-semibold" style={{ color: "#af674d" }}>
+                    <Text className="text-caption font-semibold" style={{ color: colors.primary }}>
                       {showAll ? "Show less" : "View all"}
                     </Text>
                     <Ionicons
                       name={showAll ? "chevron-up" : "chevron-forward"}
                       size={14}
-                      color="#af674d"
+                      color={colors.primary}
                     />
                   </Pressable>
                 )}
@@ -241,39 +242,39 @@ export default function PetCreatedDoneScreen() {
                 </View>
               ) : hasTasks ? (
                 visibleTasks.map((occ, index) => {
-                  const { iconName, iconColor } = getOccurrenceIcon(occ.type);
+                  const { iconName, iconColor } = getOccurrenceIcon(occ.type, careTypeIcons);
                   return (
                     <View key={`${occ.planId}-${occ.time}`}>
                       {index > 0 && (
                         <View
                           className="my-3"
-                          style={{ height: 1, backgroundColor: "#F0EDE8" }}
+                          style={{ height: 1, backgroundColor: colors.cardLine }}
                         />
                       )}
                       <View className="flex-row items-center py-1">
                         <View
                           className="mr-4 h-12 w-12 items-center justify-center rounded-full"
-                          style={{ backgroundColor: "#FAF0E6" }}
+                          style={{ backgroundColor: colors.tint }}
                         >
                           <Ionicons name={iconName} size={22} color={iconColor} />
                         </View>
                         <View className="flex-1">
                           <Text
                             className="font-semibold"
-                            style={{ fontSize: 16, color: "#1B3A4B" }}
+                            style={{ fontSize: 16, color: colors.inkNavy }}
                           >
                             {occ.title}
                           </Text>
                           <Text
                             className="mt-0.5"
-                            style={{ fontSize: 14, color: "#9CA3AF" }}
+                            style={{ fontSize: 14, color: colors.textMuted }}
                           >
                             {formatTime(occ.time)}
                           </Text>
                         </View>
                         <View
                           className="h-8 w-8 rounded-full"
-                          style={{ borderWidth: 2, borderColor: "#D1D5DB" }}
+                          style={{ borderWidth: 2, borderColor: colors.outline }}
                         />
                       </View>
                     </View>
@@ -295,29 +296,29 @@ export default function PetCreatedDoneScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Ask PETTO AI about ${petName}'s routine`}
               className="flex-row items-center rounded-card px-5 py-4 active:opacity-90"
-              style={{ backgroundColor: "#FDE8E0" }}
+              style={{ backgroundColor: colors.primaryWash }}
             >
               <View
                 className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: "rgba(175,103,77,0.15)" }}
+                style={{ backgroundColor: withAlpha(colors.primary, 0.15) }}
               >
-                <Ionicons name="sparkles" size={22} color="#af674d" />
+                <Ionicons name="sparkles" size={22} color={colors.primary} />
               </View>
               <View className="flex-1">
                 <Text
                   className="font-bold"
-                  style={{ fontSize: 15, color: "#af674d" }}
+                  style={{ fontSize: 15, color: colors.primary }}
                 >
                   PETTO AI
                 </Text>
                 <Text
                   className="mt-0.5"
-                  style={{ fontSize: 13, lineHeight: 18, color: "#af674d" }}
+                  style={{ fontSize: 13, lineHeight: 18, color: colors.primary }}
                 >
                   Ask PETTO anything about {petName}{"'"}s routine.
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#af674d" />
+              <Ionicons name="chevron-forward" size={20} color={colors.primary} />
             </Pressable>
           </View>
         </ScrollView>
@@ -334,7 +335,7 @@ export default function PetCreatedDoneScreen() {
             className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
             style={{ height: 56 }}
           >
-            <Ionicons name="home-outline" size={20} color="#FFFFFF" />
+            <Ionicons name="home-outline" size={20} color={colors.onPrimary} />
             <Text className="text-button font-medium text-white">
               Go to {petName}{"'"}s home
             </Text>

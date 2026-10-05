@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Platform, Text } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Stepper } from "./sheet";
+import { useTheme } from "@/theme";
 
 /** The time stepper's arrows move by this much; tapping the time picks it exactly. */
 const TIME_STEP_MINUTES = 15;
@@ -77,6 +78,7 @@ export function TimeStepper({
   const [showIosPicker, setShowIosPicker] = useState(false);
   const [hours, minutes] = value.split(":");
 
+  const { scheme } = useTheme();
   const step = (delta: number) => {
     // Snap to the step first, so 08:07 moves to 08:15 or 08:00 rather than 08:22.
     const current = toMinutes(value);
@@ -127,6 +129,7 @@ export function TimeStepper({
             value={timeToDate(value)}
             mode="time"
             display="spinner"
+            themeVariant={scheme}
             locale="en_GB"
             onChange={(_, date) => {
               if (date) onChange(dateToTime(date));
@@ -152,6 +155,7 @@ export function DateStepper({
   max: string;
 }) {
   const [showIosPicker, setShowIosPicker] = useState(false);
+  const { scheme } = useTheme();
   const relative = relativeDay(value);
   const day = formatDay(value);
 
@@ -195,6 +199,7 @@ export function DateStepper({
             value={parseDateStr(value)}
             mode="date"
             display="spinner"
+            themeVariant={scheme}
             minimumDate={parseDateStr(min)}
             maximumDate={parseDateStr(max)}
             onChange={(_, date) => {

@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback } from "react";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useTheme } from "@/theme";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -36,6 +37,7 @@ export function SwipeableRow({
   cardStyle?: ViewStyle;
   children: React.ReactNode;
 }) {
+  const { colors } = useTheme();
   const openWidth = SWIPE_BUTTON_WIDTH * actions.length;
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
@@ -125,8 +127,8 @@ export function SwipeableRow({
                 backgroundColor: action.color,
               }}
             >
-              <Ionicons name={action.icon} size={22} color="#FFFFFF" />
-              <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "600", marginTop: 2 }}>
+              <Ionicons name={action.icon} size={22} color={colors.onPrimary} />
+              <Text style={{ color: colors.onPrimary, fontSize: 10, fontWeight: "600", marginTop: 2 }}>
                 {action.label}
               </Text>
             </Pressable>

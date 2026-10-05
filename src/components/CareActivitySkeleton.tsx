@@ -7,7 +7,15 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
+import { useTheme } from "@/theme";
+
+// The shimmer runs between these two tones of the card behind it.
+const SHIMMER = {
+  light: ["#EDE5DC", "#F5EDE6"],
+  dark: ["#2D2622", "#38302B"],
+} as const;
 
 function ShimmerBlock({
   width,
@@ -18,14 +26,12 @@ function ShimmerBlock({
   width: number | `${number}%`;
   height: number;
   borderRadius: number;
-  progress: Animated.SharedValue<number>;
+  progress: SharedValue<number>;
 }) {
+  const { scheme } = useTheme();
+  const tones = SHIMMER[scheme];
   const style = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      ["#EDE5DC", "#F5EDE6"],
-    ),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [tones[0], tones[1]]),
   }));
 
   return (
@@ -39,9 +45,10 @@ function SkeletonRow({
   progress,
   variant,
 }: {
-  progress: Animated.SharedValue<number>;
+  progress: SharedValue<number>;
   variant: "done" | "home";
 }) {
+  const { colors } = useTheme();
   const iconSize = variant === "done" ? 48 : 40;
   const checkSize = variant === "done" ? 32 : 28;
   const py = variant === "done" ? 8 : 14;
@@ -55,7 +62,7 @@ function SkeletonRow({
         paddingHorizontal: px,
         ...(variant === "home"
           ? {
-              backgroundColor: "#FFFFFF",
+              backgroundColor: colors.card,
               borderRadius: 16,
               marginBottom: 8,
               shadowColor: "#000",
@@ -111,7 +118,7 @@ export function CareActivitySkeleton({
       {Array.from({ length: count }, (_, i) => (
         <View key={i}>
           {variant === "done" && i > 0 && (
-            <View style={{ height: 1, backgroundColor: "#F0EDE8", marginVertical: 12 }} />
+            <View className="my-[12px] h-px bg-card-line" />
           )}
           <SkeletonRow progress={progress} variant={variant} />
         </View>

@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +16,7 @@ import { TabTransitionView } from "@/components/TabTransitionView";
 import { usePets } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useCareLogs, type CareLogData, type DateRange } from "@/hooks/use-care";
+import { useTheme } from "@/theme";
 
 function toCardStatus(status: string): CareActivityStatus {
   return status === "skipped" || status === "missed" ? status : "completed";
@@ -91,6 +91,7 @@ function groupByDate(logs: CareLogData[]): { date: string; label: string; logs: 
 export default function HistoryScreen() {
   const { pets } = usePets();
   const { activePetId } = useActivePet();
+  const { colors } = useTheme();
 
   const currentPet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
@@ -115,7 +116,6 @@ export default function HistoryScreen() {
   return (
     <ScreenBackground>
       <TabTransitionView tabName="history">
-        <StatusBar style="dark" />
         <SafeAreaView className="flex-1" edges={["top"]}>
           {/* Header */}
           <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
@@ -126,15 +126,15 @@ export default function HistoryScreen() {
               accessibilityState={{ selected: !!range }}
               onPress={() => setDatePickerVisible(true)}
               className={`flex-row items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 active:opacity-80 ${
-                range ? "border-primary bg-primary" : "border-[#b58371] bg-background"
+                range ? "border-primary bg-primary" : "border-clay bg-background"
               }`}
             >
               <Ionicons
                 name="calendar-outline"
                 size={16}
-                color={range ? "#FFFFFF" : "#b58371"}
+                color={range ? colors.onPrimary : colors.clay}
               />
-              <Text className={`text-[13px] font-bold ${range ? "text-white" : "text-[#b58371]"}`}>
+              <Text className={`text-[13px] font-bold ${range ? "text-on-primary" : "text-clay"}`}>
                 Calendar
               </Text>
             </Pressable>
@@ -154,7 +154,7 @@ export default function HistoryScreen() {
                 className="flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint py-1.5 pl-3 pr-2 active:opacity-80"
               >
                 <Text className="text-caption font-semibold text-primary">{rangeLabel}</Text>
-                <Ionicons name="close-circle" size={16} color="#af674d" />
+                <Ionicons name="close-circle" size={16} color={colors.primary} />
               </Pressable>
             </Animated.View>
           )}
@@ -166,11 +166,11 @@ export default function HistoryScreen() {
           >
           {loading ? (
             <View className="flex-1 items-center justify-center">
-              <ActivityIndicator size="large" color="#af674d" />
+              <ActivityIndicator size="large" color={colors.primary} />
             </View>
           ) : error ? (
             <View className="flex-1 items-center justify-center px-8">
-              <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
+              <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
               <Text className="mt-4 text-h2 font-semibold text-text-primary">
                 Something went wrong
               </Text>
@@ -185,7 +185,7 @@ export default function HistoryScreen() {
           ) : !hasLogs && range ? (
             <View className="flex-1 items-center justify-center px-8">
               <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
-                <Ionicons name="calendar-outline" size={40} color="#af674d" />
+                <Ionicons name="calendar-outline" size={40} color={colors.primary} />
               </View>
               <Text className="mt-5 text-h2 font-semibold text-text-primary">
                 Nothing logged
@@ -205,11 +205,8 @@ export default function HistoryScreen() {
             </View>
           ) : !hasLogs ? (
             <View className="flex-1 items-center justify-center px-8">
-              <View
-                className="h-20 w-20 items-center justify-center rounded-full"
-                style={{ backgroundColor: "#F0C9B8" }}
-              >
-                <Ionicons name="time-outline" size={40} color="#af674d" />
+              <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
+                <Ionicons name="time-outline" size={40} color={colors.primary} />
               </View>
               <Text className="mt-5 text-h2 font-semibold text-text-primary">
                 No history yet

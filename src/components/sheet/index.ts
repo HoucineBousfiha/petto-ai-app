@@ -1,6 +1,6 @@
 // PETTO's sheet design system, first used by the New Activity sheet: a cream
 // surface, white section cards, warm-toned controls, and one header and footer
-// shape for every bottom sheet.
+// shape for every bottom sheet. Colours and shadows come from `useTheme()`.
 
 export {
   ActionRow,
@@ -24,4 +24,3 @@ export {
   SheetHeader,
   type SheetIconName,
 } from "./SheetLayout";
-export { CARD_SHADOW, RAISED_SHADOW, SHEET_COLORS } from "./tokens";

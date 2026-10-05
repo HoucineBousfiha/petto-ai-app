@@ -2,16 +2,27 @@ import "../../global.css";
 
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
-import { ErrorBoundary, Redirect, Stack, useSegments } from "expo-router";
+import { ErrorBoundary, Redirect, Stack, ThemeProvider, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import * as Sentry from "@sentry/react-native";
-import { ActivityIndicator, View } from "react-native";
+import { useEffect } from "react";
+import { ActivityIndicator } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { useTheme } from "@/theme";
+import { restoreAppearancePreference } from "@/theme/appearance";
 import { showNotificationsInForeground } from "@/utils/push-notifications";
 
 showNotificationsInForeground();
+
+// The splash stays up until the saved appearance is applied, so a dark-mode
+// user never sees the app flash light first.
+void SplashScreen.preventAutoHideAsync();
+void restoreAppearancePreference().finally(() => SplashScreen.hide());
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
@@ -48,13 +59,26 @@ function PushNotifications() {
   return null;
 }
 
+/** The status bar and the root view's background follow the app's colour scheme. */
+function SystemChrome() {
+  const { isDark, colors } = useTheme();
+
+  // Shows behind the app whenever nothing covers it: keyboard, rotation, modals.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.backgroundWarm);
+  }, [colors.backgroundWarm]);
+
+  return <StatusBar style={isDark ? "light" : "dark"} />;
+}
+
 function RootNavigation() {
   const { isLoaded, isSignedIn } = useAuth();
+  const { colors } = useTheme();
 
   if (!isLoaded) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color="#af674d" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenBackground>
     );
   }
@@ -81,19 +105,24 @@ function RootNavigation() {
         <Stack.Screen name="profile" redirect={!isSignedIn} />
         <Stack.Screen name="pets" redirect={!isSignedIn} />
         <Stack.Screen name="notifications" redirect={!isSignedIn} />
+        <Stack.Screen name="settings" redirect={!isSignedIn} />
       </Stack>
     </>
   );
 }
 
 function RootLayout() {
+  const { navigationTheme } = useTheme();
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-        <ActivePetProvider>
-          <RootNavigation />
-        </ActivePetProvider>
-      </ClerkProvider>
+      <ThemeProvider value={navigationTheme}>
+        <SystemChrome />
+        <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+          <ActivePetProvider>
+            <RootNavigation />
+          </ActivePetProvider>
+        </ClerkProvider>
+      </ThemeProvider>
     </GestureHandlerRootView>
   );
 }

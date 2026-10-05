@@ -1,7 +1,6 @@
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useRef, useState } from "react";
 import {
   Dimensions,
@@ -14,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useTheme, withAlpha } from "@/theme";
 import Animated, {
   useAnimatedStyle,
   withTiming,
@@ -90,6 +90,7 @@ const STEPS: Step[] = [
 ];
 
 function Dot({ active }: { active: boolean }) {
+  const { colors } = useTheme();
   const animatedStyle = useAnimatedStyle(() => ({
     width: withTiming(active ? 24 : 8, { duration: 250 }),
     opacity: withTiming(active ? 1 : 0.3, { duration: 250 }),
@@ -101,7 +102,7 @@ function Dot({ active }: { active: boolean }) {
         {
           height: 8,
           borderRadius: 4,
-          backgroundColor: "#af674d",
+          backgroundColor: colors.primary,
           marginHorizontal: 3,
         },
         animatedStyle,
@@ -118,6 +119,7 @@ function OnboardingPage({
   step: Step;
   pageHeight: number;
 }) {
+  const { colors, isDark } = useTheme();
   return (
     <View style={{ width: SCREEN_WIDTH, height: pageHeight }}>
       <Image
@@ -130,6 +132,17 @@ function OnboardingPage({
         }}
         resizeMode="cover"
       />
+      {/* The photos fade to white where the text sits. Dark mode dims them and
+          fades them into the screen instead, so the light text stays readable. */}
+      {isDark && (
+        <View
+          pointerEvents="none"
+          className="absolute inset-0"
+          style={{
+            experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.backgroundWarm, 0.35)} 0%, ${withAlpha(colors.backgroundWarm, 0.2)} 40%, ${colors.backgroundWarm} 82%)`,
+          }}
+        />
+      )}
 
       {step.showLogo && (
         <View
@@ -178,8 +191,7 @@ function OnboardingPage({
         </Text>
         {step.disclaimer && (
           <Text
-            className="mt-2 text-caption"
-            style={{ color: "#9CA3AF", fontStyle: "italic" }}
+            className="mt-2 text-caption italic text-text-muted"
           >
             {step.disclaimer}
           </Text>
@@ -195,6 +207,7 @@ export default function OnboardingScreen() {
   const [pageHeight, setPageHeight] = useState(0);
   const [completing, setCompleting] = useState(false);
   const { complete } = useOnboarding();
+  const { colors } = useTheme();
 
   const currentIndexRef = useRef(0);
 
@@ -238,7 +251,6 @@ export default function OnboardingScreen() {
 
   return (
     <ScreenBackground>
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["bottom"]}>
         <View
           className="flex-1"
@@ -281,7 +293,7 @@ export default function OnboardingScreen() {
             <Text className="text-button font-medium text-white">
               {STEPS[currentIndex].buttonLabel}
             </Text>
-            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+            <Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />
           </Pressable>
 
           {!isLastStep ? (
@@ -292,10 +304,7 @@ export default function OnboardingScreen() {
               disabled={completing}
               className="mt-2 h-10 items-center justify-center active:opacity-70"
             >
-              <Text
-                className="text-button font-semibold"
-                style={{ color: "#af674d" }}
-              >
+              <Text className="text-button font-semibold text-primary">
                 Skip
               </Text>
             </Pressable>

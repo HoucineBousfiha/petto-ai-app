@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useMemo, useState } from "react";
 import {
   Alert,
@@ -24,19 +23,16 @@ import { SwipeableRow, type SwipeAction } from "@/components/SwipeableRow";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { requestCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications, type AppNotification } from "@/hooks/use-notifications";
-import { CARE_TYPE_ICONS, type CareType } from "@/server/care/types";
+import type { CareIconConfig, CareType } from "@/server/care/types";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
+import { useTheme, type ThemeColors } from "@/theme";
+import { useCareTypeIcons } from "@/theme/care-types";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const UNREAD_DOT = "#E36A5A";
 /** The action bar rises this far over the list, so its rounded corners show the list beneath. */
 const ACTION_BAR_RADIUS = 24;
-const FALLBACK_ICON = { icon: "notifications", iconBg: "#FDF0ED", iconColor: "#af674d" };
-// A heads-up shows a bell, so it never reads as the activity itself being due;
-// a badge with the activity's own icon says what it's for.
-const HEADS_UP_ICON = { icon: "notifications", iconBg: "#F0C9B8", iconColor: "#af674d" };
 
 function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -74,11 +70,19 @@ function groupByDay(items: AppNotification[]) {
   return Array.from(groups, ([key, group]) => ({ key, ...group }));
 }
 
-function getIcons(notification: AppNotification) {
+function getIcons(
+  notification: AppNotification,
+  careTypeIcons: Record<CareType, CareIconConfig>,
+  colors: ThemeColors,
+) {
   const careType = notification.data?.careType as CareType | undefined;
-  const typeIcon = (careType && CARE_TYPE_ICONS[careType]) || FALLBACK_ICON;
+  const fallbackIcon = { icon: "notifications", iconBg: colors.primarySoft, iconColor: colors.primary };
+  const typeIcon = (careType && careTypeIcons[careType]) || fallbackIcon;
+  // A heads-up shows a bell, so it never reads as the activity itself being due;
+  // a badge with the activity's own icon says what it's for.
+  const headsUpIcon = { icon: "notifications", iconBg: colors.primaryLight, iconColor: colors.primary };
   return parseCareReminderPayload(notification.data)?.kind === "heads-up"
-    ? { icon: HEADS_UP_ICON, badge: typeIcon }
+    ? { icon: headsUpIcon, badge: typeIcon }
     : { icon: typeIcon, badge: null };
 }
 
@@ -96,6 +100,7 @@ export default function NotificationsScreen() {
   } = useNotifications();
   const { setActivePetId } = useActivePet();
   const insets = useSafeAreaInsets();
+  const { colors, shadows } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
 
   const sections = useMemo(() => groupByDay(notifications), [notifications]);
@@ -172,7 +177,6 @@ export default function NotificationsScreen() {
 
   return (
     <ScreenBackground>
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         {/* Header */}
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
@@ -182,7 +186,7 @@ export default function NotificationsScreen() {
             onPress={() => router.back()}
             className="h-10 w-10 items-center justify-center active:opacity-70"
           >
-            <Ionicons name="chevron-back" size={24} color="#1F2937" />
+            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
           </Pressable>
           <View className="items-center">
             <Text className="text-h1 font-bold text-text-primary">Notifications</Text>
@@ -201,7 +205,7 @@ export default function NotificationsScreen() {
           </View>
         ) : error ? (
           <View className="flex-1 items-center justify-center px-8">
-            <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
+            <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
             <Text className="mt-4 text-h2 font-semibold text-text-primary">
               Something went wrong
             </Text>
@@ -226,8 +230,8 @@ export default function NotificationsScreen() {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={handleRefresh}
-                tintColor="#af674d"
-                colors={["#af674d"]}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
               />
             }
           >
@@ -236,11 +240,8 @@ export default function NotificationsScreen() {
                 entering={FadeIn.duration(300)}
                 className="flex-1 items-center justify-center px-8 pb-24"
               >
-                <View
-                  className="h-20 w-20 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#F0C9B8" }}
-                >
-                  <Ionicons name="notifications-outline" size={40} color="#af674d" />
+                <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
+                  <Ionicons name="notifications-outline" size={40} color={colors.primary} />
                 </View>
                 <Text className="mt-5 text-h2 font-semibold text-text-primary">
                   You&apos;re all caught up
@@ -286,17 +287,16 @@ export default function NotificationsScreen() {
           <Animated.View
             entering={SlideInDown.duration(250)}
             exiting={SlideOutDown.duration(200)}
-            className="flex-row px-5"
+            className="flex-row bg-card px-5"
             style={{
               gap: 12,
               marginTop: -ACTION_BAR_RADIUS,
               paddingTop: 14,
               paddingBottom: insets.bottom + 12,
-              backgroundColor: "#FFFFFF",
               borderTopLeftRadius: ACTION_BAR_RADIUS,
               borderTopRightRadius: ACTION_BAR_RADIUS,
               // Same upward shadow as the Android tab bar.
-              boxShadow: "0px -3px 12px rgba(122, 74, 54, 0.16)",
+              ...shadows.bottomBar,
             }}
           >
             <BulkActionButton
@@ -333,7 +333,8 @@ function BulkActionButton({
   onPress: () => void;
 }) {
   const isPrimary = variant === "primary";
-  const color = isPrimary ? "#FFFFFF" : "#E36A5A";
+  const { colors } = useTheme();
+  const color = isPrimary ? colors.onPrimary : colors.error;
   return (
     <Pressable
       accessibilityRole="button"
@@ -344,9 +345,9 @@ function BulkActionButton({
       className="flex-1 flex-row items-center justify-center gap-2 rounded-full active:opacity-80"
       style={{
         height: 48,
-        backgroundColor: isPrimary ? "#af674d" : "#FFFFFF",
+        backgroundColor: isPrimary ? colors.primary : colors.card,
         borderWidth: isPrimary ? 0 : 1.5,
-        borderColor: "#E5E7EB",
+        borderColor: colors.border,
         opacity: disabled ? 0.45 : 1,
       }}
     >
@@ -375,7 +376,11 @@ function NotificationRow({
   onClear: (notification: AppNotification) => void;
 }) {
   const isUnread = !notification.readAt;
-  const { icon: iconConfig, badge } = getIcons(notification);
+  const { colors } = useTheme();
+  const careTypeIcons = useCareTypeIcons();
+  const { icon: iconConfig, badge } = getIcons(notification, careTypeIcons, colors);
+  // Read ones sink back: unread sit on a card, read ones on the recessed tone.
+  const rowBg = isUnread ? colors.card : colors.well;
 
   const actions: SwipeAction[] = [
     isUnread
@@ -383,21 +388,21 @@ function NotificationRow({
           key: "read",
           label: "Read",
           icon: "checkmark-done-circle",
-          color: "#6B8F71",
+          color: colors.success,
           onPress: () => onToggleRead(notification),
         }
       : {
           key: "unread",
           label: "Unread",
           icon: "mail-unread",
-          color: "#E8965A",
+          color: colors.accent,
           onPress: () => onToggleRead(notification),
         },
     {
       key: "clear",
       label: "Clear",
       icon: "trash",
-      color: "#E36A5A",
+      color: colors.error,
       onPress: () => onClear(notification),
     },
   ];
@@ -408,7 +413,7 @@ function NotificationRow({
       onPress={() => onOpen(notification)}
       accessibilityLabel={`${isUnread ? "Unread. " : ""}${badge ? "Heads-up. " : ""}${notification.title}. ${notification.body}`}
       cardStyle={{
-        backgroundColor: isUnread ? "#FFFFFF" : "#FBF8F4",
+        backgroundColor: rowBg,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: isUnread ? 0.04 : 0,
@@ -436,7 +441,7 @@ function NotificationRow({
                 bottom: -3,
                 backgroundColor: badge.iconBg,
                 borderWidth: 2,
-                borderColor: isUnread ? "#FFFFFF" : "#FBF8F4",
+                borderColor: rowBg,
               }}
             >
               <Ionicons
@@ -467,8 +472,7 @@ function NotificationRow({
               <View
                 accessibilityElementsHidden
                 importantForAccessibility="no"
-                className="ml-2 rounded-full"
-                style={{ width: 8, height: 8, backgroundColor: UNREAD_DOT }}
+                className="ml-2 h-[8px] w-[8px] rounded-full bg-error"
               />
             )}
           </View>

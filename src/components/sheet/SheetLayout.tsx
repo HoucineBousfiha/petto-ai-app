@@ -1,7 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
-import { CARD_SHADOW, SHEET_COLORS } from "./tokens";
+import { useTheme } from "@/theme";
 
 export type SheetIconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -54,13 +54,14 @@ export function HeaderIconButton({
   icon,
   label,
   onPress,
-  color = SHEET_COLORS.ink,
+  color,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
   color?: string;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -69,13 +70,13 @@ export function HeaderIconButton({
       hitSlop={8}
       className="h-10 w-10 items-center justify-center rounded-full active:opacity-60"
     >
-      <Ionicons name={icon} size={24} color={color} />
+      <Ionicons name={icon} size={24} color={color ?? colors.textPrimary} />
     </Pressable>
   );
 }
 
 /**
- * A white card on the sheet. With a title it gets the section header: an
+ * A card on the sheet. With a title it gets the section header: an
  * icon, the title, a one-line subtitle, and an optional accessory on the right.
  */
 export function SheetCard({
@@ -93,10 +94,11 @@ export function SheetCard({
   children: ReactNode;
   className?: string;
 }) {
+  const { colors, shadows } = useTheme();
   return (
     <View
-      className={`rounded-[20px] border border-card-line bg-white p-3.5 ${className}`}
-      style={CARD_SHADOW}
+      className={`rounded-[20px] border border-card-line bg-card p-3.5 ${className}`}
+      style={shadows.card}
     >
       {title ? (
         <View className="mb-3 flex-row items-start">
@@ -104,7 +106,7 @@ export function SheetCard({
             <MaterialCommunityIcons
               name={icon}
               size={20}
-              color={SHEET_COLORS.primary}
+              color={colors.primary}
               style={{ marginTop: 1, marginRight: 10 }}
             />
           )}

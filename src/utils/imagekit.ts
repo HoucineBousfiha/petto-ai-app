@@ -107,7 +107,7 @@ export function getBlurPlaceholder(
 
 export function getPetImageUrl(
   photoUrl: string | null | undefined,
-  size: "thumbnail" | "avatar" | "full" = "avatar",
+  size: "thumbnail" | "avatar" | "full" | "portrait" = "avatar",
 ): string | null {
   if (!photoUrl) return null;
 
@@ -115,6 +115,8 @@ export function getPetImageUrl(
     thumbnail: { width: 80, height: 80, quality: 70 },
     avatar: { width: 200, height: 200, quality: 80 },
     full: { width: 600, height: 600, quality: 85 },
+    // My Pets' tall cards, sharp at 3x.
+    portrait: { width: 960, height: 1200, quality: 82 },
   };
 
   return getOptimizedImageUrl(photoUrl, sizeMap[size]);

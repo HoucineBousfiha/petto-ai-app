@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform } from "react-native";
 import { AndroidTabBar, AndroidTabButton } from "@/components/AndroidTabBar";
 import { MenuSheet } from "@/components/MenuSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useTheme } from "@/theme";
 
 // Android's native tab bar can't have rounded corners or a shadow, so Android
 // renders its own bar with expo-router/ui's headless tabs. iOS keeps native tabs.
@@ -30,12 +31,13 @@ function AndroidTabs() {
 }
 
 function IOSTabs() {
+  const { colors } = useTheme();
   return (
     <NativeTabs
-      iconColor={{ default: "#9CA3AF", selected: "#af674d" }}
+      iconColor={{ default: colors.textMuted, selected: colors.primary }}
       labelStyle={{
-        default: { color: "#9CA3AF" },
-        selected: { color: "#af674d" },
+        default: { color: colors.textMuted },
+        selected: { color: colors.primary },
       }}
     >
       <NativeTabs.Trigger name="index">
@@ -65,11 +67,12 @@ function IOSTabs() {
 
 export default function TabLayout() {
   const { isLoaded } = useAuth();
+  const { colors } = useTheme();
 
   if (!isLoaded) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color="#af674d" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenBackground>
     );
   }

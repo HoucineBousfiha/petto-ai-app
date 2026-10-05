@@ -1,7 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { router, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -26,6 +25,7 @@ import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
 import * as Crypto from "expo-crypto";
+import { useTheme, withAlpha } from "@/theme";
 
 const aiIllustration = require("../../../design/loading-screen-illustration.png");
 
@@ -61,6 +61,7 @@ const DOT_COUNT = 3;
 const DOT_CYCLE_MS = 600;
 
 function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
+  const { colors } = useTheme();
   const [dotAnims] = useState(() =>
     Array.from({ length: DOT_COUNT }, () => new Animated.Value(0)),
   );
@@ -85,7 +86,6 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
 
   return (
     <ScreenBackground>
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View className="flex-1 items-center justify-center px-8">
           <Image
@@ -96,13 +96,13 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
           />
           <Text
             className="mt-6 text-center font-semibold"
-            style={{ fontSize: 30, lineHeight: 40, letterSpacing: 0.5, color: "#3D3024" }}
+            style={{ fontSize: 30, lineHeight: 40, letterSpacing: 0.5, color: colors.inkWarm }}
           >
             Understanding{"\n"}your pet...
           </Text>
           <Text
             className="mt-4 text-center"
-            style={{ fontSize: 16, lineHeight: 24, maxWidth: 300, color: "#A0917F" }}
+            style={{ fontSize: 16, lineHeight: 24, maxWidth: 300, color: colors.inkWarmSoft }}
           >
             Our AI is extracting the important{"\n"}information from your
             description.
@@ -115,7 +115,7 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
               });
               const bgColor = anim.interpolate({
                 inputRange: [0, 1],
-                outputRange: ["#F0C9B8", "#af674d"],
+                outputRange: [colors.primaryLight, colors.primary],
               });
               return (
                 <Animated.View
@@ -208,9 +208,9 @@ function formatDietShort(diet: string): string {
   return diet.length > 20 ? diet.slice(0, 18) + "..." : diet;
 }
 
+// The border colour comes from the `border-card-line` class, so it follows the theme.
 const CARD_STYLE = {
   borderWidth: 1,
-  borderColor: "#F0EDE8",
   shadowColor: "#000",
   shadowOffset: { width: 0, height: 2 },
   shadowOpacity: 0.04,
@@ -235,16 +235,17 @@ function QuickInfoCard({
   editValue: string;
   onChangeText: (text: string) => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View
-      className="flex-1 flex-row items-center rounded-card bg-white px-3 py-4"
+      className="flex-1 flex-row items-center rounded-card border-card-line bg-card px-3 py-4"
       style={CARD_STYLE}
     >
       <View
         className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-        style={{ backgroundColor: "#F6F4EE" }}
+        style={{ backgroundColor: colors.surface }}
       >
-        <Ionicons name={item.icon} size={20} color="#6B7280" />
+        <Ionicons name={item.icon} size={20} color={colors.textSecondary} />
       </View>
       <View className="flex-1">
         {editing ? (
@@ -252,7 +253,7 @@ function QuickInfoCard({
             value={editValue}
             onChangeText={onChangeText}
             placeholder={item.label}
-            placeholderTextColor="#C0C4CC"
+            placeholderTextColor={colors.textFaint}
             className="text-body font-bold text-text-primary"
             style={{ lineHeight: undefined, paddingVertical: 0, minHeight: 22 }}
           />
@@ -284,19 +285,20 @@ function DetailCard({
   editValue: string;
   onChangeText: (text: string) => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View
-      className="flex-row items-center rounded-card bg-white px-4 py-4"
+      className="flex-row items-center rounded-card border-card-line bg-card px-4 py-4"
       style={CARD_STYLE}
     >
       <View
         className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-        style={{ backgroundColor: "#F6F4EE" }}
+        style={{ backgroundColor: colors.surface }}
       >
         {iconName ? (
-          <MaterialCommunityIcons name={iconName} size={20} color="#6B7280" />
+          <MaterialCommunityIcons name={iconName} size={20} color={colors.textSecondary} />
         ) : (
-          <Ionicons name={icon} size={20} color="#6B7280" />
+          <Ionicons name={icon} size={20} color={colors.textSecondary} />
         )}
       </View>
       <View className="flex-1">
@@ -306,7 +308,7 @@ function DetailCard({
             value={editValue}
             onChangeText={onChangeText}
             placeholder={`Add ${label.toLowerCase()}...`}
-            placeholderTextColor="#C0C4CC"
+            placeholderTextColor={colors.textFaint}
             multiline
             className="mt-0.5 text-caption text-text-secondary"
             style={{ lineHeight: 18, paddingVertical: 0, minHeight: 18 }}
@@ -318,13 +320,14 @@ function DetailCard({
         )}
       </View>
       {!editing && (
-        <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+        <Ionicons name="chevron-forward" size={18} color={colors.outline} />
       )}
     </View>
   );
 }
 
 export default function ReviewScreen() {
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     fields?: string;
     description?: string;
@@ -601,13 +604,12 @@ export default function ReviewScreen() {
   if (aiError) {
     return (
       <ScreenBackground>
-        <StatusBar style="dark" />
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top"]}>
           <View
             className="items-center rounded-3xl p-10"
-            style={{ backgroundColor: "rgba(255,255,255,0.9)" }}
+            style={{ backgroundColor: withAlpha(colors.card, 0.9) }}
           >
-            <Ionicons name="alert-circle" size={40} color="#E36A5A" />
+            <Ionicons name="alert-circle" size={40} color={colors.error} />
             <Text className="mt-4 text-h3 font-semibold text-text-primary">
               Something went wrong
             </Text>
@@ -634,7 +636,6 @@ export default function ReviewScreen() {
 
   return (
     <ScreenBackground>
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <KeyboardAvoidingView
           className="flex-1"
@@ -653,7 +654,7 @@ export default function ReviewScreen() {
                 }}
                 className="h-10 w-10 items-center justify-center"
               >
-                <Ionicons name="refresh-outline" size={22} color="#6B7280" />
+                <Ionicons name="refresh-outline" size={22} color={colors.textSecondary} />
               </Pressable>
             ) : (
               <Pressable
@@ -662,7 +663,7 @@ export default function ReviewScreen() {
                 onPress={() => router.back()}
                 className="h-10 w-10 items-center justify-center"
               >
-                <Ionicons name="chevron-back" size={24} color="#1F2937" />
+                <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
               </Pressable>
             )}
             <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
@@ -674,9 +675,9 @@ export default function ReviewScreen() {
                 accessibilityLabel="Save edits"
                 onPress={handleFinishEditing}
                 className="h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: "rgba(107,143,113,0.12)" }}
+                style={{ backgroundColor: withAlpha(colors.success, 0.12) }}
               >
-                <Ionicons name="checkmark" size={22} color="#6B8F71" />
+                <Ionicons name="checkmark" size={22} color={colors.success} />
               </Pressable>
             ) : (
               <Pressable
@@ -688,7 +689,7 @@ export default function ReviewScreen() {
                 }}
                 className="h-10 w-10 items-center justify-center"
               >
-                <Ionicons name="create-outline" size={22} color="#af674d" />
+                <Ionicons name="create-outline" size={22} color={colors.primary} />
               </Pressable>
             )}
           </View>
@@ -707,8 +708,8 @@ export default function ReviewScreen() {
                   width: 140,
                   height: 140,
                   borderWidth: 3,
-                  borderColor: params.photoUrl ? "#F0C9B8" : "#E5E7EB",
-                  backgroundColor: "#F6F4EE",
+                  borderColor: params.photoUrl ? colors.primaryLight : colors.border,
+                  backgroundColor: colors.surface,
                 }}
               >
                 {params.photoUrl ? (
@@ -719,7 +720,7 @@ export default function ReviewScreen() {
                     style={{ width: 134, height: 134, borderRadius: 67 }}
                   />
                 ) : (
-                  <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={56} color="#af674d" />
+                  <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={56} color={colors.primary} />
                 )}
               </View>
               {editing && (
@@ -728,12 +729,12 @@ export default function ReviewScreen() {
                   style={{
                     width: 36,
                     height: 36,
-                    backgroundColor: "#6B7280",
+                    backgroundColor: colors.textSecondary,
                     bottom: 20,
                     right: "35%",
                   }}
                 >
-                  <Ionicons name="pencil" size={16} color="#FFFFFF" />
+                  <Ionicons name="pencil" size={16} color={colors.onPrimary} />
                 </View>
               )}
             </View>
@@ -851,11 +852,11 @@ export default function ReviewScreen() {
               <Animated.View
                 className="mb-3 flex-row items-center justify-center gap-2 self-center rounded-full px-5 py-2.5"
                 style={{
-                  backgroundColor: "#6B8F71",
+                  backgroundColor: colors.success,
                   opacity: toastOpacity,
                 }}
               >
-                <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                <Ionicons name="checkmark-circle" size={16} color={colors.onPrimary} />
                 <Text className="text-caption font-semibold text-white">
                   Details updated
                 </Text>
@@ -874,13 +875,13 @@ export default function ReviewScreen() {
               ]}
             >
               {saving ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={colors.onPrimary} />
               ) : (
                 <>
                   <Text className="text-button font-medium text-white">
                     Create {petName}{"'"}s profile
                   </Text>
-                  <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+                  <Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />
                 </>
               )}
             </Pressable>
