@@ -2,7 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 import type { SheetIconName } from "./SheetLayout";
-import { CARD_SHADOW, RAISED_SHADOW, SHEET_COLORS } from "./tokens";
+import { useTheme } from "@/theme";
 
 /** A choice shown as an icon over its label, in an even grid (activity types, pet types). */
 export function ChoiceTile({
@@ -18,6 +18,7 @@ export function ChoiceTile({
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,7 +32,7 @@ export function ChoiceTile({
       <MaterialCommunityIcons
         name={icon}
         size={24}
-        color={selected ? SHEET_COLORS.white : SHEET_COLORS.ink}
+        color={selected ? colors.onPrimary : colors.textPrimary}
       />
       <Text
         numberOfLines={1}
@@ -62,6 +63,7 @@ export function ChoicePill({
   suggested?: boolean;
   accessibilityLabel?: string;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -76,14 +78,14 @@ export function ChoicePill({
         <Ionicons
           name="sparkles"
           size={12}
-          color={selected ? SHEET_COLORS.white : SHEET_COLORS.suggested}
+          color={selected ? colors.onPrimary : colors.accent}
         />
       )}
       {icon && (
         <MaterialCommunityIcons
           name={icon}
           size={15}
-          color={selected ? SHEET_COLORS.white : SHEET_COLORS.muted}
+          color={selected ? colors.onPrimary : colors.textSecondary}
         />
       )}
       <Text
@@ -141,13 +143,14 @@ export function SheetTextField({
   style,
   ...input
 }: TextInputProps & { icon?: SheetIconName; trailing?: ReactNode }) {
+  const { colors } = useTheme();
   if (multiline) {
     return (
       <View className="rounded-input border border-line bg-field px-3.5">
         <TextInput
           multiline
           textAlignVertical="top"
-          placeholderTextColor={SHEET_COLORS.faint}
+          placeholderTextColor={colors.textMuted}
           className="min-h-[110px] py-3 text-body text-text-primary"
           style={style}
           {...input}
@@ -157,9 +160,9 @@ export function SheetTextField({
   }
   return (
     <View className="h-11 flex-row items-center rounded-input border border-line bg-field px-3.5">
-      {icon && <MaterialCommunityIcons name={icon} size={20} color={SHEET_COLORS.faint} />}
+      {icon && <MaterialCommunityIcons name={icon} size={20} color={colors.textMuted} />}
       <TextInput
-        placeholderTextColor={SHEET_COLORS.faint}
+        placeholderTextColor={colors.textMuted}
         className={`flex-1 text-body text-text-primary ${icon ? "ml-2.5" : ""}`}
         // A line height inside a fixed-height input clips the text on Android.
         style={[{ lineHeight: undefined, paddingVertical: 0 }, style]}
@@ -184,6 +187,7 @@ export function SheetSelectField({
   onPress: () => void;
   accessibilityLabel: string;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -191,14 +195,14 @@ export function SheetSelectField({
       onPress={onPress}
       className="h-11 flex-row items-center rounded-input border border-line bg-field px-3.5 active:opacity-80"
     >
-      <MaterialCommunityIcons name={icon} size={20} color={SHEET_COLORS.faint} />
+      <MaterialCommunityIcons name={icon} size={20} color={colors.textMuted} />
       <Text
         numberOfLines={1}
-        className={`ml-2.5 flex-1 text-body ${value ? "text-text-primary" : "text-[#9CA3AF]"}`}
+        className={`ml-2.5 flex-1 text-body ${value ? "text-text-primary" : "text-text-muted"}`}
       >
         {value || placeholder}
       </Text>
-      <Ionicons name="chevron-down" size={16} color={SHEET_COLORS.faint} />
+      <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -221,6 +225,7 @@ export function SelectRow({
   accessibilityLabel?: string;
   accessibilityHint?: string;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -230,13 +235,13 @@ export function SelectRow({
       onPress={onPress}
       className="flex-row items-center rounded-2xl border border-tint-line bg-tint px-4 py-3 active:opacity-80"
     >
-      <MaterialCommunityIcons name={icon} size={20} color={SHEET_COLORS.ink} />
+      <MaterialCommunityIcons name={icon} size={20} color={colors.textPrimary} />
       <Text className="ml-3 flex-1 text-body font-medium text-text-primary">{label}</Text>
       {badge}
       <Ionicons
         name={expanded ? "chevron-down" : "chevron-forward"}
         size={18}
-        color={SHEET_COLORS.muted}
+        color={colors.textSecondary}
       />
     </Pressable>
   );
@@ -244,10 +249,11 @@ export function SelectRow({
 
 /** "✨ Suggested", for the option the app recommends. */
 export function SuggestedBadge() {
+  const { colors } = useTheme();
   return (
-    <View className="mr-2 flex-row items-center gap-1 rounded-full bg-white px-2 py-0.5">
-      <Ionicons name="sparkles" size={10} color={SHEET_COLORS.suggested} />
-      <Text className="text-[11px] font-semibold text-[#C2703F]">Suggested</Text>
+    <View className="mr-2 flex-row items-center gap-1 rounded-full bg-card px-2 py-0.5">
+      <Ionicons name="sparkles" size={10} color={colors.accent} />
+      <Text className="text-[11px] font-semibold text-accent-text">Suggested</Text>
     </View>
   );
 }
@@ -262,9 +268,10 @@ export function TipCard({
   body: string;
   icon?: SheetIconName;
 }) {
+  const { colors } = useTheme();
   return (
     <View className="flex-row rounded-[18px] bg-tip px-4 py-3">
-      <MaterialCommunityIcons name={icon} size={22} color={SHEET_COLORS.tipIcon} />
+      <MaterialCommunityIcons name={icon} size={22} color={colors.tipIcon} />
       <View className="ml-3 flex-1 justify-center">
         {title ? (
           <Text className="text-caption font-semibold text-text-primary">{title}</Text>
@@ -283,8 +290,8 @@ export function ActionRow({
   title,
   description,
   icon,
-  iconColor = SHEET_COLORS.primary,
-  iconBg = "#FDF3EC",
+  iconColor,
+  iconBg,
   leading,
   selected,
   dashed,
@@ -309,11 +316,12 @@ export function ActionRow({
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
+  const { colors, shadows } = useTheme();
   const border = selected
     ? "border-primary bg-tint"
     : dashed
       ? "border-dashed border-primary-light bg-field"
-      : "border-card-line bg-white";
+      : "border-card-line bg-card";
   const circle = compact ? "h-9 w-9" : "h-10 w-10";
   return (
     <Pressable
@@ -324,15 +332,15 @@ export function ActionRow({
       className={`flex-row items-center rounded-2xl border px-3.5 active:opacity-80 ${border} ${
         compact ? "py-2" : "py-3"
       }`}
-      style={selected || dashed ? undefined : CARD_SHADOW}
+      style={selected || dashed ? undefined : shadows.card}
     >
       {leading ??
         (icon && (
           <View
             className={`${circle} items-center justify-center rounded-full`}
-            style={{ backgroundColor: iconBg }}
+            style={{ backgroundColor: iconBg ?? colors.tint }}
           >
-            <MaterialCommunityIcons name={icon} size={compact ? 18 : 20} color={iconColor} />
+            <MaterialCommunityIcons name={icon} size={compact ? 18 : 20} color={iconColor ?? colors.primary} />
           </View>
         ))}
       <View className="ml-3 flex-1">
@@ -351,13 +359,13 @@ export function ActionRow({
         ) : null}
       </View>
       {trailing === "check" && selected && (
-        <Ionicons name="checkmark-circle" size={22} color={SHEET_COLORS.primary} />
+        <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
       )}
       {trailing === "chevron" && (
         <Ionicons
           name="chevron-forward"
           size={18}
-          color={dashed ? SHEET_COLORS.primary : SHEET_COLORS.faint}
+          color={dashed ? colors.primary : colors.textMuted}
         />
       )}
     </Pressable>
@@ -378,6 +386,7 @@ export function CircleIconButton({
   size?: "sm" | "md";
   disabled?: boolean;
 }) {
+  const { colors, shadows } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -386,10 +395,10 @@ export function CircleIconButton({
       disabled={disabled}
       onPress={onPress}
       hitSlop={size === "sm" ? 6 : 0}
-      className={`${size === "sm" ? "h-8 w-8" : "h-10 w-10"} items-center justify-center rounded-full border border-card-line bg-white active:opacity-70 ${disabled ? "opacity-40" : ""}`}
-      style={RAISED_SHADOW}
+      className={`${size === "sm" ? "h-8 w-8" : "h-10 w-10"} items-center justify-center rounded-full border border-card-line bg-card active:opacity-70 ${disabled ? "opacity-40" : ""}`}
+      style={shadows.raised}
     >
-      <Ionicons name={icon} size={size === "sm" ? 16 : 20} color={SHEET_COLORS.ink} />
+      <Ionicons name={icon} size={size === "sm" ? 16 : 20} color={colors.textPrimary} />
     </Pressable>
   );
 }
@@ -464,18 +473,19 @@ export function SecondaryButton({
   accessibilityLabel?: string;
   className?: string;
 }) {
+  const { colors } = useTheme();
   const danger = tone === "danger";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={`h-14 flex-row items-center justify-center gap-1.5 rounded-full border bg-white px-6 active:opacity-80 ${
+      className={`h-14 flex-row items-center justify-center gap-1.5 rounded-full border bg-card px-6 active:opacity-80 ${
         danger ? "border-danger-line" : "border-line"
       } ${className}`}
     >
       {icon && (
-        <Ionicons name={icon} size={18} color={danger ? SHEET_COLORS.error : SHEET_COLORS.ink} />
+        <Ionicons name={icon} size={18} color={danger ? colors.error : colors.textPrimary} />
       )}
       <Text className={`text-button font-semibold ${danger ? "text-error" : "text-text-primary"}`}>
         {label}

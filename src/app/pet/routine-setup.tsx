@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,10 +12,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { useCareSuggestions, useCareActions } from "@/hooks/use-care";
-import { CARE_TYPE_ICONS } from "@/server/care/types";
+import { useCareTypeIcons } from "@/theme/care-types";
 import type { CareType } from "@/server/care/types";
+import { useTheme } from "@/theme";
 
 export default function RoutineSetupScreen() {
+  const { colors } = useTheme();
+  const careTypeIcons = useCareTypeIcons();
   const { petId, name, photoUrl } = useLocalSearchParams<{
     petId: string;
     name: string;
@@ -86,18 +88,14 @@ export default function RoutineSetupScreen() {
     router.replace("/(tabs)");
   }, [petId, dismissSuggestions]);
 
-  const getIcon = (type: string) => {
-    const config = CARE_TYPE_ICONS[type as CareType];
-    return config ?? CARE_TYPE_ICONS.custom;
-  };
+  const getIcon = (type: string) => careTypeIcons[type as CareType] ?? careTypeIcons.custom;
 
   if (loading && suggestions.length === 0) {
     return (
       <ScreenBackground>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-        <StatusBar style="dark" />
         <SafeAreaView className="flex-1 items-center justify-center" edges={["top", "bottom"]}>
-          <ActivityIndicator size="large" color="#af674d" />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text className="mt-4 text-body text-text-secondary">
             Preparing suggestions for {petName}...
           </Text>
@@ -110,9 +108,8 @@ export default function RoutineSetupScreen() {
     return (
       <ScreenBackground>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-        <StatusBar style="dark" />
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top", "bottom"]}>
-          <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
+          <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
           <Text className="mt-4 text-h2 font-semibold text-text-primary">
             Something went wrong
           </Text>
@@ -136,7 +133,6 @@ export default function RoutineSetupScreen() {
   return (
     <ScreenBackground>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
           className="flex-1"
@@ -167,10 +163,10 @@ export default function RoutineSetupScreen() {
                   accessibilityState={{ checked: isSelected }}
                   accessibilityLabel={`${suggestion.title} at ${formatTime(suggestion.suggestedTime)}`}
                   onPress={() => toggleSelection(suggestion.id)}
-                  className="mb-3 flex-row items-center rounded-card bg-white px-4 py-4"
+                  className="mb-3 flex-row items-center rounded-card bg-card px-4 py-4"
                   style={{
                     borderWidth: isSelected ? 2 : 1,
-                    borderColor: isSelected ? "#af674d" : "#F0EDE8",
+                    borderColor: isSelected ? colors.primary : colors.cardLine,
                     shadowColor: "#000",
                     shadowOffset: { width: 0, height: 1 },
                     shadowOpacity: 0.04,
@@ -200,12 +196,12 @@ export default function RoutineSetupScreen() {
                     className="h-6 w-6 items-center justify-center rounded-full"
                     style={
                       isSelected
-                        ? { backgroundColor: "#af674d" }
-                        : { borderWidth: 2, borderColor: "#D1D5DB" }
+                        ? { backgroundColor: colors.primary }
+                        : { borderWidth: 2, borderColor: colors.outline }
                     }
                   >
                     {isSelected && (
-                      <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                      <Ionicons name="checkmark" size={14} color={colors.onPrimary} />
                     )}
                   </View>
                 </Pressable>

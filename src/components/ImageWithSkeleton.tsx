@@ -10,9 +10,18 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { useTheme } from "@/theme";
+
+// Pulses between two tones while the image loads.
+const SHIMMER = {
+  light: ["#E8DDD4", "#F5EDE6"],
+  dark: ["#2D2622", "#38302B"],
+} as const;
 
 function Shimmer() {
   const progress = useSharedValue(0);
+  const { scheme } = useTheme();
+  const tones = SHIMMER[scheme];
 
   useEffect(() => {
     progress.value = withRepeat(
@@ -23,11 +32,7 @@ function Shimmer() {
   }, [progress]);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      ["#E8DDD4", "#F5EDE6"],
-    ),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [tones[0], tones[1]]),
   }));
 
   return (

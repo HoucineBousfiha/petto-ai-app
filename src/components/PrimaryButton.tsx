@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, Text } from "react-native";
+import { useTheme } from "@/theme";
 
 type Props = {
   label: string;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function PrimaryButton({ label, onPress, loading, disabled, icon, className = "" }: Props) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -22,11 +24,11 @@ export function PrimaryButton({ label, onPress, loading, disabled, icon, classNa
       style={disabled || loading ? { opacity: 0.6 } : undefined}
     >
       {loading ? (
-        <ActivityIndicator size="small" color="#FFFFFF" />
+        <ActivityIndicator size="small" color={colors.onPrimary} />
       ) : (
         <>
-          <Text className="text-button font-semibold text-white">{label}</Text>
-          {icon && <Ionicons name={icon} size={20} color="#FFFFFF" />}
+          <Text className="text-button font-semibold text-on-primary">{label}</Text>
+          {icon && <Ionicons name={icon} size={20} color={colors.onPrimary} />}
         </>
       )}
     </Pressable>

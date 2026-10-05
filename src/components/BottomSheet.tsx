@@ -15,6 +15,7 @@ import {
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
+import { useTheme } from "@/theme";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 const DISMISS_THRESHOLD = 120;
@@ -32,7 +33,7 @@ type BottomSheetProps = {
   fullScreen?: boolean;
   /**
    * Short sheets only (full-screen ones are always cream). "cream" is the
-   * design system's surface, under white cards; the Add a pet flow keeps white.
+   * design system's surface, under cards; the Add a pet flow keeps the card colour.
    */
   surface?: "white" | "cream";
   /**
@@ -55,6 +56,7 @@ export function BottomSheet({
   expandable,
   header,
 }: BottomSheetProps) {
+  const { backdrop } = useTheme();
   const [showModal, setShowModal] = useState(false);
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const backdropOpacity = useSharedValue(0);
@@ -251,30 +253,20 @@ export function BottomSheet({
         >
           <Animated.View
             className="absolute inset-0"
-            style={[
-              { backgroundColor: "rgba(0,0,0,0.4)" },
-              backdropAnimStyle,
-            ]}
+            style={[{ backgroundColor: backdrop }, backdropAnimStyle]}
           >
             <Pressable className="flex-1" onPress={animateClose} />
           </Animated.View>
 
           {expandable && !fullScreen ? (
             <Animated.View
-              className={`overflow-hidden rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-white"}`}
+              className={`overflow-hidden rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-card"}`}
               style={[sheetStyle, expandableHeightStyle]}
             >
               <GestureDetector gesture={expandPan}>
                 <Animated.View>
                   <View className="items-center py-3">
-                    <View
-                      className="rounded-full"
-                      style={{
-                        width: 36,
-                        height: 5,
-                        backgroundColor: "#D1D5DB",
-                      }}
-                    />
+                    <View className="h-[5px] w-[36px] rounded-full bg-outline" />
                   </View>
                   {header}
                 </Animated.View>
@@ -292,14 +284,7 @@ export function BottomSheet({
               <GestureDetector gesture={panGesture}>
                 <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 }}>
                   <View className="items-center py-3">
-                    <View
-                      className="rounded-full"
-                      style={{
-                        width: 36,
-                        height: 5,
-                        backgroundColor: "#D1D5DB",
-                      }}
-                    />
+                    <View className="h-[5px] w-[36px] rounded-full bg-outline" />
                   </View>
                 </Animated.View>
               </GestureDetector>
@@ -308,18 +293,11 @@ export function BottomSheet({
           ) : (
             <GestureDetector gesture={panGesture}>
               <Animated.View
-                className={`rounded-t-3xl pb-8 ${surface === "cream" ? "bg-background" : "bg-white"}`}
+                className={`rounded-t-3xl pb-8 ${surface === "cream" ? "bg-background" : "bg-card"}`}
                 style={sheetStyle}
               >
                 <View className="items-center py-3">
-                  <View
-                    className="rounded-full"
-                    style={{
-                      width: 36,
-                      height: 5,
-                      backgroundColor: "#D1D5DB",
-                    }}
-                  />
+                  <View className="h-[5px] w-[36px] rounded-full bg-outline" />
                 </View>
                 {children}
               </Animated.View>

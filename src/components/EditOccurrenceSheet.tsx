@@ -15,14 +15,15 @@ import { PrimaryButton } from "./PrimaryButton";
 import { RemindBeforeSelect, RemindBeforeSummary, ReminderToggle } from "./RemindBeforePicker";
 import {
   FieldLabel,
-  SHEET_COLORS,
   SheetCard,
   SheetFooter,
   SheetHeader,
   TipCard,
 } from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
-import { CARE_TYPE_ICONS, type ComputedOccurrence, type RepeatRule } from "@/server/care/types";
+import type { ComputedOccurrence, RepeatRule } from "@/server/care/types";
+import { useTheme } from "@/theme";
+import { useCareTypeIcons } from "@/theme/care-types";
 
 /** How far ahead an occurrence can move: the week Home loads. */
 const MAX_DAYS_AHEAD = 7;
@@ -121,6 +122,8 @@ function EditOccurrenceForm({
   onDelete: (occurrence: ComputedOccurrence) => void;
 }) {
   const { editOccurrence } = useCareActions();
+  const { colors } = useTheme();
+  const careTypeIcons = useCareTypeIcons();
 
   const [dueDate, setDueDate] = useState(occurrence.dueDate);
   const [dueTime, setDueTime] = useState(occurrence.dueTime);
@@ -129,7 +132,7 @@ function EditOccurrenceForm({
   const [saving, setSaving] = useState(false);
 
   const today = localToday();
-  const typeIcon = CARE_TYPE_ICONS[occurrence.type] ?? CARE_TYPE_ICONS.custom;
+  const typeIcon = careTypeIcons[occurrence.type] ?? careTypeIcons.custom;
   const repeats = occurrence.repeatRule.type !== "once";
   const awayFromSlot = dueDate !== occurrence.date || dueTime !== occurrence.time;
   const changed =
@@ -231,12 +234,12 @@ function EditOccurrenceForm({
               accessibilityHint={repeats ? "Removes only this one" : "Removes it from your schedule"}
               onPress={confirmDelete}
               hitSlop={6}
-              className="ml-3 h-10 w-10 items-center justify-center rounded-full bg-[#FDECEA] active:opacity-70"
+              className="ml-3 h-10 w-10 items-center justify-center rounded-full bg-danger-tint active:opacity-70"
             >
               <MaterialCommunityIcons
                 name="trash-can-outline"
                 size={20}
-                color={SHEET_COLORS.error}
+                color={colors.error}
               />
             </Pressable>
           </View>
@@ -274,7 +277,7 @@ function EditOccurrenceForm({
                 }}
                 className="mt-3 flex-row items-center justify-center gap-1.5 py-1 active:opacity-70"
               >
-                <Ionicons name="arrow-undo" size={14} color={SHEET_COLORS.primary} />
+                <Ionicons name="arrow-undo" size={14} color={colors.primary} />
                 <Text className="text-caption font-semibold text-primary">
                   Back to {describeSlot(occurrence.date, occurrence.time)}
                 </Text>

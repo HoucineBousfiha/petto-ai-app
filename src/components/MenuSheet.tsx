@@ -6,6 +6,7 @@ import { usePets, type Pet } from "@/hooks/use-pets";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getPetImageUrl, getUserImageUrl } from "@/utils/imagekit";
 import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
+import { useTheme, type ThemeColors } from "@/theme";
 import { useAuth, useUser } from "@clerk/expo";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -41,20 +42,34 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.82, 340);
-const DRAWER_BG = "#f8f3ec";
 const ANIM_DURATION = 280;
 // From app.json, so the footer can't drift from the shipped version.
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+type IconTone = "primary" | "success" | "accent" | "neutral";
+
+/** An icon circle's fill and glyph colour. */
+function iconToneColors(tone: IconTone, colors: ThemeColors) {
+  switch (tone) {
+    case "primary":
+      return { bg: colors.primarySoft, fg: colors.primary };
+    case "success":
+      return { bg: colors.successLight, fg: colors.success };
+    case "accent":
+      return { bg: colors.accentTint, fg: colors.accent };
+    case "neutral":
+      return { bg: colors.neutralTint, fg: colors.textSecondary };
+  }
+}
+
 type MenuItem = {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   /** Names what a merged entry now holds, e.g. Settings' appearance and units. */
   description?: string;
-  iconBg: string;
-  iconColor: string;
+  tone: IconTone;
   /** Rows without one are placeholders until their screen exists. */
   href?: Href;
   showsUnreadCount?: boolean;
@@ -74,16 +89,14 @@ const SECTIONS: MenuSection[] = [
       {
         icon: "heart-outline",
         label: "My Pets",
-        iconBg: "#FDF0ED",
-        iconColor: "#af674d",
+        tone: "primary",
         href: "/pets",
       },
       {
         icon: "medkit-outline",
         label: "Health Records",
         description: "Records and care history",
-        iconBg: "#E6F4EA",
-        iconColor: "#6B8F71",
+        tone: "success",
         comingSoon: true,
       },
     ],
@@ -94,8 +107,7 @@ const SECTIONS: MenuSection[] = [
       {
         icon: "notifications-outline",
         label: "Notifications",
-        iconBg: "#FEF3E7",
-        iconColor: "#E8965A",
+        tone: "accent",
         href: "/notifications",
         showsUnreadCount: true,
       },
@@ -103,8 +115,8 @@ const SECTIONS: MenuSection[] = [
         icon: "settings-outline",
         label: "Settings",
         description: "Appearance, units, language",
-        iconBg: "#F3F4F6",
-        iconColor: "#6B7280",
+        tone: "neutral",
+        href: "/settings",
       },
     ],
   },
@@ -115,14 +127,12 @@ const SECTIONS: MenuSection[] = [
         icon: "help-circle-outline",
         label: "Help & Support",
         description: "FAQ, contact and about",
-        iconBg: "#F3F4F6",
-        iconColor: "#6B7280",
+        tone: "neutral",
       },
       {
         icon: "star-outline",
         label: "Rate Petto",
-        iconBg: "#FEF3E7",
-        iconColor: "#E8965A",
+        tone: "accent",
       },
     ],
   },
@@ -148,6 +158,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
   // Bumped on every open so the drawer can start fresh, e.g. with the pet list collapsed.
   const [openCount, setOpenCount] = useState(0);
   const progress = useSharedValue(0);
+  const { colors } = useTheme();
 
   const openMenu = useCallback(() => {
     setOpenCount((c) => c + 1);
@@ -195,7 +206,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
   return (
     <MenuContext.Provider value={menu}>
       {/* Matches the drawer, so the space around the shrunken app reads as part of the menu. */}
-      <View style={{ flex: 1, backgroundColor: DRAWER_BG }}>
+      <View className="flex-1 bg-drawer">
         <Animated.View
           pointerEvents={visible ? "auto" : "none"}
           accessibilityElementsHidden={!visible}
@@ -208,7 +219,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
               bottom: 0,
               left: 0,
               width: DRAWER_WIDTH,
-              backgroundColor: DRAWER_BG,
+              backgroundColor: colors.drawer,
             },
           ]}
         >
@@ -253,6 +264,7 @@ function DrawerBody({
   const unreadCount = useUnreadNotificationCount();
   const { pets } = usePets();
   const { activePetId, setActivePetId } = useActivePet();
+  const { colors } = useTheme();
   // The same pet Home shows.
   const activePet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
@@ -306,10 +318,9 @@ function DrawerBody({
           accessibilityLabel="Close menu"
           onPress={onClose}
           hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-          style={{ backgroundColor: "#F3F2EF" }}
+          className="h-9 w-9 items-center justify-center rounded-full bg-surface active:opacity-70"
         >
-          <Ionicons name="close" size={20} color="#1F2937" />
+          <Ionicons name="close" size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
 
@@ -324,21 +335,9 @@ function DrawerBody({
           accessibilityRole="button"
           accessibilityLabel="Open your profile"
           onPress={handleProfilePress}
-          className="mb-2.5 flex-row items-center rounded-card px-4 py-4 active:opacity-90"
-          style={{
-            backgroundColor: "#FFFFFF",
-            borderWidth: 1,
-            borderColor: "#F3F2EF",
-          }}
+          className="mb-2.5 flex-row items-center rounded-card border border-card-line bg-card px-4 py-4 active:opacity-90"
         >
-          <View
-            className="items-center justify-center overflow-hidden rounded-full"
-            style={{
-              width: 52,
-              height: 52,
-              backgroundColor: "#F0C9B8",
-            }}
-          >
+          <View className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full bg-primary-light">
             {user?.imageUrl ? (
               <Image
                 source={{
@@ -347,7 +346,7 @@ function DrawerBody({
                 style={{ width: 52, height: 52, borderRadius: 26 }}
               />
             ) : (
-              <Ionicons name="person" size={26} color="#af674d" />
+              <Ionicons name="person" size={26} color={colors.primary} />
             )}
           </View>
           <View className="ml-3 flex-1">
@@ -366,7 +365,7 @@ function DrawerBody({
               </Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </Pressable>
 
         {activePet ? (
@@ -384,14 +383,7 @@ function DrawerBody({
             <Text className="mb-2 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary">
               {section.title}
             </Text>
-            <View
-              className="overflow-hidden rounded-card"
-              style={{
-                backgroundColor: "#FFFFFF",
-                borderWidth: 1,
-                borderColor: "#F3F2EF",
-              }}
-            >
+            <View className="overflow-hidden rounded-card border border-card-line bg-card">
               {section.items.map((item, idx) => {
                 const trailing =
                   item.showsUnreadCount && unreadCount > 0
@@ -400,17 +392,10 @@ function DrawerBody({
                       : String(unreadCount)
                     : undefined;
                 const { href, comingSoon } = item;
+                const tone = iconToneColors(item.tone, colors);
                 return (
                   <View key={item.label}>
-                    {idx > 0 && (
-                      <View
-                        style={{
-                          height: 1,
-                          backgroundColor: "#F3F2EF",
-                          marginLeft: 60,
-                        }}
-                      />
-                    )}
+                    {idx > 0 && <View className="ml-[60px] h-px bg-card-line" />}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={
@@ -429,13 +414,9 @@ function DrawerBody({
                         className={`h-9 w-9 items-center justify-center rounded-full ${
                           comingSoon ? "opacity-50" : ""
                         }`}
-                        style={{ backgroundColor: item.iconBg }}
+                        style={{ backgroundColor: tone.bg }}
                       >
-                        <Ionicons
-                          name={item.icon}
-                          size={18}
-                          color={item.iconColor}
-                        />
+                        <Ionicons name={item.icon} size={18} color={tone.fg} />
                       </View>
                       <View className={`ml-3 flex-1 ${comingSoon ? "opacity-50" : ""}`}>
                         <Text className="text-body font-medium text-text-primary">
@@ -451,21 +432,8 @@ function DrawerBody({
                         ) : null}
                       </View>
                       {trailing ? (
-                        <View
-                          className="mr-2 items-center justify-center rounded-full px-2"
-                          style={{
-                            minWidth: 20,
-                            height: 20,
-                            backgroundColor: "#E36A5A",
-                          }}
-                        >
-                          <Text
-                            style={{
-                              color: "#FFFFFF",
-                              fontSize: 11,
-                              fontWeight: "700",
-                            }}
-                          >
+                        <View className="mr-2 h-[20px] min-w-[20px] items-center justify-center rounded-full bg-error px-2">
+                          <Text className="text-[11px] font-bold text-on-primary">
                             {trailing}
                           </Text>
                         </View>
@@ -480,7 +448,7 @@ function DrawerBody({
                         <Ionicons
                           name="chevron-forward"
                           size={18}
-                          color="#9CA3AF"
+                          color={colors.textMuted}
                         />
                       )}
                     </Pressable>
@@ -495,20 +463,10 @@ function DrawerBody({
           accessibilityRole="button"
           accessibilityLabel="Sign out"
           onPress={handleSignOut}
-          className="mt-1 flex-row items-center justify-center rounded-card px-4 py-3.5 active:opacity-80"
-          style={{
-            backgroundColor: "#FFFFFF",
-            borderWidth: 1,
-            borderColor: "#F3F2EF",
-          }}
+          className="mt-1 flex-row items-center justify-center rounded-card border border-card-line bg-card px-4 py-3.5 active:opacity-80"
         >
-          <Ionicons name="log-out-outline" size={20} color="#C0392B" />
-          <Text
-            className="ml-2 text-body font-semibold"
-            style={{ color: "#C0392B" }}
-          >
-            Sign out
-          </Text>
+          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+          <Text className="ml-2 text-body font-semibold text-danger">Sign out</Text>
         </Pressable>
 
         <Text className="mt-6 text-center text-caption text-text-secondary">
@@ -528,6 +486,7 @@ function PetAvatar({
   size: number;
   active?: boolean;
 }) {
+  const { colors } = useTheme();
   return (
     <View
       className={`items-center justify-center overflow-hidden rounded-full bg-primary-light ${
@@ -545,7 +504,7 @@ function PetAvatar({
         <MaterialCommunityIcons
           name={petTypeIcon(pet.species)}
           size={Math.round(size / 2)}
-          color="#af674d"
+          color={colors.primary}
         />
       )}
     </View>
@@ -563,6 +522,7 @@ function ActivePetCard({
   onSwitch: (petId: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const { colors } = useTheme();
   const otherPets = pets.filter((p) => p.id !== activePet.id);
   const canSwitch = otherPets.length > 0;
   const details = formatPetDetails(activePet);
@@ -570,7 +530,7 @@ function ActivePetCard({
   return (
     <Animated.View
       layout={LinearTransition.duration(220)}
-      className="overflow-hidden rounded-card border border-primary-light bg-[#FDF0ED]"
+      className="overflow-hidden rounded-card border border-primary-light bg-primary-soft"
     >
       <Pressable
         accessibilityRole="button"
@@ -596,12 +556,12 @@ function ActivePetCard({
           ) : null}
         </View>
         {canSwitch && (
-          <View className="ml-2 flex-row items-center gap-1 rounded-full bg-white px-2.5 py-1.5">
+          <View className="ml-2 flex-row items-center gap-1 rounded-full bg-card px-2.5 py-1.5">
             <Text className="text-[12px] font-semibold text-primary">Switch</Text>
             <Ionicons
               name={expanded ? "chevron-up" : "chevron-down"}
               size={14}
-              color="#af674d"
+              color={colors.primary}
             />
           </View>
         )}
@@ -630,7 +590,7 @@ function ActivePetCard({
                     </Text>
                   ) : null}
                 </View>
-                <Ionicons name="swap-horizontal" size={18} color="#af674d" />
+                <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
               </Pressable>
             );
           })}

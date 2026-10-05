@@ -1,7 +1,6 @@
 import { useAuth, useSSO } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -12,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useTheme, withAlpha } from "@/theme";
 
 const appLogo = require("../../design/app-logo-text.png");
 
@@ -20,6 +20,7 @@ type SSOStrategy = "oauth_google" | "oauth_apple";
 export default function Index() {
   const { isLoaded, isSignedIn } = useAuth();
   const { startSSOFlow } = useSSO();
+  const { colors, isDark } = useTheme();
   const [loadingStrategy, setLoadingStrategy] = useState<SSOStrategy | null>(
     null,
   );
@@ -54,7 +55,7 @@ export default function Index() {
   if (!isLoaded) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color="#af674d" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenBackground>
     );
   }
@@ -65,13 +66,23 @@ export default function Index() {
 
   return (
     <ScreenBackground>
-      <StatusBar style="dark" />
       <Image
         source={require("../../design/auth-screen-bg.png")}
         resizeMode="cover"
         accessible={false}
         className="absolute inset-0 h-full w-full"
       />
+      {/* Dark mode dims the bright photo: most at the top, under the light
+          status bar, and at the bottom, under the buttons. */}
+      {isDark && (
+        <View
+          pointerEvents="none"
+          className="absolute inset-0"
+          style={{
+            experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.backgroundWarm, 0.6)} 0%, ${withAlpha(colors.backgroundWarm, 0.2)} 35%, ${withAlpha(colors.backgroundWarm, 0.25)} 65%, ${withAlpha(colors.backgroundWarm, 0.6)} 100%)`,
+          }}
+        />
+      )}
 
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View
@@ -109,7 +120,7 @@ export default function Index() {
             className="relative h-16 flex-row items-center justify-center rounded-full bg-primary px-6 active:opacity-80"
           >
             <View className="absolute left-6">
-              <Ionicons name="mail-outline" size={22} color="#FFFFFF" />
+              <Ionicons name="mail-outline" size={22} color={colors.onPrimary} />
             </View>
             <Text className="text-lg font-semibold text-white">
               Continue with Email
@@ -121,7 +132,7 @@ export default function Index() {
             accessibilityLabel="Continue with Google"
             disabled={loadingStrategy !== null}
             onPress={() => handleSSOSignIn("oauth_google")}
-            className="relative h-16 flex-row items-center justify-center rounded-full bg-white px-6 active:opacity-80"
+            className="relative h-16 flex-row items-center justify-center rounded-full bg-card px-6 active:opacity-80"
           >
             <View className="absolute left-6">
               <Image
@@ -134,7 +145,7 @@ export default function Index() {
             </Text>
             {loadingStrategy === "oauth_google" && (
               <View className="absolute right-6">
-                <ActivityIndicator size="small" color="#1F2937" />
+                <ActivityIndicator size="small" color={colors.textPrimary} />
               </View>
             )}
           </Pressable>
@@ -144,17 +155,17 @@ export default function Index() {
             accessibilityLabel="Continue with Apple"
             disabled={loadingStrategy !== null}
             onPress={() => handleSSOSignIn("oauth_apple")}
-            className="relative h-16 flex-row items-center justify-center rounded-full bg-white px-6 active:opacity-80"
+            className="relative h-16 flex-row items-center justify-center rounded-full bg-card px-6 active:opacity-80"
           >
             <View className="absolute left-6">
-              <Ionicons name="logo-apple" size={24} color="#1F2937" />
+              <Ionicons name="logo-apple" size={24} color={colors.textPrimary} />
             </View>
             <Text className="text-lg font-semibold text-text-primary">
               Continue with Apple
             </Text>
             {loadingStrategy === "oauth_apple" && (
               <View className="absolute right-6">
-                <ActivityIndicator size="small" color="#1F2937" />
+                <ActivityIndicator size="small" color={colors.textPrimary} />
               </View>
             )}
           </Pressable>

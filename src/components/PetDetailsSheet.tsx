@@ -5,7 +5,6 @@ import { BottomSheet } from "./BottomSheet";
 import { PetPhoto } from "./PetPhoto";
 import { PrimaryButton } from "./PrimaryButton";
 import {
-  SHEET_COLORS,
   SecondaryButton,
   SheetCard,
   SheetFooter,
@@ -13,6 +12,7 @@ import {
   type SheetIconName,
 } from "./sheet";
 import type { Pet } from "@/hooks/use-pets";
+import { useTheme } from "@/theme";
 import {
   capitalize,
   formatBirthdate,
@@ -56,6 +56,7 @@ export function PetFactChips({
     facts.push({ icon: sex === "male" ? "gender-male" : "gender-female", label: capitalize(sex) });
   }
   if (weight) facts.push({ icon: "weight-kilogram", label: `${weight} kg` });
+  const { colors } = useTheme();
   if (facts.length === 0 && !leading) return null;
 
   return (
@@ -66,7 +67,7 @@ export function PetFactChips({
           key={fact.icon}
           className="flex-row items-center gap-1 rounded-full border border-card-line bg-well px-2.5 py-1"
         >
-          <MaterialCommunityIcons name={fact.icon} size={14} color={SHEET_COLORS.muted} />
+          <MaterialCommunityIcons name={fact.icon} size={14} color={colors.textSecondary} />
           <Text className="text-[12px] font-medium leading-4 text-text-secondary">
             {fact.label}
           </Text>
@@ -196,7 +197,7 @@ function PetDetails({
         </SheetCard>
 
         <SheetCard icon="note-text-outline" title="Notes" subtitle="Habits, history, anything else">
-          <Text className={`text-body ${pet.notes ? "text-text-primary" : "text-[#9CA3AF]"}`}>
+          <Text className={`text-body ${pet.notes ? "text-text-primary" : "text-text-muted"}`}>
             {pet.notes || "No notes yet"}
           </Text>
         </SheetCard>
@@ -242,7 +243,8 @@ function DetailRow({
   last?: boolean;
 }) {
   const shown = value?.trim() || "Not set";
-  const valueColor = value?.trim() ? "text-text-primary" : "text-[#9CA3AF]";
+  const valueColor = value?.trim() ? "text-text-primary" : "text-text-muted";
+  const { colors } = useTheme();
   return (
     <View
       accessible
@@ -252,7 +254,7 @@ function DetailRow({
       }`}
     >
       <View className="h-8 w-8 items-center justify-center rounded-full bg-tint">
-        <MaterialCommunityIcons name={icon} size={16} color={SHEET_COLORS.primary} />
+        <MaterialCommunityIcons name={icon} size={16} color={colors.primary} />
       </View>
       {stacked ? (
         <View className="ml-3 flex-1">

@@ -35,6 +35,7 @@ import { useImagePicker } from "@/hooks/use-image-picker";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { petTypeIcon } from "@/utils/pet-details";
+import { useTheme, withAlpha } from "@/theme";
 
 type PetFields = {
   name: string;
@@ -151,9 +152,9 @@ const ALL_PET_TYPES: {
   { label: "Duck", icon: "duck" },
 ];
 
+// The border colour comes from the `border-card-line` class, so it follows the theme.
 const CARD_STYLE = {
   borderWidth: 1,
-  borderColor: "#F0EDE8",
   shadowColor: "#000",
   shadowOffset: { width: 0, height: 1 },
   shadowOpacity: 0.03,
@@ -506,6 +507,7 @@ function InputStep({
   onFormSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
+  const { colors, isDark } = useTheme();
   return (
     <View className="flex-1">
       {/* Hero image behind header + tabs, only on describe */}
@@ -517,29 +519,24 @@ function InputStep({
             contentFit="cover"
             contentPosition="center"
           />
-          {/* Gradient fade */}
-          <View pointerEvents="none" style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 100 }}>
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.05)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.1)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.15)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.2)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.25)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.3)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.35)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.4)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.45)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.5)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.55)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.6)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.65)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.7)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.75)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.8)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.85)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.9)" }} />
-            <View style={{ flex: 1, backgroundColor: "rgba(254,250,245,0.95)" }} />
-            <View style={{ flex: 1, backgroundColor: "#fefaf5" }} />
-          </View>
+          {/* Dark mode dims the bright sky, most under the title and tabs. */}
+          {isDark && (
+            <View
+              pointerEvents="none"
+              className="absolute inset-0"
+              style={{
+                experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.background, 0.6)} 0%, ${withAlpha(colors.background, 0.25)} 45%)`,
+              }}
+            />
+          )}
+          {/* Fades the image into the sheet. */}
+          <View
+            pointerEvents="none"
+            className="absolute inset-x-0 bottom-0 h-[100px]"
+            style={{
+              experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.background, 0)}, ${colors.background})`,
+            }}
+          />
         </View>
       )}
 
@@ -615,6 +612,7 @@ function CompactDescribeTab({
   onSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
+  const { colors } = useTheme();
   const handlePhotoPick = useCallback(() => {
     imagePicker.showImageSourcePicker(async (source) => {
       await imagePicker.pickAndUpload(source, "/pets");
@@ -630,9 +628,9 @@ function CompactDescribeTab({
         <View
           className="mx-4 rounded-2xl px-4 pb-2.5 pt-1.5"
           style={{
-            backgroundColor: "#FFFCFA",
+            backgroundColor: colors.field,
             borderWidth: 1,
-            borderColor: "#E5E7EB",
+            borderColor: colors.border,
             shadowColor: "#000",
             shadowOffset: { width: 0, height: 3 },
             shadowOpacity: 0.08,
@@ -644,7 +642,7 @@ function CompactDescribeTab({
             multiline
             maxLength={500}
             placeholder="e.g. Max, 4 year old golden retriever, eats twice a day"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={onDescriptionChange}
             accessibilityLabel="Describe your pet"
@@ -655,14 +653,14 @@ function CompactDescribeTab({
               fontSize: 19,
               lineHeight: 30,
               letterSpacing: 0.3,
-              color: "#585E6A",
+              color: colors.textSoft,
               fontWeight: "500",
               maxHeight: 180,
             }}
           />
           <Text
             className="mt-1 self-end text-caption font-medium"
-            style={{ color: "#9CA3AF" }}
+            style={{ color: colors.textMuted }}
           >
             {description.length}/500
           </Text>
@@ -686,7 +684,7 @@ function CompactDescribeTab({
                   height: 140,
                   borderRadius: 70,
                   borderWidth: 2,
-                  borderColor: "#F0C9B8",
+                  borderColor: colors.primaryLight,
                   shadowColor: "#000",
                   shadowOffset: { width: 0, height: 3 },
                   shadowOpacity: 0.1,
@@ -715,7 +713,7 @@ function CompactDescribeTab({
                       width: 32,
                       height: 32,
                       borderRadius: 16,
-                      backgroundColor: "#FFFFFF",
+                      backgroundColor: colors.card,
                       bottom: 0,
                       right: 0,
                       shadowColor: "#000",
@@ -724,10 +722,10 @@ function CompactDescribeTab({
                       shadowRadius: 4,
                       elevation: 4,
                       borderWidth: 1.5,
-                      borderColor: "#F0C9B8",
+                      borderColor: colors.primaryLight,
                     }}
                   >
-                    <Ionicons name="camera-outline" size={14} color="#af674d" />
+                    <Ionicons name="camera-outline" size={14} color={colors.primary} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -738,7 +736,7 @@ function CompactDescribeTab({
                       width: 32,
                       height: 32,
                       borderRadius: 16,
-                      backgroundColor: "#FCEAE7",
+                      backgroundColor: colors.dangerTint,
                       top: 0,
                       right: 0,
                       shadowColor: "#000",
@@ -747,10 +745,10 @@ function CompactDescribeTab({
                       shadowRadius: 4,
                       elevation: 3,
                       borderWidth: 1.5,
-                      borderColor: "#E36A5A",
+                      borderColor: colors.error,
                     }}
                   >
-                    <Ionicons name="trash-outline" size={12} color="#E36A5A" />
+                    <Ionicons name="trash-outline" size={12} color={colors.error} />
                   </Pressable>
                 </>
               )}
@@ -768,12 +766,12 @@ function CompactDescribeTab({
                   borderRadius: 70,
                   borderWidth: 2,
                   borderStyle: "dashed",
-                  borderColor: "#9CA3AF",
-                  backgroundColor: "rgba(255,255,255,0.5)",
+                  borderColor: colors.textMuted,
+                  backgroundColor: withAlpha(colors.card, 0.5),
                 }}
               >
-                <Ionicons name="camera-outline" size={36} color="#6B7280" />
-                <Text style={{ fontSize: 14, color: "#6B7280", marginTop: 4 }}>
+                <Ionicons name="camera-outline" size={36} color={colors.textSecondary} />
+                <Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 4 }}>
                   Add a photo
                 </Text>
               </Pressable>
@@ -781,9 +779,9 @@ function CompactDescribeTab({
                 <Ionicons
                   name="information-circle-outline"
                   size={14}
-                  color="#6B7280"
+                  color={colors.textSecondary}
                 />
-                <Text style={{ fontSize: 12, color: "#6B7280" }}>
+                <Text style={{ fontSize: 12, color: colors.textSecondary }}>
                   Help us recognize your pet
                 </Text>
               </View>
@@ -807,7 +805,7 @@ function CompactDescribeTab({
           ]}
         >
           <Text className="text-body font-medium text-white">Continue</Text>
-          <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+          <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
         </Pressable>
       </View>
     </View>
@@ -825,6 +823,7 @@ function CompactStepIndicator({
   currentStep: number;
   onStepPress: (step: number) => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View className="flex-row items-start justify-center px-4 pb-4 pt-4">
       {FORM_STEPS.map((s, index) => {
@@ -849,22 +848,22 @@ function CompactStepIndicator({
                 style={[
                   { width: 30, height: 30 },
                   isActive || isCompleted
-                    ? { backgroundColor: "#af674d" }
+                    ? { backgroundColor: colors.primary }
                     : {
                         borderWidth: 1.5,
-                        borderColor: "#D1D5DB",
-                        backgroundColor: "#FFFFFF",
+                        borderColor: colors.outline,
+                        backgroundColor: colors.card,
                       },
                 ]}
               >
                 {isCompleted ? (
-                  <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={15} color={colors.onPrimary} />
                 ) : (
                   <Text
                     style={{
                       fontSize: 13,
                       fontWeight: "700",
-                      color: isActive ? "#FFFFFF" : "#9CA3AF",
+                      color: isActive ? colors.onPrimary : colors.textMuted,
                     }}
                   >
                     {stepNum}
@@ -876,7 +875,7 @@ function CompactStepIndicator({
                 style={{
                   fontSize: 12,
                   fontWeight: "600",
-                  color: isActive ? "#af674d" : "#9CA3AF",
+                  color: isActive ? colors.primary : colors.textMuted,
                 }}
               >
                 {s.label}
@@ -887,7 +886,7 @@ function CompactStepIndicator({
                 style={{
                   flex: 1,
                   height: 1.5,
-                  backgroundColor: isCompleted ? "#af674d" : "#E5E7EB",
+                  backgroundColor: isCompleted ? colors.primary : colors.border,
                   marginTop: 15,
                 }}
               />
@@ -917,9 +916,10 @@ function CompactFormCardHeader({
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
 }) {
+  const { colors } = useTheme();
   return (
     <View className="mb-3 flex-row items-center gap-2">
-      <Ionicons name={icon} size={18} color="#af674d" />
+      <Ionicons name={icon} size={18} color={colors.primary} />
       <Text className="font-bold text-text-primary" style={{ fontSize: 15 }}>
         {title}
       </Text>
@@ -934,6 +934,7 @@ function CompactPetTypeSelector({
   selected: string;
   onSelect: (value: string) => void;
 }) {
+  const { colors } = useTheme();
   const isCustom = !!selected && !PREDEFINED_SPECIES.has(selected);
 
   return (
@@ -958,17 +959,17 @@ function CompactPetTypeSelector({
                   { width: 72, height: 72 },
                   active
                     ? {
-                        backgroundColor: "rgba(175,103,77,0.08)",
+                        backgroundColor: withAlpha(colors.primary, 0.08),
                         borderWidth: 2,
-                        borderColor: "#F0C9B8",
+                        borderColor: colors.primaryLight,
                       }
-                    : { backgroundColor: "#F3F4F6" },
+                    : { backgroundColor: colors.neutralTint },
                 ]}
               >
                 <MaterialCommunityIcons
                   name={icon}
                   size={32}
-                  color={active ? "#af674d" : "#9CA3AF"}
+                  color={active ? colors.primary : colors.textMuted}
                 />
               </View>
               {active && (
@@ -979,10 +980,10 @@ function CompactPetTypeSelector({
                     height: 16,
                     bottom: 0,
                     right: 0,
-                    backgroundColor: "#af674d",
+                    backgroundColor: colors.primary,
                   }}
                 >
-                  <Ionicons name="checkmark" size={10} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={10} color={colors.onPrimary} />
                 </View>
               )}
             </View>
@@ -991,7 +992,7 @@ function CompactPetTypeSelector({
               style={{
                 fontSize: 12,
                 fontWeight: "500",
-                color: active ? "#af674d" : "#6B7280",
+                color: active ? colors.primary : colors.textSecondary,
               }}
             >
               {isOther && isCustom ? selected : label}
@@ -1018,6 +1019,7 @@ function CompactFormTab({
   updateField: (key: keyof PetFields, value: string) => void;
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
+  const { colors } = useTheme();
   const [currentStep, setCurrentStep] = useState(1);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showMealTimePicker, setShowMealTimePicker] = useState(false);
@@ -1070,7 +1072,7 @@ function CompactFormTab({
         keyboardShouldPersistTaps="handled"
       >
         {currentStep === 1 && (
-          <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+          <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <CompactFormCardHeader icon="id-card-outline" title="Basic Information" />
 
             <View className="mb-4 flex-row items-center gap-3">
@@ -1089,9 +1091,9 @@ function CompactFormTab({
                 style={{
                   width: 64,
                   height: 64,
-                  backgroundColor: "rgba(175,103,77,0.08)",
+                  backgroundColor: withAlpha(colors.primary, 0.08),
                   borderWidth: 2,
-                  borderColor: "#F0C9B8",
+                  borderColor: colors.primaryLight,
                   borderStyle: imagePicker.uri ? "solid" : "dashed",
                 }}
               >
@@ -1108,25 +1110,25 @@ function CompactFormTab({
                     />
                   </>
                 ) : (
-                  <Ionicons name="camera-outline" size={20} color="#af674d" />
+                  <Ionicons name="camera-outline" size={20} color={colors.primary} />
                 )}
               </Pressable>
               <View className="flex-1">
                 <CompactFormLabel label="Pet's Name" />
                 <View
-                  className="flex-row items-center rounded-input bg-white px-3"
+                  className="flex-row items-center rounded-input bg-card px-3"
                   style={{
                     borderWidth: 1,
-                    borderColor: "#E5E7EB",
+                    borderColor: colors.border,
                     height: 48,
                   }}
                 >
-                  <Ionicons name="pricetag-outline" size={18} color="#9CA3AF" />
+                  <Ionicons name="pricetag-outline" size={18} color={colors.textMuted} />
                   <TextInput
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
                     placeholder="What's your pet called?"
-                    placeholderTextColor="#C0C4CC"
+                    placeholderTextColor={colors.textFaint}
                     className="ml-2.5 flex-1 text-body text-text-primary"
                     style={{ lineHeight: undefined, paddingVertical: 0 }}
                   />
@@ -1170,24 +1172,24 @@ function CompactFormTab({
                       className="flex-1 flex-row items-center justify-center gap-1 rounded-full py-2.5"
                       style={{
                         backgroundColor: active
-                          ? "rgba(175,103,77,0.12)"
-                          : "#FFFFFF",
+                          ? withAlpha(colors.primary, 0.12)
+                          : colors.card,
                         borderWidth: 1,
                         borderColor: active
-                          ? "rgba(175,103,77,0.25)"
-                          : "#E5E7EB",
+                          ? withAlpha(colors.primary, 0.25)
+                          : colors.border,
                       }}
                     >
                       <MaterialCommunityIcons
                         name={icon}
                         size={16}
-                        color={active ? "#af674d" : "#9CA3AF"}
+                        color={active ? colors.primary : colors.textMuted}
                       />
                       <Text
                         style={{
                           fontSize: 13,
                           fontWeight: "600",
-                          color: active ? "#af674d" : "#6B7280",
+                          color: active ? colors.primary : colors.textSecondary,
                         }}
                       >
                         {opt}
@@ -1204,44 +1206,44 @@ function CompactFormTab({
                 accessibilityRole="button"
                 accessibilityLabel={`Select birthdate${fields.birthdate ? `: ${fields.birthdate}` : ""}`}
                 onPress={() => setShowDatePicker(true)}
-                className="flex-row items-center rounded-input bg-white px-3"
+                className="flex-row items-center rounded-input bg-card px-3"
                 style={{
                   borderWidth: 1,
-                  borderColor: "#E5E7EB",
+                  borderColor: colors.border,
                   height: 48,
                 }}
               >
-                <Ionicons name="calendar-outline" size={18} color="#9CA3AF" />
+                <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />
                 <Text
                   className="mx-2.5 flex-1 text-body"
                   style={{
-                    color: fields.birthdate ? "#1F2937" : "#C0C4CC",
+                    color: fields.birthdate ? colors.textPrimary : colors.textFaint,
                   }}
                   numberOfLines={1}
                 >
                   {fields.birthdate || "Select date"}
                 </Text>
-                <Ionicons name="calendar-outline" size={16} color="#9CA3AF" />
+                <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
               </Pressable>
             </View>
           </View>
         )}
 
         {currentStep === 2 && (
-          <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+          <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <CompactFormCardHeader icon="medkit-outline" title="Health & Care" />
 
             <CompactFormLabel label="Breed" />
             <View
-              className="mb-4 flex-row items-center rounded-input bg-white px-3"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              className="mb-4 flex-row items-center rounded-input bg-card px-3"
+              style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
             >
-              <MaterialCommunityIcons name="dna" size={18} color="#9CA3AF" />
+              <MaterialCommunityIcons name="dna" size={18} color={colors.textMuted} />
               <TextInput
                 value={fields.breed}
                 onChangeText={(v) => updateField("breed", v)}
                 placeholder="e.g. Golden Retriever"
-                placeholderTextColor="#C0C4CC"
+                placeholderTextColor={colors.textFaint}
                 className="ml-2.5 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
@@ -1249,13 +1251,13 @@ function CompactFormTab({
 
             <CompactFormLabel label="Weight" />
             <View
-              className="mb-4 flex-row items-center rounded-input bg-white px-3"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              className="mb-4 flex-row items-center rounded-input bg-card px-3"
+              style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
             >
               <MaterialCommunityIcons
                 name="weight-kilogram"
                 size={16}
-                color="#9CA3AF"
+                color={colors.textMuted}
               />
               <TextInput
                 value={fields.weightKg}
@@ -1265,7 +1267,7 @@ function CompactFormTab({
                     updateField("weightKg", filtered);
                 }}
                 placeholder="0.0"
-                placeholderTextColor="#C0C4CC"
+                placeholderTextColor={colors.textFaint}
                 keyboardType="decimal-pad"
                 className="mx-2 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -1289,24 +1291,24 @@ function CompactFormTab({
                     className="flex-1 flex-row items-center justify-center gap-1 rounded-full py-2.5"
                     style={{
                       backgroundColor: active
-                        ? "rgba(175,103,77,0.12)"
-                        : "#FFFFFF",
+                        ? withAlpha(colors.primary, 0.12)
+                        : colors.card,
                       borderWidth: 1,
                       borderColor: active
-                        ? "rgba(175,103,77,0.25)"
-                        : "#E5E7EB",
+                        ? withAlpha(colors.primary, 0.25)
+                        : colors.border,
                     }}
                   >
                     <MaterialCommunityIcons
                       name={icon}
                       size={16}
-                      color={active ? "#af674d" : "#9CA3AF"}
+                      color={active ? colors.primary : colors.textMuted}
                     />
                     <Text
                       style={{
                         fontSize: 13,
                         fontWeight: "600",
-                        color: active ? "#af674d" : "#6B7280",
+                        color: active ? colors.primary : colors.textSecondary,
                       }}
                     >
                       {label}
@@ -1318,15 +1320,15 @@ function CompactFormTab({
 
             <CompactFormLabel label="Diet" />
             <View
-              className="mb-4 flex-row items-center rounded-input bg-white px-3"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              className="mb-4 flex-row items-center rounded-input bg-card px-3"
+              style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
             >
-              <Ionicons name="restaurant-outline" size={16} color="#9CA3AF" />
+              <Ionicons name="restaurant-outline" size={16} color={colors.textMuted} />
               <TextInput
                 value={fields.diet}
                 onChangeText={(v) => updateField("diet", v)}
                 placeholder="e.g. Dry food twice a day"
-                placeholderTextColor="#C0C4CC"
+                placeholderTextColor={colors.textFaint}
                 className="ml-2.5 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
@@ -1334,19 +1336,19 @@ function CompactFormTab({
 
             <CompactFormLabel label="Allergies" />
             <View
-              className="flex-row items-center rounded-input bg-white px-3"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+              className="flex-row items-center rounded-input bg-card px-3"
+              style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
             >
               <Ionicons
                 name="alert-circle-outline"
                 size={16}
-                color="#9CA3AF"
+                color={colors.textMuted}
               />
               <TextInput
                 value={fields.allergies}
                 onChangeText={(v) => updateField("allergies", v)}
                 placeholder="e.g. Chicken, pollen"
-                placeholderTextColor="#C0C4CC"
+                placeholderTextColor={colors.textFaint}
                 className="ml-2.5 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
@@ -1355,17 +1357,17 @@ function CompactFormTab({
         )}
 
         {currentStep === 4 && (
-          <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+          <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <CompactFormCardHeader
               icon="document-text-outline"
               title="Additional Notes"
             />
             <CompactFormLabel label="Notes" />
             <View
-              className="rounded-input bg-white px-3"
+              className="rounded-input bg-card px-3"
               style={{
                 borderWidth: 1,
-                borderColor: "#E5E7EB",
+                borderColor: colors.border,
                 minHeight: 120,
               }}
             >
@@ -1373,7 +1375,7 @@ function CompactFormTab({
                 value={fields.notes}
                 onChangeText={(v) => updateField("notes", v)}
                 placeholder="Special habits, medical history, favorite toys..."
-                placeholderTextColor="#C0C4CC"
+                placeholderTextColor={colors.textFaint}
                 multiline
                 textAlignVertical="top"
                 className="flex-1 text-body text-text-primary"
@@ -1386,13 +1388,13 @@ function CompactFormTab({
         {currentStep === 3 && (
           <View>
             <View className="mb-2 flex-row items-center gap-1.5 px-1">
-              <Ionicons name="information-circle-outline" size={14} color="#6B7280" />
-              <Text style={{ fontSize: 12, color: "#6B7280" }}>
+              <Ionicons name="information-circle-outline" size={14} color={colors.textSecondary} />
+              <Text style={{ fontSize: 12, color: colors.textSecondary }}>
                 Optional — fill in what you know and we{"'"}ll build a care routine.
               </Text>
             </View>
 
-            <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
+            <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
               <CompactFormCardHeader icon="time-outline" title="Daily Routine" />
 
               <CompactFormLabel label="Meals per day" />
@@ -1413,13 +1415,13 @@ function CompactFormTab({
                       }
                       className="flex-1 items-center justify-center rounded-full py-2.5"
                       style={{
-                        backgroundColor: active ? "rgba(175,103,77,0.12)" : "#FFFFFF",
+                        backgroundColor: active ? withAlpha(colors.primary, 0.12) : colors.card,
                         borderWidth: 1,
-                        borderColor: active ? "rgba(175,103,77,0.25)" : "#E5E7EB",
+                        borderColor: active ? withAlpha(colors.primary, 0.25) : colors.border,
                       }}
                     >
                       <Text
-                        style={{ fontSize: 13, fontWeight: "600", color: active ? "#af674d" : "#6B7280" }}
+                        style={{ fontSize: 13, fontWeight: "600", color: active ? colors.primary : colors.textSecondary }}
                       >
                         {n}
                       </Text>
@@ -1432,13 +1434,13 @@ function CompactFormTab({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setShowMealTimePicker(true)}
-                className="mb-4 flex-row items-center rounded-input bg-white px-3"
-                style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                className="mb-4 flex-row items-center rounded-input bg-card px-3"
+                style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
               >
-                <Ionicons name="time-outline" size={16} color="#9CA3AF" />
+                <Ionicons name="time-outline" size={16} color={colors.textMuted} />
                 <Text
                   className="mx-2.5 flex-1 text-body"
-                  style={{ color: routineFields.firstMealTime ? "#1F2937" : "#C0C4CC" }}
+                  style={{ color: routineFields.firstMealTime ? colors.textPrimary : colors.textFaint }}
                 >
                   {routineFields.firstMealTime || "Select time"}
                 </Text>
@@ -1462,13 +1464,13 @@ function CompactFormTab({
                       }
                       className="flex-1 items-center justify-center rounded-full py-2.5"
                       style={{
-                        backgroundColor: active ? "rgba(175,103,77,0.12)" : "#FFFFFF",
+                        backgroundColor: active ? withAlpha(colors.primary, 0.12) : colors.card,
                         borderWidth: 1,
-                        borderColor: active ? "rgba(175,103,77,0.25)" : "#E5E7EB",
+                        borderColor: active ? withAlpha(colors.primary, 0.25) : colors.border,
                       }}
                     >
                       <Text
-                        style={{ fontSize: 13, fontWeight: "600", color: active ? "#af674d" : "#6B7280" }}
+                        style={{ fontSize: 13, fontWeight: "600", color: active ? colors.primary : colors.textSecondary }}
                       >
                         {n}
                       </Text>
@@ -1478,7 +1480,7 @@ function CompactFormTab({
               </View>
             </View>
 
-            <View className="mt-3 rounded-card bg-white p-5" style={CARD_STYLE}>
+            <View className="mt-3 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
               <CompactFormCardHeader icon="medkit-outline" title="Medication" />
               <Pressable
                 accessibilityRole="switch"
@@ -1498,11 +1500,11 @@ function CompactFormTab({
                   style={{
                     width: 44,
                     height: 26,
-                    backgroundColor: routineFields.takesMedication ? "#af674d" : "#E5E7EB",
+                    backgroundColor: routineFields.takesMedication ? colors.primary : colors.border,
                   }}
                 >
                   <View
-                    className="rounded-full bg-white"
+                    className="rounded-full bg-card"
                     style={{
                       width: 20,
                       height: 20,
@@ -1516,17 +1518,17 @@ function CompactFormTab({
                 <View className="mt-3">
                   <CompactFormLabel label="Medication name" />
                   <View
-                    className="mb-3 flex-row items-center rounded-input bg-white px-3"
-                    style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                    className="mb-3 flex-row items-center rounded-input bg-card px-3"
+                    style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
                   >
-                    <Ionicons name="medical-outline" size={16} color="#9CA3AF" />
+                    <Ionicons name="medical-outline" size={16} color={colors.textMuted} />
                     <TextInput
                       value={routineFields.medicationName}
                       onChangeText={(v) =>
                         onRoutineFieldsChange((prev) => ({ ...prev, medicationName: v }))
                       }
                       placeholder="e.g. Heartworm pill"
-                      placeholderTextColor="#C0C4CC"
+                      placeholderTextColor={colors.textFaint}
                       className="ml-2.5 flex-1 text-body text-text-primary"
                       style={{ lineHeight: undefined, paddingVertical: 0 }}
                     />
@@ -1536,13 +1538,13 @@ function CompactFormTab({
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => setShowMedTimePicker(true)}
-                    className="flex-row items-center rounded-input bg-white px-3"
-                    style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                    className="flex-row items-center rounded-input bg-card px-3"
+                    style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
                   >
-                    <Ionicons name="time-outline" size={16} color="#9CA3AF" />
+                    <Ionicons name="time-outline" size={16} color={colors.textMuted} />
                     <Text
                       className="mx-2.5 flex-1 text-body"
-                      style={{ color: routineFields.medicationTime ? "#1F2937" : "#C0C4CC" }}
+                      style={{ color: routineFields.medicationTime ? colors.textPrimary : colors.textFaint }}
                     >
                       {routineFields.medicationTime || "Select time"}
                     </Text>
@@ -1551,7 +1553,7 @@ function CompactFormTab({
               )}
             </View>
 
-            <View className="mt-3 rounded-card bg-white p-5" style={CARD_STYLE}>
+            <View className="mt-3 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
               <CompactFormCardHeader icon="cut-outline" title="Grooming" />
               <CompactFormLabel label="Grooming frequency" />
               <View className="flex-row gap-2">
@@ -1571,13 +1573,13 @@ function CompactFormTab({
                       }
                       className="flex-1 items-center justify-center rounded-full py-2.5"
                       style={{
-                        backgroundColor: active ? "rgba(175,103,77,0.12)" : "#FFFFFF",
+                        backgroundColor: active ? withAlpha(colors.primary, 0.12) : colors.card,
                         borderWidth: 1,
-                        borderColor: active ? "rgba(175,103,77,0.25)" : "#E5E7EB",
+                        borderColor: active ? withAlpha(colors.primary, 0.25) : colors.border,
                       }}
                     >
                       <Text
-                        style={{ fontSize: 13, fontWeight: "600", color: active ? "#af674d" : "#6B7280" }}
+                        style={{ fontSize: 13, fontWeight: "600", color: active ? colors.primary : colors.textSecondary }}
                       >
                         {opt}
                       </Text>
@@ -1587,19 +1589,19 @@ function CompactFormTab({
               </View>
             </View>
 
-            <View className="mt-3 rounded-card bg-white p-5" style={CARD_STYLE}>
+            <View className="mt-3 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
               <CompactFormCardHeader icon="calendar-outline" title="Vet Visit" />
               <CompactFormLabel label="Upcoming vet visit" />
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setShowVetDatePicker(true)}
-                className="flex-row items-center rounded-input bg-white px-3"
-                style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
+                className="flex-row items-center rounded-input bg-card px-3"
+                style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
               >
-                <Ionicons name="calendar-outline" size={16} color="#9CA3AF" />
+                <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
                 <Text
                   className="mx-2.5 flex-1 text-body"
-                  style={{ color: routineFields.upcomingVetVisit ? "#1F2937" : "#C0C4CC" }}
+                  style={{ color: routineFields.upcomingVetVisit ? colors.textPrimary : colors.textFaint }}
                 >
                   {routineFields.upcomingVetVisit || "Select date"}
                 </Text>
@@ -1627,7 +1629,7 @@ function CompactFormTab({
             <Text className="text-body font-medium text-white">
               {buttonLabel}
             </Text>
-            <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+            <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
           </Pressable>
         </Animated.View>
         {currentStep > 1 && (
@@ -1645,11 +1647,11 @@ function CompactFormTab({
                 height: 48,
                 paddingHorizontal: 16,
                 borderWidth: 1,
-                borderColor: "#E5E7EB",
-                backgroundColor: "#FFFFFF",
+                borderColor: colors.border,
+                backgroundColor: colors.card,
               }}
             >
-              <Ionicons name="chevron-back" size={18} color="#6B7280" />
+              <Ionicons name="chevron-back" size={18} color={colors.textSecondary} />
               <Text className="ml-1 text-body font-medium text-text-secondary">
                 Back
               </Text>
@@ -1880,14 +1882,14 @@ function CompactFormTab({
             </Text>
             <View
               className="mt-3 flex-row items-center rounded-full bg-surface px-3"
-              style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 42 }}
+              style={{ borderWidth: 1, borderColor: colors.border, height: 42 }}
             >
-              <Ionicons name="search" size={16} color="#9CA3AF" />
+              <Ionicons name="search" size={16} color={colors.textMuted} />
               <TextInput
                 value={otherSpeciesText}
                 onChangeText={setOtherSpeciesText}
                 placeholder="Search pet type..."
-                placeholderTextColor="#C0C4CC"
+                placeholderTextColor={colors.textFaint}
                 autoFocus
                 autoCorrect={false}
                 className="mx-2.5 flex-1 text-body text-text-primary"
@@ -1899,9 +1901,9 @@ function CompactFormTab({
                   accessibilityLabel="Clear search"
                   onPress={() => setOtherSpeciesText("")}
                   className="h-5 w-5 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#E5E7EB" }}
+                  style={{ backgroundColor: colors.border }}
                 >
-                  <Ionicons name="close" size={12} color="#6B7280" />
+                  <Ionicons name="close" size={12} color={colors.textSecondary} />
                 </Pressable>
               )}
             </View>
@@ -1935,7 +1937,7 @@ function CompactFormTab({
                 className="flex-row items-center rounded-input px-2.5 py-2.5"
                 style={
                   isSelected
-                    ? { backgroundColor: "rgba(175,103,77,0.08)" }
+                    ? { backgroundColor: withAlpha(colors.primary, 0.08) }
                     : undefined
                 }
               >
@@ -1945,21 +1947,21 @@ function CompactFormTab({
                     width: 34,
                     height: 34,
                     backgroundColor: isSelected
-                      ? "rgba(175,103,77,0.12)"
-                      : "#F3F4F6",
+                      ? withAlpha(colors.primary, 0.12)
+                      : colors.neutralTint,
                   }}
                 >
                   <MaterialCommunityIcons
                     name={icon}
                     size={18}
-                    color={isSelected ? "#af674d" : "#9CA3AF"}
+                    color={isSelected ? colors.primary : colors.textMuted}
                   />
                 </View>
                 <Text
                   className="flex-1 font-medium"
                   style={{
                     fontSize: 14,
-                    color: isSelected ? "#af674d" : "#1F2937",
+                    color: isSelected ? colors.primary : colors.textPrimary,
                   }}
                 >
                   {label}
@@ -1968,7 +1970,7 @@ function CompactFormTab({
                   <Ionicons
                     name="checkmark-circle"
                     size={20}
-                    color="#af674d"
+                    color={colors.primary}
                   />
                 )}
               </Pressable>
@@ -1995,14 +1997,14 @@ function CompactFormTab({
                   style={{
                     width: 34,
                     height: 34,
-                    backgroundColor: "#F3F4F6",
+                    backgroundColor: colors.neutralTint,
                   }}
                 >
-                  <Ionicons name="add" size={18} color="#af674d" />
+                  <Ionicons name="add" size={18} color={colors.primary} />
                 </View>
                 <Text
                   className="flex-1 font-medium"
-                  style={{ fontSize: 14, color: "#af674d" }}
+                  style={{ fontSize: 14, color: colors.primary }}
                 >
                   {`Use "${otherSpeciesText.trim()}"`}
                 </Text>
@@ -2022,6 +2024,7 @@ const LOADING_DOT_COUNT = 3;
 const LOADING_DOT_CYCLE_MS = 600;
 
 function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
+  const { colors } = useTheme();
   const [dotAnims] = useState(() =>
     Array.from({ length: LOADING_DOT_COUNT }, () => new RNAnimated.Value(0)),
   );
@@ -2053,13 +2056,13 @@ function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
       />
       <Text
         className="mt-6 text-center font-semibold"
-        style={{ fontSize: 26, lineHeight: 34, letterSpacing: 0.5, color: "#3D3024" }}
+        style={{ fontSize: 26, lineHeight: 34, letterSpacing: 0.5, color: colors.inkWarm }}
       >
         Understanding{"\n"}your pet...
       </Text>
       <Text
         className="mt-3 text-center"
-        style={{ fontSize: 15, lineHeight: 22, maxWidth: 280, color: "#A0917F" }}
+        style={{ fontSize: 15, lineHeight: 22, maxWidth: 280, color: colors.inkWarmSoft }}
       >
         Our AI is extracting the important{"\n"}information from your description.
       </Text>
@@ -2071,7 +2074,7 @@ function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
           });
           const bgColor = anim.interpolate({
             inputRange: [0, 1],
-            outputRange: ["#F0C9B8", "#af674d"],
+            outputRange: [colors.primaryLight, colors.primary],
           });
           return (
             <RNAnimated.View
@@ -2120,16 +2123,17 @@ function CompactQuickInfoCard({
   editValue: string;
   onChangeText: (text: string) => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View
-      className="flex-1 flex-row items-center rounded-card bg-white px-2.5 py-3"
+      className="flex-1 flex-row items-center rounded-card border-card-line bg-card px-2.5 py-3"
       style={CARD_STYLE}
     >
       <View
         className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-        style={{ backgroundColor: "#F6F4EE" }}
+        style={{ backgroundColor: colors.surface }}
       >
-        <Ionicons name={item.icon} size={16} color="#6B7280" />
+        <Ionicons name={item.icon} size={16} color={colors.textSecondary} />
       </View>
       <View className="flex-1">
         {editing ? (
@@ -2137,7 +2141,7 @@ function CompactQuickInfoCard({
             value={editValue}
             onChangeText={onChangeText}
             placeholder={item.label}
-            placeholderTextColor="#C0C4CC"
+            placeholderTextColor={colors.textFaint}
             className="text-caption font-bold text-text-primary"
             style={{
               lineHeight: undefined,
@@ -2153,7 +2157,7 @@ function CompactQuickInfoCard({
             {item.value || "—"}
           </Text>
         )}
-        <Text style={{ fontSize: 11, color: "#6B7280" }}>{item.label}</Text>
+        <Text style={{ fontSize: 11, color: colors.textSecondary }}>{item.label}</Text>
       </View>
     </View>
   );
@@ -2174,6 +2178,7 @@ function ReviewStep({
   onConfirm: () => void;
   onBack: () => void;
 }) {
+  const { colors } = useTheme();
   const [editing, setEditing] = useState(false);
   const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
 
@@ -2214,7 +2219,7 @@ function ReviewStep({
           onPress={onBack}
           className="h-9 w-9 items-center justify-center"
         >
-          <Ionicons name="chevron-back" size={22} color="#1F2937" />
+          <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
         </Pressable>
         <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
           {editing ? "Edit details" : `Meet ${petName}`}
@@ -2226,9 +2231,9 @@ function ReviewStep({
           className="h-9 w-9 items-center justify-center"
         >
           {editing ? (
-            <Ionicons name="checkmark" size={20} color="#6B8F71" />
+            <Ionicons name="checkmark" size={20} color={colors.success} />
           ) : (
-            <Ionicons name="create-outline" size={20} color="#af674d" />
+            <Ionicons name="create-outline" size={20} color={colors.primary} />
           )}
         </Pressable>
       </View>
@@ -2246,8 +2251,8 @@ function ReviewStep({
               width: 120,
               height: 120,
               borderWidth: 2.5,
-              borderColor: photoUri ? "#F0C9B8" : "#E5E7EB",
-              backgroundColor: "#F6F4EE",
+              borderColor: photoUri ? colors.primaryLight : colors.border,
+              backgroundColor: colors.surface,
             }}
           >
             {photoUri ? (
@@ -2257,7 +2262,7 @@ function ReviewStep({
                 contentFit="cover"
               />
             ) : (
-              <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={46} color="#af674d" />
+              <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={46} color={colors.primary} />
             )}
           </View>
         </View>
@@ -2295,17 +2300,17 @@ function ReviewStep({
 
         <View className="mt-3 gap-2.5 px-4">
           <View
-            className="flex-row items-center rounded-card bg-white px-3 py-3"
+            className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
             style={CARD_STYLE}
           >
             <View
               className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-              style={{ backgroundColor: "#F6F4EE" }}
+              style={{ backgroundColor: colors.surface }}
             >
               <MaterialCommunityIcons
                 name="silverware-fork-knife"
                 size={16}
-                color="#6B7280"
+                color={colors.textSecondary}
               />
             </View>
             <View className="flex-1">
@@ -2317,19 +2322,19 @@ function ReviewStep({
                   value={fields.diet}
                   onChangeText={(v) => updateField("diet", v)}
                   placeholder="Add diet..."
-                  placeholderTextColor="#C0C4CC"
+                  placeholderTextColor={colors.textFaint}
                   multiline
                   style={{
                     fontSize: 12,
                     lineHeight: 16,
-                    color: "#6B7280",
+                    color: colors.textSecondary,
                     paddingVertical: 0,
                     minHeight: 16,
                   }}
                 />
               ) : (
                 <Text
-                  style={{ fontSize: 12, color: "#6B7280" }}
+                  style={{ fontSize: 12, color: colors.textSecondary }}
                   numberOfLines={2}
                 >
                   {fields.diet || "Not set"}
@@ -2339,14 +2344,14 @@ function ReviewStep({
           </View>
 
           <View
-            className="flex-row items-center rounded-card bg-white px-3 py-3"
+            className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
             style={CARD_STYLE}
           >
             <View
               className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-              style={{ backgroundColor: "#F6F4EE" }}
+              style={{ backgroundColor: colors.surface }}
             >
-              <Ionicons name="document-text-outline" size={16} color="#6B7280" />
+              <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
             </View>
             <View className="flex-1">
               <Text className="text-caption font-bold text-text-primary">
@@ -2357,19 +2362,19 @@ function ReviewStep({
                   value={fields.notes}
                   onChangeText={(v) => updateField("notes", v)}
                   placeholder="Add notes..."
-                  placeholderTextColor="#C0C4CC"
+                  placeholderTextColor={colors.textFaint}
                   multiline
                   style={{
                     fontSize: 12,
                     lineHeight: 16,
-                    color: "#6B7280",
+                    color: colors.textSecondary,
                     paddingVertical: 0,
                     minHeight: 16,
                   }}
                 />
               ) : (
                 <Text
-                  style={{ fontSize: 12, color: "#6B7280" }}
+                  style={{ fontSize: 12, color: colors.textSecondary }}
                   numberOfLines={2}
                 >
                   {fields.notes || "Not set"}
@@ -2381,14 +2386,14 @@ function ReviewStep({
           {editing && (
             <>
               <View
-                className="flex-row items-center rounded-card bg-white px-3 py-3"
+                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
                 style={CARD_STYLE}
               >
                 <View
                   className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#F6F4EE" }}
+                  style={{ backgroundColor: colors.surface }}
                 >
-                  <Ionicons name="pricetag-outline" size={16} color="#6B7280" />
+                  <Ionicons name="pricetag-outline" size={16} color={colors.textSecondary} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
@@ -2398,11 +2403,11 @@ function ReviewStep({
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
                     placeholder="Pet name"
-                    placeholderTextColor="#C0C4CC"
+                    placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
                       lineHeight: 16,
-                      color: "#6B7280",
+                      color: colors.textSecondary,
                       paddingVertical: 0,
                       minHeight: 16,
                     }}
@@ -2410,14 +2415,14 @@ function ReviewStep({
                 </View>
               </View>
               <View
-                className="flex-row items-center rounded-card bg-white px-3 py-3"
+                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
                 style={CARD_STYLE}
               >
                 <View
                   className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#F6F4EE" }}
+                  style={{ backgroundColor: colors.surface }}
                 >
-                  <Ionicons name="happy-outline" size={16} color="#6B7280" />
+                  <Ionicons name="happy-outline" size={16} color={colors.textSecondary} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
@@ -2427,11 +2432,11 @@ function ReviewStep({
                     value={fields.species}
                     onChangeText={(v) => updateField("species", v)}
                     placeholder="Species"
-                    placeholderTextColor="#C0C4CC"
+                    placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
                       lineHeight: 16,
-                      color: "#6B7280",
+                      color: colors.textSecondary,
                       paddingVertical: 0,
                       minHeight: 16,
                     }}
@@ -2439,17 +2444,17 @@ function ReviewStep({
                 </View>
               </View>
               <View
-                className="flex-row items-center rounded-card bg-white px-3 py-3"
+                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
                 style={CARD_STYLE}
               >
                 <View
                   className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#F6F4EE" }}
+                  style={{ backgroundColor: colors.surface }}
                 >
                   <Ionicons
                     name="male-female-outline"
                     size={16}
-                    color="#6B7280"
+                    color={colors.textSecondary}
                   />
                 </View>
                 <View className="flex-1">
@@ -2460,11 +2465,11 @@ function ReviewStep({
                     value={fields.sex}
                     onChangeText={(v) => updateField("sex", v)}
                     placeholder="Sex"
-                    placeholderTextColor="#C0C4CC"
+                    placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
                       lineHeight: 16,
-                      color: "#6B7280",
+                      color: colors.textSecondary,
                       paddingVertical: 0,
                       minHeight: 16,
                     }}
@@ -2472,14 +2477,14 @@ function ReviewStep({
                 </View>
               </View>
               <View
-                className="flex-row items-center rounded-card bg-white px-3 py-3"
+                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
                 style={CARD_STYLE}
               >
                 <View
                   className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#F6F4EE" }}
+                  style={{ backgroundColor: colors.surface }}
                 >
-                  <Ionicons name="scale-outline" size={16} color="#6B7280" />
+                  <Ionicons name="scale-outline" size={16} color={colors.textSecondary} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
@@ -2493,12 +2498,12 @@ function ReviewStep({
                         updateField("weightKg", filtered);
                     }}
                     placeholder="Weight"
-                    placeholderTextColor="#C0C4CC"
+                    placeholderTextColor={colors.textFaint}
                     keyboardType="decimal-pad"
                     style={{
                       fontSize: 12,
                       lineHeight: 16,
-                      color: "#6B7280",
+                      color: colors.textSecondary,
                       paddingVertical: 0,
                       minHeight: 16,
                     }}
@@ -2506,14 +2511,14 @@ function ReviewStep({
                 </View>
               </View>
               <View
-                className="flex-row items-center rounded-card bg-white px-3 py-3"
+                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
                 style={CARD_STYLE}
               >
                 <View
                   className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: "#F6F4EE" }}
+                  style={{ backgroundColor: colors.surface }}
                 >
-                  <Ionicons name="warning-outline" size={16} color="#6B7280" />
+                  <Ionicons name="warning-outline" size={16} color={colors.textSecondary} />
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
@@ -2523,11 +2528,11 @@ function ReviewStep({
                     value={fields.allergies}
                     onChangeText={(v) => updateField("allergies", v)}
                     placeholder="Allergies"
-                    placeholderTextColor="#C0C4CC"
+                    placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
                       lineHeight: 16,
-                      color: "#6B7280",
+                      color: colors.textSecondary,
                       paddingVertical: 0,
                       minHeight: 16,
                     }}
@@ -2549,17 +2554,17 @@ function ReviewStep({
           style={[{ height: 48 }, saving ? { opacity: 0.5 } : undefined]}
         >
           {saving ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={colors.onPrimary} />
           ) : (
             <>
               <Text className="text-body font-medium text-white">
                 Create {petName}{"'"}s profile
               </Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+              <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
             </>
           )}
         </Pressable>
-        <Text className="mt-2 text-center" style={{ fontSize: 12, color: "#6B7280" }}>
+        <Text className="mt-2 text-center" style={{ fontSize: 12, color: colors.textSecondary }}>
           Review and edit anything before we create the profile.
         </Text>
       </View>

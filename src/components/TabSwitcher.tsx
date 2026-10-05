@@ -6,6 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useTheme } from "@/theme";
 
 type Tab = { key: string; label: string; icon: keyof typeof Ionicons.glyphMap };
 
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function TabSwitcher({ tabs, activeTab, onTabChange }: Props) {
+  const { colors } = useTheme();
   const activeIndex = tabs.findIndex((t) => t.key === activeTab);
   const [containerWidth, setContainerWidth] = useState(0);
   const indicatorX = useSharedValue(0);
@@ -38,8 +40,7 @@ export function TabSwitcher({ tabs, activeTab, onTabChange }: Props) {
 
   return (
     <View
-      className="flex-row rounded-full bg-surface"
-      style={{ borderWidth: 1, borderColor: "#E5E7EB" }}
+      className="flex-row rounded-full border border-border bg-surface"
       onLayout={handleLayout}
     >
       {containerWidth > 0 && (
@@ -70,11 +71,12 @@ export function TabSwitcher({ tabs, activeTab, onTabChange }: Props) {
             <Ionicons
               name={tab.icon}
               size={active ? 20 : 18}
-              color={active ? "#FFFFFF" : "#B0ADA7"}
+              color={active ? colors.onPrimary : colors.textWarm}
             />
             <Text
-              className={`text-button ${active ? "font-semibold text-white" : "font-normal"}`}
-              style={!active ? { color: "#B0ADA7" } : undefined}
+              className={`text-button ${
+                active ? "font-semibold text-on-primary" : "font-normal text-text-warm"
+              }`}
             >
               {tab.label}
             </Text>

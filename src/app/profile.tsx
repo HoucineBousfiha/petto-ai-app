@@ -2,7 +2,6 @@ import { useAuth, useClerk, useUser } from "@clerk/expo";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,15 +14,10 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
-import {
-  CARD_SHADOW,
-  SHEET_COLORS,
-  SecondaryButton,
-  SheetCard,
-  type SheetIconName,
-} from "@/components/sheet";
+import { SecondaryButton, SheetCard, type SheetIconName } from "@/components/sheet";
 import { useApi } from "@/hooks/use-api";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
+import { useTheme } from "@/theme";
 import { getUserImageUrl } from "@/utils/imagekit";
 
 // Static for now: there's no assistant usage or billing backend yet.
@@ -49,6 +43,7 @@ export default function ProfileScreen() {
   const { setActive } = useClerk();
   const { apiFetch } = useApi();
   const insets = useSafeAreaInsets();
+  const { colors, shadows } = useTheme();
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [editNameVisible, setEditNameVisible] = useState(false);
 
@@ -108,7 +103,7 @@ export default function ProfileScreen() {
   if (deletingAccount) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={SHEET_COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenBackground>
     );
   }
@@ -128,7 +123,6 @@ export default function ProfileScreen() {
 
   return (
     <ScreenBackground>
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         {/* Header */}
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
@@ -138,7 +132,7 @@ export default function ProfileScreen() {
             onPress={() => router.back()}
             className="h-10 w-10 items-center justify-center active:opacity-70"
           >
-            <Ionicons name="chevron-back" size={24} color={SHEET_COLORS.ink} />
+            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
           </Pressable>
           <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
             Account
@@ -154,8 +148,8 @@ export default function ProfileScreen() {
         >
           {/* Who's signed in */}
           <View
-            className="items-center rounded-[24px] border border-card-line bg-white px-5 pb-5 pt-6"
-            style={CARD_SHADOW}
+            className="items-center rounded-[24px] border border-card-line bg-card px-5 pb-5 pt-6"
+            style={shadows.card}
           >
             <View
               className="items-center justify-center overflow-hidden rounded-full border-2 border-primary-light bg-primary-light"
@@ -172,7 +166,7 @@ export default function ProfileScreen() {
                   contentFit="cover"
                 />
               ) : (
-                <Ionicons name="person" size={38} color={SHEET_COLORS.primary} />
+                <Ionicons name="person" size={38} color={colors.primary} />
               )}
             </View>
             <Text numberOfLines={1} className="mt-3 text-h2 font-bold text-text-primary">
@@ -184,7 +178,7 @@ export default function ProfileScreen() {
               </Text>
             ) : null}
             <View className="mt-3 flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint px-3 py-1.5">
-              <MaterialCommunityIcons name="gift-outline" size={14} color={SHEET_COLORS.primary} />
+              <MaterialCommunityIcons name="gift-outline" size={14} color={colors.primary} />
               <Text className="text-[12px] font-semibold leading-4 text-primary">Free plan</Text>
             </View>
           </View>
@@ -194,8 +188,8 @@ export default function ProfileScreen() {
 
           <SectionLabel>Subscription & billing</SectionLabel>
           <View
-            className="rounded-[20px] border border-card-line bg-white px-3.5 py-1"
-            style={CARD_SHADOW}
+            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
+            style={shadows.card}
           >
             <DetailRow icon="gift-outline" label="Subscription" value="Free" />
             <RowDivider />
@@ -204,8 +198,8 @@ export default function ProfileScreen() {
 
           <SectionLabel>Account</SectionLabel>
           <View
-            className="rounded-[20px] border border-card-line bg-white px-3.5 py-1"
-            style={CARD_SHADOW}
+            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
+            style={shadows.card}
           >
             <DetailRow
               icon="account-outline"
@@ -259,6 +253,7 @@ function SectionLabel({ children }: { children: string }) {
 function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
   const left = Math.max(0, limit - used);
   const percent = Math.min(100, (used / limit) * 100);
+  const { colors } = useTheme();
   return (
     <SheetCard
       icon="chat-processing-outline"
@@ -290,7 +285,7 @@ function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
           className="flex-row items-center gap-0.5 active:opacity-70"
         >
           <Text className="text-caption font-semibold text-primary">Ask the assistant</Text>
-          <Ionicons name="chevron-forward" size={14} color={SHEET_COLORS.primary} />
+          <Ionicons name="chevron-forward" size={14} color={colors.primary} />
         </Pressable>
       </View>
     </SheetCard>
@@ -309,6 +304,7 @@ function DetailRow({
   value: string;
   onPress?: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -318,7 +314,7 @@ function DetailRow({
       className="flex-row items-center py-3 active:opacity-80"
     >
       <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
-        <MaterialCommunityIcons name={icon} size={18} color={SHEET_COLORS.primary} />
+        <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
       </View>
       <Text className="ml-3 text-body font-medium text-text-primary">{label}</Text>
       <Text numberOfLines={1} className="ml-3 flex-1 text-right text-body text-text-secondary">
@@ -328,7 +324,7 @@ function DetailRow({
         <Ionicons
           name="chevron-forward"
           size={18}
-          color={SHEET_COLORS.faint}
+          color={colors.textMuted}
           style={{ marginLeft: 4 }}
         />
       )}

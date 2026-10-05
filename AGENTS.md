@@ -56,8 +56,23 @@ Run lint and typecheck before declaring any task done.
 
 - **NativeWind only** — style with the `className` prop and Tailwind utilities. Do not use `StyleSheet.create` or inline `style` objects except for values Tailwind can't express (e.g. dynamic runtime values).
 - Keep `tailwind.config.js` `content` globs in sync when adding new source directories.
+- **Every colour comes from the theme** — see Light & Dark Mode below.
 - **Bottom sheets** use the sheet design system in `src/components/sheet` (`SheetHeader`, `SheetCard`, `ChoiceTile`/`ChoicePill`, `SheetTextField`, `SelectRow`, `TipCard`, `ActionRow`, `SheetFooter`) and its color tokens (`card-line`, `line`, `field`, `well`, `tint`, `tip`), with `surface="cream"` on short sheets. The New Activity sheet (`src/components/AddCareSheet.tsx`) is the reference. The Add a pet flow keeps its own design by the owner's choice.
 - Match the visual language in `design/` (`app-design-system.png`, `auth-ui-screen.png`, etc.) when building new screens.
+
+## Light & Dark Mode — required for every feature
+
+PETTO supports Light, Dark and System appearance (picked in `src/app/settings.tsx`). **Every new or changed screen, sheet and component must work in both light and dark mode, even when the task doesn't mention it.** A feature that only looks right in light mode is not done.
+
+- **Colours are tokens.** Each one lives in `src/theme/palette.js` with a light and a dark value. Never hardcode a hex, `rgba(...)`, `bg-white` or an arbitrary colour class (`bg-[#…]`). If no token fits, add one to *both* palettes, with a comment saying what it's for.
+- **Use the token's class** (`bg-card`, `bg-background`, `text-text-primary`, `text-text-secondary`, `border-card-line`, `bg-primary/10`). These switch with the theme by themselves.
+- **Use `useTheme()` from `@/theme` where a class can't reach**: icon `color`, `placeholderTextColor`, `ActivityIndicator`, `RefreshControl`, animated colours, and inline styles with runtime values. It returns `colors`, `shadows` (`card`, `raised`, `floating`, `bottomBar`), `backdrop`, `scheme` and `isDark`. Use `withAlpha(colors.x, 0.12)` for translucent tints.
+- **Surfaces stack from back to front**: `background-warm` (screens), `background` (sheets), `card` (cards and raised controls), `field` (inputs). White on a coloured fill is `on-primary`.
+- **Shadows**: use `shadows.*`. Warm-brown shadows vanish in dark mode.
+- **Care-type colours**: use `useCareTypeIcons()` from `@/theme/care-types`, never `CARE_TYPE_ICONS` directly.
+- **Native pieces**: pass `themeVariant={scheme}` to iOS `DateTimePicker` and `colorScheme={scheme}` to `GlassView`. Don't add a per-screen `<StatusBar>`; the root layout sets it from the theme.
+- **Photos and illustrations** stay the same in both modes. If text or controls sit on a bright image, add a dark-mode scrim (`experimental_backgroundImage` gradient) so they stay readable.
+- The `design/` files show light mode only. Build dark mode from the tokens rather than inventing new colours.
 
 ## Building with EAS
 
@@ -71,7 +86,8 @@ When building or modifying a UI screen:
 1. **Reference the design** — open the matching design file from `design/` (e.g. `create-pet-form-ui-screen.png`, `auth-ui-screen.png`) to understand the target layout, spacing, colors, and components.
 2. **Take a simulator screenshot** — after each round of changes, use the simulator screenshot tool to capture the current state of the screen in the running app.
 3. **Compare and iterate** — compare the screenshot against the design file. If the UI does not match the design, identify the differences (spacing, colors, typography, alignment, component structure, etc.), make corrections, and take another screenshot. **Repeat this loop until the implementation matches the provided design.**
-4. **Do not declare the task done** until the simulator screenshot closely matches the design provided by the app owner. Pixel-perfection is not required, but layout, visual hierarchy, colors, and component structure must match.
+4. **Check dark mode too** — switch to Dark (Settings, or `xcrun simctl ui <udid> appearance dark` while the app is on System) and screenshot again. Look for unreadable text, white or light surfaces that didn't switch, invisible borders or icons, and bright images without a scrim. Then switch back.
+5. **Do not declare the task done** until the simulator screenshot closely matches the design provided by the app owner *and* the screen reads well in dark mode. Pixel-perfection is not required, but layout, visual hierarchy, colors, and component structure must match.
 
 The user runs the dev server — never start it yourself. If the simulator is not available or the app is not running, ask the user to start it before beginning the visual QA loop.
 

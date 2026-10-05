@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { TabTriggerSlotProps } from "expo-router/ui";
 import { Pressable, Text, View, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/theme";
 
 // Android's native tab bar can't take rounded corners or a shadow, so Android
 // draws this one instead (iOS keeps native tabs). It is placed after the tab
@@ -10,11 +11,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 /** The bar rises this far over the screen, so its rounded corners show the screen beneath. */
 export const ANDROID_TAB_BAR_RADIUS = 24;
 
-const ACTIVE = "#af674d";
-const INACTIVE = "#9CA3AF";
-
 export function AndroidTabBar({ children, style, ...props }: ViewProps) {
   const insets = useSafeAreaInsets();
+  const { colors, shadows } = useTheme();
   return (
     <View
       {...props}
@@ -22,7 +21,7 @@ export function AndroidTabBar({ children, style, ...props }: ViewProps) {
         style,
         {
           flexDirection: "row",
-          backgroundColor: "#FFFFFF",
+          backgroundColor: colors.card,
           marginTop: -ANDROID_TAB_BAR_RADIUS,
           paddingHorizontal: 12,
           paddingTop: 8,
@@ -31,7 +30,7 @@ export function AndroidTabBar({ children, style, ...props }: ViewProps) {
           borderTopRightRadius: ANDROID_TAB_BAR_RADIUS,
           // Elevation shadows fall downward on Android, which a bottom bar can't
           // show; a box shadow can be cast upward onto the screen instead.
-          boxShadow: "0px -3px 12px rgba(122, 74, 54, 0.16)",
+          ...shadows.bottomBar,
         },
       ]}
     >
@@ -58,14 +57,15 @@ export function AndroidTabButton({
   style: _style,
   ...props
 }: AndroidTabButtonProps) {
-  const color = isFocused ? ACTIVE : INACTIVE;
+  const { colors } = useTheme();
+  const color = isFocused ? colors.primary : colors.textMuted;
   return (
     <Pressable
       {...props}
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!isFocused }}
-      android_ripple={{ color: "rgba(175, 103, 77, 0.12)", borderless: true, radius: 40 }}
+      android_ripple={{ color: `${colors.primary}1F`, borderless: true, radius: 40 }}
       style={{ flex: 1, alignItems: "center", paddingVertical: 6 }}
     >
       <View style={{ width: 64, height: 32, alignItems: "center", justifyContent: "center" }}>
@@ -80,7 +80,7 @@ export function AndroidTabButton({
               right: 0,
               bottom: 0,
               borderRadius: 16,
-              backgroundColor: "#FDF0ED",
+              backgroundColor: colors.primarySoft,
             }}
           />
         )}

@@ -12,6 +12,7 @@ import { useMenu } from "@/components/MenuSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { useActivePet } from "@/hooks/use-active-pet";
+import { useTheme } from "@/theme";
 import { useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -24,7 +25,6 @@ import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { GlassView } from "expo-glass-effect";
 import { Redirect, router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -63,9 +63,9 @@ function formatTime(time: string): string {
 }
 
 const TIME_PERIODS = {
-  morning: { label: "Morning", icon: "partly-sunny-outline" as const, color: "#b0a79f" },
-  afternoon: { label: "Afternoon", icon: "sunny-outline" as const, color: "#b0a79f" },
-  evening: { label: "Evening", icon: "moon-outline" as const, color: "#b0a79f" },
+  morning: { label: "Morning", icon: "partly-sunny-outline" as const },
+  afternoon: { label: "Afternoon", icon: "sunny-outline" as const },
+  evening: { label: "Evening", icon: "moon-outline" as const },
 } as const;
 
 type TimePeriod = keyof typeof TIME_PERIODS;
@@ -158,6 +158,7 @@ export default function HomeScreen() {
   const { activePetId, setActivePetId } = useActivePet();
   const [sheetVisible, setSheetVisible] = useState(false);
   const { openMenu } = useMenu();
+  const { colors, scheme } = useTheme();
   const [addPetSheetVisible, setAddPetSheetVisible] = useState(false);
   const [actionSheetOcc, setActionSheetOcc] = useState<ComputedOccurrence | null>(null);
   // Kept after the edit sheet closes, so it slides away with its content.
@@ -402,7 +403,7 @@ export default function HomeScreen() {
   if (onboardingCompleted === null) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color="#af674d" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenBackground>
     );
   }
@@ -414,7 +415,7 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color="#af674d" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenBackground>
     );
   }
@@ -422,7 +423,7 @@ export default function HomeScreen() {
   if (error === "provisioning") {
     return (
       <ScreenBackground className="items-center justify-center px-8">
-        <Ionicons name="hourglass-outline" size={48} color="#af674d" />
+        <Ionicons name="hourglass-outline" size={48} color={colors.primary} />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Setting up your account
         </Text>
@@ -431,7 +432,7 @@ export default function HomeScreen() {
         </Text>
         <ActivityIndicator
           size="small"
-          color="#af674d"
+          color={colors.primary}
           style={{ marginTop: 24 }}
         />
         <Pressable
@@ -450,7 +451,7 @@ export default function HomeScreen() {
   if (error) {
     return (
       <ScreenBackground className="items-center justify-center px-8">
-        <Ionicons name="alert-circle-outline" size={48} color="#E36A5A" />
+        <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Something went wrong
         </Text>
@@ -539,7 +540,6 @@ export default function HomeScreen() {
   return (
     <ScreenBackground>
       <TabTransitionView tabName="index">
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <Animated.ScrollView
           className="flex-1"
@@ -557,7 +557,7 @@ export default function HomeScreen() {
               hitSlop={10}
               className="active:opacity-70"
             >
-              <Ionicons name="menu" size={28} color="#1F2937" />
+              <Ionicons name="menu" size={28} color={colors.textPrimary} />
             </Pressable>
 
             <Pressable
@@ -570,6 +570,7 @@ export default function HomeScreen() {
             >
               <GlassView
                 glassEffectStyle="regular"
+                colorScheme={scheme}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -594,9 +595,9 @@ export default function HomeScreen() {
                       style={{
                         width: size,
                         height: size,
-                        backgroundColor: "#F0C9B8",
+                        backgroundColor: colors.primaryLight,
                         borderWidth: isActive ? 2 : 0,
-                        borderColor: isActive ? "#af674d" : undefined,
+                        borderColor: isActive ? colors.primary : undefined,
                         opacity: isActive ? 1 : 0.75,
                       }}
                     >
@@ -616,7 +617,7 @@ export default function HomeScreen() {
                         <MaterialCommunityIcons
                           name={petTypeIcon(pet.species)}
                           size={Math.round(size * 0.5)}
-                          color="#af674d"
+                          color={colors.primary}
                         />
                       )}
                     </View>
@@ -644,7 +645,7 @@ export default function HomeScreen() {
                 <Ionicons
                   name="chevron-down"
                   size={16}
-                  color="#6B7280"
+                  color={colors.textSecondary}
                   style={{ marginLeft: 2 }}
                 />
               </GlassView>
@@ -663,7 +664,7 @@ export default function HomeScreen() {
                 <Ionicons
                   name="notifications-outline"
                   size={26}
-                  color="#1F2937"
+                  color={colors.textPrimary}
                 />
                 {hasUnreadNotifications && (
                   <Animated.View
@@ -675,9 +676,9 @@ export default function HomeScreen() {
                       right: 1,
                       width: 11,
                       height: 11,
-                      backgroundColor: "#E36A5A",
+                      backgroundColor: colors.error,
                       borderWidth: 1.5,
-                      borderColor: "#FFFFFF",
+                      borderColor: colors.card,
                     }}
                   />
                 )}
@@ -702,7 +703,7 @@ export default function HomeScreen() {
                     onPress={() => setDatePickerVisible(true)}
                   />
                   <View className="items-center justify-center" style={{ width: 24 }}>
-                    <Ionicons name="arrow-forward" size={16} color="#af674d" />
+                    <Ionicons name="arrow-forward" size={16} color={colors.primary} />
                   </View>
                   <RangeEndpointBox
                     label="To"
@@ -719,12 +720,12 @@ export default function HomeScreen() {
                       width: 40,
                       height: 60,
                       borderRadius: 14,
-                      backgroundColor: "#fefaf5",
+                      backgroundColor: colors.background,
                       borderWidth: 1.5,
-                      borderColor: "#b58371",
+                      borderColor: colors.clay,
                     }}
                   >
-                    <Ionicons name="close" size={18} color="#b58371" />
+                    <Ionicons name="close" size={18} color={colors.clay} />
                   </Pressable>
                 </Animated.View>
               ) : isPastDay ? (
@@ -746,7 +747,7 @@ export default function HomeScreen() {
                     onPress={() => setSelectedDate(todayStr)}
                     className="h-[60px] w-[76px] items-center justify-center rounded-[14px] bg-primary active:opacity-80"
                   >
-                    <Ionicons name="today-outline" size={18} color="#FFFFFF" />
+                    <Ionicons name="today-outline" size={18} color={colors.onPrimary} />
                     <Text className="mt-0.5 text-[11px] font-bold text-white">
                       Today
                     </Text>
@@ -777,7 +778,7 @@ export default function HomeScreen() {
                           style={{
                             height: 60,
                             borderRadius: 14,
-                            backgroundColor: isSelected ? "#af674d" : "#fefaf5",
+                            backgroundColor: isSelected ? colors.primary : colors.background,
                           }}
                         >
                           <Text
@@ -785,10 +786,10 @@ export default function HomeScreen() {
                               fontSize: isTodayCell ? 11 : 12,
                               fontWeight: isTodayCell ? "700" : "500",
                               color: isSelected
-                                ? "#FFFFFF"
+                                ? colors.onPrimary
                                 : isTodayCell
-                                  ? "#af674d"
-                                  : "#9CA3AF",
+                                  ? colors.primary
+                                  : colors.textMuted,
                             }}
                           >
                             {isTodayCell ? "Today" : wd.day}
@@ -798,10 +799,10 @@ export default function HomeScreen() {
                               fontSize: isTodayCell ? 12 : 15,
                               fontWeight: "700",
                               color: isSelected
-                                ? "#FFFFFF"
+                                ? colors.onPrimary
                                 : isTodayCell
-                                  ? "#1F2937"
-                                  : "#6B7280",
+                                  ? colors.textPrimary
+                                  : colors.textSecondary,
                               marginTop: 2,
                             }}
                           >
@@ -823,21 +824,21 @@ export default function HomeScreen() {
                       style={{
                         height: 60,
                         borderRadius: 14,
-                        backgroundColor: "#fefaf5",
+                        backgroundColor: colors.background,
                         borderWidth: 1.5,
-                        borderColor: "#b58371",
+                        borderColor: colors.clay,
                       }}
                     >
                       <Ionicons
                         name="calendar-outline"
                         size={18}
-                        color="#b58371"
+                        color={colors.clay}
                       />
                       <Text
                         style={{
                           fontSize: 11,
                           fontWeight: "700",
-                          color: "#b58371",
+                          color: colors.clay,
                           marginTop: 2,
                         }}
                       >
@@ -871,20 +872,20 @@ export default function HomeScreen() {
                       style={{
                         paddingHorizontal: 14,
                         paddingVertical: 8,
-                        backgroundColor: selected ? "#af674d" : "#fefaf5",
+                        backgroundColor: selected ? colors.primary : colors.background,
                         borderWidth: 1,
-                        borderColor: selected ? "#af674d" : "#E8E4DF",
+                        borderColor: selected ? colors.primary : colors.track,
                       }}
                     >
                       <Ionicons
                         name={opt.icon}
                         size={14}
-                        color={selected ? "#FFFFFF" : "#af674d"}
+                        color={selected ? colors.onPrimary : colors.primary}
                       />
                       <Text
                         className="text-caption"
                         style={{
-                          color: selected ? "#FFFFFF" : "#6B7280",
+                          color: selected ? colors.onPrimary : colors.textSecondary,
                           fontWeight: "500",
                         }}
                       >
@@ -902,16 +903,13 @@ export default function HomeScreen() {
                     style={{
                       paddingHorizontal: 12,
                       paddingVertical: 8,
-                      backgroundColor: "#FFFFFF",
+                      backgroundColor: colors.card,
                       borderWidth: 1,
-                      borderColor: "#E36A5A",
+                      borderColor: colors.error,
                     }}
                   >
-                    <Ionicons name="close-circle" size={14} color="#E36A5A" />
-                    <Text
-                      className="text-caption font-semibold"
-                      style={{ color: "#E36A5A" }}
-                    >
+                    <Ionicons name="close-circle" size={14} color={colors.error} />
+                    <Text className="text-caption font-semibold text-error">
                       Clear
                     </Text>
                   </Pressable>
@@ -949,11 +947,8 @@ export default function HomeScreen() {
           ) : hasNoCarePlans ? (
             /* Empty state */
             <View className="items-center px-8 py-12">
-              <View
-                className="h-20 w-20 items-center justify-center rounded-full"
-                style={{ backgroundColor: "#F0C9B8" }}
-              >
-                <Ionicons name="calendar-outline" size={40} color="#af674d" />
+              <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
+                <Ionicons name="calendar-outline" size={40} color={colors.primary} />
               </View>
               <Text className="mt-5 text-h2 font-semibold text-text-primary">
                 Nothing planned yet
@@ -968,15 +963,10 @@ export default function HomeScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Add ${preset.label}`}
                     onPress={() => handleQuickAdd(preset.type)}
-                    className="flex-row items-center gap-1.5 rounded-full px-4 py-2.5 active:opacity-80"
-                    style={{
-                      backgroundColor: "#FFFFFF",
-                      borderWidth: 1,
-                      borderColor: "#F0C9B8",
-                    }}
+                    className="flex-row items-center gap-1.5 rounded-full border border-primary-light bg-card px-4 py-2.5 active:opacity-80"
                   >
-                    <Ionicons name={preset.icon} size={16} color="#af674d" />
-                    <Text className="text-caption font-semibold" style={{ color: "#af674d" }}>
+                    <Ionicons name={preset.icon} size={16} color={colors.primary} />
+                    <Text className="text-caption font-semibold text-primary">
                       {preset.label}
                     </Text>
                   </Pressable>
@@ -989,10 +979,7 @@ export default function HomeScreen() {
               {visibleOverdue.length > 0 && (
                 <Animated.View layout={LinearTransition.duration(250)} className="px-5 pt-2">
                   <View className="mb-3 flex-row items-center justify-between">
-                    <Text
-                      className="text-h3 font-semibold"
-                      style={{ color: "#C0392B" }}
-                    >
+                    <Text className="text-h3 font-semibold text-danger">
                       Overdue
                     </Text>
                     <Text className="text-body text-text-secondary">
@@ -1032,16 +1019,10 @@ export default function HomeScreen() {
                       </Text>
                     </View>
                     {totalToday > 0 && (
-                      <View
-                        className="mt-2 overflow-hidden rounded-full"
-                        style={{ height: 6, backgroundColor: "#E8E4DF" }}
-                      >
+                      <View className="mt-2 h-[6px] overflow-hidden rounded-full bg-track">
                         <View
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${(completedToday / totalToday) * 100}%`,
-                            backgroundColor: "#6B8F71",
-                          }}
+                          className="h-full rounded-full bg-success"
+                          style={{ width: `${(completedToday / totalToday) * 100}%` }}
                         />
                       </View>
                     )}
@@ -1050,7 +1031,7 @@ export default function HomeScreen() {
                 {totalToday === 0 ? (
                   <Animated.View
                     entering={FadeIn.duration(300)}
-                    className="items-center rounded-card bg-white px-4 py-6"
+                    className="items-center rounded-card bg-card px-4 py-6"
                     style={{
                       shadowColor: "#000",
                       shadowOffset: { width: 0, height: 1 },
@@ -1059,7 +1040,7 @@ export default function HomeScreen() {
                       elevation: 1,
                     }}
                   >
-                    <Ionicons name={isToday ? "checkmark-circle" : "calendar-outline"} size={32} color={isToday ? "#6B8F71" : "#D1D5DB"} />
+                    <Ionicons name={isToday ? "checkmark-circle" : "calendar-outline"} size={32} color={isToday ? colors.success : colors.textFaint} />
                     <Text className="mt-2 text-body font-medium text-text-secondary">
                       {isToday ? "All done for today!" : "No activities for this day"}
                     </Text>
@@ -1087,16 +1068,10 @@ export default function HomeScreen() {
                           </Text>
                         </View>
                         {dayTotal > 0 && (
-                          <View
-                            className="mt-2 overflow-hidden rounded-full"
-                            style={{ height: 6, backgroundColor: "#E8E4DF" }}
-                          >
+                          <View className="mt-2 h-[6px] overflow-hidden rounded-full bg-track">
                             <View
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${(dayCompleted / dayTotal) * 100}%`,
-                                backgroundColor: "#6B8F71",
-                              }}
+                              className="h-full rounded-full bg-success"
+                              style={{ width: `${(dayCompleted / dayTotal) * 100}%` }}
                             />
                           </View>
                         )}
@@ -1113,12 +1088,9 @@ export default function HomeScreen() {
                               <Ionicons
                                 name={config.icon}
                                 size={15}
-                                color={config.color}
+                                color={colors.textWarm}
                               />
-                              <Text
-                                className="text-caption font-medium"
-                                style={{ color: config.color }}
-                              >
+                              <Text className="text-caption font-medium text-text-warm">
                                 {config.label}
                               </Text>
                             </View>
@@ -1159,12 +1131,9 @@ export default function HomeScreen() {
                           <Ionicons
                             name={config.icon}
                             size={15}
-                            color={config.color}
+                            color={colors.textWarm}
                           />
-                          <Text
-                            className="text-caption font-medium"
-                            style={{ color: config.color }}
-                          >
+                          <Text className="text-caption font-medium text-text-warm">
                             {config.label}
                           </Text>
                         </View>
@@ -1230,12 +1199,12 @@ export default function HomeScreen() {
               elevation: 6,
             }}
           >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Ionicons name="add" size={20} color={colors.onPrimary} />
             {/* Explicit text style: with the Tailwind classes, Android measured this
                 label at the default size, then drew it at 16 and clipped "activity". */}
             <Text
               numberOfLines={1}
-              style={{ fontSize: 16, lineHeight: 20, fontWeight: "500", color: "#FFFFFF" }}
+              style={{ fontSize: 16, lineHeight: 20, fontWeight: "500", color: colors.onPrimary }}
             >
               Add care activity
             </Text>
@@ -1283,7 +1252,7 @@ export default function HomeScreen() {
                       <MaterialCommunityIcons
                         name={petTypeIcon(pet.species)}
                         size={20}
-                        color={isActive ? "#af674d" : "#9CA3AF"}
+                        color={isActive ? colors.primary : colors.textMuted}
                       />
                     )}
                   </View>
@@ -1325,8 +1294,8 @@ export default function HomeScreen() {
             <View className="gap-2.5 px-4 pt-1">
               <ActionRow
                 icon="check"
-                iconBg="#E6F4EA"
-                iconColor="#6B8F71"
+                iconBg={colors.successLight}
+                iconColor={colors.success}
                 title="Complete"
                 description="Mark it as done"
                 onPress={() => {
@@ -1337,8 +1306,8 @@ export default function HomeScreen() {
               />
               <ActionRow
                 icon="close"
-                iconBg="#F6F4EE"
-                iconColor="#6B7280"
+                iconBg={colors.surface}
+                iconColor={colors.textSecondary}
                 title="Skip"
                 description="Skip it this time"
                 onPress={() => {
@@ -1414,6 +1383,7 @@ function RangeEndpointBox({
   const date = new Date(y, m - 1, d);
   const dayName = DAY_LABELS[date.getDay()];
   const monthLabel = RANGE_BOX_MONTHS[m - 1];
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -1426,13 +1396,13 @@ function RangeEndpointBox({
         style={{
           height: 60,
           borderRadius: 14,
-          backgroundColor: "#af674d",
+          backgroundColor: colors.primary,
         }}
       >
         <Text style={{ fontSize: 10, fontWeight: "700", color: "rgba(255,255,255,0.85)" }}>
           {label}
         </Text>
-        <Text style={{ fontSize: 13, fontWeight: "700", color: "#FFFFFF", marginTop: 2 }}>
+        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.onPrimary, marginTop: 2 }}>
           {dayName}, {monthLabel} {d}
         </Text>
       </View>
@@ -1454,26 +1424,27 @@ function PastDayBox({
   const sameYear = dateStr.slice(0, 4) === todayStr.slice(0, 4);
   const dateLabel = `${DAY_LABELS[date.getDay()]}, ${RANGE_BOX_MONTHS[m - 1]} ${d}${sameYear ? "" : `, ${y}`}`;
   const ago = formatDaysAgo(daysBefore(dateStr, todayStr));
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Viewing a past day, ${dateLabel}, ${ago}`}
       accessibilityHint="Opens the calendar to pick another day"
       onPress={onPress}
-      className="h-[60px] flex-1 flex-row items-center rounded-[14px] border-[1.5px] border-dashed border-[#b58371] bg-tip px-3 active:opacity-80"
+      className="h-[60px] flex-1 flex-row items-center rounded-[14px] border-[1.5px] border-dashed border-clay bg-tip px-3 active:opacity-80"
     >
-      <View className="h-9 w-9 items-center justify-center rounded-full bg-white">
-        <Ionicons name="time-outline" size={18} color="#b58371" />
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-card">
+        <Ionicons name="time-outline" size={18} color={colors.clay} />
       </View>
       <View className="ml-2.5 flex-1">
-        <Text numberOfLines={1} className="text-[11px] font-bold text-[#b58371]">
+        <Text numberOfLines={1} className="text-[11px] font-bold text-clay">
           Past day · {ago}
         </Text>
         <Text numberOfLines={1} className="mt-0.5 text-[15px] font-bold text-text-primary">
           {dateLabel}
         </Text>
       </View>
-      <Ionicons name="calendar-outline" size={16} color="#b58371" />
+      <Ionicons name="calendar-outline" size={16} color={colors.clay} />
     </Pressable>
   );
 }
@@ -1594,7 +1565,7 @@ function OccurrenceRow({
           <SwipeAction
             icon="create-outline"
             label="Edit"
-            className="bg-[#E8965A]"
+            className="bg-accent"
             onPress={() => runAfterClosing(onEdit)}
           />
         </Animated.View>
@@ -1633,6 +1604,7 @@ function SwipeAction({
   className: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -1641,8 +1613,8 @@ function SwipeAction({
       style={{ width: SWIPE_ACTION_WIDTH, marginLeft: SWIPE_ACTION_GAP }}
       className={`items-center justify-center rounded-[16px] active:opacity-80 ${className}`}
     >
-      <Ionicons name={icon} size={20} color="#FFFFFF" />
-      <Text className="mt-0.5 text-[11px] font-semibold text-white">{label}</Text>
+      <Ionicons name={icon} size={20} color={colors.onPrimary} />
+      <Text className="mt-0.5 text-[11px] font-semibold text-on-primary">{label}</Text>
     </Pressable>
   );
 }

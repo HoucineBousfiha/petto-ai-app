@@ -1,5 +1,4 @@
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AddCareForm } from "@/components/AddCareSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
@@ -14,7 +13,6 @@ export default function AddCarePlanScreen() {
   return (
     <ScreenBackground>
       <Stack.Screen options={{ headerShown: false }} />
-      <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         {petId ? (
           <AddCareForm

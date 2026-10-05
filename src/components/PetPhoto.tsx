@@ -1,11 +1,16 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { View } from "react-native";
 import { ImageWithSkeleton } from "./ImageWithSkeleton";
-import { SHEET_COLORS } from "./sheet";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
+import { useTheme } from "@/theme";
+import { usePetArt } from "@/theme/pet-art";
 import { petTypeIcon } from "@/utils/pet-details";
 
-/** A pet's round photo, or its type's icon until it has one. `ring` marks the active pet. */
+/**
+ * A pet's round photo. Until it has one: its illustrated portrait, as on My
+ * Pets, or else its type's icon. `ring` marks the active pet.
+ */
 export function PetPhoto({
   photoUrl,
   species,
@@ -20,10 +25,12 @@ export function PetPhoto({
   // Thumbnails are 80px, too soft for anything bigger than the menu's avatars.
   const uri = getPetImageUrl(photoUrl, size > 48 ? "avatar" : "thumbnail");
   const inner = ring ? size - 6 : size;
+  const { colors } = useTheme();
+  const art = usePetArt(species);
   return (
     <View
       className={`items-center justify-center rounded-full ${
-        ring ? "border-2 border-primary-light bg-white" : ""
+        ring ? "border-2 border-primary-light bg-card" : ""
       }`}
       style={{ width: size, height: size }}
     >
@@ -38,11 +45,13 @@ export function PetPhoto({
             style={{ width: inner, height: inner, borderRadius: inner / 2 }}
             contentFit="cover"
           />
+        ) : art.illustration ? (
+          <Image source={art.illustration} contentFit="cover" style={{ width: inner, height: inner }} />
         ) : (
           <MaterialCommunityIcons
             name={petTypeIcon(species)}
             size={Math.round(inner * 0.45)}
-            color={SHEET_COLORS.primary}
+            color={colors.primary}
           />
         )}
       </View>

@@ -1,34 +1,37 @@
+const plugin = require("tailwindcss/plugin");
+const palette = require("./src/theme/palette");
+
+// Every colour is a CSS variable, so one class (`bg-card`, `text-text-primary`)
+// follows the app's colour scheme by itself. The values live in
+// src/theme/palette.js; NativeWind switches the variables with the scheme.
+
+const toKebab = (token) => token.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+/** "#af674d" -> "175 103 77", so classes can still take an opacity (`bg-primary/10`). */
+const toChannels = (hex) => {
+  const value = parseInt(hex.slice(1), 16);
+  return `${(value >> 16) & 255} ${(value >> 8) & 255} ${value & 255}`;
+};
+
+const toVariables = (colors) =>
+  Object.fromEntries(
+    Object.entries(colors).map(([token, hex]) => [`--color-${toKebab(token)}`, toChannels(hex)]),
+  );
+
+const colors = Object.fromEntries(
+  Object.keys(palette.light).map((token) => {
+    const name = toKebab(token);
+    return [name, `rgb(var(--color-${name}) / <alpha-value>)`];
+  }),
+);
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./src/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      colors: {
-        primary: "#af674d",
-        "primary-light": "#F0C9B8",
-        success: "#6B8F71",
-        "success-light": "#E6F4EA",
-        error: "#E36A5A",
-        background: "#fefaf5",
-        "background-warm": "#FDF5EF",
-        surface: "#F6F4EE",
-        "surface-light": "#E6F4EA",
-        "text-primary": "#1F2937",
-        "text-secondary": "#6B7280",
-        border: "#E5E7EB",
-        // Sheets and forms (src/components/sheet): white cards on the cream
-        // surface, warm-toned controls inside them.
-        "card-line": "#F0E8E0", // card borders
-        line: "#EAE2DA", // borders of tiles, pills and fields
-        field: "#FFFDFB", // tiles, pills and fields at rest
-        well: "#FBF7F3", // inset tracks, e.g. the time stepper
-        tint: "#FDF3EC", // highlighted rows and selected list items
-        "tint-line": "#F3E2D6",
-        tip: "#F3EEE8", // tip and info cards
-        "danger-tint": "#FDECEA", // delete buttons at rest
-        "danger-line": "#F8D3CC",
-      },
+      colors,
       fontSize: {
         h1: ["28px", { lineHeight: "34px", fontWeight: "700" }],
         h2: ["20px", { lineHeight: "26px", fontWeight: "600" }],
@@ -43,5 +46,14 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addBase }) => {
+      addBase({
+        ":root": toVariables(palette.light),
+        "@media (prefers-color-scheme: dark)": {
+          ":root": toVariables(palette.dark),
+        },
+      });
+    }),
+  ],
 };

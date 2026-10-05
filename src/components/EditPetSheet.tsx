@@ -21,8 +21,6 @@ import {
   ChoicePill,
   ChoiceTile,
   FieldLabel,
-  RAISED_SHADOW,
-  SHEET_COLORS,
   SheetCard,
   SheetFooter,
   SheetHeader,
@@ -33,6 +31,7 @@ import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useApi } from "@/hooks/use-api";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
+import { useTheme } from "@/theme";
 import {
   formatBirthdate,
   formatPetAge,
@@ -173,6 +172,7 @@ function EditPetForm({
   onSaved: (pet: Pet) => void;
 }) {
   const { apiFetch } = useApi();
+  const { colors } = useTheme();
   const imagePicker = useImagePicker();
   const [form, setForm] = useState(() => toForm(pet));
   const [photoRemoved, setPhotoRemoved] = useState(false);
@@ -312,7 +312,7 @@ function EditPetForm({
                     <MaterialCommunityIcons
                       name="camera-plus-outline"
                       size={26}
-                      color={SHEET_COLORS.primary}
+                      color={colors.primary}
                     />
                   </View>
                 )}
@@ -323,15 +323,15 @@ function EditPetForm({
                     icon="camera-outline"
                     label="Change photo"
                     onPress={pickPhoto}
-                    className="bottom-0 right-0 bg-white"
-                    color={SHEET_COLORS.primary}
+                    className="bottom-0 right-0 bg-card"
+                    color={colors.primary}
                   />
                   <PhotoBadge
                     icon="close"
                     label="Remove photo"
                     onPress={removePhoto}
                     className="right-0 top-0 bg-danger-tint"
-                    color={SHEET_COLORS.error}
+                    color={colors.error}
                   />
                 </>
               )}
@@ -541,6 +541,7 @@ function PhotoBadge({
   className: string;
   color: string;
 }) {
+  const { shadows } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -548,7 +549,7 @@ function PhotoBadge({
       onPress={onPress}
       hitSlop={6}
       className={`absolute h-7 w-7 items-center justify-center rounded-full border border-card-line active:opacity-70 ${className}`}
-      style={RAISED_SHADOW}
+      style={shadows.raised}
     >
       <Ionicons name={icon} size={15} color={color} />
     </Pressable>
@@ -561,6 +562,7 @@ function PhotoBadge({
  */
 function BirthdayField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [showIosPicker, setShowIosPicker] = useState(false);
+  const { colors, scheme } = useTheme();
   const parsed = parseBirthdate(value);
   const today = new Date();
   const pickerValue = parsed ? new Date(parsed.year, parsed.month, 1) : today;
@@ -592,10 +594,10 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
         onPress={open}
         className="h-11 flex-row items-center rounded-input border border-line bg-field px-3.5 active:opacity-80"
       >
-        <MaterialCommunityIcons name="cake-variant-outline" size={20} color={SHEET_COLORS.faint} />
+        <MaterialCommunityIcons name="cake-variant-outline" size={20} color={colors.textMuted} />
         <Text
           numberOfLines={1}
-          className={`ml-2.5 flex-1 text-body ${shown ? "text-text-primary" : "text-[#9CA3AF]"}`}
+          className={`ml-2.5 flex-1 text-body ${shown ? "text-text-primary" : "text-text-muted"}`}
         >
           {shown || "Month and year"}
         </Text>
@@ -609,10 +611,10 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
             }}
             hitSlop={8}
           >
-            <Ionicons name="close-circle" size={18} color={SHEET_COLORS.faint} />
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </Pressable>
         ) : (
-          <Ionicons name="chevron-down" size={16} color={SHEET_COLORS.faint} />
+          <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
         )}
       </Pressable>
       {Platform.OS === "ios" && showIosPicker && (
@@ -621,6 +623,7 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
             value={pickerValue}
             mode="date"
             display="spinner"
+            themeVariant={scheme}
             maximumDate={today}
             onChange={(_, date) => {
               if (date) pick(date);
