@@ -21,6 +21,7 @@ import {
   TipCard,
 } from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
+import { getT, useT, type Messages } from "@/i18n";
 import type { ComputedOccurrence, RepeatRule } from "@/server/care/types";
 import { useTheme } from "@/theme";
 import { useCareTypeIcons } from "@/theme/care-types";
@@ -28,35 +29,28 @@ import { useCareTypeIcons } from "@/theme/care-types";
 /** How far ahead an occurrence can move: the week Home loads. */
 const MAX_DAYS_AHEAD = 7;
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-function describeRepeat(rule: RepeatRule): string {
+function describeRepeat(rule: RepeatRule, t: Messages): string {
   switch (rule.type) {
     case "once":
-      return "One-time";
+      return t.care.oneTime;
     case "weekdays": {
       const days = [...(rule.weekdays ?? [])].sort();
-      if (days.length === 7) return "Every day";
-      return `Every ${days.map((d) => DAY_NAMES[d]).join(", ")}`;
+      if (days.length === 7) return t.care.everyDay;
+      return t.care.everyWeekdays(days);
     }
     case "interval": {
       const n = rule.intervalDays ?? 1;
-      return n === 1 ? "Every day" : `Every ${n} days`;
+      return n === 1 ? t.care.everyDay : t.care.everyNDays(n);
     }
     default:
-      return "Every day";
+      return t.care.everyDay;
   }
 }
 
-function formatClock(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-}
-
 /** "today at 8:00 PM", "Tue, Oct 6 at 8:00 AM". */
-function describeSlot(date: string, time: string): string {
-  const relative = relativeDay(date);
-  return `${relative ? relative.toLowerCase() : formatDay(date)} at ${formatClock(time)}`;
+function describeSlot(date: string, time: string, t: Messages): string {
+  const [h, m] = time.split(":").map(Number);
+  return t.care.slot(relativeDay(date), formatDay(date, t), t.dates.time(h, m));
 }
 
 type EditOccurrenceSheetProps = {
@@ -123,6 +117,7 @@ function EditOccurrenceForm({
 }) {
   const { editOccurrence } = useCareActions();
   const { colors } = useTheme();
+  const t = useT();
   const careTypeIcons = useCareTypeIcons();
 
   const [dueDate, setDueDate] = useState(occurrence.dueDate);
@@ -153,30 +148,31 @@ function EditOccurrenceForm({
       onSaved();
       onClose();
     } catch (err) {
-      const { message, status } = err as Error & { status?: number };
+      const { status } = err as Error & { status?: number };
+      const t = getT();
       // Completed, skipped or deleted elsewhere in the meantime: there's nothing left to edit.
       if (status === 409) {
-        Alert.alert("Can't edit this activity", message);
+        Alert.alert(t.care.cantEdit, t.care.cantEditBody);
         onSaved();
         onClose();
         return;
       }
-      Alert.alert("Error", "Failed to save your changes. Try again.");
+      Alert.alert(t.common.error, t.care.saveFailed);
       setSaving(false);
     }
   };
 
   const confirmDelete = () => {
-    const when = describeSlot(occurrence.dueDate, occurrence.dueTime);
+    const when = describeSlot(occurrence.dueDate, occurrence.dueTime, t);
     Alert.alert(
-      "Delete this activity?",
+      t.care.deleteTitle,
       repeats
-        ? `${occurrence.title} ${when} will be removed. Your other ${occurrence.title} activities stay as they are.`
-        : `${occurrence.title} ${when} will be removed from your schedule.`,
+        ? t.care.deleteRepeating(occurrence.title, when)
+        : t.care.deleteOnce(occurrence.title, when),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t.common.cancel, style: "cancel" },
         {
-          text: "Delete",
+          text: t.common.delete,
           style: "destructive",
           onPress: () => {
             onDelete(occurrence);
@@ -190,8 +186,8 @@ function EditOccurrenceForm({
   return (
     <View className="flex-1">
       <SheetHeader
-        title="Edit Activity"
-        subtitle={repeats ? "Changes apply to this one only" : undefined}
+        title={t.care.editActivity}
+        subtitle={repeats ? t.care.thisOneOnly : undefined}
         onBack={onClose}
         onClose={onClose}
       />
@@ -225,13 +221,13 @@ function EditOccurrenceForm({
                 numberOfLines={1}
                 className="mt-0.5 text-[13px] font-medium leading-[17px] text-text-secondary"
               >
-                {[petName, describeRepeat(occurrence.repeatRule)].filter(Boolean).join(" · ")}
+                {[petName, describeRepeat(occurrence.repeatRule, t)].filter(Boolean).join(" · ")}
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Delete this activity"
-              accessibilityHint={repeats ? "Removes only this one" : "Removes it from your schedule"}
+              accessibilityLabel={t.care.deleteActivity}
+              accessibilityHint={repeats ? t.care.removesOnlyThis : t.care.removesFromSchedule}
               onPress={confirmDelete}
               hitSlop={6}
               className="ml-3 h-10 w-10 items-center justify-center rounded-full bg-danger-tint active:opacity-70"
@@ -247,15 +243,17 @@ function EditOccurrenceForm({
 
         <SheetCard
           icon="calendar-clock-outline"
-          title="When"
-          subtitle={repeats ? "Move just this one" : "Pick a new day or time"}
+          title={t.care.when}
+          subtitle={repeats ? t.care.moveJustThis : t.care.pickNewTime}
           accessory={
             <View className="rounded-full border border-line px-2.5 py-1">
-              <Text className="text-caption font-medium text-text-secondary">24h</Text>
+              <Text className="text-caption font-medium text-text-secondary">
+                {t.common.hours24}
+              </Text>
             </View>
           }
         >
-          <FieldLabel>Day</FieldLabel>
+          <FieldLabel>{t.care.day}</FieldLabel>
           <DateStepper
             value={dueDate}
             onChange={setDueDate}
@@ -263,14 +261,14 @@ function EditOccurrenceForm({
             max={addDays(today, MAX_DAYS_AHEAD)}
           />
           <View className="mt-3">
-            <FieldLabel>Time</FieldLabel>
+            <FieldLabel>{t.care.time}</FieldLabel>
           </View>
           <TimeStepper value={dueTime} onChange={setDueTime} />
           {awayFromSlot && (
             <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Move back to ${describeSlot(occurrence.date, occurrence.time)}`}
+                accessibilityLabel={t.care.moveBackTo(describeSlot(occurrence.date, occurrence.time, t))}
                 onPress={() => {
                   setDueDate(occurrence.date);
                   setDueTime(occurrence.time);
@@ -279,7 +277,7 @@ function EditOccurrenceForm({
               >
                 <Ionicons name="arrow-undo" size={14} color={colors.primary} />
                 <Text className="text-caption font-semibold text-primary">
-                  Back to {describeSlot(occurrence.date, occurrence.time)}
+                  {t.care.backTo(describeSlot(occurrence.date, occurrence.time, t))}
                 </Text>
               </Pressable>
             </Animated.View>
@@ -288,8 +286,8 @@ function EditOccurrenceForm({
 
         <SheetCard
           icon={remindersOn ? "bell-outline" : "bell-off-outline"}
-          title="Reminder"
-          subtitle={repeats ? "Just for this one" : "When to notify you"}
+          title={t.care.reminder}
+          subtitle={repeats ? t.care.justThisOne : t.care.whenToNotify}
         >
           <ReminderToggle value={remindersOn} onChange={setRemindersOn} />
           {remindersOn && (
@@ -298,7 +296,7 @@ function EditOccurrenceForm({
               exiting={FadeOut.duration(120)}
               className="mt-3"
             >
-              <FieldLabel>Heads-up</FieldLabel>
+              <FieldLabel>{t.care.headsUp}</FieldLabel>
               <RemindBeforeSelect
                 type={occurrence.type}
                 repeat={occurrence.repeatRule}
@@ -314,15 +312,15 @@ function EditOccurrenceForm({
         ) : (
           <TipCard
             icon="bell-off-outline"
-            title="No reminder for this one"
-            body="You won't get a notification for it."
+            title={t.care.noReminderThisOne}
+            body={t.care.noReminderThisOneBody}
           />
         )}
       </ScrollView>
 
       <SheetFooter>
         <PrimaryButton
-          label="Save"
+          label={t.common.save}
           onPress={handleSave}
           loading={saving}
           disabled={!changed}

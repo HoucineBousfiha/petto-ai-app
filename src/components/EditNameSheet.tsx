@@ -1,6 +1,7 @@
 import { useUser } from "@clerk/expo";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
+import { getT, useT } from "@/i18n";
 import { BottomSheet } from "./BottomSheet";
 import { PrimaryButton } from "./PrimaryButton";
 import {
@@ -32,11 +33,13 @@ function NameForm({ onClose }: { onClose: () => void }) {
   const [firstName, setFirstName] = useState(user?.firstName ?? "");
   const [lastName, setLastName] = useState(user?.lastName ?? "");
   const [saving, setSaving] = useState(false);
+  const t = useT();
 
   const handleSave = async () => {
     const first = firstName.trim();
     if (!first) {
-      Alert.alert("Name required", "Enter at least your first name.");
+      const t = getT();
+      Alert.alert(t.common.nameRequired, t.editName.firstNameRequired);
       return;
     }
     setSaving(true);
@@ -44,31 +47,36 @@ function NameForm({ onClose }: { onClose: () => void }) {
       await user?.update({ firstName: first, lastName: lastName.trim() });
       onClose();
     } catch {
-      Alert.alert("Couldn't save", "Something went wrong. Please try again.");
+      const t = getT();
+      Alert.alert(t.common.couldntSave, t.common.pleaseTryAgain);
       setSaving(false);
     }
   };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <SheetHeader title="Edit name" subtitle="How Petto greets you" onClose={onClose} />
+      <SheetHeader title={t.editName.title} subtitle={t.editName.subtitle} onClose={onClose} />
       <View className="px-4 pt-1">
-        <SheetCard icon="account-outline" title="Your name" subtitle="Shown on your account">
-          <FieldLabel>First name</FieldLabel>
+        <SheetCard
+          icon="account-outline"
+          title={t.editName.yourName}
+          subtitle={t.editName.shownOnAccount}
+        >
+          <FieldLabel>{t.editName.firstName}</FieldLabel>
           <SheetTextField
             value={firstName}
             onChangeText={setFirstName}
-            placeholder="First name"
+            placeholder={t.editName.firstName}
             autoCapitalize="words"
             autoComplete="name-given"
             textContentType="givenName"
           />
           <View className="mt-3">
-            <FieldLabel>Last name</FieldLabel>
+            <FieldLabel>{t.editName.lastName}</FieldLabel>
             <SheetTextField
               value={lastName}
               onChangeText={setLastName}
-              placeholder="Last name (optional)"
+              placeholder={t.editName.lastNamePlaceholder}
               autoCapitalize="words"
               autoComplete="name-family"
               textContentType="familyName"
@@ -79,9 +87,9 @@ function NameForm({ onClose }: { onClose: () => void }) {
         </SheetCard>
       </View>
       <SheetFooter compact>
-        <SecondaryButton label="Cancel" onPress={onClose} />
+        <SecondaryButton label={t.common.cancel} onPress={onClose} />
         <PrimaryButton
-          label="Save"
+          label={t.common.save}
           icon="checkmark"
           loading={saving}
           className="flex-1"

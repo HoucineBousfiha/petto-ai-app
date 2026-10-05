@@ -1,3 +1,5 @@
+import { MESSAGES, type Messages } from "@/i18n/messages";
+import { DEFAULT_LANGUAGE, type Language } from "../language";
 import type { RepeatRule } from "./types";
 
 export type SuggestionTemplate = {
@@ -18,57 +20,60 @@ type PetInfo = {
 
 const DAILY: RepeatRule = { type: "daily" };
 
-const SPECIES_RULES: Record<string, (pet: PetInfo) => SuggestionTemplate[]> = {
-  dog: (pet) => {
+/** Suggestion titles, in the owner's language: they become the activities' names. */
+type Titles = Messages["suggestions"];
+
+const SPECIES_RULES: Record<string, (pet: PetInfo, titles: Titles) => SuggestionTemplate[]> = {
+  dog: (pet, titles) => {
     const base: SuggestionTemplate[] = [
-      { type: "feeding", title: "Breakfast", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
-      { type: "feeding", title: "Dinner", suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
-      { type: "exercise", title: "Morning walk", suggestedTime: "07:30", repeatRule: DAILY, isPreselected: false },
-      { type: "exercise", title: "Evening walk", suggestedTime: "18:30", repeatRule: DAILY, isPreselected: false },
+      { type: "feeding", title: titles.breakfast, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
+      { type: "feeding", title: titles.dinner, suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
+      { type: "exercise", title: titles.morningWalk, suggestedTime: "07:30", repeatRule: DAILY, isPreselected: false },
+      { type: "exercise", title: titles.eveningWalk, suggestedTime: "18:30", repeatRule: DAILY, isPreselected: false },
     ];
     if (isHighActivity(pet)) {
       base.push({
-        type: "exercise", title: "Midday walk", suggestedTime: "12:30",
+        type: "exercise", title: titles.middayWalk, suggestedTime: "12:30",
         repeatRule: DAILY, isPreselected: false,
       });
     }
     return base;
   },
 
-  cat: (pet) => {
+  cat: (_pet, titles) => {
     const base: SuggestionTemplate[] = [
-      { type: "feeding", title: "Breakfast", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
-      { type: "feeding", title: "Dinner", suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
-      { type: "exercise", title: "Play session", suggestedTime: "17:00", repeatRule: DAILY, isPreselected: false },
-      { type: "grooming", title: "Litter check", suggestedTime: "09:00", repeatRule: DAILY, isPreselected: false },
+      { type: "feeding", title: titles.breakfast, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
+      { type: "feeding", title: titles.dinner, suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
+      { type: "exercise", title: titles.playSession, suggestedTime: "17:00", repeatRule: DAILY, isPreselected: false },
+      { type: "grooming", title: titles.litterCheck, suggestedTime: "09:00", repeatRule: DAILY, isPreselected: false },
     ];
     return base;
   },
 
-  bird: () => [
-    { type: "feeding", title: "Morning feed", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
-    { type: "feeding", title: "Evening feed", suggestedTime: "17:00", repeatRule: DAILY, isPreselected: true },
-    { type: "custom", title: "Fresh water", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: false },
-    { type: "grooming", title: "Cage cleaning", suggestedTime: "10:00", repeatRule: { type: "weekdays", weekdays: [6] }, isPreselected: false },
+  bird: (_pet, titles) => [
+    { type: "feeding", title: titles.morningFeed, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
+    { type: "feeding", title: titles.eveningFeed, suggestedTime: "17:00", repeatRule: DAILY, isPreselected: true },
+    { type: "custom", title: titles.freshWater, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: false },
+    { type: "grooming", title: titles.cageCleaning, suggestedTime: "10:00", repeatRule: { type: "weekdays", weekdays: [6] }, isPreselected: false },
   ],
 
-  fish: () => [
-    { type: "feeding", title: "Feeding", suggestedTime: "09:00", repeatRule: DAILY, isPreselected: true },
-    { type: "custom", title: "Water check", suggestedTime: "09:00", repeatRule: DAILY, isPreselected: false },
-    { type: "grooming", title: "Tank cleaning", suggestedTime: "10:00", repeatRule: { type: "weekdays", weekdays: [6] }, isPreselected: false },
+  fish: (_pet, titles) => [
+    { type: "feeding", title: titles.feeding, suggestedTime: "09:00", repeatRule: DAILY, isPreselected: true },
+    { type: "custom", title: titles.waterCheck, suggestedTime: "09:00", repeatRule: DAILY, isPreselected: false },
+    { type: "grooming", title: titles.tankCleaning, suggestedTime: "10:00", repeatRule: { type: "weekdays", weekdays: [6] }, isPreselected: false },
   ],
 
-  rabbit: () => [
-    { type: "feeding", title: "Morning hay & pellets", suggestedTime: "07:30", repeatRule: DAILY, isPreselected: true },
-    { type: "feeding", title: "Evening vegetables", suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
-    { type: "custom", title: "Fresh water", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: false },
-    { type: "exercise", title: "Free roam time", suggestedTime: "17:00", repeatRule: DAILY, isPreselected: false },
+  rabbit: (_pet, titles) => [
+    { type: "feeding", title: titles.morningHay, suggestedTime: "07:30", repeatRule: DAILY, isPreselected: true },
+    { type: "feeding", title: titles.eveningVegetables, suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
+    { type: "custom", title: titles.freshWater, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: false },
+    { type: "exercise", title: titles.freeRoam, suggestedTime: "17:00", repeatRule: DAILY, isPreselected: false },
   ],
 
-  hamster: () => [
-    { type: "feeding", title: "Feeding", suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
-    { type: "custom", title: "Fresh water", suggestedTime: "18:00", repeatRule: DAILY, isPreselected: false },
-    { type: "grooming", title: "Cage spot clean", suggestedTime: "10:00", repeatRule: DAILY, isPreselected: false },
+  hamster: (_pet, titles) => [
+    { type: "feeding", title: titles.feeding, suggestedTime: "18:00", repeatRule: DAILY, isPreselected: true },
+    { type: "custom", title: titles.freshWater, suggestedTime: "18:00", repeatRule: DAILY, isPreselected: false },
+    { type: "grooming", title: titles.cageSpotClean, suggestedTime: "10:00", repeatRule: DAILY, isPreselected: false },
   ],
 };
 
@@ -82,21 +87,32 @@ function hasDietInfo(pet: PetInfo): boolean {
 
 function mentionsMedication(pet: PetInfo): boolean {
   const text = [pet.notes, pet.diet].filter(Boolean).join(" ").toLowerCase();
-  return /\b(medic|pill|tablet|injection|insulin|drops|supplement|prescription)\b/i.test(text);
+  // French words are matched from their start (\b can't follow "é" in a JS
+  // regex), and Arabic anywhere (\b doesn't see Arabic letters at all).
+  return (
+    /\b(medic|pill|tablet|injection|insulin|drops|supplement|prescription)\b/i.test(text) ||
+    /\b(médicament|comprimé|traitement|insuline|gouttes|ordonnance)/i.test(text) ||
+    /(دواء|أدوية|حبوب|أقراص|حقن|إنسولين|قطرات|مكمل)/.test(text)
+  );
 }
 
-function getFallbackSuggestions(): SuggestionTemplate[] {
+function getFallbackSuggestions(titles: Titles): SuggestionTemplate[] {
   return [
-    { type: "feeding", title: "Feeding", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
-    { type: "custom", title: "Fresh water", suggestedTime: "08:00", repeatRule: DAILY, isPreselected: false },
+    { type: "feeding", title: titles.feeding, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: true },
+    { type: "custom", title: titles.freshWater, suggestedTime: "08:00", repeatRule: DAILY, isPreselected: false },
   ];
 }
 
-export function generateSuggestions(pet: PetInfo): SuggestionTemplate[] {
+/** The care activities to suggest for a pet, titled in `language`. */
+export function generateSuggestions(
+  pet: PetInfo,
+  language: Language = DEFAULT_LANGUAGE,
+): SuggestionTemplate[] {
   const species = (pet.species ?? "").toLowerCase().trim();
+  const titles = MESSAGES[language].suggestions;
 
   const rulesFactory = SPECIES_RULES[species];
-  let suggestions = rulesFactory ? rulesFactory(pet) : getFallbackSuggestions();
+  let suggestions = rulesFactory ? rulesFactory(pet, titles) : getFallbackSuggestions(titles);
 
   if (hasDietInfo(pet)) {
     suggestions = suggestions.map((s) =>
@@ -107,7 +123,7 @@ export function generateSuggestions(pet: PetInfo): SuggestionTemplate[] {
   if (mentionsMedication(pet)) {
     suggestions.push({
       type: "medication",
-      title: "Medication",
+      title: titles.medication,
       suggestedTime: "09:00",
       repeatRule: DAILY,
       isPreselected: false,

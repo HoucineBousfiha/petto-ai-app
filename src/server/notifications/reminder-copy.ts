@@ -1,5 +1,6 @@
-import { formatLeadTime } from "../care/remind-before";
+import { MESSAGES } from "@/i18n/messages";
 import type { CareType } from "../care/types";
+import { DEFAULT_LANGUAGE, type Language } from "../language";
 
 // Leads the title so the kind of reminder reads at a glance, on Android and iOS alike.
 const TYPE_EMOJI: Record<CareType, string> = {
@@ -25,68 +26,10 @@ export const REMINDER_RELEVANCE: Record<CareType, number> = {
   custom: 0.5,
 };
 
-/** "18:30" → "6:30 PM", matching how times read on Home. */
-export function formatClockTime(time: string): string {
+/** "18:30" → "6:30 PM" (or "18:30", "6:30 م"), matching how times read on Home. */
+export function formatClockTime(time: string, language: Language = DEFAULT_LANGUAGE): string {
   const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${period}`;
-}
-
-function isWalk(activity: string): boolean {
-  return /walk/i.test(activity);
-}
-
-function dueHeadline(type: CareType, pet: string, activity: string): string {
-  switch (type) {
-    case "feeding":
-      return `Time to feed ${pet}`;
-    case "medication":
-      return `Time for ${pet}'s medication`;
-    case "exercise":
-      return isWalk(activity) ? `Time to walk ${pet}` : `Time for ${pet}'s exercise`;
-    case "grooming":
-      return `Grooming time for ${pet}`;
-    case "appointment":
-      return `Time for ${pet}'s appointment`;
-    default:
-      return `Reminder for ${pet}`;
-  }
-}
-
-/** `when` is "in 15 min" or "tomorrow". */
-function headsUpHeadline(type: CareType, pet: string, activity: string, when: string): string {
-  switch (type) {
-    case "feeding":
-      return `${pet}'s mealtime is ${when}`;
-    case "medication":
-      return `${pet}'s medication is due ${when}`;
-    case "exercise":
-      return isWalk(activity) ? `${pet}'s walk is ${when}` : `${pet}'s exercise is ${when}`;
-    case "grooming":
-      return `${pet}'s grooming is ${when}`;
-    case "appointment":
-      return `${pet}'s appointment is ${when}`;
-    default:
-      return `Coming up for ${pet} ${when}`;
-  }
-}
-
-/** What a heads-up gives the owner time to do, or null when there's nothing type-specific. */
-function headsUpTip(type: CareType, activity: string): string | null {
-  switch (type) {
-    case "feeding":
-      return "Get the food ready";
-    case "medication":
-      return "Have the dose ready";
-    case "exercise":
-      return isWalk(activity) ? "Grab the leash" : "Get ready to play";
-    case "grooming":
-      return "Get the supplies ready";
-    case "appointment":
-      return "Leave in time to get there";
-    default:
-      return null;
-  }
+  return MESSAGES[language].dates.time(h, m);
 }
 
 export type ReminderCopyInput = {
@@ -94,6 +37,8 @@ export type ReminderCopyInput = {
   type: CareType;
   activityTitle: string;
   dueTime: string;
+  /** The owner's language; English when unknown. */
+  language?: Language;
   /** Set for a heads-up sent ahead of the activity; absent for the reminder at its time. */
   headsUp?: {
     /** How long until the activity, as of sending. */
@@ -108,12 +53,13 @@ export type ReminderCopyInput = {
  * "Max's walk is in 15 min"; the in-app history shows an icon instead.
  */
 export function buildReminderHeadline(input: ReminderCopyInput): string {
-  const pet = input.petName.trim() || "your pet";
+  const t = MESSAGES[input.language ?? DEFAULT_LANGUAGE].reminders;
+  const pet = input.petName.trim() || t.yourPet;
   const activity = input.activityTitle.trim();
-  if (!input.headsUp) return dueHeadline(input.type, pet, activity);
+  if (!input.headsUp) return t.due(input.type, pet, activity);
   const { minutesUntilDue, dueTomorrow } = input.headsUp;
-  const when = dueTomorrow ? "tomorrow" : `in ${formatLeadTime(minutesUntilDue)}`;
-  return headsUpHeadline(input.type, pet, activity, when);
+  const when = dueTomorrow ? t.tomorrow : t.inMinutes(minutesUntilDue);
+  return t.headsUp(input.type, pet, activity, when);
 }
 
 /**
@@ -123,21 +69,24 @@ export function buildReminderHeadline(input: ReminderCopyInput): string {
  * "Vet checkup · tomorrow at 10:00 AM".
  */
 export function buildReminderCopy(input: ReminderCopyInput): { title: string; body: string } {
+  const language = input.language ?? DEFAULT_LANGUAGE;
+  const t = MESSAGES[language].reminders;
   const activity = input.activityTitle.trim();
-  const time = formatClockTime(input.dueTime);
+  const time = formatClockTime(input.dueTime, language);
   const headline = buildReminderHeadline(input);
 
   if (!input.headsUp) {
     const emoji = TYPE_EMOJI[input.type] ?? TYPE_EMOJI.custom;
-    return { title: `${emoji} ${headline}`, body: `${activity} · ${time}` };
+    return { title: `${emoji} ${headline}`, body: t.dueBody(activity, time) };
   }
 
   if (input.headsUp.dueTomorrow) {
-    return { title: `${HEADS_UP_EMOJI} ${headline}`, body: `${activity} · tomorrow at ${time}` };
+    return { title: `${HEADS_UP_EMOJI} ${headline}`, body: t.tomorrowBody(activity, time) };
   }
-  const tip = headsUpTip(input.type, activity);
+  const tip = t.tip(input.type, activity);
+  const body = t.atBody(activity, time);
   return {
     title: `${HEADS_UP_EMOJI} ${headline}`,
-    body: tip ? `${activity} at ${time} · ${tip}` : `${activity} at ${time}`,
+    body: tip ? t.withTip(body, tip) : body,
   };
 }

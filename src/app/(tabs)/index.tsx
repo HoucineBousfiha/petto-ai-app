@@ -12,6 +12,8 @@ import { useMenu } from "@/components/MenuSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { useActivePet } from "@/hooks/use-active-pet";
+import { getT, useT, type Messages } from "@/i18n";
+import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
@@ -19,7 +21,6 @@ import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets } from "@/hooks/use-pets";
 import type { CareType, ComputedOccurrence } from "@/server/care/types";
-import { formatLeadTime } from "@/server/care/remind-before";
 import { getPetImageUrl } from "@/utils/imagekit";
 import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -55,17 +56,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // under the custom bar's rounded top edge; on iOS it runs under the whole bar.
 const ADD_BUTTON_BOTTOM = Platform.OS === "android" ? ANDROID_TAB_BAR_RADIUS + 16 : 90;
 
-function formatTime(time: string): string {
+function formatTime(time: string, t: Messages): string {
   const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const displayH = h % 12 || 12;
-  return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+  return t.dates.time(h, m);
 }
 
 const TIME_PERIODS = {
-  morning: { label: "Morning", icon: "partly-sunny-outline" as const },
-  afternoon: { label: "Afternoon", icon: "sunny-outline" as const },
-  evening: { label: "Evening", icon: "moon-outline" as const },
+  morning: { icon: "partly-sunny-outline" as const },
+  afternoon: { icon: "sunny-outline" as const },
+  evening: { icon: "moon-outline" as const },
 } as const;
 
 type TimePeriod = keyof typeof TIME_PERIODS;
@@ -77,7 +76,7 @@ function getTimePeriod(time: string): TimePeriod {
   return "evening";
 }
 
-function formatDayHeading(dateStr: string): string {
+function formatDayHeading(dateStr: string, t: Messages): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   const date = new Date(y, m - 1, d);
   const tomorrow = new Date();
@@ -86,38 +85,37 @@ function formatDayHeading(dateStr: string): string {
   yesterday.setDate(yesterday.getDate() - 1);
 
   if (date.toDateString() === tomorrow.toDateString()) {
-    return "Tomorrow";
+    return t.dates.tomorrow;
   }
   if (date.toDateString() === yesterday.toDateString()) {
-    return "Yesterday";
+    return t.dates.yesterday;
   }
 
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}`;
+  return t.dates.weekdayDayMonth(date);
 }
 
-const QUICK_ADD_PRESETS = [
-  { type: "feeding" as CareType, label: "Feeding", icon: "restaurant" as const },
-  { type: "exercise" as CareType, label: "Walk", icon: "footsteps" as const },
-  { type: "medication" as CareType, label: "Medication", icon: "medkit" as const },
-  { type: "appointment" as CareType, label: "Vet visit", icon: "calendar" as const },
+const QUICK_ADD_PRESETS: {
+  type: CareType;
+  label: keyof Messages["home"]["quickAdd"];
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
+  { type: "feeding", label: "feeding", icon: "restaurant" },
+  { type: "exercise", label: "walk", icon: "footsteps" },
+  { type: "medication", label: "medication", icon: "medkit" },
+  { type: "appointment", label: "vetVisit", icon: "calendar" },
 ];
 
 const TYPE_FILTER_OPTIONS: {
   type: CareType;
-  label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { type: "feeding", label: "Feeding", icon: "restaurant-outline" },
-  { type: "medication", label: "Medication", icon: "medkit-outline" },
-  { type: "exercise", label: "Exercise", icon: "footsteps-outline" },
-  { type: "grooming", label: "Grooming", icon: "brush-outline" },
-  { type: "appointment", label: "Appointment", icon: "calendar-outline" },
-  { type: "custom", label: "Custom", icon: "ellipsis-horizontal" },
+  { type: "feeding", icon: "restaurant-outline" },
+  { type: "medication", icon: "medkit-outline" },
+  { type: "exercise", icon: "footsteps-outline" },
+  { type: "grooming", icon: "brush-outline" },
+  { type: "appointment", icon: "calendar-outline" },
+  { type: "custom", icon: "ellipsis-horizontal" },
 ];
-
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -130,15 +128,6 @@ function daysBefore(dateStr: string, todayStr: string): number {
   return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86_400_000);
 }
 
-function formatDaysAgo(days: number): string {
-  if (days === 1) return "Yesterday";
-  if (days < 14) return `${days} days ago`;
-  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
-  if (days < 365) return `${Math.floor(days / 30)} months ago`;
-  const years = Math.floor(days / 365);
-  return years === 1 ? "A year ago" : `${years} years ago`;
-}
-
 function getTimelineDays() {
   const now = new Date();
   return Array.from({ length: 4 }, (_, i) => {
@@ -146,7 +135,7 @@ function getTimelineDays() {
     return {
       date: d,
       dateStr: toDateStr(d),
-      day: DAY_LABELS[d.getDay()],
+      weekday: d.getDay(),
       dayNum: d.getDate(),
     };
   });
@@ -159,6 +148,7 @@ export default function HomeScreen() {
   const [sheetVisible, setSheetVisible] = useState(false);
   const { openMenu } = useMenu();
   const { colors, scheme } = useTheme();
+  const t = useT();
   const [addPetSheetVisible, setAddPetSheetVisible] = useState(false);
   const [actionSheetOcc, setActionSheetOcc] = useState<ComputedOccurrence | null>(null);
   // Kept after the edit sheet closes, so it slides away with its content.
@@ -302,7 +292,8 @@ export default function HomeScreen() {
           next.delete(key);
           return next;
         });
-        Alert.alert("Error", "Failed to complete. Please try again.");
+        const t = getT();
+        Alert.alert(t.common.error, t.home.failedComplete);
       }
     },
     [completeOccurrence, refetchCare],
@@ -327,7 +318,8 @@ export default function HomeScreen() {
           next.delete(key);
           return next;
         });
-        Alert.alert("Error", "Failed to skip. Please try again.");
+        const t = getT();
+        Alert.alert(t.common.error, t.home.failedSkip);
       }
     },
     [skipOccurrence, refetchCare],
@@ -348,7 +340,8 @@ export default function HomeScreen() {
         void refetchCare().then(restore);
       } catch {
         restore();
-        Alert.alert("Error", "Failed to delete. Please try again.");
+        const t = getT();
+        Alert.alert(t.common.error, t.home.failedDelete);
       }
     },
     [deleteOccurrence, refetchCare],
@@ -425,10 +418,10 @@ export default function HomeScreen() {
       <ScreenBackground className="items-center justify-center px-8">
         <Ionicons name="hourglass-outline" size={48} color={colors.primary} />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
-          Setting up your account
+          {t.home.settingUpAccount}
         </Text>
         <Text className="mt-2 text-center text-body text-text-secondary">
-          {"This usually takes just a moment."}
+          {t.home.settingUpBody}
         </Text>
         <ActivityIndicator
           size="small"
@@ -441,7 +434,7 @@ export default function HomeScreen() {
           className="mt-6 rounded-full bg-primary px-8 py-3 active:opacity-80"
         >
           <Text className="text-button font-semibold text-white">
-            Try again
+            {t.common.tryAgain}
           </Text>
         </Pressable>
       </ScreenBackground>
@@ -453,10 +446,10 @@ export default function HomeScreen() {
       <ScreenBackground className="items-center justify-center px-8">
         <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
-          Something went wrong
+          {t.common.somethingWentWrong}
         </Text>
         <Text className="mt-2 text-center text-body text-text-secondary">
-          {error}
+          {t.common.checkConnection}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -464,7 +457,7 @@ export default function HomeScreen() {
           className="mt-6 rounded-full bg-primary px-8 py-3 active:opacity-80"
         >
           <Text className="text-button font-semibold text-white">
-            Try again
+            {t.common.tryAgain}
           </Text>
         </Pressable>
       </ScreenBackground>
@@ -475,7 +468,7 @@ export default function HomeScreen() {
     return <Redirect href="/pet/new" />;
   }
 
-  const currentPetDetails = formatPetDetails(currentPet);
+  const currentPetDetails = formatPetDetails(currentPet, t);
   const hasTypeFilter = typeFilters.size > 0;
   const allOccurrences = [...overdue, ...today, ...upcoming]
     .filter((o) => !deletedKeys.has(occKey(o)))
@@ -552,7 +545,7 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Open menu"
+              accessibilityLabel={t.home.openMenu}
               onPress={openMenu}
               hitSlop={10}
               className="active:opacity-70"
@@ -562,9 +555,9 @@ export default function HomeScreen() {
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Switch pet, current: ${[currentPet.name, currentPetDetails]
-                .filter(Boolean)
-                .join(", ")}`}
+              accessibilityLabel={t.home.switchPet(
+                [currentPet.name, currentPetDetails].filter(Boolean).join(", "),
+              )}
               onPress={handlePetSwitcherPress}
               className="mx-3 shrink active:opacity-80"
             >
@@ -654,7 +647,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={
-                hasUnreadNotifications ? "Notifications, unread" : "Notifications"
+                hasUnreadNotifications ? t.home.notificationsUnread : t.home.notifications
               }
               onPress={() => router.push("/notifications")}
               hitSlop={10}
@@ -698,21 +691,21 @@ export default function HomeScreen() {
                   style={{ gap: 6, position: "absolute", left: 16, right: 16, top: 0, bottom: 0 }}
                 >
                   <RangeEndpointBox
-                    label="From"
+                    label={t.home.from}
                     dateStr={selectedRange.from}
                     onPress={() => setDatePickerVisible(true)}
                   />
                   <View className="items-center justify-center" style={{ width: 24 }}>
-                    <Ionicons name="arrow-forward" size={16} color={colors.primary} />
+                    <Ionicons name={FORWARD_ARROW} size={16} color={colors.primary} />
                   </View>
                   <RangeEndpointBox
-                    label="To"
+                    label={t.home.to}
                     dateStr={selectedRange.to}
                     onPress={() => setDatePickerVisible(true)}
                   />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Clear range"
+                    accessibilityLabel={t.home.clearRange}
                     onPress={() => setSelectedDate(todayStr)}
                     hitSlop={8}
                     className="items-center justify-center active:opacity-70"
@@ -743,13 +736,13 @@ export default function HomeScreen() {
                   />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Back to today"
+                    accessibilityLabel={t.home.backToToday}
                     onPress={() => setSelectedDate(todayStr)}
                     className="h-[60px] w-[76px] items-center justify-center rounded-[14px] bg-primary active:opacity-80"
                   >
                     <Ionicons name="today-outline" size={18} color={colors.onPrimary} />
                     <Text className="mt-0.5 text-[11px] font-bold text-white">
-                      Today
+                      {t.dates.today}
                     </Text>
                   </Pressable>
                 </Animated.View>
@@ -764,11 +757,12 @@ export default function HomeScreen() {
                   {timelineDays.map((wd) => {
                     const isSelected = wd.dateStr === selectedDate;
                     const isTodayCell = wd.dateStr === todayStr;
+                    const weekday = t.dates.weekdaysShort[wd.weekday];
                     return (
                       <Pressable
                         key={wd.dateStr}
                         accessibilityRole="button"
-                        accessibilityLabel={`${isTodayCell ? "Today" : wd.day} ${wd.dayNum}`}
+                        accessibilityLabel={`${isTodayCell ? t.dates.today : weekday} ${wd.dayNum}`}
                         accessibilityState={{ selected: isSelected }}
                         onPress={() => setSelectedDate(wd.dateStr)}
                         className="flex-1 items-center"
@@ -792,7 +786,7 @@ export default function HomeScreen() {
                                   : colors.textMuted,
                             }}
                           >
-                            {isTodayCell ? "Today" : wd.day}
+                            {isTodayCell ? t.dates.today : weekday}
                           </Text>
                           <Text
                             style={{
@@ -806,7 +800,7 @@ export default function HomeScreen() {
                               marginTop: 2,
                             }}
                           >
-                            {isTodayCell ? `${wd.day}, ${wd.dayNum}` : wd.dayNum}
+                            {isTodayCell ? t.dates.weekdayDay(weekday, wd.dayNum) : wd.dayNum}
                           </Text>
                         </View>
                       </Pressable>
@@ -814,7 +808,7 @@ export default function HomeScreen() {
                   })}
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Open calendar"
+                    accessibilityLabel={t.home.openCalendar}
                     onPress={() => setDatePickerVisible(true)}
                     className="items-center"
                     style={{ width: 68 }}
@@ -842,7 +836,7 @@ export default function HomeScreen() {
                           marginTop: 2,
                         }}
                       >
-                        Calendar
+                        {t.home.calendar}
                       </Text>
                     </View>
                   </Pressable>
@@ -861,11 +855,12 @@ export default function HomeScreen() {
               >
                 {TYPE_FILTER_OPTIONS.map((opt) => {
                   const selected = typeFilters.has(opt.type);
+                  const label = t.care.types[opt.type];
                   return (
                     <Pressable
                       key={opt.type}
                       accessibilityRole="button"
-                      accessibilityLabel={`Filter by ${opt.label}`}
+                      accessibilityLabel={t.home.filterBy(label)}
                       accessibilityState={{ selected }}
                       onPress={() => toggleTypeFilter(opt.type)}
                       className="flex-row items-center gap-1.5 rounded-full active:opacity-80"
@@ -889,7 +884,7 @@ export default function HomeScreen() {
                           fontWeight: "500",
                         }}
                       >
-                        {opt.label}
+                        {label}
                       </Text>
                     </Pressable>
                   );
@@ -897,7 +892,7 @@ export default function HomeScreen() {
                 {hasTypeFilter && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Clear all filters"
+                    accessibilityLabel={t.home.clearFilters}
                     onPress={clearTypeFilters}
                     className="flex-row items-center gap-1 rounded-full active:opacity-80"
                     style={{
@@ -910,7 +905,7 @@ export default function HomeScreen() {
                   >
                     <Ionicons name="close-circle" size={14} color={colors.error} />
                     <Text className="text-caption font-semibold text-error">
-                      Clear
+                      {t.home.clear}
                     </Text>
                   </Pressable>
                 )}
@@ -930,7 +925,8 @@ export default function HomeScreen() {
             needsOffscreenAlphaCompositing
             entering={() => {
               "worklet";
-              const offset = slideDirection.current === "right" ? 50 : -50;
+              // The next day comes in from the end of the line: the right, or the left in Arabic.
+              const offset = (slideDirection.current === "right" ? 50 : -50) * READING_DIRECTION;
               return {
                 initialValues: { transform: [{ translateX: offset }], opacity: 0 },
                 animations: {
@@ -951,23 +947,23 @@ export default function HomeScreen() {
                 <Ionicons name="calendar-outline" size={40} color={colors.primary} />
               </View>
               <Text className="mt-5 text-h2 font-semibold text-text-primary">
-                Nothing planned yet
+                {t.home.nothingPlanned}
               </Text>
               <Text className="mt-2 text-center text-body text-text-secondary">
-                Add your first care activity for {currentPet.name}.
+                {t.home.addFirstActivity(currentPet.name)}
               </Text>
               <View className="mt-6 flex-row flex-wrap justify-center gap-2">
                 {QUICK_ADD_PRESETS.map((preset) => (
                   <Pressable
                     key={preset.type}
                     accessibilityRole="button"
-                    accessibilityLabel={`Add ${preset.label}`}
+                    accessibilityLabel={t.home.addPreset(t.home.quickAdd[preset.label])}
                     onPress={() => handleQuickAdd(preset.type)}
                     className="flex-row items-center gap-1.5 rounded-full border border-primary-light bg-card px-4 py-2.5 active:opacity-80"
                   >
                     <Ionicons name={preset.icon} size={16} color={colors.primary} />
                     <Text className="text-caption font-semibold text-primary">
-                      {preset.label}
+                      {t.home.quickAdd[preset.label]}
                     </Text>
                   </Pressable>
                 ))}
@@ -980,7 +976,7 @@ export default function HomeScreen() {
                 <Animated.View layout={LinearTransition.duration(250)} className="px-5 pt-2">
                   <View className="mb-3 flex-row items-center justify-between">
                     <Text className="text-h3 font-semibold text-danger">
-                      Overdue
+                      {t.home.overdue}
                     </Text>
                     <Text className="text-body text-text-secondary">
                       {visibleOverdue.length}
@@ -1012,10 +1008,10 @@ export default function HomeScreen() {
                   <View className="mb-3">
                     <View className="flex-row items-center justify-between">
                       <Text className="text-h3 font-semibold text-text-primary">
-                        {isToday ? "Today" : formatDayHeading(selectedDate)}
+                        {isToday ? t.dates.today : formatDayHeading(selectedDate, t)}
                       </Text>
                       <Text className="text-body text-text-secondary">
-                        {completedToday} of {totalToday} done
+                        {t.home.doneCount(completedToday, totalToday)}
                       </Text>
                     </View>
                     {totalToday > 0 && (
@@ -1042,7 +1038,7 @@ export default function HomeScreen() {
                   >
                     <Ionicons name={isToday ? "checkmark-circle" : "calendar-outline"} size={32} color={isToday ? colors.success : colors.textFaint} />
                     <Text className="mt-2 text-body font-medium text-text-secondary">
-                      {isToday ? "All done for today!" : "No activities for this day"}
+                      {isToday ? t.home.allDoneToday : t.home.noActivitiesThisDay}
                     </Text>
                   </Animated.View>
                 ) : isRange ? (
@@ -1060,11 +1056,11 @@ export default function HomeScreen() {
                         <View className="flex-row items-center justify-between">
                           <Text className="text-h3 font-semibold text-text-primary">
                             {dayGroup.date === todayStr
-                              ? "Today"
-                              : formatDayHeading(dayGroup.date)}
+                              ? t.dates.today
+                              : formatDayHeading(dayGroup.date, t)}
                           </Text>
                           <Text className="text-body text-text-secondary">
-                            {dayCompleted} of {dayTotal} done
+                            {t.home.doneCount(dayCompleted, dayTotal)}
                           </Text>
                         </View>
                         {dayTotal > 0 && (
@@ -1091,7 +1087,7 @@ export default function HomeScreen() {
                                 color={colors.textWarm}
                               />
                               <Text className="text-caption font-medium text-text-warm">
-                                {config.label}
+                                {t.home.periods[period]}
                               </Text>
                             </View>
                             {occs.map((occ) => (
@@ -1134,7 +1130,7 @@ export default function HomeScreen() {
                             color={colors.textWarm}
                           />
                           <Text className="text-caption font-medium text-text-warm">
-                            {config.label}
+                            {t.home.periods[period]}
                           </Text>
                         </View>
                         {occs.map((occ) => (
@@ -1183,7 +1179,7 @@ export default function HomeScreen() {
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Add care activity"
+            accessibilityLabel={t.home.addCareActivity}
             onPress={() => {
               setAddCareType("feeding");
               setAddCareVisible(true);
@@ -1206,7 +1202,7 @@ export default function HomeScreen() {
               numberOfLines={1}
               style={{ fontSize: 16, lineHeight: 20, fontWeight: "500", color: colors.onPrimary }}
             >
-              Add care activity
+              {t.home.addCareActivity}
             </Text>
           </Pressable>
         </Animated.View>
@@ -1219,20 +1215,20 @@ export default function HomeScreen() {
         surface="cream"
       >
         <SheetHeader
-          title="Your pets"
-          subtitle="Choose who you're caring for"
+          title={t.home.yourPets}
+          subtitle={t.home.chooseWho}
           onClose={() => setSheetVisible(false)}
         />
         <View className="gap-2.5 px-4 pt-1">
           {pets.map((pet) => {
             const isActive = pet.id === currentPet.id;
-            const subtitle = formatPetDetails(pet);
+            const subtitle = formatPetDetails(pet, t);
             return (
               <ActionRow
                 key={pet.id}
                 title={pet.name}
                 description={subtitle || undefined}
-                accessibilityLabel={`Select ${pet.name}`}
+                accessibilityLabel={t.home.selectPet(pet.name)}
                 selected={isActive}
                 trailing="check"
                 onPress={() => handleSelectPet(pet.id)}
@@ -1263,7 +1259,7 @@ export default function HomeScreen() {
           <ActionRow
             dashed
             icon="plus"
-            title="Add a new pet"
+            title={t.home.addNewPet}
             onPress={() => {
               setSheetVisible(false);
               setTimeout(() => setAddPetSheetVisible(true), 400);
@@ -1282,13 +1278,18 @@ export default function HomeScreen() {
           <>
             <SheetHeader
               title={actionSheetOcc.title}
-              subtitle={`${formatTime(actionSheetOcc.dueTime)}${
+              subtitle={[
+                formatTime(actionSheetOcc.dueTime, t),
                 !actionSheetOcc.remindersEnabled
-                  ? " · No reminder"
+                  ? t.home.noReminder
                   : actionSheetOcc.remindBeforeMinutes && actionSheetOcc.status !== "snoozed"
-                    ? ` · Heads-up ${formatLeadTime(actionSheetOcc.remindBeforeMinutes)} before`
-                    : ""
-              }`}
+                    ? t.home.headsUpBefore(
+                        t.dates.leadTimeBefore(actionSheetOcc.remindBeforeMinutes),
+                      )
+                    : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
               onClose={() => setActionSheetOcc(null)}
             />
             <View className="gap-2.5 px-4 pt-1">
@@ -1296,8 +1297,8 @@ export default function HomeScreen() {
                 icon="check"
                 iconBg={colors.successLight}
                 iconColor={colors.success}
-                title="Complete"
-                description="Mark it as done"
+                title={t.home.complete}
+                description={t.home.completeHint}
                 onPress={() => {
                   const occ = actionSheetOcc;
                   setActionSheetOcc(null);
@@ -1308,8 +1309,8 @@ export default function HomeScreen() {
                 icon="close"
                 iconBg={colors.surface}
                 iconColor={colors.textSecondary}
-                title="Skip"
-                description="Skip it this time"
+                title={t.home.skip}
+                description={t.home.skipHint}
                 onPress={() => {
                   const occ = actionSheetOcc;
                   setActionSheetOcc(null);
@@ -1318,8 +1319,8 @@ export default function HomeScreen() {
               />
               <ActionRow
                 icon="pencil-outline"
-                title="Edit"
-                description="Change the time or reminder, or delete it"
+                title={t.home.edit}
+                description={t.home.editHint}
                 onPress={() => {
                   const occ = actionSheetOcc;
                   setActionSheetOcc(null);
@@ -1368,8 +1369,6 @@ export default function HomeScreen() {
   );
 }
 
-const RANGE_BOX_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 function RangeEndpointBox({
   label,
   dateStr,
@@ -1380,14 +1379,12 @@ function RangeEndpointBox({
   onPress: () => void;
 }) {
   const [y, m, d] = dateStr.split("-").map(Number);
-  const date = new Date(y, m - 1, d);
-  const dayName = DAY_LABELS[date.getDay()];
-  const monthLabel = RANGE_BOX_MONTHS[m - 1];
+  const dateLabel = useT().dates.weekdayDayMonth(new Date(y, m - 1, d));
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label} ${dateStr}`}
+      accessibilityLabel={`${label} ${dateLabel}`}
       onPress={onPress}
       className="flex-1 items-center active:opacity-80"
     >
@@ -1403,7 +1400,7 @@ function RangeEndpointBox({
           {label}
         </Text>
         <Text style={{ fontSize: 13, fontWeight: "700", color: colors.onPrimary, marginTop: 2 }}>
-          {dayName}, {monthLabel} {d}
+          {dateLabel}
         </Text>
       </View>
     </Pressable>
@@ -1422,14 +1419,15 @@ function PastDayBox({
   const [y, m, d] = dateStr.split("-").map(Number);
   const date = new Date(y, m - 1, d);
   const sameYear = dateStr.slice(0, 4) === todayStr.slice(0, 4);
-  const dateLabel = `${DAY_LABELS[date.getDay()]}, ${RANGE_BOX_MONTHS[m - 1]} ${d}${sameYear ? "" : `, ${y}`}`;
-  const ago = formatDaysAgo(daysBefore(dateStr, todayStr));
+  const t = useT();
+  const dateLabel = t.dates.weekdayDayMonth(date, !sameYear);
+  const ago = t.dates.daysAgo(daysBefore(dateStr, todayStr));
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Viewing a past day, ${dateLabel}, ${ago}`}
-      accessibilityHint="Opens the calendar to pick another day"
+      accessibilityLabel={t.home.pastDayLabel(dateLabel, ago)}
+      accessibilityHint={t.home.pastDayHint}
       onPress={onPress}
       className="h-[60px] flex-1 flex-row items-center rounded-[14px] border-[1.5px] border-dashed border-clay bg-tip px-3 active:opacity-80"
     >
@@ -1438,7 +1436,7 @@ function PastDayBox({
       </View>
       <View className="ml-2.5 flex-1">
         <Text numberOfLines={1} className="text-[11px] font-bold text-clay">
-          Past day · {ago}
+          {t.home.pastDay(ago)}
         </Text>
         <Text numberOfLines={1} className="mt-0.5 text-[15px] font-bold text-text-primary">
           {dateLabel}
@@ -1465,14 +1463,14 @@ function toCardStatus(
 }
 
 // "35m late", "2h late"; null from a day on, where the plain "Overdue" reads better.
-function formatLateBy(date: string, time: string, now: number): string | null {
+function formatLateBy(date: string, time: string, now: number, t: Messages): string | null {
   const [y, m, d] = date.split("-").map(Number);
   const [h, min] = time.split(":").map(Number);
   const minutes = Math.floor((now - new Date(y, m - 1, d, h, min).getTime()) / 60_000);
   if (minutes < 1) return null;
-  if (minutes < 60) return `${minutes}m late`;
+  if (minutes < 60) return t.home.minutesLate(minutes);
   const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours}h late` : null;
+  return hours < 24 ? t.home.hoursLate(hours) : null;
 }
 
 /** Date.now(), refreshed every minute while `live` is true. */
@@ -1502,6 +1500,7 @@ function OccurrenceRow({
   onRowPress: () => void;
 }) {
   "use no memo";
+  const t = useT();
   const status = toCardStatus(occurrence, variant);
   const acted = status === "completed" || status === "skipped";
   const now = useMinuteClock(status === "overdue");
@@ -1509,6 +1508,9 @@ function OccurrenceRow({
   const headsUpMinutes =
     status === "upcoming" && occurrence.remindersEnabled ? occurrence.remindBeforeMinutes : null;
 
+  // How far the card has slid back from the end edge, where the actions are:
+  // 0 at rest, -SWIPE_OPEN open. The actions sit at the right, or the left in
+  // Arabic, so on screen the card slides by this times READING_DIRECTION.
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
 
@@ -1528,7 +1530,8 @@ function OccurrenceRow({
       startX.set(translateX.get());
     })
     .onUpdate((e) => {
-      translateX.set(Math.max(-SWIPE_OPEN, Math.min(0, startX.get() + e.translationX)));
+      const next = startX.get() + e.translationX * READING_DIRECTION;
+      translateX.set(Math.max(-SWIPE_OPEN, Math.min(0, next)));
     })
     .onEnd(() => {
       const open = translateX.get() < -SWIPE_OPEN * 0.4;
@@ -1536,7 +1539,7 @@ function OccurrenceRow({
     });
 
   const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.get() }],
+    transform: [{ translateX: translateX.get() * READING_DIRECTION }],
   }));
   // The actions fade in as the card uncovers them.
   const actionsStyle = useAnimatedStyle(() => ({
@@ -1552,19 +1555,19 @@ function OccurrenceRow({
         >
           <SwipeAction
             icon="checkmark"
-            label="Done"
+            label={t.home.swipeDone}
             className="bg-success"
             onPress={() => runAfterClosing(onComplete)}
           />
           <SwipeAction
             icon="close"
-            label="Skip"
+            label={t.home.swipeSkip}
             className="bg-[#A8A29E]"
             onPress={() => runAfterClosing(onSkip)}
           />
           <SwipeAction
             icon="create-outline"
-            label="Edit"
+            label={t.home.swipeEdit}
             className="bg-accent"
             onPress={() => runAfterClosing(onEdit)}
           />
@@ -1576,12 +1579,14 @@ function OccurrenceRow({
           <CareActivityCard
             type={occurrence.type}
             title={occurrence.title}
-            time={formatTime(occurrence.dueTime)}
+            time={formatTime(occurrence.dueTime, t)}
             status={status}
             lateLabel={
-              status === "overdue" ? formatLateBy(occurrence.dueDate, occurrence.dueTime, now) : null
+              status === "overdue"
+                ? formatLateBy(occurrence.dueDate, occurrence.dueTime, now, t)
+                : null
             }
-            headsUp={headsUpMinutes ? formatLeadTime(headsUpMinutes) : null}
+            headsUpMinutes={headsUpMinutes}
             remindersOff={!occurrence.remindersEnabled}
             note={occurrence.notes}
             onComplete={acted ? undefined : onComplete}

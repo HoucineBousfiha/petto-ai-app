@@ -12,24 +12,24 @@ import {
   type SheetIconName,
 } from "./sheet";
 import type { Pet } from "@/hooks/use-pets";
+import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import {
-  capitalize,
   formatBirthdate,
   formatPetAge,
   formatPetDetails,
   formatWeight,
   petTypeIcon,
+  translateValue,
 } from "@/utils/pet-details";
-
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** "● Active": the pet Home is showing. */
 export function ActivePetBadge() {
+  const t = useT();
   return (
     <View className="flex-row items-center gap-1.5 rounded-full bg-success-light px-2.5 py-1">
       <View className="h-1.5 w-1.5 rounded-full bg-success" />
-      <Text className="text-[12px] font-semibold leading-4 text-success">Active</Text>
+      <Text className="text-[12px] font-semibold leading-4 text-success">{t.pets.active}</Text>
     </View>
   );
 }
@@ -47,15 +47,19 @@ export function PetFactChips({
   leading?: ReactNode;
   className?: string;
 }) {
+  const t = useT();
   const sex = pet.sex?.toLowerCase();
   const weight = formatWeight(pet.weightKg);
   const facts: { icon: SheetIconName; label: string }[] = [];
-  const age = formatPetAge(pet.birthdate);
+  const age = formatPetAge(pet.birthdate, t);
   if (age) facts.push({ icon: "cake-variant-outline", label: age });
   if (sex === "male" || sex === "female") {
-    facts.push({ icon: sex === "male" ? "gender-male" : "gender-female", label: capitalize(sex) });
+    facts.push({
+      icon: sex === "male" ? "gender-male" : "gender-female",
+      label: translateValue(t.petFacts.sex, sex),
+    });
   }
-  if (weight) facts.push({ icon: "weight-kilogram", label: `${weight} kg` });
+  if (weight) facts.push({ icon: "weight-kilogram", label: t.common.weight(weight) });
   const { colors } = useTheme();
   if (facts.length === 0 && !leading) return null;
 
@@ -117,15 +121,16 @@ function PetDetails({
   onEdit,
   onDelete,
 }: Omit<PetDetailsSheetProps, "visible" | "pet"> & { pet: Pet }) {
-  const details = formatPetDetails(pet);
-  const birthday = formatBirthdate(pet.birthdate);
-  const age = formatPetAge(pet.birthdate);
+  const t = useT();
+  const details = formatPetDetails(pet, t);
+  const birthday = formatBirthdate(pet.birthdate, t);
+  const age = formatPetAge(pet.birthdate, t);
   const weight = formatWeight(pet.weightKg);
   const added = new Date(pet.createdAt);
 
   return (
     <View className="flex-1">
-      <SheetHeader title="Pet Profile" onClose={onClose} />
+      <SheetHeader title={t.pets.profileTitle} onClose={onClose} />
 
       <ScrollView
         className="flex-1"
@@ -154,71 +159,83 @@ function PetDetails({
         </SheetCard>
 
         {pet.aiSummary ? (
-          <SheetCard icon="creation" title={`About ${pet.name}`} subtitle="Summarized by PETTO">
+          <SheetCard icon="creation" title={t.pets.about(pet.name)} subtitle={t.pets.summarizedBy}>
             <Text className="text-body text-text-primary">{pet.aiSummary}</Text>
           </SheetCard>
         ) : null}
 
         <SheetCard
           icon="card-account-details-outline"
-          title="Details"
-          subtitle="Who they are at a glance"
+          title={t.pets.details}
+          subtitle={t.pets.detailsHint}
         >
-          <DetailRow icon={petTypeIcon(pet.species)} label="Type" value={capitalize(pet.species)} />
-          <DetailRow icon="dna" label="Breed" value={pet.breed} />
-          <DetailRow icon="gender-male-female" label="Sex" value={capitalize(pet.sex)} />
+          <DetailRow
+            icon={petTypeIcon(pet.species)}
+            label={t.pets.type}
+            value={translateValue(t.petFacts.species, pet.species)}
+          />
+          <DetailRow icon="dna" label={t.pets.breed} value={pet.breed} />
+          <DetailRow
+            icon="gender-male-female"
+            label={t.pets.sex}
+            value={translateValue(t.petFacts.sex, pet.sex)}
+          />
           <DetailRow
             icon="cake-variant-outline"
-            label="Birthday"
+            label={t.pets.birthday}
             value={[birthday, age].filter(Boolean).join(" · ")}
           />
-          <DetailRow icon="weight-kilogram" label="Weight" value={weight && `${weight} kg`} />
+          <DetailRow
+            icon="weight-kilogram"
+            label={t.pets.weight}
+            value={weight && t.common.weight(weight)}
+          />
           <DetailRow
             icon="lightning-bolt-outline"
-            label="Activity level"
-            value={capitalize(pet.activityLevel)}
+            label={t.pets.activityLevel}
+            value={translateValue(t.petFacts.activity, pet.activityLevel)}
             last
           />
         </SheetCard>
 
         <SheetCard
           icon="food-apple-outline"
-          title="Health & diet"
-          subtitle="What they eat and what to avoid"
+          title={t.pets.healthDiet}
+          subtitle={t.pets.healthDietHint}
         >
-          <DetailRow icon="silverware-fork-knife" label="Diet" value={pet.diet} stacked />
+          <DetailRow icon="silverware-fork-knife" label={t.pets.diet} value={pet.diet} stacked />
           <DetailRow
             icon="alert-circle-outline"
-            label="Allergies"
+            label={t.pets.allergies}
             value={pet.allergies}
             stacked
             last
           />
         </SheetCard>
 
-        <SheetCard icon="note-text-outline" title="Notes" subtitle="Habits, history, anything else">
+        <SheetCard icon="note-text-outline" title={t.pets.notes} subtitle={t.pets.notesHint}>
           <Text className={`text-body ${pet.notes ? "text-text-primary" : "text-text-muted"}`}>
-            {pet.notes || "No notes yet"}
+            {pet.notes || t.pets.noNotes}
           </Text>
         </SheetCard>
 
         {!Number.isNaN(added.getTime()) && (
           <Text className="mt-1 text-center text-caption text-text-secondary">
-            Added {SHORT_MONTHS[added.getMonth()]} {added.getDate()}, {added.getFullYear()}
+            {t.pets.added(t.dates.dayMonth(added, true))}
           </Text>
         )}
       </ScrollView>
 
       <SheetFooter>
         <SecondaryButton
-          label="Delete"
+          label={t.common.delete}
           icon="trash-outline"
           tone="danger"
-          accessibilityLabel={`Delete ${pet.name}`}
+          accessibilityLabel={t.pets.deletePet(pet.name)}
           onPress={() => onDelete(pet)}
         />
         <PrimaryButton
-          label="Edit profile"
+          label={t.pets.editProfile}
           icon="pencil"
           className="flex-1"
           onPress={() => onEdit(pet)}
@@ -242,13 +259,14 @@ function DetailRow({
   stacked?: boolean;
   last?: boolean;
 }) {
-  const shown = value?.trim() || "Not set";
+  const t = useT();
+  const shown = value?.trim() || t.common.notSet;
   const valueColor = value?.trim() ? "text-text-primary" : "text-text-muted";
   const { colors } = useTheme();
   return (
     <View
       accessible
-      accessibilityLabel={`${label}, ${shown}`}
+      accessibilityLabel={t.common.labelValue(label, shown)}
       className={`flex-row py-2.5 ${stacked ? "items-start" : "items-center"} ${
         last ? "" : "border-b border-card-line"
       }`}

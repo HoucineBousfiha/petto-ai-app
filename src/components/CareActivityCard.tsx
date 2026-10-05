@@ -1,3 +1,4 @@
+import { useT, type Messages } from "@/i18n";
 import type { CareType } from "@/server/care/types";
 import { hexToRgb, useTheme, type ThemeColors } from "@/theme";
 import { useCareTypeIcons } from "@/theme/care-types";
@@ -26,17 +27,19 @@ type IconName = keyof typeof Ionicons.glyphMap;
 /** A chip's fill and text colour, as theme tokens. */
 type ChipTone = { bg: keyof ThemeColors; color: keyof ThemeColors };
 type Chip = { label: string; icon: IconName } & ChipTone;
+/** A status chip; its label comes from the messages' care.status. */
+type StatusChip = { label: keyof Messages["care"]["status"]; icon: IconName } & ChipTone;
 
 const NEUTRAL_CHIP: ChipTone = { bg: "tip", color: "textSecondary" };
 const PRIMARY_CHIP: ChipTone = { bg: "tint", color: "primary" };
 
-const STATUS_CHIPS: Partial<Record<CareActivityStatus, Chip>> = {
-  overdue: { label: "Overdue", icon: "alert-circle", bg: "dangerTint", color: "danger" },
-  snoozed: { label: "Snoozed", icon: "alarm", bg: "accentTint", color: "accentText" },
-  rescheduled: { label: "Moved", icon: "arrow-redo", ...PRIMARY_CHIP },
-  completed: { label: "Done", icon: "checkmark-circle", bg: "successLight", color: "successText" },
-  skipped: { label: "Skipped", icon: "close-circle", ...NEUTRAL_CHIP },
-  missed: { label: "Missed", icon: "remove-circle", ...NEUTRAL_CHIP },
+const STATUS_CHIPS: Partial<Record<CareActivityStatus, StatusChip>> = {
+  overdue: { label: "overdue", icon: "alert-circle", bg: "dangerTint", color: "danger" },
+  snoozed: { label: "snoozed", icon: "alarm", bg: "accentTint", color: "accentText" },
+  rescheduled: { label: "moved", icon: "arrow-redo", ...PRIMARY_CHIP },
+  completed: { label: "done", icon: "checkmark-circle", bg: "successLight", color: "successText" },
+  skipped: { label: "skipped", icon: "close-circle", ...NEUTRAL_CHIP },
+  missed: { label: "missed", icon: "remove-circle", ...NEUTRAL_CHIP },
 };
 
 // Warm, soft lift that matches the cream surfaces; Tailwind can't tint shadows.
@@ -60,7 +63,7 @@ export function CareActivityCard({
   time,
   status,
   lateLabel,
-  headsUp,
+  headsUpMinutes,
   remindersOff,
   note,
   dimFinished = true,
@@ -74,8 +77,8 @@ export function CareActivityCard({
   status: CareActivityStatus;
   /** Overdue only: how late it is, e.g. "2h late". Falls back to "Overdue". */
   lateLabel?: string | null;
-  /** Upcoming only: the heads-up lead time, e.g. "15m". */
-  headsUp?: string | null;
+  /** Upcoming only: how long before it the heads-up comes, in minutes. */
+  headsUpMinutes?: number | null;
   /** Upcoming only: its reminders were turned off. */
   remindersOff?: boolean;
   note?: string | null;
@@ -89,6 +92,7 @@ export function CareActivityCard({
   onPress?: () => void;
 }) {
   const { colors, scheme } = useTheme();
+  const t = useT();
   const careTypeIcons = useCareTypeIcons();
   const iconConfig = careTypeIcons[type as CareType] ?? careTypeIcons.custom;
   const dim = dimFinished && isFinished(status);
@@ -96,13 +100,11 @@ export function CareActivityCard({
 
   const statusChip = STATUS_CHIPS[status];
   const chip: Chip | null = statusChip
-    ? isOverdue && lateLabel
-      ? { ...statusChip, label: lateLabel }
-      : statusChip
+    ? { ...statusChip, label: (isOverdue && lateLabel) || t.care.status[statusChip.label] }
     : status === "upcoming" && remindersOff
-      ? { label: "No reminder", icon: "notifications-off", ...NEUTRAL_CHIP }
-      : status === "upcoming" && headsUp
-        ? { label: `${headsUp} before`, icon: "notifications", ...PRIMARY_CHIP }
+      ? { label: t.care.noReminder, icon: "notifications-off", ...NEUTRAL_CHIP }
+      : status === "upcoming" && headsUpMinutes
+        ? { label: t.dates.leadTimeBefore(headsUpMinutes), icon: "notifications", ...PRIMARY_CHIP }
         : null;
 
   return (
@@ -184,6 +186,7 @@ function StatusCheck({
   const isDone = status === "completed";
   const isDismissed = status === "skipped" || status === "missed";
   const { colors } = useTheme();
+  const t = useT();
   const [r, g, b] = hexToRgb(colors.success);
   const fill = useSharedValue(isDone ? 1 : 0);
   const scale = useSharedValue(1);
@@ -221,7 +224,7 @@ function StatusCheck({
   return (
     <Pressable
       accessibilityRole={canPress ? "button" : undefined}
-      accessibilityLabel={isDone ? "Completed" : "Mark as complete"}
+      accessibilityLabel={isDone ? t.care.completed : t.care.markComplete}
       disabled={!canPress}
       onPress={onPress}
       hitSlop={10}

@@ -9,6 +9,7 @@ import type { RoutinePreferences, PlanSource } from "../care/normalize";
 import { resolveTimeZone, utcToZonedParts } from "../care/timezone";
 import { defaultRemindBefore } from "../care/remind-before";
 import type { CareType } from "../care/types";
+import { DEFAULT_LANGUAGE, toLanguage } from "../language";
 
 export const generateRoutineUnified = inngest.createFunction(
   {
@@ -29,7 +30,10 @@ export const generateRoutineUnified = inngest.createFunction(
       source: PlanSource;
       description?: string;
       routinePreferences?: RoutinePreferences;
+      language?: string;
     };
+    // The language the owner's app was in: the activities are titled in it.
+    const language = toLanguage(event.data.language) ?? DEFAULT_LANGUAGE;
 
     const hasRoutinePrefs = hasRoutineAnswers(routinePreferences);
     const shouldCreatePlansDirectly = source === "description" || hasRoutinePrefs;
@@ -84,7 +88,7 @@ export const generateRoutineUnified = inngest.createFunction(
 
     try {
       generatedPlans = await step.run("call-ai", async () => {
-        return generateRoutine(normalized, descriptionText);
+        return generateRoutine(normalized, descriptionText, language);
       });
     } catch (err) {
       console.error(`[inngest:generate-routine] AI failed for pet ${petId}:`, err);
@@ -133,12 +137,15 @@ export const generateRoutineUnified = inngest.createFunction(
           return inserted;
         }
 
-        const fallbackSuggestions = generateSuggestions({
-          species: pet.species,
-          activityLevel: pet.activityLevel,
-          diet: pet.diet,
-          notes: pet.notes,
-        });
+        const fallbackSuggestions = generateSuggestions(
+          {
+            species: pet.species,
+            activityLevel: pet.activityLevel,
+            diet: pet.diet,
+            notes: pet.notes,
+          },
+          language,
+        );
 
         const preselected = fallbackSuggestions.filter((s) => s.isPreselected);
         if (preselected.length === 0) return [];
@@ -218,12 +225,15 @@ export const generateRoutineUnified = inngest.createFunction(
         return inserted;
       }
 
-      const fallbackSuggestions = generateSuggestions({
-        species: pet.species,
-        activityLevel: pet.activityLevel,
-        diet: pet.diet,
-        notes: pet.notes,
-      });
+      const fallbackSuggestions = generateSuggestions(
+        {
+          species: pet.species,
+          activityLevel: pet.activityLevel,
+          diet: pet.diet,
+          notes: pet.notes,
+        },
+        language,
+      );
 
       if (fallbackSuggestions.length === 0) return [];
 

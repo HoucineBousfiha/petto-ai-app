@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
+import { useT } from "@/i18n";
 
 type UploadStage = "idle" | "reading" | "uploading" | "finalizing" | "done";
 
@@ -19,14 +20,6 @@ const STAGE_TARGETS: Record<UploadStage, number> = {
   uploading: 0.65,
   finalizing: 0.9,
   done: 1,
-};
-
-const STAGE_LABELS: Record<UploadStage, string> = {
-  idle: "",
-  reading: "Preparing…",
-  uploading: "Uploading…",
-  finalizing: "Finishing…",
-  done: "Done!",
 };
 
 export function UploadProgressOverlay({
@@ -41,6 +34,7 @@ export function UploadProgressOverlay({
   const circumference = 2 * Math.PI * radius;
 
   const progress = useSharedValue(0);
+  const t = useT();
 
   useEffect(() => {
     const target = STAGE_TARGETS[stage];
@@ -68,7 +62,7 @@ export function UploadProgressOverlay({
   if (stage === "idle") return null;
 
   const isDone = stage === "done";
-  const label = STAGE_LABELS[stage];
+  const label = t.photo.stages[stage];
   const percent = Math.round(STAGE_TARGETS[stage] * 100);
 
   return (

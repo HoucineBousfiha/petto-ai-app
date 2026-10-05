@@ -7,18 +7,10 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/sheet";
+import { useT } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-
-const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
-const MONTH_LABELS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-const SHORT_MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -27,11 +19,6 @@ function toDateStr(d: Date): string {
 function parseDateStr(s: string): Date {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, m - 1, d);
-}
-
-function formatShort(dateStr: string): string {
-  const d = parseDateStr(dateStr);
-  return `${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}`;
 }
 
 type DateRange = { from: string; to: string };
@@ -56,6 +43,7 @@ export function DatePickerSheet({
 
   const [draft, setDraft] = useState<DateRange>(range);
   const [pickingEnd, setPickingEnd] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     if (visible) {
@@ -120,31 +108,42 @@ export function DatePickerSheet({
   };
 
   const isRange = draft.from !== draft.to;
+  const formatShort = (dateStr: string) => t.dates.dayMonth(parseDateStr(dateStr));
   const rangeLabel = isRange
-    ? `${formatShort(draft.from)} → ${formatShort(draft.to)}`
+    ? t.dates.range(formatShort(draft.from), formatShort(draft.to))
     : formatShort(draft.from);
 
   return (
     <BottomSheet visible={visible} onClose={onClose} surface="cream">
       <SheetHeader
-        title={pickingEnd ? "Select end date" : "Select date"}
+        title={pickingEnd ? t.datePicker.selectEndDate : t.datePicker.selectDate}
         subtitle={rangeLabel}
         onClose={onClose}
       />
       <View className="px-4">
         <SheetCard
           icon="calendar-month-outline"
-          title={`${MONTH_LABELS[viewMonth.getMonth()]} ${viewMonth.getFullYear()}`}
-          subtitle={pickingEnd ? "Tap the last day of the range" : "Tap a day, or two for a range"}
+          title={t.dates.monthYear(viewMonth.getMonth(), viewMonth.getFullYear())}
+          subtitle={pickingEnd ? t.datePicker.tapLastDay : t.datePicker.tapDay}
           accessory={
             <View className="flex-row items-center gap-2">
-              <CircleIconButton size="sm" icon="chevron-back" label="Previous month" onPress={goPrevMonth} />
-              <CircleIconButton size="sm" icon="chevron-forward" label="Next month" onPress={goNextMonth} />
+              <CircleIconButton
+                size="sm"
+                icon={BACK_CHEVRON}
+                label={t.datePicker.previousMonth}
+                onPress={goPrevMonth}
+              />
+              <CircleIconButton
+                size="sm"
+                icon={FORWARD_CHEVRON}
+                label={t.datePicker.nextMonth}
+                onPress={goNextMonth}
+              />
             </View>
           }
         >
           <View className="flex-row">
-            {DAY_LABELS.map((d, i) => (
+            {t.dates.weekdaysNarrow.map((d, i) => (
               <View key={i} className="flex-1 items-center pb-1">
                 <Text className="text-[12px] font-semibold text-text-secondary">{d}</Text>
               </View>
@@ -187,7 +186,7 @@ export function DatePickerSheet({
                       <View className="items-center justify-center">
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={cell.dateStr}
+                          accessibilityLabel={t.dates.weekdayDayMonth(parseDateStr(cell.dateStr), true)}
                           accessibilityState={{ selected: isEndpoint }}
                           onPress={() => handlePick(cell.dateStr)}
                           className={`h-9 w-9 items-center justify-center rounded-full active:opacity-70 ${
@@ -221,9 +220,9 @@ export function DatePickerSheet({
       </View>
 
       <SheetFooter compact>
-        <SecondaryButton label="Today" onPress={goToday} />
+        <SecondaryButton label={t.datePicker.today} onPress={goToday} />
         <PrimaryButton
-          label={isRange ? "Apply range" : "Apply date"}
+          label={isRange ? t.datePicker.applyRange : t.datePicker.applyDate}
           icon="checkmark"
           className="flex-1"
           onPress={handleApply}

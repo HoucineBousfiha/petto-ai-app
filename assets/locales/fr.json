@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Autorisez PETTO à utiliser votre appareil photo pour prendre des photos de votre animal.",
+    "NSPhotoLibraryUsageDescription": "Autorisez PETTO à accéder à vos photos pour ajouter des images de votre animal.",
+    "NSMicrophoneUsageDescription": "Autorisez PETTO à accéder à votre micro.",
+    "NSFaceIDUsageDescription": "Autorisez PETTO à utiliser Face ID."
+  }
+}

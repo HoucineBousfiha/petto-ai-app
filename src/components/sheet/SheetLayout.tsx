@@ -1,6 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useT } from "@/i18n";
+import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 export type SheetIconName = keyof typeof MaterialCommunityIcons.glyphMap;
@@ -24,10 +26,11 @@ export function SheetHeader({
   /** Replaces the close button, e.g. an edit toggle. */
   right?: ReactNode;
 }) {
+  const t = useT();
   return (
     <View className="flex-row items-center px-3 pb-2">
       <View className="w-10">
-        {onBack && <HeaderIconButton icon="chevron-back" label="Back" onPress={onBack} />}
+        {onBack && <HeaderIconButton icon={BACK_CHEVRON} label={t.common.back} onPress={onBack} />}
       </View>
       <View className="flex-1 items-center px-2">
         <Text
@@ -44,7 +47,7 @@ export function SheetHeader({
         ) : null}
       </View>
       <View className="w-10 items-end">
-        {right ?? (onClose && <HeaderIconButton icon="close" label="Close" onPress={onClose} />)}
+        {right ?? (onClose && <HeaderIconButton icon="close" label={t.common.close} onPress={onClose} />)}
       </View>
     </View>
   );

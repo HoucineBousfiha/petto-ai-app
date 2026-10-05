@@ -8,6 +8,7 @@ import {
   handleApiError,
   jsonResponse,
   errorResponse,
+  requestLanguage,
 } from "@/server/http";
 import { checkPetCap } from "@/server/caps";
 import {
@@ -67,7 +68,7 @@ export const GET = withAuth(async ({ user }) => {
   return jsonResponse({ pets: userPets });
 });
 
-export const POST = withAuth(async ({ user, body }) => {
+export const POST = withAuth(async ({ user, body }, request) => {
   try {
     const data = validateBody(createPetSchema, body);
 
@@ -135,12 +136,15 @@ export const POST = withAuth(async ({ user, body }) => {
     let createdDefaultPlans = false;
 
     if (data.creationSource && !willAiReplacePlans) {
-      const suggestions = generateSuggestions({
-        species: data.species ?? null,
-        activityLevel: data.activityLevel ?? null,
-        diet: data.diet ?? null,
-        notes: data.notes ?? null,
-      });
+      const suggestions = generateSuggestions(
+        {
+          species: data.species ?? null,
+          activityLevel: data.activityLevel ?? null,
+          diet: data.diet ?? null,
+          notes: data.notes ?? null,
+        },
+        requestLanguage(request),
+      );
       const preselected = suggestions.filter((s) => s.isPreselected);
       if (preselected.length > 0) {
         const tz = resolveTimeZone(data.timezone, user.timezone);
@@ -180,6 +184,8 @@ export const POST = withAuth(async ({ user, body }) => {
             creationSource: data.creationSource,
             description: data.originalDescription,
             routinePreferences: data.routinePreferences,
+            // The routine's activity titles are written in it.
+            language: requestLanguage(request),
           },
         },
         ...(createdDefaultPlans

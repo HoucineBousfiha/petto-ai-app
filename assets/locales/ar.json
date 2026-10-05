@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "اسمح لتطبيق PETTO باستخدام الكاميرا لالتقاط صور لحيوانك الأليف.",
+    "NSPhotoLibraryUsageDescription": "اسمح لتطبيق PETTO بالوصول إلى صورك لإضافة صور لحيوانك الأليف.",
+    "NSMicrophoneUsageDescription": "اسمح لتطبيق PETTO بالوصول إلى الميكروفون.",
+    "NSFaceIDUsageDescription": "اسمح لتطبيق PETTO باستخدام بصمة الوجه."
+  }
+}

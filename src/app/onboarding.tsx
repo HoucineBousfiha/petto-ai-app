@@ -13,6 +13,8 @@ import {
   View,
 } from "react-native";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useT, type Messages } from "@/i18n";
+import { FORWARD_ARROW, offsetFromStart } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
 import Animated, {
   useAnimatedStyle,
@@ -31,63 +33,23 @@ const readyBg = require("../../design/onboarding/onboarding-image-step6.png");
 
 
 type Step = {
-  id: string;
-  title: string;
-  subtitle: string;
-  buttonLabel: string;
+  id: keyof Messages["onboarding"]["steps"];
   showLogo: boolean;
-  disclaimer?: string;
   image?: ReturnType<typeof require>;
   imageOffset?: number;
 };
 
+// The words for each step are in the messages, under onboarding.steps.
 const STEPS: Step[] = [
-  {
-    id: "welcome",
-    title: "Meet your pet's everyday care companion",
-    subtitle:
-      "Keep care, reminders, history, and helpful AI in one simple place.",
-    buttonLabel: "See how PETTO helps",
-    showLogo: true,
-  },
-  {
-    id: "daily-care",
-    title: "Know what your pet needs today",
-    subtitle:
-      "See today's care at a glance and stay on top of the moments that matter.",
-    buttonLabel: "Next",
-    showLogo: false,
-    image: dailyCareBg,
-  },
-  {
-    id: "reminders",
-    title: "Never miss the important moments",
-    subtitle:
-      "Set one-time or recurring reminders that fit your routine.",
-    buttonLabel: "Next",
-    showLogo: false,
-    image: remindersBg,
-    imageOffset: -40,
-  },
-  {
-    id: "ai-history",
-    title: "Understand your pet, with PETTO AI",
-    subtitle:
-      "Ask about routines, today's care, and recent activity with your pet's context built in.",
-    buttonLabel: "Next",
-    showLogo: false,
-    image: aiHistoryBg,
-  },
-  {
-    id: "ready",
-    title: "Care. Share. Connect.",
-    subtitle:
-      "You're ready to make PETTO part of your pet's everyday routine.",
-    buttonLabel: "Let's get started",
-    showLogo: false,
-    image: readyBg,
-  },
+  { id: "welcome", showLogo: true },
+  { id: "dailyCare", showLogo: false, image: dailyCareBg },
+  { id: "reminders", showLogo: false, image: remindersBg, imageOffset: -40 },
+  { id: "aiHistory", showLogo: false, image: aiHistoryBg },
+  { id: "ready", showLogo: false, image: readyBg },
 ];
+
+/** The pager's full width, for measuring its offset from the first page. */
+const PAGES_WIDTH = STEPS.length * SCREEN_WIDTH;
 
 function Dot({ active }: { active: boolean }) {
   const { colors } = useTheme();
@@ -120,6 +82,8 @@ function OnboardingPage({
   pageHeight: number;
 }) {
   const { colors, isDark } = useTheme();
+  const t = useT();
+  const copy = t.onboarding.steps[step.id];
   return (
     <View style={{ width: SCREEN_WIDTH, height: pageHeight }}>
       <Image
@@ -159,7 +123,7 @@ function OnboardingPage({
         >
           <Image
             source={appLogo}
-            accessibilityLabel="Petto logo"
+            accessibilityLabel={t.auth.logo}
             className="h-32 w-32"
             resizeMode="contain"
           />
@@ -181,21 +145,14 @@ function OnboardingPage({
           style={{ fontSize: 28, lineHeight: 36 }}
           maxFontSizeMultiplier={1.2}
         >
-          {step.title}
+          {copy.title}
         </Text>
         <Text
           className="mt-3 text-body text-text-secondary"
           maxFontSizeMultiplier={1.2}
         >
-          {step.subtitle}
+          {copy.subtitle}
         </Text>
-        {step.disclaimer && (
-          <Text
-            className="mt-2 text-caption italic text-text-muted"
-          >
-            {step.disclaimer}
-          </Text>
-        )}
       </View>
     </View>
   );
@@ -208,14 +165,14 @@ export default function OnboardingScreen() {
   const [completing, setCompleting] = useState(false);
   const { complete } = useOnboarding();
   const { colors } = useTheme();
+  const t = useT();
 
   const currentIndexRef = useRef(0);
 
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const index = Math.round(
-        e.nativeEvent.contentOffset.x / SCREEN_WIDTH,
-      );
+      const x = offsetFromStart(e.nativeEvent.contentOffset.x, PAGES_WIDTH, SCREEN_WIDTH);
+      const index = Math.round(x / SCREEN_WIDTH);
       if (
         index !== currentIndexRef.current &&
         index >= 0 &&
@@ -239,7 +196,7 @@ export default function OnboardingScreen() {
     if (currentIndex < STEPS.length - 1) {
       const nextIndex = currentIndex + 1;
       scrollViewRef.current?.scrollTo({
-        x: nextIndex * SCREEN_WIDTH,
+        x: offsetFromStart(nextIndex * SCREEN_WIDTH, PAGES_WIDTH, SCREEN_WIDTH),
         animated: true,
       });
     } else {
@@ -248,6 +205,7 @@ export default function OnboardingScreen() {
   }, [currentIndex, handleComplete]);
 
   const isLastStep = currentIndex === STEPS.length - 1;
+  const buttonLabel = t.onboarding.steps[STEPS[currentIndex].id].button;
 
   return (
     <ScreenBackground>
@@ -281,7 +239,7 @@ export default function OnboardingScreen() {
         <View className="px-7 pb-2 pt-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={STEPS[currentIndex].buttonLabel}
+            accessibilityLabel={buttonLabel}
             onPress={handleNext}
             disabled={completing}
             className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
@@ -291,21 +249,21 @@ export default function OnboardingScreen() {
             ]}
           >
             <Text className="text-button font-medium text-white">
-              {STEPS[currentIndex].buttonLabel}
+              {buttonLabel}
             </Text>
-            <Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />
+            <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
           </Pressable>
 
           {!isLastStep ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Skip onboarding"
+              accessibilityLabel={t.onboarding.skipLabel}
               onPress={handleComplete}
               disabled={completing}
               className="mt-2 h-10 items-center justify-center active:opacity-70"
             >
               <Text className="text-button font-semibold text-primary">
-                Skip
+                {t.onboarding.skip}
               </Text>
             </Pressable>
           ) : (

@@ -3,6 +3,7 @@ import { inngest } from "./client";
 import { db } from "../db";
 import { users, pets, petAiJobs } from "../db/schema";
 import { parsePetDescription } from "../ai/parse-pet";
+import { DEFAULT_LANGUAGE, toLanguage } from "../language";
 import {
   deleteFromImageKit,
   uploadToImageKit,
@@ -134,7 +135,7 @@ export const deleteUser = inngest.createFunction(
 export const onPetCreated = inngest.createFunction(
   { id: "pet-created", triggers: [{ event: "pet/created" }] },
   async ({ event, step }) => {
-    const { petId, userId, name, creationSource, description, routinePreferences } =
+    const { petId, userId, name, creationSource, description, routinePreferences, language } =
       event.data as {
         petId: string;
         userId: string;
@@ -142,6 +143,7 @@ export const onPetCreated = inngest.createFunction(
         creationSource?: "ai" | "form";
         description?: string;
         routinePreferences?: Record<string, unknown>;
+        language?: string;
       };
 
     const pet = await step.run("verify-pet", async () => {
@@ -164,6 +166,7 @@ export const onPetCreated = inngest.createFunction(
           source,
           description: description ?? undefined,
           routinePreferences: routinePreferences ?? undefined,
+          language,
         },
       });
     }
@@ -295,14 +298,16 @@ export const parsePetDescriptionJob = inngest.createFunction(
     const { jobId, description } = event.data as {
       jobId: string;
       description: string;
+      language?: string;
     };
+    const language = toLanguage(event.data.language) ?? DEFAULT_LANGUAGE;
 
     console.log(
       `[inngest:parse-pet] Starting job ${jobId}, description: "${description.slice(0, 80)}"`,
     );
 
     try {
-      const result = await parsePetDescription(description);
+      const result = await parsePetDescription(description, language);
       console.log(`[inngest:parse-pet] Job ${jobId} AI result:`, JSON.stringify(result));
 
       await db

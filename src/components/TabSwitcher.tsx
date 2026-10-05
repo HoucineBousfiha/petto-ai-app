@@ -6,6 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { READING_DIRECTION } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 type Tab = { key: string; label: string; icon: keyof typeof Ionicons.glyphMap };
@@ -26,7 +27,8 @@ export function TabSwitcher({ tabs, activeTab, onTabChange }: Props) {
 
   useEffect(() => {
     if (containerWidth > 0) {
-      indicatorX.value = withTiming(activeIndex * tabWidth, { duration: 200 });
+      // The tabs run from the start edge, so in Arabic the indicator moves left.
+      indicatorX.value = withTiming(activeIndex * tabWidth * READING_DIRECTION, { duration: 200 });
     }
   }, [activeIndex, tabWidth, containerWidth, indicatorX]);
 

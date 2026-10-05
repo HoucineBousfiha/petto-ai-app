@@ -5,24 +5,26 @@ import { ActivityIndicator, Platform } from "react-native";
 import { AndroidTabBar, AndroidTabButton } from "@/components/AndroidTabBar";
 import { MenuSheet } from "@/components/MenuSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 
 // Android's native tab bar can't have rounded corners or a shadow, so Android
 // renders its own bar with expo-router/ui's headless tabs. iOS keeps native tabs.
 function AndroidTabs() {
+  const t = useT();
   return (
     <Tabs>
       <TabSlot />
       <TabList asChild>
         <AndroidTabBar>
           <TabTrigger name="index" href="/(tabs)" asChild>
-            <AndroidTabButton label="Home" icon="home-outline" activeIcon="home" />
+            <AndroidTabButton label={t.tabs.home} icon="home-outline" activeIcon="home" />
           </TabTrigger>
           <TabTrigger name="assistant" href="/(tabs)/assistant" asChild>
-            <AndroidTabButton label="Assistant" icon="sparkles-outline" activeIcon="sparkles" />
+            <AndroidTabButton label={t.tabs.assistant} icon="sparkles-outline" activeIcon="sparkles" />
           </TabTrigger>
           <TabTrigger name="history" href="/(tabs)/history" asChild>
-            <AndroidTabButton label="History" icon="time-outline" activeIcon="time" />
+            <AndroidTabButton label={t.tabs.history} icon="time-outline" activeIcon="time" />
           </TabTrigger>
         </AndroidTabBar>
       </TabList>
@@ -32,6 +34,7 @@ function AndroidTabs() {
 
 function IOSTabs() {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <NativeTabs
       iconColor={{ default: colors.textMuted, selected: colors.primary }}
@@ -45,21 +48,21 @@ function IOSTabs() {
           sf={{ default: "house", selected: "house.fill" }}
           md="home"
         />
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t.tabs.home}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="assistant">
         <NativeTabs.Trigger.Icon
           sf={{ default: "sparkles", selected: "sparkles" }}
           md="auto_awesome"
         />
-        <NativeTabs.Trigger.Label>Assistant</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t.tabs.assistant}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Icon
           sf={{ default: "clock", selected: "clock.fill" }}
           md="history"
         />
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t.tabs.history}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

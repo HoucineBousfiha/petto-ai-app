@@ -18,6 +18,9 @@ export const users = pgTable("users", {
   lastName: text("last_name"),
   imageUrl: text("image_url"),
   timezone: text("timezone"),
+  // The app's language ("en", "fr", "ar"), reported when a device registers for
+  // reminders, so reminders are worded in it; null words them in English.
+  language: text("language"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useT } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
 
 const appLogo = require("../../design/app-logo-text.png");
@@ -21,6 +22,7 @@ export default function Index() {
   const { isLoaded, isSignedIn } = useAuth();
   const { startSSOFlow } = useSSO();
   const { colors, isDark } = useTheme();
+  const t = useT();
   const [loadingStrategy, setLoadingStrategy] = useState<SSOStrategy | null>(
     null,
   );
@@ -97,7 +99,7 @@ export default function Index() {
         >
           <Image
             source={appLogo}
-            accessibilityLabel="Petto logo"
+            accessibilityLabel={t.auth.logo}
             className="h-32 w-32"
             resizeMode="contain"
           />
@@ -111,25 +113,25 @@ export default function Index() {
             accessibilityRole="header"
             className="px-2 text-center text-3xl font-semibold uppercase leading-[40px] text-white"
           >
-            Your next{"\n"}smart pet care partner
+            {t.auth.tagline}
           </Text>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Continue with Email"
+            accessibilityLabel={t.auth.continueWithEmail}
             className="relative h-16 flex-row items-center justify-center rounded-full bg-primary px-6 active:opacity-80"
           >
             <View className="absolute left-6">
               <Ionicons name="mail-outline" size={22} color={colors.onPrimary} />
             </View>
             <Text className="text-lg font-semibold text-white">
-              Continue with Email
+              {t.auth.continueWithEmail}
             </Text>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Continue with Google"
+            accessibilityLabel={t.auth.continueWithGoogle}
             disabled={loadingStrategy !== null}
             onPress={() => handleSSOSignIn("oauth_google")}
             className="relative h-16 flex-row items-center justify-center rounded-full bg-card px-6 active:opacity-80"
@@ -141,7 +143,7 @@ export default function Index() {
               />
             </View>
             <Text className="text-lg font-semibold text-text-primary">
-              Continue with Google
+              {t.auth.continueWithGoogle}
             </Text>
             {loadingStrategy === "oauth_google" && (
               <View className="absolute right-6">
@@ -152,7 +154,7 @@ export default function Index() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Continue with Apple"
+            accessibilityLabel={t.auth.continueWithApple}
             disabled={loadingStrategy !== null}
             onPress={() => handleSSOSignIn("oauth_apple")}
             className="relative h-16 flex-row items-center justify-center rounded-full bg-card px-6 active:opacity-80"
@@ -161,7 +163,7 @@ export default function Index() {
               <Ionicons name="logo-apple" size={24} color={colors.textPrimary} />
             </View>
             <Text className="text-lg font-semibold text-text-primary">
-              Continue with Apple
+              {t.auth.continueWithApple}
             </Text>
             {loadingStrategy === "oauth_apple" && (
               <View className="absolute right-6">
@@ -171,23 +173,23 @@ export default function Index() {
           </Pressable>
 
           <Text className="px-4 pt-3 text-center text-xs leading-5 text-white">
-            By continuing, you agree to our{"\n"}
+            {t.auth.termsPrefix}
             <Text
               accessibilityRole="link"
               onPress={() => {}}
               className="font-semibold text-white underline"
             >
-              Terms of Service
-            </Text>{" "}
-            and{" "}
-            <Text
-              accessibilityRole="link"
-              onPress={() => {}}
-              className="font-semibold text-white underline"
-            >
-              Privacy Policy
+              {t.auth.terms}
             </Text>
-            .
+            {t.auth.and}
+            <Text
+              accessibilityRole="link"
+              onPress={() => {}}
+              className="font-semibold text-white underline"
+            >
+              {t.auth.privacy}
+            </Text>
+            {t.auth.termsSuffix}
           </Text>
         </View>
       </SafeAreaView>

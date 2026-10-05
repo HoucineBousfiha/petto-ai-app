@@ -10,6 +10,7 @@ import {
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
 import { isValidTimeZone } from "@/server/care/timezone";
+import { LANGUAGES } from "@/server/language";
 import { isExpoPushToken } from "@/server/notifications/expo-push";
 
 const tokenSchema = z.string().max(255).refine(isExpoPushToken, "Not an Expo push token");
@@ -19,6 +20,8 @@ const registerSchema = z.object({
   platform: z.enum(["ios", "android"]),
   deviceName: z.string().max(200).nullable().optional(),
   timezone: z.string().max(100).nullable().optional(),
+  // The app's language, so reminders are worded in it.
+  language: z.enum(LANGUAGES).optional(),
 });
 
 const unregisterSchema = z.object({
@@ -45,10 +48,13 @@ export const POST = withAuth(async ({ user, body }) => {
       .values({ ...device, token: data.token })
       .onConflictDoUpdate({ target: pushTokens.token, set: device });
 
-    if (timezone && timezone !== user.timezone) {
+    const owner: { timezone?: string; language?: string } = {};
+    if (timezone && timezone !== user.timezone) owner.timezone = timezone;
+    if (data.language && data.language !== user.language) owner.language = data.language;
+    if (Object.keys(owner).length > 0) {
       await db
         .update(users)
-        .set({ timezone, updatedAt: now })
+        .set({ ...owner, updatedAt: now })
         .where(eq(users.clerkId, user.clerkId));
     }
 

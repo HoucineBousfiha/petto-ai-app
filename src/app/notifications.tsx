@@ -24,12 +24,11 @@ import { useActivePet } from "@/hooks/use-active-pet";
 import { requestCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications, type AppNotification } from "@/hooks/use-notifications";
 import type { CareIconConfig, CareType } from "@/server/care/types";
+import { getT, useT, type Messages } from "@/i18n";
+import { BACK_CHEVRON } from "@/i18n/direction";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
 import { useTheme, type ThemeColors } from "@/theme";
 import { useCareTypeIcons } from "@/theme/care-types";
-
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** The action bar rises this far over the list, so its rounded corners show the list beneath. */
 const ACTION_BAR_RADIUS = 24;
@@ -38,34 +37,31 @@ function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function formatDayHeader(d: Date): string {
+function formatDayHeader(d: Date, t: Messages): string {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const diffDays = Math.round((today.getTime() - day.getTime()) / (1000 * 60 * 60 * 24));
 
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return DAYS[d.getDay()];
-  const label = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
-  return d.getFullYear() === now.getFullYear() ? label : `${label}, ${d.getFullYear()}`;
+  if (diffDays === 0) return t.dates.today;
+  if (diffDays === 1) return t.dates.yesterday;
+  if (diffDays < 7) return t.dates.weekdaysLong[d.getDay()];
+  return t.dates.dayMonth(d, d.getFullYear() !== now.getFullYear());
 }
 
-function formatTime(d: Date): string {
-  const h = d.getHours();
-  const period = h >= 12 ? "PM" : "AM";
-  return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${period}`;
+function formatTime(d: Date, t: Messages): string {
+  return t.dates.time(d.getHours(), d.getMinutes());
 }
 
 /** Newest first, so each day's group comes out in order too. */
-function groupByDay(items: AppNotification[]) {
+function groupByDay(items: AppNotification[], t: Messages) {
   const groups = new Map<string, { label: string; items: AppNotification[] }>();
   for (const item of items) {
     const created = new Date(item.createdAt);
     const key = toDateStr(created);
     const group = groups.get(key);
     if (group) group.items.push(item);
-    else groups.set(key, { label: formatDayHeader(created), items: [item] });
+    else groups.set(key, { label: formatDayHeader(created, t), items: [item] });
   }
   return Array.from(groups, ([key, group]) => ({ key, ...group }));
 }
@@ -101,9 +97,10 @@ export default function NotificationsScreen() {
   const { setActivePetId } = useActivePet();
   const insets = useSafeAreaInsets();
   const { colors, shadows } = useTheme();
+  const t = useT();
   const [refreshing, setRefreshing] = useState(false);
 
-  const sections = useMemo(() => groupByDay(notifications), [notifications]);
+  const sections = useMemo(() => groupByDay(notifications, t), [notifications, t]);
   const hasNotifications = notifications.length > 0;
 
   const handleRefresh = useCallback(async () => {
@@ -138,38 +135,40 @@ export default function NotificationsScreen() {
 
   const handleToggleRead = useCallback(
     (notification: AppNotification) => {
-      setRead(notification.id, !notification.readAt).catch(() =>
-        Alert.alert("Error", "Couldn't update the notification. Please try again."),
-      );
+      setRead(notification.id, !notification.readAt).catch(() => {
+        const t = getT();
+        Alert.alert(t.common.error, t.notifications.updateFailed);
+      });
     },
     [setRead],
   );
 
   const handleClear = useCallback(
     (notification: AppNotification) => {
-      remove(notification.id).catch(() =>
-        Alert.alert("Error", "Couldn't clear the notification. Please try again."),
-      );
+      remove(notification.id).catch(() => {
+        const t = getT();
+        Alert.alert(t.common.error, t.notifications.clearFailed);
+      });
     },
     [remove],
   );
 
   const handleReadAll = useCallback(() => {
-    readAll().catch(() =>
-      Alert.alert("Error", "Couldn't mark your notifications as read. Please try again."),
-    );
+    readAll().catch(() => {
+      const t = getT();
+      Alert.alert(t.common.error, t.notifications.readAllFailed);
+    });
   }, [readAll]);
 
   const handleClearAll = useCallback(() => {
-    Alert.alert("Clear all notifications?", "This removes your whole notification history.", [
-      { text: "Cancel", style: "cancel" },
+    const t = getT();
+    Alert.alert(t.notifications.clearAllTitle, t.notifications.clearAllBody, [
+      { text: t.common.cancel, style: "cancel" },
       {
-        text: "Clear all",
+        text: t.notifications.clearAll,
         style: "destructive",
         onPress: () => {
-          clearAll().catch(() =>
-            Alert.alert("Error", "Couldn't clear your notifications. Please try again."),
-          );
+          clearAll().catch(() => Alert.alert(t.common.error, t.notifications.clearAllFailed));
         },
       },
     ]);
@@ -182,17 +181,17 @@ export default function NotificationsScreen() {
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}
             className="h-10 w-10 items-center justify-center active:opacity-70"
           >
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+            <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
           </Pressable>
           <View className="items-center">
-            <Text className="text-h1 font-bold text-text-primary">Notifications</Text>
+            <Text className="text-h1 font-bold text-text-primary">{t.notifications.title}</Text>
             {hasNotifications && (
               <Text className="text-caption text-text-secondary">
-                {unreadCount > 0 ? `${unreadCount} unread` : "All read"}
+                {unreadCount > 0 ? t.notifications.unreadCount(unreadCount) : t.notifications.allRead}
               </Text>
             )}
           </View>
@@ -207,15 +206,17 @@ export default function NotificationsScreen() {
           <View className="flex-1 items-center justify-center px-8">
             <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
             <Text className="mt-4 text-h2 font-semibold text-text-primary">
-              Something went wrong
+              {t.common.somethingWentWrong}
             </Text>
-            <Text className="mt-2 text-center text-body text-text-secondary">{error}</Text>
+            <Text className="mt-2 text-center text-body text-text-secondary">
+              {t.common.checkConnection}
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => void refetch()}
               className="mt-6 rounded-full bg-primary px-8 py-3 active:opacity-80"
             >
-              <Text className="text-button font-semibold text-white">Try again</Text>
+              <Text className="text-button font-semibold text-white">{t.common.tryAgain}</Text>
             </Pressable>
           </View>
         ) : (
@@ -244,10 +245,10 @@ export default function NotificationsScreen() {
                   <Ionicons name="notifications-outline" size={40} color={colors.primary} />
                 </View>
                 <Text className="mt-5 text-h2 font-semibold text-text-primary">
-                  You&apos;re all caught up
+                  {t.notifications.caughtUp}
                 </Text>
                 <Text className="mt-2 text-center text-body text-text-secondary">
-                  Reminders for your pets&apos; care will show up here.
+                  {t.notifications.caughtUpBody}
                 </Text>
               </Animated.View>
             ) : (
@@ -300,13 +301,13 @@ export default function NotificationsScreen() {
             }}
           >
             <BulkActionButton
-              label="Clear all"
+              label={t.notifications.clearAll}
               icon="trash-outline"
               variant="destructive"
               onPress={handleClearAll}
             />
             <BulkActionButton
-              label="Read all"
+              label={t.notifications.readAll}
               icon="checkmark-done"
               variant="primary"
               disabled={unreadCount === 0}
@@ -377,6 +378,7 @@ function NotificationRow({
 }) {
   const isUnread = !notification.readAt;
   const { colors } = useTheme();
+  const t = useT();
   const careTypeIcons = useCareTypeIcons();
   const { icon: iconConfig, badge } = getIcons(notification, careTypeIcons, colors);
   // Read ones sink back: unread sit on a card, read ones on the recessed tone.
@@ -386,21 +388,21 @@ function NotificationRow({
     isUnread
       ? {
           key: "read",
-          label: "Read",
+          label: t.notifications.read,
           icon: "checkmark-done-circle",
           color: colors.success,
           onPress: () => onToggleRead(notification),
         }
       : {
           key: "unread",
-          label: "Unread",
+          label: t.notifications.unread,
           icon: "mail-unread",
           color: colors.accent,
           onPress: () => onToggleRead(notification),
         },
     {
       key: "clear",
-      label: "Clear",
+      label: t.notifications.clear,
       icon: "trash",
       color: colors.error,
       onPress: () => onClear(notification),
@@ -411,7 +413,12 @@ function NotificationRow({
     <SwipeableRow
       actions={actions}
       onPress={() => onOpen(notification)}
-      accessibilityLabel={`${isUnread ? "Unread. " : ""}${badge ? "Heads-up. " : ""}${notification.title}. ${notification.body}`}
+      accessibilityLabel={t.notifications.rowLabel(
+        isUnread,
+        !!badge,
+        notification.title,
+        notification.body,
+      )}
       cardStyle={{
         backgroundColor: rowBg,
         shadowColor: "#000",
@@ -461,7 +468,7 @@ function NotificationRow({
               {notification.title}
             </Text>
             <Text className="ml-2 text-caption text-text-secondary">
-              {formatTime(new Date(notification.createdAt))}
+              {formatTime(new Date(notification.createdAt), t)}
             </Text>
           </View>
           <View className="mt-0.5 flex-row items-center">

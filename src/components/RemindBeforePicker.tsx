@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useT, type Messages } from "@/i18n";
 import {
   defaultRemindBefore,
-  formatLeadTime,
   remindBeforeOptions,
   suggestedRemindBefore,
 } from "@/server/care/remind-before";
@@ -17,26 +17,6 @@ const ONE_DAY = 24 * 60;
 // The choices sit in an even grid, like the activity types and repeat options above them.
 const CHOICES_PER_ROW = 3;
 
-/** What a heads-up gives the owner time to do, finishing "Gives you time to …". */
-function prepPhrase(type: CareType, minutes: number): string {
-  switch (type) {
-    case "feeding":
-      return "get the food ready";
-    case "medication":
-      return "find the dose and a treat to hide it in";
-    case "exercise":
-      return "wrap up and get ready to go";
-    case "grooming":
-      return "set out the brush, towels and shampoo";
-    case "appointment":
-      return minutes >= ONE_DAY
-        ? "prepare, since some visits need fasting or a sample"
-        : "get the carrier and records and head out";
-    default:
-      return "get ready";
-  }
-}
-
 function parseTime(time: string): number | null {
   const match = /^(\d{2}):(\d{2})$/.exec(time);
   if (!match) return null;
@@ -45,19 +25,17 @@ function parseTime(time: string): number | null {
   return h < 24 && m < 60 ? h * 60 + m : null;
 }
 
-function formatClock(minutesOfDay: number): string {
-  const h = Math.floor(minutesOfDay / 60);
-  const m = minutesOfDay % 60;
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+function formatClock(minutesOfDay: number, t: Messages): string {
+  return t.dates.time(Math.floor(minutesOfDay / 60), minutesOfDay % 60);
 }
 
 /** "at 7:45 AM", "at 11:45 PM the night before", or "the day before at 8:00 AM". */
-function describeHeadsUpTime(dueMinutes: number, lead: number): string {
-  if (lead >= ONE_DAY) return `the day before at ${formatClock(dueMinutes)}`;
+function describeHeadsUpTime(dueMinutes: number, lead: number, t: Messages): string {
+  if (lead >= ONE_DAY) return t.care.headsUpDayBefore(formatClock(dueMinutes, t));
   const at = dueMinutes - lead;
   return at >= 0
-    ? `at ${formatClock(at)}`
-    : `at ${formatClock(at + ONE_DAY)} the night before`;
+    ? t.care.headsUpAt(formatClock(at, t))
+    : t.care.headsUpNightBefore(formatClock(at + ONE_DAY, t));
 }
 
 /**
@@ -83,17 +61,18 @@ export function ReminderToggle({
   value: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const t = useT();
   return (
     <View className="flex-row gap-2.5">
       <ChoicePill
         icon="bell-outline"
-        label="Remind me"
+        label={t.care.remindMe}
         selected={value}
         onPress={() => onChange(true)}
       />
       <ChoicePill
         icon="bell-off-outline"
-        label="No reminder"
+        label={t.care.noReminder}
         selected={!value}
         onPress={() => onChange(false)}
       />
@@ -114,9 +93,10 @@ export function RemindBeforeSelect({
   onChange: (minutes: number | null) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   const options = remindBeforeOptions(type, repeat);
   const suggested = suggestedRemindBefore(type);
-  const label = value === null ? "No heads-up" : `${formatLeadTime(value)} before`;
+  const label = value === null ? t.care.noHeadsUp : t.dates.leadTimeBefore(value);
 
   const choose = (minutes: number | null) => {
     onChange(minutes);
@@ -131,8 +111,8 @@ export function RemindBeforeSelect({
         badge={value !== null && value === suggested ? <SuggestedBadge /> : undefined}
         expanded={open}
         onPress={() => setOpen((o) => !o)}
-        accessibilityLabel={`Heads-up: ${label}`}
-        accessibilityHint="Shows the heads-up choices"
+        accessibilityLabel={t.care.headsUpLabel(label)}
+        accessibilityHint={t.care.headsUpHint}
       />
 
       {open && (
@@ -147,11 +127,13 @@ export function RemindBeforeSelect({
             renderItem={(minutes) => (
               <ChoicePill
                 key={minutes ?? "off"}
-                label={minutes === null ? "Off" : formatLeadTime(minutes)}
+                label={minutes === null ? t.care.off : t.dates.leadTime(minutes)}
                 accessibilityLabel={
                   minutes === null
-                    ? "No heads-up"
-                    : `${formatLeadTime(minutes)} before${minutes === suggested ? ", suggested" : ""}`
+                    ? t.care.noHeadsUp
+                    : minutes === suggested
+                      ? t.care.leadSuggested(t.dates.leadTimeBefore(minutes))
+                      : t.dates.leadTimeBefore(minutes)
                 }
                 selected={value === minutes}
                 suggested={minutes === suggested}
@@ -176,6 +158,7 @@ export function RemindBeforeSummary({
   time: string;
   value: number | null;
 }) {
+  const t = useT();
   const suggested = suggestedRemindBefore(type);
   const dueMinutes = parseTime(time);
 
@@ -183,14 +166,19 @@ export function RemindBeforeSummary({
   let detail: string;
   if (value === null) {
     headline =
-      dueMinutes === null ? "One reminder, when it's time" : `One reminder at ${formatClock(dueMinutes)}`;
-    detail = `Tip: a heads-up ${formatLeadTime(suggested)} before gives you time to ${prepPhrase(type, suggested)}.`;
+      dueMinutes === null
+        ? t.care.oneReminder
+        : t.care.oneReminderAt(formatClock(dueMinutes, t));
+    detail = t.care.headsUpTip(suggested, t.care.prep(type, suggested));
   } else {
     headline =
       dueMinutes === null
-        ? `Heads-up ${formatLeadTime(value)} before, then your reminder`
-        : `Heads-up ${describeHeadsUpTime(dueMinutes, value)}, then your reminder at ${formatClock(dueMinutes)}`;
-    detail = `Gives you time to ${prepPhrase(type, value)}.`;
+        ? t.care.headsUpThenReminder(value)
+        : t.care.headsUpAtThenReminder(
+            describeHeadsUpTime(dueMinutes, value, t),
+            formatClock(dueMinutes, t),
+          );
+    detail = t.care.givesTimeTo(t.care.prep(type, value));
   }
 
   return <TipCard title={headline} body={detail} />;

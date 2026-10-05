@@ -1,10 +1,20 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import type { SheetIconName } from "@/components/sheet";
+import {
+  languageNeedsRestart,
+  setLanguage,
+  useLanguage,
+  useT,
+  type Language,
+} from "@/i18n";
+import { BACK_CHEVRON } from "@/i18n/direction";
+import { MESSAGES } from "@/i18n/messages";
+import { LANGUAGES } from "@/server/language";
 import { getThemeColors, useTheme, type ColorSchemeName } from "@/theme";
 import {
   setAppearancePreference,
@@ -15,21 +25,32 @@ import {
 // From app.json, so it can't drift from the shipped version.
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
-const APPEARANCE_OPTIONS: { value: AppearancePreference; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+const APPEARANCES: AppearancePreference[] = ["system", "light", "dark"];
+
+/** Switches the language, first asking, in that language, to restart when its direction differs. */
+function pickLanguage(language: Language) {
+  if (!languageNeedsRestart(language)) {
+    void setLanguage(language);
+    return;
+  }
+  const t = MESSAGES[language];
+  Alert.alert(t.settings.restartTitle, t.settings.restartBody, [
+    { text: t.common.cancel, style: "cancel" },
+    { text: t.settings.restart, onPress: () => void setLanguage(language) },
+  ]);
+}
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { colors, shadows, scheme } = useTheme();
+  const t = useT();
   const preference = useAppearancePreference();
+  const language = useLanguage();
 
   const appearanceHint =
     preference === "system"
-      ? `Matches your device, which is in ${scheme} mode right now.`
-      : `PETTO stays ${preference}, whatever your device uses.`;
+      ? t.settings.followsDevice(scheme === "dark")
+      : t.settings.staysFixed(preference === "dark");
 
   return (
     <ScreenBackground>
@@ -37,14 +58,14 @@ export default function SettingsScreen() {
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}
             className="h-10 w-10 items-center justify-center active:opacity-70"
           >
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+            <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
           </Pressable>
           <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
-            Settings
+            {t.settings.title}
           </Text>
           <View className="h-10 w-10" />
         </View>
@@ -55,19 +76,19 @@ export default function SettingsScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           showsVerticalScrollIndicator={false}
         >
-          <SectionLabel>Appearance</SectionLabel>
+          <SectionLabel>{t.settings.appearance}</SectionLabel>
           <View
             className="rounded-[20px] border border-card-line bg-card p-3.5"
             style={shadows.card}
           >
             <View accessibilityRole="radiogroup" className="flex-row gap-2.5">
-              {APPEARANCE_OPTIONS.map((option) => (
+              {APPEARANCES.map((value) => (
                 <AppearanceTile
-                  key={option.value}
-                  value={option.value}
-                  label={option.label}
-                  selected={preference === option.value}
-                  onPress={() => setAppearancePreference(option.value)}
+                  key={value}
+                  value={value}
+                  label={t.settings[value]}
+                  selected={preference === value}
+                  onPress={() => setAppearancePreference(value)}
                 />
               ))}
             </View>
@@ -81,22 +102,43 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          <SectionLabel>Preferences</SectionLabel>
+          <SectionLabel>{t.settings.language}</SectionLabel>
           <View
-            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
+            className="rounded-[20px] border border-card-line bg-card p-3.5"
             style={shadows.card}
           >
-            <SettingsRow icon="ruler" label="Units" comingSoon />
-            <RowDivider />
-            <SettingsRow icon="translate" label="Language" comingSoon />
+            <View accessibilityRole="radiogroup" className="gap-2">
+              {LANGUAGES.map((value) => (
+                <LanguageRow
+                  key={value}
+                  value={value}
+                  selected={language === value}
+                  onPress={() => pickLanguage(value)}
+                />
+              ))}
+            </View>
+            <View className="mt-3.5 flex-row items-center gap-2 rounded-[14px] bg-tip px-3 py-2.5">
+              <MaterialCommunityIcons name="translate" size={18} color={colors.tipIcon} />
+              <Text className="flex-1 text-caption text-text-secondary">
+                {t.settings.languageHint}
+              </Text>
+            </View>
           </View>
 
-          <SectionLabel>About</SectionLabel>
+          <SectionLabel>{t.settings.preferences}</SectionLabel>
           <View
             className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
             style={shadows.card}
           >
-            <SettingsRow icon="information-outline" label="Version" value={APP_VERSION} />
+            <SettingsRow icon="ruler" label={t.settings.units} comingSoon />
+          </View>
+
+          <SectionLabel>{t.settings.about}</SectionLabel>
+          <View
+            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
+            style={shadows.card}
+          >
+            <SettingsRow icon="information-outline" label={t.settings.version} value={APP_VERSION} />
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -128,10 +170,11 @@ function AppearanceTile({
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={`${label} appearance`}
+      accessibilityLabel={t.settings.appearanceLabel(label)}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       className="flex-1 items-center active:opacity-80"
@@ -167,6 +210,61 @@ function AppearanceTile({
           {label}
         </Text>
       </View>
+    </Pressable>
+  );
+}
+
+/**
+ * One language to pick, named in itself ("Français", "العربية") so whoever
+ * reads it can find their own, whatever the app is showing now.
+ */
+function LanguageRow({
+  value,
+  selected,
+  onPress,
+}: {
+  value: Language;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const name = MESSAGES[value].languageName;
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={name}
+      accessibilityLanguage={value}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      className={`h-[52px] flex-row items-center rounded-2xl border px-3.5 active:opacity-80 ${
+        selected ? "border-primary bg-tint" : "border-line bg-field"
+      }`}
+    >
+      <View
+        className={`h-8 w-8 items-center justify-center rounded-full ${
+          selected ? "bg-primary" : "bg-tint"
+        }`}
+      >
+        <Text
+          className={`text-[12px] font-bold uppercase ${
+            selected ? "text-on-primary" : "text-primary"
+          }`}
+        >
+          {value}
+        </Text>
+      </View>
+      <Text
+        className={`ml-3 flex-1 text-body ${
+          selected ? "font-semibold text-text-primary" : "font-medium text-text-primary"
+        }`}
+      >
+        {name}
+      </Text>
+      <Ionicons
+        name={selected ? "checkmark-circle" : "ellipse-outline"}
+        size={22}
+        color={selected ? colors.primary : colors.textMuted}
+      />
     </Pressable>
   );
 }
@@ -215,10 +313,13 @@ function SettingsRow({
   comingSoon?: boolean;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View
       accessible
-      accessibilityLabel={comingSoon ? `${label}, coming soon` : `${label}, ${value}`}
+      accessibilityLabel={
+        comingSoon ? t.common.withComingSoon(label) : t.common.labelValue(label, value ?? "")
+      }
       className="flex-row items-center py-3"
     >
       <View
@@ -238,7 +339,7 @@ function SettingsRow({
       {comingSoon ? (
         <View className="rounded-full border border-tint-line bg-tint px-2.5 py-1">
           <Text className="text-[11px] font-semibold leading-[14px] text-primary">
-            Coming soon
+            {t.common.comingSoon}
           </Text>
         </View>
       ) : (
@@ -246,9 +347,4 @@ function SettingsRow({
       )}
     </View>
   );
-}
-
-/** Lines up with the text, past the row's icon. */
-function RowDivider() {
-  return <View className="ml-12 h-px bg-card-line" />;
 }

@@ -30,6 +30,8 @@ import { useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { setPetsViewMode, usePetsViewMode, type PetsViewMode } from "@/hooks/use-pets-view-mode";
+import { getT, useT } from "@/i18n";
+import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 /** One sheet closes before the next opens. */
@@ -41,6 +43,7 @@ export default function MyPetsScreen() {
   const { apiFetch } = useApi();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const t = useT();
   const viewMode = usePetsViewMode();
   const [refreshing, setRefreshing] = useState(false);
   // Each sheet keeps its pet after closing, so it doesn't empty while it slides away.
@@ -65,7 +68,7 @@ export default function MyPetsScreen() {
   const previousCount = useRef(count);
   useEffect(() => {
     if (previousCount.current > 0 && count > previousCount.current) {
-      scrollToCard(carouselRef, count - 1);
+      scrollToCard(carouselRef, count - 1, count + 1);
     }
     previousCount.current = count;
   }, [count, carouselRef]);
@@ -100,19 +103,20 @@ export default function MyPetsScreen() {
     try {
       await apiFetch(`/api/pets/${pet.id}`, { method: "DELETE" });
     } catch {
-      Alert.alert("Couldn't delete", `${pet.name} is still here. Please try again.`);
+      const t = getT();
+      Alert.alert(t.pets.deleteFailedTitle, t.pets.deleteFailedBody(pet.name));
       void refetch();
     }
   };
 
   const confirmDelete = (pet: Pet) => {
     Alert.alert(
-      `Delete ${pet.name}?`,
-      `${pet.name}'s profile, care activities and reminders will be removed. This can't be undone.`,
+      t.pets.deleteTitle(pet.name),
+      t.pets.deleteBody(pet.name),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t.common.cancel, style: "cancel" },
         {
-          text: "Delete",
+          text: t.common.delete,
           style: "destructive",
           onPress: () => {
             setDetailsVisible(false);
@@ -131,21 +135,19 @@ export default function MyPetsScreen() {
           <View className="w-[76px] items-start">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel={t.common.goBack}
               onPress={() => router.back()}
               className="h-10 w-10 items-center justify-center active:opacity-70"
             >
-              <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+              <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
             </Pressable>
           </View>
           <View className="items-center">
             <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
-              My Pets
+              {t.pets.title}
             </Text>
             {count > 0 && (
-              <Text className="text-caption text-text-secondary">
-                {count === 1 ? "1 pet" : `${count} pets`}
-              </Text>
+              <Text className="text-caption text-text-secondary">{t.pets.count(count)}</Text>
             )}
           </View>
           <View className="w-[76px] items-end">
@@ -161,9 +163,9 @@ export default function MyPetsScreen() {
           <View className="flex-1 items-center justify-center px-8">
             <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
             <Text className="mt-4 text-h2 font-semibold text-text-primary">
-              Couldn&apos;t load your pets
+              {t.pets.loadFailed}
             </Text>
-            <PrimaryButton label="Try again" onPress={() => void refetch()} className="mt-6 px-8" />
+            <PrimaryButton label={t.common.tryAgain} onPress={() => void refetch()} className="mt-6 px-8" />
           </View>
         ) : count === 0 ? (
           <EmptyPack onAdd={() => setAddPetVisible(true)} />
@@ -248,21 +250,20 @@ export default function MyPetsScreen() {
 
 /** No pets yet: the portraits waiting for the first one. */
 function EmptyPack({ onAdd }: { onAdd: () => void }) {
+  const t = useT();
   return (
     <Animated.View entering={FadeIn.duration(260)} className="flex-1 items-center justify-center px-8 pb-16">
       <PortraitRow size={88} />
-      <Text className="mt-6 text-h2 font-bold text-text-primary">No pets yet</Text>
-      <Text className="mt-2 text-center text-body text-text-secondary">
-        Add your first pet and PETTO will shape a care routine around them.
-      </Text>
-      <PrimaryButton label="Add a pet" icon="add" onPress={onAdd} className="mt-6 self-stretch" />
+      <Text className="mt-6 text-h2 font-bold text-text-primary">{t.pets.noPets}</Text>
+      <Text className="mt-2 text-center text-body text-text-secondary">{t.pets.noPetsBody}</Text>
+      <PrimaryButton label={t.pets.addPet} icon="add" onPress={onAdd} className="mt-6 self-stretch" />
     </Animated.View>
   );
 }
 
-const VIEW_MODES: { mode: PetsViewMode; icon: SheetIconName; label: string }[] = [
-  { mode: "cards", icon: "view-carousel-outline", label: "Card view" },
-  { mode: "list", icon: "format-list-bulleted", label: "List view" },
+const VIEW_MODES: { mode: PetsViewMode; icon: SheetIconName; label: "cardView" | "listView" }[] = [
+  { mode: "cards", icon: "view-carousel-outline", label: "cardView" },
+  { mode: "list", icon: "format-list-bulleted", label: "listView" },
 ];
 
 /** Switches My Pets between the big cards and a compact list. */
@@ -274,6 +275,7 @@ function ViewModeToggle({
   onChange: (mode: PetsViewMode) => void;
 }) {
   const { colors, shadows } = useTheme();
+  const t = useT();
   return (
     <View className="flex-row rounded-full border border-card-line bg-card p-[3px]" style={shadows.card}>
       {VIEW_MODES.map((option) => {
@@ -282,7 +284,7 @@ function ViewModeToggle({
           <Pressable
             key={option.mode}
             accessibilityRole="button"
-            accessibilityLabel={option.label}
+            accessibilityLabel={t.pets[option.label]}
             accessibilityState={{ selected }}
             onPress={() => onChange(option.mode)}
             className="h-[32px] w-[34px] items-center justify-center"

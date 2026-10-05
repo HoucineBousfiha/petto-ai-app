@@ -7,6 +7,7 @@ import {
   validateBody,
   handleApiError,
   jsonResponse,
+  requestLanguage,
 } from "@/server/http";
 
 const submitSchema = z.object({
@@ -16,7 +17,7 @@ const submitSchema = z.object({
     .max(500),
 });
 
-export const POST = withAuth(async ({ user, body }) => {
+export const POST = withAuth(async ({ user, body }, request) => {
   try {
     const data = validateBody(submitSchema, body);
 
@@ -36,6 +37,8 @@ export const POST = withAuth(async ({ user, body }) => {
       data: {
         jobId: job.id,
         description: data.description,
+        // The summary and free-text details are written in it.
+        language: requestLanguage(request),
       },
     });
 

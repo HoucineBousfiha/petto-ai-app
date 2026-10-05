@@ -4,8 +4,14 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import type { Pet } from "@/hooks/use-pets";
+import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import { capitalize, formatHumanYears, formatPetAge, formatWeight } from "@/utils/pet-details";
+import {
+  formatHumanYears,
+  formatPetAge,
+  formatWeight,
+  translateValue,
+} from "@/utils/pet-details";
 
 /**
  * The centred pet's key facts, and what you can do with them. Each action has
@@ -26,6 +32,7 @@ export function PetSpotlight({
   onDelete: () => void;
 }) {
   const { shadows } = useTheme();
+  const t = useT();
   const sex = pet.sex?.toLowerCase();
   const weight = formatWeight(pet.weightKg);
 
@@ -38,23 +45,29 @@ export function PetSpotlight({
         <View className="flex-row">
           <Fact
             icon="cake-variant-outline"
-            label="Age"
-            value={formatPetAge(pet.birthdate)}
-            hint={formatHumanYears(pet.species, pet.birthdate)}
+            label={t.pets.age}
+            value={formatPetAge(pet.birthdate, t)}
+            hint={formatHumanYears(pet.species, pet.birthdate, t)}
           />
           <View className="w-px bg-card-line" />
-          <Fact icon="weight-kilogram" label="Weight" value={weight && `${weight} kg`} />
+          <Fact
+            icon="weight-kilogram"
+            label={t.pets.weight}
+            value={weight && t.common.weight(weight)}
+          />
           <View className="w-px bg-card-line" />
           <Fact
             icon={sex === "female" ? "gender-female" : sex === "male" ? "gender-male" : "gender-male-female"}
-            label="Sex"
-            value={sex === "male" || sex === "female" ? capitalize(sex) : ""}
+            label={t.pets.sex}
+            value={sex === "male" || sex === "female" ? translateValue(t.petFacts.sex, sex) : ""}
           />
         </View>
 
         {pet.aiSummary ? (
           <View className="mx-2 mt-3.5 border-t border-card-line pt-3.5">
-            <Text className="text-caption font-semibold text-text-primary">About {pet.name}</Text>
+            <Text className="text-caption font-semibold text-text-primary">
+              {t.pets.about(pet.name)}
+            </Text>
             <Text className="mt-1 text-body text-text-secondary">{pet.aiSummary}</Text>
           </View>
         ) : null}
@@ -62,21 +75,25 @@ export function PetSpotlight({
 
       {/* The active pet says so on its card, so only the others need this. */}
       {!active && (
-        <PrimaryButton label={`Show ${pet.name} on Home`} icon="home-outline" onPress={onMakeActive} />
+        <PrimaryButton
+          label={t.pets.showOnHome(pet.name)}
+          icon="home-outline"
+          onPress={onMakeActive}
+        />
       )}
 
       <View className="flex-row gap-2.5">
         <SecondaryButton
-          label="Delete"
+          label={t.common.delete}
           icon="trash-outline"
           tone="danger"
-          accessibilityLabel={`Delete ${pet.name}`}
+          accessibilityLabel={t.pets.deletePet(pet.name)}
           onPress={onDelete}
         />
         <SecondaryButton
-          label="Edit profile"
+          label={t.pets.editProfile}
           icon="pencil"
-          accessibilityLabel={`Edit ${pet.name}'s profile`}
+          accessibilityLabel={t.pets.editPetProfile(pet.name)}
           onPress={onEdit}
           className="flex-1"
         />
@@ -99,10 +116,11 @@ function Fact({
   hint?: string;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View
       accessible
-      accessibilityLabel={`${label}, ${value || "not set"}${hint ? `, ${hint}` : ""}`}
+      accessibilityLabel={[label, value || t.common.notSet, hint].filter(Boolean).join(", ")}
       className="flex-1 items-center px-1"
     >
       <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
@@ -112,7 +130,7 @@ function Fact({
           value ? "text-text-primary" : "text-text-muted"
         }`}
       >
-        {value || "Not set"}
+        {value || t.common.notSet}
       </Text>
       <Text className="text-[12px] leading-4 text-text-secondary">{label}</Text>
       {hint ? (

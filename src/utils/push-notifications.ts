@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { getT } from "@/i18n";
 import { CARE_REMINDER_CHANNEL_ID } from "@/server/notifications/care-reminder-payload";
 
 // AsyncStorage rather than SecureStore: neither value is secret, and both must
@@ -30,9 +31,11 @@ export async function ensureReminderChannel(): Promise<void> {
   if (Platform.OS !== "android") return;
   // No `sound` key: leaving it out means the system default sound. Any string,
   // even "default", is read as a custom sound file name.
+  // Named in the app's language; registering again after a switch renames it.
+  const t = getT();
   await Notifications.setNotificationChannelAsync(CARE_REMINDER_CHANNEL_ID, {
-    name: "Care reminders",
-    description: "Feeding, walks, medication and appointments when they're due, and any heads-ups you set",
+    name: t.reminders.channelName,
+    description: t.reminders.channelDescription,
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: "#af674d",
@@ -98,6 +101,8 @@ export type StoredRegistration = {
   userId: string;
   token: string;
   timezone: string;
+  /** Missing from registrations stored before reminders were translated. */
+  language?: string;
   registeredAt: number;
 };
 

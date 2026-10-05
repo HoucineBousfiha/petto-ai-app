@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { anthropic, MODEL_ID } from "./client";
 import type { NormalizedPetInfo } from "../care/normalize";
+import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, type Language } from "../language";
 
 const carePlanItemSchema = z.object({
   type: z.enum(["feeding", "medication", "exercise", "grooming", "appointment", "custom"]),
@@ -48,6 +49,15 @@ You must respond ONLY with valid JSON matching this structure:
     }
   ]
 }`;
+
+/** The owner reads the titles in the app, so they're written in the app's language. */
+function languageRules(language: Language): string {
+  return `
+
+Language:
+- Write every "title" and every value in "extraDetails" in ${LANGUAGE_NAMES[language]}, whatever language the owner's description is in. Keep titles as short and natural as the examples above would be in that language.
+- Keep the JSON keys, the "type" values and the "repeatRule" values exactly as specified, in English.`;
+}
 
 function buildUserMessage(info: NormalizedPetInfo, description: string): string {
   const detailLines: string[] = [];
@@ -98,6 +108,7 @@ export async function generateRoutineFromDescription(
   species: string | null,
   description: string,
   petDetails: Record<string, string | null>,
+  language: Language = DEFAULT_LANGUAGE,
 ): Promise<GeneratedPlan[]> {
   const info: NormalizedPetInfo = {
     name: petName,
@@ -113,19 +124,20 @@ export async function generateRoutineFromDescription(
     originalDescription: description,
     routinePreferences: null,
   };
-  return generateRoutine(info, description);
+  return generateRoutine(info, description, language);
 }
 
 export async function generateRoutine(
   info: NormalizedPetInfo,
   description: string,
+  language: Language = DEFAULT_LANGUAGE,
 ): Promise<GeneratedPlan[]> {
   const userMessage = buildUserMessage(info, description);
 
   const response = await anthropic.messages.create({
     model: MODEL_ID,
     max_tokens: 2048,
-    system: SYSTEM_PROMPT,
+    system: SYSTEM_PROMPT + languageRules(language),
     messages: [{ role: "user", content: userMessage }],
   });
 

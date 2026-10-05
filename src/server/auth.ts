@@ -9,6 +9,7 @@ export type AuthenticatedUser = {
   firstName: string | null;
   lastName: string | null;
   timezone: string | null;
+  language: string | null;
 };
 
 export class AuthError extends Error {
@@ -60,6 +61,7 @@ export async function authenticateRequest(
         firstName: user.firstName,
         lastName: user.lastName,
         timezone: user.timezone,
+        language: user.language,
       };
     }
 
