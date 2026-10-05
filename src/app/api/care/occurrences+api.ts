@@ -1,4 +1,4 @@
-import { eq, and, between } from "drizzle-orm";
+import { eq, and, between, or } from "drizzle-orm";
 import { db } from "@/server/db";
 import { carePlans, careOccurrenceOverrides } from "@/server/db/schema";
 import {
@@ -7,7 +7,7 @@ import {
   jsonResponse,
   errorResponse,
 } from "@/server/http";
-import { computeOccurrences, classifyOccurrences } from "@/server/care/occurrences";
+import { computeOccurrencesDueIn, classifyOccurrences } from "@/server/care/occurrences";
 import type { CarePlan } from "@/server/care/types";
 
 export const GET = withAuth(async ({ user }, request) => {
@@ -40,11 +40,15 @@ export const GET = withAuth(async ({ user }, request) => {
         and(
           eq(careOccurrenceOverrides.petId, petId),
           eq(careOccurrenceOverrides.userId, user.clerkId),
-          between(careOccurrenceOverrides.occurrenceDate, startDate, endDate),
+          // Including those moved into the range from a slot outside it.
+          or(
+            between(careOccurrenceOverrides.occurrenceDate, startDate, endDate),
+            between(careOccurrenceOverrides.rescheduledDate, startDate, endDate),
+          ),
         ),
       );
 
-    const occurrences = computeOccurrences(
+    const occurrences = computeOccurrencesDueIn(
       plans as unknown as CarePlan[],
       startDate,
       endDate,

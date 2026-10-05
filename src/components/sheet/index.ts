@@ -13,6 +13,7 @@ export {
   SelectRow,
   SheetSelectField,
   SheetTextField,
+  Stepper,
   SuggestedBadge,
   TipCard,
 } from "./controls";

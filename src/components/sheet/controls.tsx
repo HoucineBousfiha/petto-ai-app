@@ -370,19 +370,23 @@ export function CircleIconButton({
   label,
   onPress,
   size = "md",
+  disabled,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
   size?: "sm" | "md";
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={size === "sm" ? 6 : 0}
-      className={`${size === "sm" ? "h-8 w-8" : "h-10 w-10"} items-center justify-center rounded-full border border-card-line bg-white active:opacity-70`}
+      className={`${size === "sm" ? "h-8 w-8" : "h-10 w-10"} items-center justify-center rounded-full border border-card-line bg-white active:opacity-70 ${disabled ? "opacity-40" : ""}`}
       style={RAISED_SHADOW}
     >
       <Ionicons name={icon} size={size === "sm" ? 16 : 20} color={SHEET_COLORS.ink} />
@@ -390,27 +394,92 @@ export function CircleIconButton({
   );
 }
 
-/** The outlined partner to PrimaryButton, for Back, Clear and Cancel. */
+/**
+ * A value on an inset track between two round arrows, like the time on the
+ * New Activity sheet: the arrows nudge it, and tapping it picks it exactly.
+ */
+export function Stepper({
+  children,
+  previousLabel,
+  nextLabel,
+  onPrevious,
+  onNext,
+  previousDisabled,
+  nextDisabled,
+  onPress,
+  accessibilityLabel,
+  accessibilityHint,
+}: {
+  children: ReactNode;
+  previousLabel: string;
+  nextLabel: string;
+  onPrevious: () => void;
+  onNext: () => void;
+  previousDisabled?: boolean;
+  nextDisabled?: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+  accessibilityHint?: string;
+}) {
+  return (
+    <View className="flex-row items-center rounded-full border border-card-line bg-well p-1">
+      <CircleIconButton
+        icon="chevron-back"
+        label={previousLabel}
+        onPress={onPrevious}
+        disabled={previousDisabled}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
+        onPress={onPress}
+        className="flex-1 flex-row items-center justify-center active:opacity-70"
+      >
+        {children}
+      </Pressable>
+      <CircleIconButton
+        icon="chevron-forward"
+        label={nextLabel}
+        onPress={onNext}
+        disabled={nextDisabled}
+      />
+    </View>
+  );
+}
+
+/** The outlined partner to PrimaryButton, for Back, Clear and Cancel; `danger` for Delete. */
 export function SecondaryButton({
   label,
   onPress,
   icon,
+  tone = "default",
+  accessibilityLabel,
   className = "",
 }: {
   label: string;
   onPress: () => void;
   icon?: keyof typeof Ionicons.glyphMap;
+  tone?: "default" | "danger";
+  accessibilityLabel?: string;
   className?: string;
 }) {
+  const danger = tone === "danger";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={`h-14 flex-row items-center justify-center gap-1.5 rounded-full border border-line bg-white px-6 active:opacity-80 ${className}`}
+      className={`h-14 flex-row items-center justify-center gap-1.5 rounded-full border bg-white px-6 active:opacity-80 ${
+        danger ? "border-danger-line" : "border-line"
+      } ${className}`}
     >
-      {icon && <Ionicons name={icon} size={18} color={SHEET_COLORS.ink} />}
-      <Text className="text-button font-semibold text-text-primary">{label}</Text>
+      {icon && (
+        <Ionicons name={icon} size={18} color={danger ? SHEET_COLORS.error : SHEET_COLORS.ink} />
+      )}
+      <Text className={`text-button font-semibold ${danger ? "text-error" : "text-text-primary"}`}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

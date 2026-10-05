@@ -56,6 +56,7 @@ export function CareActivityCard({
   status,
   lateLabel,
   headsUp,
+  remindersOff,
   note,
   dimFinished = true,
   onComplete,
@@ -70,6 +71,8 @@ export function CareActivityCard({
   lateLabel?: string | null;
   /** Upcoming only: the heads-up lead time, e.g. "15m". */
   headsUp?: string | null;
+  /** Upcoming only: its reminders were turned off. */
+  remindersOff?: boolean;
   note?: string | null;
   /**
    * Fades done, skipped and missed activities so open ones stand out. Off where
@@ -89,9 +92,11 @@ export function CareActivityCard({
     ? isOverdue && lateLabel
       ? { ...statusChip, label: lateLabel }
       : statusChip
-    : status === "upcoming" && headsUp
-      ? { label: `${headsUp} before`, icon: "notifications", bg: "#FDF3EC", color: "#af674d" }
-      : null;
+    : status === "upcoming" && remindersOff
+      ? { label: "No reminder", icon: "notifications-off", bg: "#F1EEEA", color: "#6B7280" }
+      : status === "upcoming" && headsUp
+        ? { label: `${headsUp} before`, icon: "notifications", bg: "#FDF3EC", color: "#af674d" }
+        : null;
 
   return (
     <View

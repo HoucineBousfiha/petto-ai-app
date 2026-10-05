@@ -90,6 +90,9 @@ export const carePlans = pgTable(
     // Minutes ahead of each occurrence to send a heads-up, on top of the
     // reminder at its time; null for none.
     remindBeforeMinutes: integer("remind_before_minutes"),
+    // False sends no reminders for it at all: neither at its time nor a heads-up.
+    // An edited occurrence can still turn its own back on.
+    remindersEnabled: boolean("reminders_enabled").notNull().default(true),
     source: text("source").notNull().default("user"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -124,6 +127,11 @@ export const careOccurrenceOverrides = pgTable(
     rescheduledTime: text("rescheduled_time"),
     snoozedUntil: text("snoozed_until"),
     notes: text("notes"),
+    // This occurrence's own reminder settings, set by editing it; null follows
+    // the plan. False turns off both its reminder and its heads-up.
+    remindersEnabled: boolean("reminders_enabled"),
+    // Its heads-up lead in minutes, 0 for none.
+    remindBeforeMinutes: integer("remind_before_minutes"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [

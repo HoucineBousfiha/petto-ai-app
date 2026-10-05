@@ -26,6 +26,8 @@ module.exports = {
         tint: "#FDF3EC", // highlighted rows and selected list items
         "tint-line": "#F3E2D6",
         tip: "#F3EEE8", // tip and info cards
+        "danger-tint": "#FDECEA", // delete buttons at rest
+        "danger-line": "#F8D3CC",
       },
       fontSize: {
         h1: ["28px", { lineHeight: "34px", fontWeight: "700" }],

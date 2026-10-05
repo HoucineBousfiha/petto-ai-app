@@ -27,6 +27,8 @@ type UsePetsReturn = {
   loading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
+  /** Shows a change straight away, e.g. a saved edit, before the next fetch confirms it. */
+  updatePets: (update: (pets: Pet[]) => Pet[]) => void;
   hasPets: boolean;
 };
 
@@ -60,6 +62,14 @@ export function usePets(): UsePetsReturn {
     }
   }, [apiFetch]);
 
+  const updatePets = useCallback((update: (pets: Pet[]) => Pet[]) => {
+    setPets((prev) => {
+      const next = update(prev);
+      petsCache = next;
+      return next;
+    });
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       void refetch();
@@ -71,6 +81,7 @@ export function usePets(): UsePetsReturn {
     loading,
     error,
     refetch,
+    updatePets,
     hasPets: pets.length > 0,
   };
 }
