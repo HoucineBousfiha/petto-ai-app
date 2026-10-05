@@ -21,6 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { useSession } from "@clerk/expo";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
+import { petTypeIcon } from "@/utils/pet-details";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
@@ -577,7 +578,7 @@ export default function ReviewScreen() {
       {
         label: "Breed",
         value: fields.breed || "—",
-        icon: "paw-outline" as const,
+        icon: "ribbon-outline" as const,
       },
       {
         label: "Activity level",
@@ -718,7 +719,7 @@ export default function ReviewScreen() {
                     style={{ width: 134, height: 134, borderRadius: 67 }}
                   />
                 ) : (
-                  <Ionicons name="paw" size={56} color="#af674d" />
+                  <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={56} color="#af674d" />
                 )}
               </View>
               {editing && (
@@ -793,7 +794,7 @@ export default function ReviewScreen() {
               {editing && (
                 <>
                   <DetailCard
-                    icon="paw-outline"
+                    icon="pricetag-outline"
                     label="Name"
                     value={fields.name}
                     editing={editing}

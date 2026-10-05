@@ -5,6 +5,7 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { DatePickerSheet } from "@/components/DatePickerSheet";
+import { EditOccurrenceSheet } from "@/components/EditOccurrenceSheet";
 import { ActionRow, SheetHeader } from "@/components/sheet";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { useMenu } from "@/components/MenuSheet";
@@ -19,8 +20,8 @@ import { usePets } from "@/hooks/use-pets";
 import type { CareType, ComputedOccurrence } from "@/server/care/types";
 import { formatLeadTime } from "@/server/care/remind-before";
 import { getPetImageUrl } from "@/utils/imagekit";
-import { formatPetDetails } from "@/utils/pet-details";
-import { Ionicons } from "@expo/vector-icons";
+import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { GlassView } from "expo-glass-effect";
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -159,6 +160,13 @@ export default function HomeScreen() {
   const { openMenu } = useMenu();
   const [addPetSheetVisible, setAddPetSheetVisible] = useState(false);
   const [actionSheetOcc, setActionSheetOcc] = useState<ComputedOccurrence | null>(null);
+  // Kept after the edit sheet closes, so it slides away with its content.
+  const [editOcc, setEditOcc] = useState<ComputedOccurrence | null>(null);
+  const [editVisible, setEditVisible] = useState(false);
+  const openEdit = useCallback((occ: ComputedOccurrence) => {
+    setEditOcc(occ);
+    setEditVisible(true);
+  }, []);
   const [selectedRange, setSelectedRangeRaw] = useState(() => {
     const t = toDateStr(new Date());
     return { from: t, to: t };
@@ -245,7 +253,7 @@ export default function HomeScreen() {
     refetch: refetchCare,
   } = useOccurrences(currentPet?.id ?? null);
 
-  const { completeOccurrence, skipOccurrence } = useCareActions();
+  const { completeOccurrence, skipOccurrence, deleteOccurrence } = useCareActions();
   const { unreadCount } = useNotifications();
   const hasUnreadNotifications = unreadCount > 0;
   const [optimisticStatuses, setOptimisticStatuses] = useState<
@@ -259,6 +267,9 @@ export default function HomeScreen() {
     const status = optimisticStatuses.get(occKey(occ));
     return status ? { ...occ, status } : occ;
   };
+
+  // Deleted occurrences leave the list straight away, before the server confirms.
+  const [deletedKeys, setDeletedKeys] = useState<Set<string>>(new Set());
 
   const handlePetSwitcherPress = useCallback(() => {
     setSheetVisible(true);
@@ -321,6 +332,27 @@ export default function HomeScreen() {
     [skipOccurrence, refetchCare],
   );
 
+  const handleDelete = useCallback(
+    async (occ: ComputedOccurrence) => {
+      const key = occKey(occ);
+      const restore = () =>
+        setDeletedKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+      setDeletedKeys((prev) => new Set(prev).add(key));
+      try {
+        await deleteOccurrence(occ.planId, occ.date, occ.time);
+        void refetchCare().then(restore);
+      } catch {
+        restore();
+        Alert.alert("Error", "Failed to delete. Please try again.");
+      }
+    },
+    [deleteOccurrence, refetchCare],
+  );
+
   const handleQuickAdd = useCallback(
     (type: CareType) => {
       if (!currentPet) return;
@@ -347,7 +379,6 @@ export default function HomeScreen() {
     void refetchCare().then((fresh) => {
       if (cancelled) return;
       setTypeFilters(new Set());
-      setSelectedDate(careFocus.occurrenceDate);
       const occurrence = fresh
         ? [...fresh.overdue, ...fresh.today, ...fresh.upcoming].find(
             (o) =>
@@ -356,6 +387,8 @@ export default function HomeScreen() {
               o.time === careFocus.occurrenceTime,
           )
         : undefined;
+      // The reminder names the occurrence's slot; an edit may have moved it to another day.
+      setSelectedDate(occurrence?.dueDate ?? careFocus.occurrenceDate);
       if (occurrence && occurrence.status !== "completed" && occurrence.status !== "skipped") {
         setActionSheetOcc(occurrence);
       }
@@ -389,7 +422,7 @@ export default function HomeScreen() {
   if (error === "provisioning") {
     return (
       <ScreenBackground className="items-center justify-center px-8">
-        <Ionicons name="paw" size={48} color="#af674d" />
+        <Ionicons name="hourglass-outline" size={48} color="#af674d" />
         <Text className="mt-4 text-h2 font-semibold text-text-primary">
           Setting up your account
         </Text>
@@ -444,6 +477,7 @@ export default function HomeScreen() {
   const currentPetDetails = formatPetDetails(currentPet);
   const hasTypeFilter = typeFilters.size > 0;
   const allOccurrences = [...overdue, ...today, ...upcoming]
+    .filter((o) => !deletedKeys.has(occKey(o)))
     .map(applyOptimistic)
     .filter((o) => !hasTypeFilter || typeFilters.has(o.type));
   const isRange = selectedRange.from !== selectedRange.to;
@@ -451,7 +485,7 @@ export default function HomeScreen() {
     !isRange && selectedRange.from === todayStr;
   const isPastDay = !isRange && selectedDate < todayStr;
   const dateFiltered = allOccurrences.filter(
-    (o) => o.date >= selectedRange.from && o.date <= selectedRange.to,
+    (o) => o.dueDate >= selectedRange.from && o.dueDate <= selectedRange.to,
   );
   const visibleOverdue = isToday
     ? dateFiltered.filter((o) => o.status !== "completed" && o.status !== "skipped" && overdue.some((ov) => ov.planId === o.planId && ov.date === o.date && ov.time === o.time))
@@ -469,7 +503,7 @@ export default function HomeScreen() {
     evening: [],
   };
   for (const occ of visibleToday) {
-    groupedByPeriod[getTimePeriod(occ.time)].push(occ);
+    groupedByPeriod[getTimePeriod(occ.dueTime)].push(occ);
   }
   const activePeriods = (["morning", "afternoon", "evening"] as const).filter(
     (p) => groupedByPeriod[p].length > 0,
@@ -479,9 +513,9 @@ export default function HomeScreen() {
     ? (() => {
         const map = new Map<string, typeof visibleToday>();
         for (const occ of visibleToday) {
-          const list = map.get(occ.date) ?? [];
+          const list = map.get(occ.dueDate) ?? [];
           list.push(occ);
-          map.set(occ.date, list);
+          map.set(occ.dueDate, list);
         }
         return Array.from(map.entries())
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
@@ -492,7 +526,7 @@ export default function HomeScreen() {
               evening: [],
             };
             for (const occ of occs) {
-              periods[getTimePeriod(occ.time)].push(occ);
+              periods[getTimePeriod(occ.dueTime)].push(occ);
             }
             const active = (["morning", "afternoon", "evening"] as const).filter(
               (p) => periods[p].length > 0,
@@ -579,8 +613,8 @@ export default function HomeScreen() {
                           contentFit="cover"
                         />
                       ) : (
-                        <Ionicons
-                          name="paw"
+                        <MaterialCommunityIcons
+                          name={petTypeIcon(pet.species)}
                           size={Math.round(size * 0.5)}
                           color="#af674d"
                         />
@@ -977,6 +1011,7 @@ export default function HomeScreen() {
                         variant="overdue"
                         onComplete={() => handleComplete(occ)}
                         onSkip={() => handleSkip(occ)}
+                        onEdit={() => openEdit(occ)}
                         onRowPress={() => setActionSheetOcc(occ)}
                       />
                     </Animated.View>
@@ -1099,6 +1134,7 @@ export default function HomeScreen() {
                                   variant="today"
                                   onComplete={() => handleComplete(occ)}
                                   onSkip={() => handleSkip(occ)}
+                                  onEdit={() => openEdit(occ)}
                                   onRowPress={() =>
                                     occ.status !== "completed"
                                       ? setActionSheetOcc(occ)
@@ -1144,6 +1180,7 @@ export default function HomeScreen() {
                               variant="today"
                               onComplete={() => handleComplete(occ)}
                               onSkip={() => handleSkip(occ)}
+                              onEdit={() => openEdit(occ)}
                               onRowPress={() =>
                                 occ.status !== "completed" ? setActionSheetOcc(occ) : undefined
                               }
@@ -1243,7 +1280,11 @@ export default function HomeScreen() {
                         contentFit="cover"
                       />
                     ) : (
-                      <Ionicons name="paw" size={20} color={isActive ? "#af674d" : "#9CA3AF"} />
+                      <MaterialCommunityIcons
+                        name={petTypeIcon(pet.species)}
+                        size={20}
+                        color={isActive ? "#af674d" : "#9CA3AF"}
+                      />
                     )}
                   </View>
                 }
@@ -1272,10 +1313,12 @@ export default function HomeScreen() {
           <>
             <SheetHeader
               title={actionSheetOcc.title}
-              subtitle={`${formatTime(actionSheetOcc.time)}${
-                actionSheetOcc.remindBeforeMinutes && actionSheetOcc.status !== "snoozed"
-                  ? ` · Heads-up ${formatLeadTime(actionSheetOcc.remindBeforeMinutes)} before`
-                  : ""
+              subtitle={`${formatTime(actionSheetOcc.dueTime)}${
+                !actionSheetOcc.remindersEnabled
+                  ? " · No reminder"
+                  : actionSheetOcc.remindBeforeMinutes && actionSheetOcc.status !== "snoozed"
+                    ? ` · Heads-up ${formatLeadTime(actionSheetOcc.remindBeforeMinutes)} before`
+                    : ""
               }`}
               onClose={() => setActionSheetOcc(null)}
             />
@@ -1304,10 +1347,30 @@ export default function HomeScreen() {
                   void handleSkip(occ);
                 }}
               />
+              <ActionRow
+                icon="pencil-outline"
+                title="Edit"
+                description="Change the time or reminder, or delete it"
+                onPress={() => {
+                  const occ = actionSheetOcc;
+                  setActionSheetOcc(null);
+                  // Opens once this sheet has slid away.
+                  setTimeout(() => openEdit(occ), 400);
+                }}
+              />
             </View>
           </>
         )}
       </BottomSheet>
+
+      <EditOccurrenceSheet
+        visible={editVisible}
+        occurrence={editOcc}
+        petName={currentPet.name}
+        onClose={() => setEditVisible(false)}
+        onSaved={refetchCare}
+        onDelete={handleDelete}
+      />
 
       {currentPet && (
         <AddCareSheet
@@ -1424,6 +1487,8 @@ function toCardStatus(
   occurrence: ComputedOccurrence,
   variant: "overdue" | "today",
 ): CareActivityStatus {
+  // A moved occurrence whose new time has passed is overdue like any other.
+  if (occurrence.status === "rescheduled" && variant === "overdue") return "overdue";
   if (occurrence.status !== "pending") return occurrence.status;
   return variant === "overdue" ? "overdue" : "upcoming";
 }
@@ -1455,12 +1520,14 @@ function OccurrenceRow({
   variant,
   onComplete,
   onSkip,
+  onEdit,
   onRowPress,
 }: {
   occurrence: ComputedOccurrence;
   variant: "overdue" | "today";
   onComplete: () => void;
   onSkip: () => void;
+  onEdit: () => void;
   onRowPress: () => void;
 }) {
   "use no memo";
@@ -1468,7 +1535,8 @@ function OccurrenceRow({
   const acted = status === "completed" || status === "skipped";
   const now = useMinuteClock(status === "overdue");
   // Past due, a heads-up has nothing left to say; a snoozed activity doesn't get one.
-  const headsUpMinutes = status === "upcoming" ? occurrence.remindBeforeMinutes : null;
+  const headsUpMinutes =
+    status === "upcoming" && occurrence.remindersEnabled ? occurrence.remindBeforeMinutes : null;
 
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
@@ -1527,7 +1595,7 @@ function OccurrenceRow({
             icon="create-outline"
             label="Edit"
             className="bg-[#E8965A]"
-            onPress={() => runAfterClosing(onRowPress)}
+            onPress={() => runAfterClosing(onEdit)}
           />
         </Animated.View>
       )}
@@ -1537,12 +1605,13 @@ function OccurrenceRow({
           <CareActivityCard
             type={occurrence.type}
             title={occurrence.title}
-            time={formatTime(occurrence.time)}
+            time={formatTime(occurrence.dueTime)}
             status={status}
             lateLabel={
-              status === "overdue" ? formatLateBy(occurrence.date, occurrence.time, now) : null
+              status === "overdue" ? formatLateBy(occurrence.dueDate, occurrence.dueTime, now) : null
             }
             headsUp={headsUpMinutes ? formatLeadTime(headsUpMinutes) : null}
+            remindersOff={!occurrence.remindersEnabled}
             note={occurrence.notes}
             onComplete={acted ? undefined : onComplete}
             onPress={acted ? undefined : onRowPress}

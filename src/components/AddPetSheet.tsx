@@ -34,6 +34,7 @@ import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
+import { petTypeIcon } from "@/utils/pet-details";
 
 type PetFields = {
   name: string;
@@ -133,19 +134,19 @@ const ALL_PET_TYPES: {
   { label: "Bird", icon: "bird" },
   { label: "Fish", icon: "fish" },
   { label: "Rabbit", icon: "rabbit" },
-  { label: "Hamster", icon: "paw" },
-  { label: "Guinea Pig", icon: "paw" },
+  { label: "Hamster", icon: "rodent" },
+  { label: "Guinea Pig", icon: "rodent" },
   { label: "Turtle", icon: "turtle" },
   { label: "Snake", icon: "snake" },
-  { label: "Lizard", icon: "paw" },
-  { label: "Frog", icon: "paw" },
+  { label: "Lizard", icon: "snake" },
+  { label: "Frog", icon: "turtle" },
   { label: "Parrot", icon: "bird" },
-  { label: "Ferret", icon: "paw" },
-  { label: "Chinchilla", icon: "paw" },
-  { label: "Hedgehog", icon: "paw" },
+  { label: "Ferret", icon: "rodent" },
+  { label: "Chinchilla", icon: "rodent" },
+  { label: "Hedgehog", icon: "rodent" },
   { label: "Horse", icon: "horse-variant" },
   { label: "Pig", icon: "pig-variant" },
-  { label: "Goat", icon: "paw" },
+  { label: "Goat", icon: "sheep" },
   { label: "Chicken", icon: "bird" },
   { label: "Duck", icon: "duck" },
 ];
@@ -1070,7 +1071,7 @@ function CompactFormTab({
       >
         {currentStep === 1 && (
           <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
-            <CompactFormCardHeader icon="paw" title="Basic Information" />
+            <CompactFormCardHeader icon="id-card-outline" title="Basic Information" />
 
             <View className="mb-4 flex-row items-center gap-3">
               <Pressable
@@ -1120,7 +1121,7 @@ function CompactFormTab({
                     height: 48,
                   }}
                 >
-                  <Ionicons name="paw-outline" size={18} color="#9CA3AF" />
+                  <Ionicons name="pricetag-outline" size={18} color="#9CA3AF" />
                   <TextInput
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
@@ -1235,7 +1236,7 @@ function CompactFormTab({
               className="mb-4 flex-row items-center rounded-input bg-white px-3"
               style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
             >
-              <MaterialCommunityIcons name="paw" size={18} color="#9CA3AF" />
+              <MaterialCommunityIcons name="dna" size={18} color="#9CA3AF" />
               <TextInput
                 value={fields.breed}
                 onChangeText={(v) => updateField("breed", v)}
@@ -2186,7 +2187,7 @@ function ReviewStep({
       {
         label: "Breed",
         value: fields.breed || "—",
-        icon: "paw-outline" as const,
+        icon: "ribbon-outline" as const,
       },
       {
         label: "Activity",
@@ -2256,7 +2257,7 @@ function ReviewStep({
                 contentFit="cover"
               />
             ) : (
-              <Ionicons name="paw" size={46} color="#af674d" />
+              <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={46} color="#af674d" />
             )}
           </View>
         </View>
@@ -2387,7 +2388,7 @@ function ReviewStep({
                   className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
                   style={{ backgroundColor: "#F6F4EE" }}
                 >
-                  <Ionicons name="paw-outline" size={16} color="#6B7280" />
+                  <Ionicons name="pricetag-outline" size={16} color="#6B7280" />
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">

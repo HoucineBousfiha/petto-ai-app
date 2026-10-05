@@ -127,19 +127,19 @@ const ALL_PET_TYPES: {
   { label: "Bird", icon: "bird" },
   { label: "Fish", icon: "fish" },
   { label: "Rabbit", icon: "rabbit" },
-  { label: "Hamster", icon: "paw" },
-  { label: "Guinea Pig", icon: "paw" },
+  { label: "Hamster", icon: "rodent" },
+  { label: "Guinea Pig", icon: "rodent" },
   { label: "Turtle", icon: "turtle" },
   { label: "Snake", icon: "snake" },
-  { label: "Lizard", icon: "paw" },
-  { label: "Frog", icon: "paw" },
+  { label: "Lizard", icon: "snake" },
+  { label: "Frog", icon: "turtle" },
   { label: "Parrot", icon: "bird" },
-  { label: "Ferret", icon: "paw" },
-  { label: "Chinchilla", icon: "paw" },
-  { label: "Hedgehog", icon: "paw" },
+  { label: "Ferret", icon: "rodent" },
+  { label: "Chinchilla", icon: "rodent" },
+  { label: "Hedgehog", icon: "rodent" },
   { label: "Horse", icon: "horse-variant" },
   { label: "Pig", icon: "pig-variant" },
-  { label: "Goat", icon: "paw" },
+  { label: "Goat", icon: "sheep" },
   { label: "Chicken", icon: "bird" },
   { label: "Duck", icon: "duck" },
 ];
@@ -796,7 +796,7 @@ function FormTab({
         {currentStep === 1 && (
           <View className="rounded-card bg-white p-5" style={CARD_STYLE}>
             <FormCardHeader
-              icon="paw"
+              icon="id-card-outline"
               title="Basic Information"
             />
 
@@ -840,7 +840,7 @@ function FormTab({
                   className="flex-row items-center rounded-input bg-white px-4"
                   style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
                 >
-                  <Ionicons name="paw-outline" size={18} color="#9CA3AF" />
+                  <Ionicons name="pricetag-outline" size={18} color="#9CA3AF" />
                   <TextInput
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
@@ -954,7 +954,7 @@ function FormTab({
               className="mb-5 flex-row items-center rounded-input bg-white px-4"
               style={{ borderWidth: 1, borderColor: "#E5E7EB", height: 48 }}
             >
-              <MaterialCommunityIcons name="paw" size={18} color="#9CA3AF" />
+              <MaterialCommunityIcons name="dna" size={18} color="#9CA3AF" />
               <TextInput
                 value={fields.breed}
                 onChangeText={(v) => updateField("breed", v)}

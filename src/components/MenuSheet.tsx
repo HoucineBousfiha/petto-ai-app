@@ -5,9 +5,9 @@ import { useUnreadNotificationCount } from "@/hooks/use-notifications";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getPetImageUrl, getUserImageUrl } from "@/utils/imagekit";
-import { formatPetDetails } from "@/utils/pet-details";
+import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
 import { useAuth, useUser } from "@clerk/expo";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import {
@@ -58,6 +58,8 @@ type MenuItem = {
   /** Rows without one are placeholders until their screen exists. */
   href?: Href;
   showsUnreadCount?: boolean;
+  /** Dimmed with a "Coming soon" badge, and can't be tapped. */
+  comingSoon?: boolean;
 };
 
 type MenuSection = {
@@ -70,10 +72,11 @@ const SECTIONS: MenuSection[] = [
     title: "Pet Care",
     items: [
       {
-        icon: "paw-outline",
+        icon: "heart-outline",
         label: "My Pets",
         iconBg: "#FDF0ED",
         iconColor: "#af674d",
+        href: "/pets",
       },
       {
         icon: "medkit-outline",
@@ -81,6 +84,7 @@ const SECTIONS: MenuSection[] = [
         description: "Records and care history",
         iconBg: "#E6F4EA",
         iconColor: "#6B8F71",
+        comingSoon: true,
       },
     ],
   },
@@ -395,7 +399,7 @@ function DrawerBody({
                       ? "99+"
                       : String(unreadCount)
                     : undefined;
-                const { href } = item;
+                const { href, comingSoon } = item;
                 return (
                   <View key={item.label}>
                     {idx > 0 && (
@@ -410,13 +414,21 @@ function DrawerBody({
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={
-                        trailing ? `${item.label}, ${trailing} unread` : item.label
+                        comingSoon
+                          ? `${item.label}, coming soon`
+                          : trailing
+                            ? `${item.label}, ${trailing} unread`
+                            : item.label
                       }
+                      accessibilityState={{ disabled: !!comingSoon }}
+                      disabled={comingSoon}
                       onPress={href ? () => handleItemPress(href) : undefined}
                       className="flex-row items-center px-4 py-3.5 active:opacity-80"
                     >
                       <View
-                        className="h-9 w-9 items-center justify-center rounded-full"
+                        className={`h-9 w-9 items-center justify-center rounded-full ${
+                          comingSoon ? "opacity-50" : ""
+                        }`}
                         style={{ backgroundColor: item.iconBg }}
                       >
                         <Ionicons
@@ -425,7 +437,7 @@ function DrawerBody({
                           color={item.iconColor}
                         />
                       </View>
-                      <View className="ml-3 flex-1">
+                      <View className={`ml-3 flex-1 ${comingSoon ? "opacity-50" : ""}`}>
                         <Text className="text-body font-medium text-text-primary">
                           {item.label}
                         </Text>
@@ -458,11 +470,19 @@ function DrawerBody({
                           </Text>
                         </View>
                       ) : null}
-                      <Ionicons
-                        name="chevron-forward"
-                        size={18}
-                        color="#9CA3AF"
-                      />
+                      {comingSoon ? (
+                        <View className="rounded-full border border-tint-line bg-tint px-2.5 py-1">
+                          <Text className="text-[11px] font-semibold leading-[14px] text-primary">
+                            Coming soon
+                          </Text>
+                        </View>
+                      ) : (
+                        <Ionicons
+                          name="chevron-forward"
+                          size={18}
+                          color="#9CA3AF"
+                        />
+                      )}
                     </Pressable>
                   </View>
                 );
@@ -522,7 +542,11 @@ function PetAvatar({
           contentFit="cover"
         />
       ) : (
-        <Ionicons name="paw" size={Math.round(size / 2)} color="#af674d" />
+        <MaterialCommunityIcons
+          name={petTypeIcon(pet.species)}
+          size={Math.round(size / 2)}
+          color="#af674d"
+        />
       )}
     </View>
   );

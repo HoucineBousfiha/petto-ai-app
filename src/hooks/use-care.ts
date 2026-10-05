@@ -22,9 +22,20 @@ export type CarePlanData = {
   extraDetails: Record<string, string> | null;
   /** Minutes ahead of each occurrence to send a heads-up; null for none. */
   remindBeforeMinutes: number | null;
+  /** False for no reminders at all. */
+  remindersEnabled: boolean;
   source: string;
   isActive: boolean;
   createdAt: string;
+};
+
+/** An occurrence as the edit sheet saves it: where it's due, and its reminders. */
+export type OccurrenceEdit = {
+  dueDate: string;
+  dueTime: string;
+  remindersEnabled: boolean;
+  /** Null for no heads-up. */
+  remindBeforeMinutes: number | null;
 };
 
 export type CareLogData = {
@@ -77,6 +88,11 @@ type OccurrenceCache = {
 
 const occurrenceCacheMap = new Map<string, OccurrenceCache>();
 
+/** Open occurrences go overdue when their time passes, including one moved to a new time. */
+function canBeOverdue(occ: ComputedOccurrence): boolean {
+  return occ.status === "pending" || occ.status === "rescheduled";
+}
+
 function reclassify(cache: OccurrenceCache): OccurrenceCache {
   const now = new Date();
   const todayDate = todayStr();
@@ -88,12 +104,11 @@ function reclassify(cache: OccurrenceCache): OccurrenceCache {
   const upcomingList: ComputedOccurrence[] = [];
 
   for (const occ of all) {
-    const isPending = occ.status === "pending";
-    if (occ.date < todayDate) {
+    if (occ.dueDate < todayDate) {
       overdueList.push(occ);
-    } else if (occ.date === todayDate) {
-      if (isPending) {
-        const [h, m] = occ.time.split(":").map(Number);
+    } else if (occ.dueDate === todayDate) {
+      if (canBeOverdue(occ)) {
+        const [h, m] = occ.dueTime.split(":").map(Number);
         const occMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();
         if (occMs <= nowMs) {
           overdueList.push(occ);
@@ -120,8 +135,8 @@ function getNextTransitionMs(cache: OccurrenceCache): number | null {
 
   const candidates = [...cache.today, ...cache.upcoming];
   for (const occ of candidates) {
-    if (occ.status !== "pending" || occ.date !== todayDate) continue;
-    const [h, m] = occ.time.split(":").map(Number);
+    if (!canBeOverdue(occ) || occ.dueDate !== todayDate) continue;
+    const [h, m] = occ.dueTime.split(":").map(Number);
     const occMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();
     if (occMs > nowMs) {
       const diff = occMs - nowMs;
@@ -479,6 +494,38 @@ export function useCareActions() {
     [apiFetch],
   );
 
+  // Edit and delete change this one occurrence only, never its plan.
+  const editOccurrence = useCallback(
+    async (planId: string, date: string, time: string, edit: OccurrenceEdit) => {
+      return apiFetch("/api/care/occurrences/action", {
+        method: "POST",
+        body: JSON.stringify({
+          planId,
+          occurrenceDate: date,
+          occurrenceTime: time,
+          action: "edited",
+          ...edit,
+        }),
+      });
+    },
+    [apiFetch],
+  );
+
+  const deleteOccurrence = useCallback(
+    async (planId: string, date: string, time: string) => {
+      return apiFetch("/api/care/occurrences/action", {
+        method: "POST",
+        body: JSON.stringify({
+          planId,
+          occurrenceDate: date,
+          occurrenceTime: time,
+          action: "deleted",
+        }),
+      });
+    },
+    [apiFetch],
+  );
+
   const createPlan = useCallback(
     async (plan: Omit<CarePlanData, "id" | "createdAt" | "isActive" | "source"> & { source?: string }) => {
       return apiFetch("/api/care/plans", {
@@ -537,6 +584,8 @@ export function useCareActions() {
     skipOccurrence,
     snoozeOccurrence,
     rescheduleOccurrence,
+    editOccurrence,
+    deleteOccurrence,
     createPlan,
     updatePlan,
     deletePlan,

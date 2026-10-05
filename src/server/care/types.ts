@@ -36,6 +36,8 @@ export type CarePlan = {
   extraDetails: Record<string, string> | null;
   /** Minutes ahead of each occurrence to send a heads-up; null for none. */
   remindBeforeMinutes: number | null;
+  /** False when the owner wants no reminders for it at all. */
+  remindersEnabled: boolean;
   source: string;
   isActive: boolean;
   createdAt: Date;
@@ -47,10 +49,18 @@ export type ComputedOccurrence = {
   petId: string;
   type: CareType;
   title: string;
+  /** The occurrence's slot in the plan; identifies it in overrides, reminders and actions. */
   date: string;
   time: string;
+  /** Where it sits on the schedule: its slot, or where an edit or reschedule moved it. */
+  dueDate: string;
+  dueTime: string;
+  repeatRule: RepeatRule;
   extraDetails: Record<string, string> | null;
+  /** Its heads-up lead: its own if it was edited, else the plan's; null for none. */
   remindBeforeMinutes: number | null;
+  /** Whether it sends reminders: its own setting if it was edited, else the plan's. */
+  remindersEnabled: boolean;
   source: string;
   status: OccurrenceStatus;
   completedAt: Date | null;

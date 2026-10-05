@@ -1,5 +1,5 @@
 import { useAuth, useClerk, useUser } from "@clerk/expo";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { StatusBar } from "expo-status-bar";
@@ -12,42 +12,45 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import {
+  CARD_SHADOW,
+  SHEET_COLORS,
+  SecondaryButton,
+  SheetCard,
+  type SheetIconName,
+} from "@/components/sheet";
 import { useApi } from "@/hooks/use-api";
-import { usePets } from "@/hooks/use-pets";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
-import { getUserImageUrl, getPetImageUrl } from "@/utils/imagekit";
+import { getUserImageUrl } from "@/utils/imagekit";
+
+// Static for now: there's no assistant usage or billing backend yet.
+const DAILY_MESSAGE_LIMIT = 25;
+const MESSAGES_USED_TODAY = 0;
+
+const MONTH_LABELS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const AVATAR_SIZE = 84;
+
+// The providers the welcome screen offers.
+const SIGN_IN_METHODS: Partial<Record<string, { label: string; icon: SheetIconName }>> = {
+  google: { label: "Google", icon: "google" },
+  apple: { label: "Apple", icon: "apple" },
+};
 
 export default function ProfileScreen() {
   const { user } = useUser();
   const { signOut } = useAuth();
   const { setActive } = useClerk();
   const { apiFetch } = useApi();
-  const { pets, loading } = usePets();
+  const insets = useSafeAreaInsets();
   const [deletingAccount, setDeletingAccount] = useState(false);
-
-  const handleEditProfile = useCallback(() => {
-    Alert.prompt(
-      "Update name",
-      "Enter your full name",
-      async (text: string) => {
-        const trimmed = text.trim();
-        if (!trimmed) return;
-        try {
-          const parts = trimmed.split(" ");
-          const firstName = parts[0];
-          const lastName =
-            parts.length > 1 ? parts.slice(1).join(" ") : "";
-          await user?.update({ firstName, lastName });
-        } catch (err) {
-          Alert.alert("Error", (err as Error).message);
-        }
-      },
-      "plain-text",
-      user?.fullName ?? "",
-    );
-  }, [user]);
+  const [editNameVisible, setEditNameVisible] = useState(false);
 
   const handleSignOut = useCallback(() => {
     Alert.alert("Sign out", "Are you sure you want to sign out?", [
@@ -102,259 +105,238 @@ export default function ProfileScreen() {
     );
   }, [user, setActive]);
 
-  if (loading || deletingAccount) {
+  if (deletingAccount) {
     return (
       <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color="#af674d" />
+        <ActivityIndicator size="large" color={SHEET_COLORS.primary} />
       </ScreenBackground>
     );
   }
+
+  const fullName = user?.fullName ?? "";
+  const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const signInAccount = user?.externalAccounts[0];
+  const signInMethod = signInAccount
+    ? (SIGN_IN_METHODS[signInAccount.provider] ?? {
+        label: signInAccount.providerTitle(),
+        icon: "account-key-outline" as const,
+      })
+    : { label: "Email", icon: "email-outline" as const };
+  const memberSince = user?.createdAt
+    ? `${MONTH_LABELS[user.createdAt.getMonth()]} ${user.createdAt.getFullYear()}`
+    : null;
 
   return (
     <ScreenBackground>
       <StatusBar style="dark" />
       <SafeAreaView className="flex-1" edges={["top"]}>
+        {/* Header */}
+        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={() => router.back()}
+            className="h-10 w-10 items-center justify-center active:opacity-70"
+          >
+            <Ionicons name="chevron-back" size={24} color={SHEET_COLORS.ink} />
+          </Pressable>
+          <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
+            Account
+          </Text>
+          <View className="h-10 w-10" />
+        </View>
+
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerClassName="px-5 pt-1"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
-          <View className="flex-row items-center justify-between px-5 pb-5 pt-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              onPress={() => router.back()}
-              className="h-10 w-10 items-center justify-center active:opacity-70"
-            >
-              <Ionicons name="chevron-back" size={24} color="#1F2937" />
-            </Pressable>
-            <Text className="text-h1 font-bold text-text-primary">
-              Account
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              onPress={handleEditProfile}
-              className="h-10 w-10 items-center justify-center active:opacity-70"
-            >
-              <Ionicons name="settings-outline" size={24} color="#6B7280" />
-            </Pressable>
-          </View>
-
-          {/* User card */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Edit profile"
-            onPress={handleEditProfile}
-            className="mx-5 flex-row items-center rounded-card bg-white px-4 py-4 active:opacity-90"
-          >
-            {user?.imageUrl ? (
-              <ImageWithSkeleton
-                source={{ uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl }}
-                style={{ width: 52, height: 52, borderRadius: 26 }}
-                contentFit="cover"
-              />
-            ) : (
-              <View
-                className="items-center justify-center rounded-full"
-                style={{
-                  width: 52,
-                  height: 52,
-                  backgroundColor: "#374151",
-                }}
-              >
-                <Ionicons name="person" size={26} color="#FFFFFF" />
-              </View>
-            )}
-            <View className="ml-3 flex-1">
-              <Text className="text-h3 font-semibold text-text-primary">
-                {user?.fullName ?? "Pet Parent"}
-              </Text>
-              <Text className="mt-0.5 text-body text-text-secondary">
-                {user?.primaryEmailAddress?.emailAddress ?? ""}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
-          </Pressable>
-
-          {/* Your pets */}
-          {pets.length > 0 && (
-            <>
-              <Text className="mb-3 mt-7 px-5 text-h2 font-semibold text-text-primary">
-                Your pets
-              </Text>
-              <View className="mx-5 overflow-hidden rounded-card bg-white">
-                {pets.map((pet, index) => {
-                  const subtitle = [pet.species, pet.breed]
-                    .filter(Boolean)
-                    .join(" ");
-                  return (
-                    <Pressable
-                      key={pet.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`View ${pet.name}`}
-                      onPress={() =>
-                        router.push(`/pet/${pet.id}` as never)
-                      }
-                      className="flex-row items-center px-4 py-3.5 active:opacity-90"
-                    >
-                      <View
-                        className="items-center justify-center overflow-hidden rounded-full"
-                        style={{
-                          width: 52,
-                          height: 52,
-                          backgroundColor: "#F0C9B8",
-                        }}
-                      >
-                        {pet.photoUrl ? (
-                          <ImageWithSkeleton
-                            source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
-                            style={{ width: 52, height: 52, borderRadius: 26 }}
-                            contentFit="cover"
-                          />
-                        ) : (
-                          <Ionicons name="paw" size={24} color="#af674d" />
-                        )}
-                      </View>
-                      <View className="ml-3 flex-1">
-                        <Text className="text-h3 font-semibold text-text-primary">
-                          {pet.name}
-                        </Text>
-                        {subtitle ? (
-                          <Text className="mt-0.5 text-body text-text-secondary">
-                            {subtitle}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={20}
-                        color="#D1D5DB"
-                      />
-                      {index < pets.length - 1 && (
-                        <View
-                          className="absolute bottom-0 right-4"
-                          style={{
-                            left: 72,
-                            height: 1,
-                            backgroundColor: "#F3F2EF",
-                          }}
-                        />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          )}
-
-          {/* Assistant usage */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Assistant messages"
-            onPress={() => router.push("/(tabs)/assistant" as never)}
-            className="mx-5 mt-5 flex-row items-center rounded-card bg-white px-4 py-3.5 active:opacity-90"
+          {/* Who's signed in */}
+          <View
+            className="items-center rounded-[24px] border border-card-line bg-white px-5 pb-5 pt-6"
+            style={CARD_SHADOW}
           >
             <View
-              className="items-center justify-center rounded-full"
-              style={{
-                width: 40,
-                height: 40,
-                backgroundColor: "#F6F4EE",
-              }}
+              className="items-center justify-center overflow-hidden rounded-full border-2 border-primary-light bg-primary-light"
+              style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
             >
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={20}
-                color="#6B7280"
-              />
+              {user?.imageUrl ? (
+                <ImageWithSkeleton
+                  source={{ uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl }}
+                  style={{
+                    width: AVATAR_SIZE - 4,
+                    height: AVATAR_SIZE - 4,
+                    borderRadius: (AVATAR_SIZE - 4) / 2,
+                  }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Ionicons name="person" size={38} color={SHEET_COLORS.primary} />
+              )}
             </View>
-            <View className="ml-3 flex-1 flex-row items-baseline gap-1">
-              <Text className="text-h3 font-semibold text-text-primary">
-                0
+            <Text numberOfLines={1} className="mt-3 text-h2 font-bold text-text-primary">
+              {fullName || "Pet Parent"}
+            </Text>
+            {email ? (
+              <Text numberOfLines={1} className="mt-0.5 text-caption text-text-secondary">
+                {email}
               </Text>
-              <Text className="text-body text-text-secondary">
-                of 25 assistant messages today
-              </Text>
+            ) : null}
+            <View className="mt-3 flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint px-3 py-1.5">
+              <MaterialCommunityIcons name="gift-outline" size={14} color={SHEET_COLORS.primary} />
+              <Text className="text-[12px] font-semibold leading-4 text-primary">Free plan</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
-          </Pressable>
-
-          {/* Settings */}
-          <View className="mx-5 mt-5 overflow-hidden rounded-card bg-white">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="App language"
-              className="flex-row items-center px-4 py-3.5 active:opacity-90"
-            >
-              <Ionicons name="globe-outline" size={22} color="#1F2937" />
-              <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
-                App language
-              </Text>
-              <Text className="mr-1 text-body text-text-secondary">
-                English
-              </Text>
-              <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
-              <View
-                className="absolute bottom-0 right-4"
-                style={{
-                  left: 48,
-                  height: 1,
-                  backgroundColor: "#F3F2EF",
-                }}
-              />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Help and Support"
-              className="flex-row items-center px-4 py-3.5 active:opacity-90"
-            >
-              <Ionicons
-                name="help-circle-outline"
-                size={22}
-                color="#1F2937"
-              />
-              <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
-                Help and Support
-              </Text>
-              <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
-            </Pressable>
           </View>
 
-          {/* Sign out & Delete account */}
-          <View className="mx-5 mt-8 gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Sign out"
-              onPress={handleSignOut}
-              className="h-14 flex-row items-center justify-center gap-2 rounded-full active:opacity-80"
-              style={{ borderWidth: 1.5, borderColor: "#E5E7EB" }}
-            >
-              <Ionicons name="log-out-outline" size={20} color="#1F2937" />
-              <Text className="text-button font-semibold text-text-primary">
-                Sign out
-              </Text>
-            </Pressable>
+          <SectionLabel>Today</SectionLabel>
+          <MessageUsageCard used={MESSAGES_USED_TODAY} limit={DAILY_MESSAGE_LIMIT} />
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Delete account"
+          <SectionLabel>Subscription & billing</SectionLabel>
+          <View
+            className="rounded-[20px] border border-card-line bg-white px-3.5 py-1"
+            style={CARD_SHADOW}
+          >
+            <DetailRow icon="gift-outline" label="Subscription" value="Free" />
+            <RowDivider />
+            <DetailRow icon="receipt-text-outline" label="Billing history" value="No payments yet" />
+          </View>
+
+          <SectionLabel>Account</SectionLabel>
+          <View
+            className="rounded-[20px] border border-card-line bg-white px-3.5 py-1"
+            style={CARD_SHADOW}
+          >
+            <DetailRow
+              icon="account-outline"
+              label="Name"
+              value={fullName || "Add your name"}
+              onPress={() => setEditNameVisible(true)}
+            />
+            <RowDivider />
+            <DetailRow
+              icon={signInMethod.icon}
+              label="Signed in with"
+              value={signInMethod.label}
+            />
+            {memberSince ? (
+              <>
+                <RowDivider />
+                <DetailRow icon="calendar-heart" label="Member since" value={memberSince} />
+              </>
+            ) : null}
+          </View>
+
+          <View className="mt-8 gap-3">
+            <SecondaryButton label="Sign out" icon="log-out-outline" onPress={handleSignOut} />
+            <SecondaryButton
+              label="Delete account"
+              icon="trash-outline"
+              tone="danger"
               onPress={handleDeleteAccount}
-              className="h-14 flex-row items-center justify-center gap-2 rounded-full active:opacity-80"
-              style={{ borderWidth: 1.5, borderColor: "#FCDCD7" }}
-            >
-              <Ionicons name="trash-outline" size={20} color="#E36A5A" />
-              <Text
-                className="text-button font-semibold"
-                style={{ color: "#E36A5A" }}
-              >
-                Delete account
-              </Text>
-            </Pressable>
+            />
           </View>
         </ScrollView>
       </SafeAreaView>
+
+      <EditNameSheet visible={editNameVisible} onClose={() => setEditNameVisible(false)} />
     </ScreenBackground>
   );
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <Text
+      accessibilityRole="header"
+      className="mb-2 mt-6 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary"
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Today's assistant messages against the daily limit. */
+function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
+  const left = Math.max(0, limit - used);
+  const percent = Math.min(100, (used / limit) * 100);
+  return (
+    <SheetCard
+      icon="chat-processing-outline"
+      title="Assistant messages"
+      subtitle="Your daily allowance resets every day"
+      accessory={
+        <Text className="text-caption text-text-secondary">
+          <Text className="text-h3 font-bold text-text-primary">{used}</Text> / {limit}
+        </Text>
+      }
+    >
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Assistant messages used today"
+        accessibilityValue={{ min: 0, max: limit, now: used }}
+        className="h-2.5 overflow-hidden rounded-full bg-tint-line"
+      >
+        <View className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+      </View>
+      <View className="mt-3 flex-row items-center justify-between">
+        <Text className="text-caption text-text-secondary">
+          {left === 1 ? "1 message left today" : `${left} messages left today`}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open the assistant"
+          onPress={() => router.push("/(tabs)/assistant" as never)}
+          hitSlop={8}
+          className="flex-row items-center gap-0.5 active:opacity-70"
+        >
+          <Text className="text-caption font-semibold text-primary">Ask the assistant</Text>
+          <Ionicons name="chevron-forward" size={14} color={SHEET_COLORS.primary} />
+        </Pressable>
+      </View>
+    </SheetCard>
+  );
+}
+
+/** A label and its value; with `onPress` it gets a chevron and can be tapped to change it. */
+function DetailRow({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: SheetIconName;
+  label: string;
+  value: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={`${label}, ${value}`}
+      disabled={!onPress}
+      onPress={onPress}
+      className="flex-row items-center py-3 active:opacity-80"
+    >
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
+        <MaterialCommunityIcons name={icon} size={18} color={SHEET_COLORS.primary} />
+      </View>
+      <Text className="ml-3 text-body font-medium text-text-primary">{label}</Text>
+      <Text numberOfLines={1} className="ml-3 flex-1 text-right text-body text-text-secondary">
+        {value}
+      </Text>
+      {onPress && (
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={SHEET_COLORS.faint}
+          style={{ marginLeft: 4 }}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+/** Lines up with the text, past the row's icon. */
+function RowDivider() {
+  return <View className="ml-12 h-px bg-card-line" />;
 }

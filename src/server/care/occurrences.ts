@@ -12,7 +12,24 @@ type Override = {
   rescheduledTime: string | null;
   snoozedUntil: string | null;
   notes: string | null;
+  remindersEnabled: boolean | null;
+  remindBeforeMinutes: number | null;
 };
+
+/** Statuses an occurrence can't be edited or deleted from. */
+export const FINAL_STATUSES: ReadonlySet<string> = new Set(["completed", "skipped", "deleted"]);
+
+/** An occurrence's heads-up lead: its own when it was edited (0 meaning none), else the plan's. */
+function headsUpLead(plan: CarePlan, override: Override | undefined): number | null {
+  const own = override?.remindBeforeMinutes;
+  if (own !== null && own !== undefined) return own > 0 ? own : null;
+  return plan.remindBeforeMinutes ?? null;
+}
+
+function byDue(a: ComputedOccurrence, b: ComputedOccurrence): number {
+  if (a.dueDate !== b.dueDate) return a.dueDate < b.dueDate ? -1 : 1;
+  return a.dueTime < b.dueTime ? -1 : a.dueTime > b.dueTime ? 1 : 0;
+}
 
 function parseDateStr(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -96,6 +113,10 @@ export function computeOccurrences(
         for (const time of plan.timesOfDay) {
           const key = `${plan.id}|${current}|${time}`;
           const override = overrideMap.get(key);
+          // A deleted occurrence is off the schedule.
+          if (override?.status === "deleted") continue;
+          const status = (override?.status as ComputedOccurrence["status"]) ?? "pending";
+          const moved = status === "rescheduled";
 
           results.push({
             planId: plan.id,
@@ -104,10 +125,14 @@ export function computeOccurrences(
             title: plan.title,
             date: current,
             time,
+            dueDate: (moved && override?.rescheduledDate) || current,
+            dueTime: (moved && override?.rescheduledTime) || time,
+            repeatRule: plan.repeatRule,
             extraDetails: plan.extraDetails,
-            remindBeforeMinutes: plan.remindBeforeMinutes ?? null,
+            remindBeforeMinutes: headsUpLead(plan, override),
+            remindersEnabled: override?.remindersEnabled ?? (plan.remindersEnabled !== false),
             source: plan.source,
-            status: (override?.status as ComputedOccurrence["status"]) ?? "pending",
+            status,
             completedAt: override?.completedAt ?? null,
             completedBy: override?.completedBy ?? null,
             overrideId: override?.id ?? null,
@@ -122,12 +147,41 @@ export function computeOccurrences(
     }
   }
 
-  results.sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-    return a.time < b.time ? -1 : a.time > b.time ? 1 : 0;
-  });
+  results.sort(byDue);
 
   return results;
+}
+
+/**
+ * The occurrences due between startDate and endDate: those whose slot falls in
+ * the range and stayed there, plus those an edit or reschedule moved into it.
+ * `overrides` must include those whose rescheduledDate falls in the range.
+ */
+export function computeOccurrencesDueIn(
+  plans: CarePlan[],
+  startDate: string,
+  endDate: string,
+  overrides: Override[],
+): ComputedOccurrence[] {
+  const inRange = (date: string) => date >= startDate && date <= endDate;
+  const results = computeOccurrences(plans, startDate, endDate, overrides).filter((o) =>
+    inRange(o.dueDate),
+  );
+
+  for (const override of overrides) {
+    if (override.status !== "rescheduled" || inRange(override.occurrenceDate)) continue;
+    const plan = plans.find((p) => p.id === override.planId);
+    if (!plan) continue;
+    const moved = computeOccurrences(
+      [plan],
+      override.occurrenceDate,
+      override.occurrenceDate,
+      [override],
+    ).find((o) => o.time === override.occurrenceTime);
+    if (moved && inRange(moved.dueDate)) results.push(moved);
+  }
+
+  return results.sort(byDue);
 }
 
 export function classifyOccurrences(
@@ -145,18 +199,19 @@ export function classifyOccurrences(
 
   for (const occ of occurrences) {
     if (occ.status === "completed" || occ.status === "skipped") {
-      if (occ.date === todayStr) {
+      if (occ.dueDate === todayStr) {
         today.push(occ);
       }
       continue;
     }
 
-    if (occ.date < todayStr) {
+    if (occ.dueDate < todayStr) {
       continue;
     }
 
-    if (occ.date === todayStr) {
-      if (occ.time <= nowTimeStr && occ.status === "pending") {
+    if (occ.dueDate === todayStr) {
+      // One moved to a new time is overdue once that time passes, like any other.
+      if (occ.dueTime <= nowTimeStr && (occ.status === "pending" || occ.status === "rescheduled")) {
         overdue.push(occ);
       } else {
         today.push(occ);

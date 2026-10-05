@@ -29,6 +29,8 @@ const createPlanSchema = z.object({
   extraDetails: z.record(z.string(), z.string()).nullable().optional(),
   // Null for no heads-up; left out, the activity gets its type's default.
   remindBeforeMinutes: z.number().int().min(1).max(MAX_REMIND_BEFORE_MINUTES).nullable().optional(),
+  // False for no reminders at all; left out, it has them.
+  remindersEnabled: z.boolean().optional(),
   source: z.enum(["user", "ai", "suggestion"]).optional(),
 });
 
@@ -79,6 +81,7 @@ export const POST = withAuth(async ({ user, body }) => {
           data.remindBeforeMinutes === undefined
             ? defaultRemindBefore(data.type, data.repeatRule)
             : data.remindBeforeMinutes,
+        remindersEnabled: data.remindersEnabled ?? true,
         source: data.source ?? "user",
       })
       .returning();

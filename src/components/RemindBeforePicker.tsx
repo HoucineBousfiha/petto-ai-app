@@ -75,6 +75,32 @@ export function useRemindBefore(type: CareType, repeat: RepeatShape) {
   return [minutes, setMinutes] as const;
 }
 
+/** Whether to be reminded at all, as two pills: "Remind me" and "No reminder". */
+export function ReminderToggle({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <View className="flex-row gap-2.5">
+      <ChoicePill
+        icon="bell-outline"
+        label="Remind me"
+        selected={value}
+        onPress={() => onChange(true)}
+      />
+      <ChoicePill
+        icon="bell-off-outline"
+        label="No reminder"
+        selected={!value}
+        onPress={() => onChange(false)}
+      />
+    </View>
+  );
+}
+
 /** The current heads-up as a row; tapping it opens the choices for the activity's type. */
 export function RemindBeforeSelect({
   type,

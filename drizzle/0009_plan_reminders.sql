@@ -1,0 +1,1 @@
+ALTER TABLE "care_plans" ADD COLUMN "reminders_enabled" boolean DEFAULT true NOT NULL;

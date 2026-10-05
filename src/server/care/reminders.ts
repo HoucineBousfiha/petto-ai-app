@@ -42,7 +42,14 @@ export type PlannedReminder = {
 
 type OccurrenceState = Pick<
   ComputedOccurrence,
-  "date" | "time" | "status" | "rescheduledDate" | "rescheduledTime" | "snoozedUntil"
+  | "date"
+  | "time"
+  | "status"
+  | "rescheduledDate"
+  | "rescheduledTime"
+  | "snoozedUntil"
+  | "remindBeforeMinutes"
+  | "remindersEnabled"
 >;
 
 /** Where an occurrence lands after a snooze or reschedule; null once it's completed or skipped. */
@@ -69,12 +76,13 @@ export function effectiveDue(occ: OccurrenceState): { date: string; time: string
 }
 
 /**
- * The heads-up lead for an occurrence, or null for none. A snoozed occurrence
- * gets none: the owner just picked when to be reminded.
+ * The heads-up lead for an occurrence (its own if it was edited, else the
+ * plan's), or null for none. A snoozed occurrence gets none: the owner just
+ * picked when to be reminded.
  */
-function headsUpLeadMinutes(plan: CarePlan, occ: OccurrenceState): number | null {
+function headsUpLeadMinutes(occ: OccurrenceState): number | null {
   if (occ.status === "snoozed") return null;
-  const lead = plan.remindBeforeMinutes;
+  const lead = occ.remindBeforeMinutes;
   return lead && lead > 0 ? lead : null;
 }
 
@@ -84,8 +92,8 @@ function toReminder(
   kind: ReminderKind,
 ): { reminder: PlannedReminder; due: { date: string; time: string } } | null {
   const due = effectiveDue(occ);
-  if (!due) return null;
-  const leadMinutes = kind === "heads-up" ? headsUpLeadMinutes(plan, occ) : 0;
+  if (!due || !occ.remindersEnabled) return null;
+  const leadMinutes = kind === "heads-up" ? headsUpLeadMinutes(occ) : 0;
   if (leadMinutes === null) return null;
 
   const dueAt = zonedTimeToUtc(due.date, due.time, resolveTimeZone(plan.timezone));
@@ -125,7 +133,11 @@ export function planReminders(
     if (!plan.isActive) continue;
 
     const timeZone = resolveTimeZone(plan.timezone);
-    const leadMs = (plan.remindBeforeMinutes ?? 0) * 60_000;
+    const planOverrides = overrides.filter((o) => o.planId === plan.id);
+    // The longest heads-up any of its occurrences has, the plan's or an edited one's.
+    const leadMs =
+      Math.max(plan.remindBeforeMinutes ?? 0, ...planOverrides.map((o) => o.remindBeforeMinutes ?? 0)) *
+      60_000;
     // From the day before the catch-up window (a snooze can carry a slot past
     // midnight) to the last day a reminder inside the horizon can be due.
     const firstDate = addDaysToDate(
@@ -137,7 +149,6 @@ export function planReminders(
       timeZone,
     ).date;
 
-    const planOverrides = overrides.filter((o) => o.planId === plan.id);
     const occurrences = computeOccurrences([plan], firstDate, lastDate, planOverrides);
 
     // A reschedule can move an occurrence from outside the window into it.
@@ -184,6 +195,7 @@ export type ReminderCheck =
         | "not_scheduled"
         | "already_done"
         | "snoozed"
+        | "reminder_off"
         | "heads_up_off"
         | "moved"
         | "lead_changed"
@@ -215,7 +227,12 @@ export function checkReminderStillDue(
   const kind = reminder.kind ?? "due";
   const current = toReminder(plan, occurrence, kind);
   if (!current) {
-    return { ok: false, reason: occurrence.status === "snoozed" ? "snoozed" : "heads_up_off" };
+    const reason = !occurrence.remindersEnabled
+      ? "reminder_off"
+      : occurrence.status === "snoozed"
+        ? "snoozed"
+        : "heads_up_off";
+    return { ok: false, reason };
   }
   if (current.reminder.dueAt !== reminder.dueAt) return { ok: false, reason: "moved" };
   if (current.reminder.remindAt !== reminder.remindAt) return { ok: false, reason: "lead_changed" };

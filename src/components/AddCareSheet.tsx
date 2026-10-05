@@ -1,23 +1,25 @@
-import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useCallback, useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { BottomSheet } from "./BottomSheet";
+import { TimeStepper } from "./DateTimeSteppers";
 import { PrimaryButton } from "./PrimaryButton";
 import {
   RemindBeforeSelect,
   RemindBeforeSummary,
+  ReminderToggle,
   useRemindBefore,
 } from "./RemindBeforePicker";
 import {
   ChoiceGrid,
   ChoicePill,
   ChoiceTile,
-  CircleIconButton,
+  FieldLabel,
   SheetCard,
   SheetFooter,
   SheetHeader,
   SheetTextField,
+  TipCard,
   type SheetIconName,
 } from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
@@ -40,34 +42,9 @@ const REPEAT_OPTIONS = [
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** The time stepper's arrows move by this much; tapping the time picks it exactly. */
-const TIME_STEP_MINUTES = 15;
-const MINUTES_PER_DAY = 24 * 60;
-
 function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function toMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
-
-function toTimeStr(minutes: number): string {
-  const wrapped = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
-}
-
-function toDate(time: string): Date {
-  const [h, m] = time.split(":").map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d;
-}
-
-function fromDate(d: Date): string {
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 type AddCareSheetProps = {
@@ -125,16 +102,14 @@ export function AddCareForm({
   const [type, setType] = useState<CareType>(preselectedType ?? "feeding");
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("08:00");
-  const [showIosTimePicker, setShowIosTimePicker] = useState(false);
   const [repeatType, setRepeatType] = useState<"once" | "daily" | "weekdays">(
     "daily",
   );
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const repeat = { type: repeatType, weekdays };
   const [remindBefore, setRemindBefore] = useRemindBefore(type, repeat);
+  const [remindersOn, setRemindersOn] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const [hours, minutes] = time.split(":");
 
   const toggleWeekday = useCallback((day: number) => {
     setWeekdays((prev) =>
@@ -143,31 +118,6 @@ export function AddCareForm({
         : [...prev, day].sort(),
     );
   }, []);
-
-  const stepTime = (delta: number) => {
-    // Snap to the step first, so 08:07 moves to 08:15 or 08:00 rather than 08:22.
-    const current = toMinutes(time);
-    const snapped =
-      delta > 0
-        ? Math.floor(current / TIME_STEP_MINUTES) * TIME_STEP_MINUTES + TIME_STEP_MINUTES
-        : Math.ceil(current / TIME_STEP_MINUTES) * TIME_STEP_MINUTES - TIME_STEP_MINUTES;
-    setTime(toTimeStr(snapped));
-  };
-
-  const pickExactTime = () => {
-    if (Platform.OS === "android") {
-      DateTimePickerAndroid.open({
-        value: toDate(time),
-        mode: "time",
-        is24Hour: true,
-        onChange: (event, date) => {
-          if (event.type === "set" && date) setTime(fromDate(date));
-        },
-      });
-    } else {
-      setShowIosTimePicker((v) => !v);
-    }
-  };
 
   const handleSave = useCallback(async () => {
     if (repeatType === "weekdays" && weekdays.length === 0) {
@@ -194,6 +144,7 @@ export function AddCareForm({
         startDate: todayStr(),
         extraDetails: null,
         remindBeforeMinutes: remindBefore,
+        remindersEnabled: remindersOn,
       });
       onCreated?.();
       onClose();
@@ -201,7 +152,7 @@ export function AddCareForm({
       Alert.alert("Error", "Failed to create care plan. Try again.");
       setSaving(false);
     }
-  }, [petId, title, time, type, repeatType, weekdays, remindBefore, createPlan, onClose, onCreated]);
+  }, [petId, title, time, type, repeatType, weekdays, remindBefore, remindersOn, createPlan, onClose, onCreated]);
 
   return (
     <View className="flex-1">
@@ -213,7 +164,7 @@ export function AddCareForm({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetCard icon="paw-outline" title="Activity Type" subtitle="Choose what your pet needs">
+        <SheetCard icon="shape-outline" title="Activity Type" subtitle="Choose what your pet needs">
           <ChoiceGrid
             items={CARE_TYPES}
             perRow={3}
@@ -250,47 +201,7 @@ export function AddCareForm({
             </View>
           }
         >
-          <View className="flex-row items-center rounded-full border border-card-line bg-well p-1">
-            <CircleIconButton
-              icon="chevron-back"
-              label={`${TIME_STEP_MINUTES} minutes earlier`}
-              onPress={() => stepTime(-1)}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Time, ${time}`}
-              accessibilityHint="Opens a picker to choose an exact time"
-              onPress={pickExactTime}
-              className="flex-1 flex-row items-center justify-center active:opacity-70"
-            >
-              <Text className="text-[26px] font-bold leading-8 text-text-primary" style={{ fontVariant: ["tabular-nums"] }}>
-                {hours}
-              </Text>
-              <Text className="mx-3 text-[22px] font-bold leading-8 text-text-secondary">:</Text>
-              <Text className="text-[26px] font-bold leading-8 text-text-primary" style={{ fontVariant: ["tabular-nums"] }}>
-                {minutes}
-              </Text>
-            </Pressable>
-            <CircleIconButton
-              icon="chevron-forward"
-              label={`${TIME_STEP_MINUTES} minutes later`}
-              onPress={() => stepTime(1)}
-            />
-          </View>
-          {Platform.OS === "ios" && showIosTimePicker && (
-            <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
-              <DateTimePicker
-                value={toDate(time)}
-                mode="time"
-                display="spinner"
-                locale="en_GB"
-                onChange={(_, date) => {
-                  if (date) setTime(fromDate(date));
-                }}
-                style={{ alignSelf: "center" }}
-              />
-            </Animated.View>
-          )}
+          <TimeStepper value={time} onChange={setTime} />
         </SheetCard>
 
         <SheetCard icon="calendar-sync-outline" title="Repeat" subtitle="How often should we do this?">
@@ -338,16 +249,38 @@ export function AddCareForm({
           )}
         </SheetCard>
 
-        <SheetCard icon="bell-outline" title="Reminder" subtitle="Get a heads-up before the activity">
-          <RemindBeforeSelect
-            type={type}
-            repeat={repeat}
-            value={remindBefore}
-            onChange={setRemindBefore}
-          />
+        <SheetCard
+          icon={remindersOn ? "bell-outline" : "bell-off-outline"}
+          title="Reminder"
+          subtitle="Get notified when it's time"
+        >
+          <ReminderToggle value={remindersOn} onChange={setRemindersOn} />
+          {remindersOn && (
+            <Animated.View
+              entering={FadeIn.duration(180)}
+              exiting={FadeOut.duration(120)}
+              className="mt-3"
+            >
+              <FieldLabel>Heads-up</FieldLabel>
+              <RemindBeforeSelect
+                type={type}
+                repeat={repeat}
+                value={remindBefore}
+                onChange={setRemindBefore}
+              />
+            </Animated.View>
+          )}
         </SheetCard>
 
-        <RemindBeforeSummary type={type} time={time} value={remindBefore} />
+        {remindersOn ? (
+          <RemindBeforeSummary type={type} time={time} value={remindBefore} />
+        ) : (
+          <TipCard
+            icon="bell-off-outline"
+            title="No reminders for this activity"
+            body="You won't get notified when it's due."
+          />
+        )}
       </ScrollView>
 
       <SheetFooter>

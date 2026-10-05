@@ -314,6 +314,8 @@ export const onCarePlanDeleted = inngest.createFunction(
   },
 );
 
+// One run per action on one occurrence. Reminders for it are re-planned by
+// plan-care-reminders, which the same event triggers.
 export const onOccurrenceAction = inngest.createFunction(
   {
     id: "occurrence-action",
@@ -327,7 +329,7 @@ export const onOccurrenceAction = inngest.createFunction(
       planId: string;
       petId: string;
       userId: string;
-      action: "completed" | "skipped" | "snoozed" | "rescheduled";
+      action: "completed" | "skipped" | "snoozed" | "rescheduled" | "edited" | "deleted";
       occurrenceDate: string;
       occurrenceTime: string;
       planTitle: string;
@@ -337,6 +339,13 @@ export const onOccurrenceAction = inngest.createFunction(
       rescheduledTime?: string;
       snoozedUntil?: string;
       notes?: string;
+      // "edited": the occurrence as it now stands, and what the edit changed.
+      // "deleted": where the removed occurrence was due.
+      dueDate?: string;
+      dueTime?: string;
+      remindersEnabled?: boolean;
+      remindBeforeMinutes?: number | null;
+      changes?: ("time" | "reminders" | "remindBefore")[];
     };
 
     if (action === "completed" || action === "skipped") {
@@ -359,6 +368,11 @@ export const onOccurrenceAction = inngest.createFunction(
           extraDetails: extraDetails ?? null,
         });
       });
+    }
+
+    if (action === "edited" || action === "deleted") {
+      const { dueDate, dueTime, changes } = event.data;
+      return { success: true, action, planId, occurrenceDate, occurrenceTime, dueDate, dueTime, changes };
     }
 
     return { success: true, action, planId, occurrenceDate, occurrenceTime };
