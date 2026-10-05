@@ -1,6 +1,6 @@
 import { useUser } from "@clerk/expo";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, View } from "react-native";
+import { Alert, View } from "react-native";
 import { getT, useT } from "@/i18n";
 import { BottomSheet } from "./BottomSheet";
 import { PrimaryButton } from "./PrimaryButton";
@@ -54,7 +54,7 @@ function NameForm({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <View>
       <SheetHeader title={t.editName.title} subtitle={t.editName.subtitle} onClose={onClose} />
       <View className="px-4 pt-1">
         <SheetCard
@@ -96,6 +96,6 @@ function NameForm({ onClose }: { onClose: () => void }) {
           onPress={() => void handleSave()}
         />
       </SheetFooter>
-    </KeyboardAvoidingView>
+    </View>
   );
 }

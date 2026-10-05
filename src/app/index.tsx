@@ -10,11 +10,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { useT } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
-
-const appLogo = require("../../design/app-logo-text.png");
 
 type SSOStrategy = "oauth_google" | "oauth_apple";
 
@@ -68,12 +67,7 @@ export default function Index() {
 
   return (
     <ScreenBackground>
-      <Image
-        source={require("../../design/auth-screen-bg.png")}
-        resizeMode="cover"
-        accessible={false}
-        className="absolute inset-0 h-full w-full"
-      />
+      <AppImage name="auth-screen-bg" className="absolute inset-0 h-full w-full" />
       {/* Dark mode dims the bright photo: most at the top, under the light
           status bar, and at the bottom, under the buttons. */}
       {isDark && (
@@ -97,11 +91,12 @@ export default function Index() {
             elevation: 4,
           }}
         >
-          <Image
-            source={appLogo}
+          <AppImage
+            name="app-logo-text"
+            accessible
             accessibilityLabel={t.auth.logo}
             className="h-32 w-32"
-            resizeMode="contain"
+            contentFit="contain"
           />
         </View>
 

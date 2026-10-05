@@ -8,8 +8,6 @@ import {
   Animated as RNAnimated,
   Alert,
   Easing,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -24,15 +22,21 @@ import Animated, {
   SlideInRight,
   SlideOutLeft,
   SlideOutRight,
+  useAnimatedStyle,
+  withTiming,
 } from "react-native-reanimated";
 import { router } from "expo-router";
 import { BottomSheet } from "./BottomSheet";
+import { FormScrollView } from "./FormScrollView";
+import { AppImage, PetAvatarImage } from "./AppImage";
 import { ImageSourceSheet } from "./ImageSourceSheet";
+import { PetTypeAvatar } from "./PetPhoto";
 import { HeaderIconButton } from "./sheet";
 import { TabSwitcher } from "./TabSwitcher";
 import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import { useApi } from "@/hooks/use-api";
+import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
@@ -41,12 +45,12 @@ import {
   ALL_PET_TYPES,
   GROOMING_OPTIONS,
   MAIN_PET_TYPES,
-  petTypeIcon,
   PREDEFINED_SPECIES,
   SEX_OPTIONS,
   translateValue,
 } from "@/utils/pet-details";
 import { useTheme, withAlpha } from "@/theme";
+import { petAvatarFor } from "@/utils/app-images";
 
 type PetFields = {
   name: string;
@@ -360,6 +364,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
         params: {
           petId,
           name: fields.name.trim(),
+          species: fields.species || undefined,
           fromAi: isFromAi ? "true" : hasRoutinePrefs ? "form-routine" : undefined,
           ...(imagePicker.uploadResult?.url
             ? { photoUrl: imagePicker.uploadResult.url }
@@ -398,10 +403,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
 
   return (
     <BottomSheet visible={visible} onClose={handleClose} fullScreen>
-      <KeyboardAvoidingView
-        className="flex-1 bg-background"
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <View className="flex-1 bg-background">
         {step === "input" && (
           <InputStep
             onClose={handleClose}
@@ -430,7 +432,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
           />
         )}
         {/* Done step removed — navigates to full Done screen */}
-      </KeyboardAvoidingView>
+      </View>
       <ImageSourceSheet
         visible={imagePicker.sourcePickerVisible}
         onClose={imagePicker.hideSourcePicker}
@@ -473,17 +475,21 @@ function InputStep({
 }) {
   const { colors, isDark } = useTheme();
   const t = useT();
+  // While the owner types, the description box moves up over where the picture was.
+  const keyboardShown = useKeyboardShown();
+  const heroStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(keyboardShown ? 0 : 1, { duration: 200 }),
+  }));
   return (
     <View className="flex-1">
       {/* Hero image behind header + tabs, only on describe */}
       {activeTab === "describe" && (
-        <View className="absolute left-0 right-0" style={{ zIndex: 0, top: -40 }}>
-          <Image
-            source={require("../../assets/images/add-pet-bg-img.png")}
-            style={{ width: "100%", height: 450 }}
-            contentFit="cover"
-            contentPosition="center"
-          />
+        <Animated.View
+          pointerEvents="none"
+          className="absolute left-0 right-0"
+          style={[{ zIndex: 0, top: -40 }, heroStyle]}
+        >
+          <AppImage name="add-pet-bg" style={{ width: "100%", height: 450 }} />
           {/* Dark mode dims the bright sky, most under the title and tabs. */}
           {isDark && (
             <View
@@ -502,7 +508,7 @@ function InputStep({
               experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.background, 0)}, ${colors.background})`,
             }}
           />
-        </View>
+        </Animated.View>
       )}
 
       <View style={{ zIndex: 1 }}>
@@ -539,6 +545,7 @@ function InputStep({
               onDescriptionChange={onDescriptionChange}
               onSubmit={onAiSubmit}
               imagePicker={imagePicker}
+              keyboardShown={keyboardShown}
             />
           </Animated.View>
         ) : (
@@ -572,11 +579,13 @@ function CompactDescribeTab({
   onDescriptionChange,
   onSubmit,
   imagePicker,
+  keyboardShown,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
   onSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
+  keyboardShown: boolean;
 }) {
   const { colors } = useTheme();
   const t = useT();
@@ -588,9 +597,13 @@ function CompactDescribeTab({
 
   return (
     <View className="flex-1">
-      <View
+      {/* Scrolls once the keyboard leaves too little room above the button. */}
+      <ScrollView
         className="flex-1"
-        style={{ paddingBottom: 12, paddingTop: 230 }}
+        contentContainerStyle={{ paddingBottom: 12, paddingTop: keyboardShown ? 16 : 230 }}
+        showsVerticalScrollIndicator={false}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
       >
         <View
           className="mx-4 rounded-2xl px-4 pb-2.5 pt-1.5"
@@ -755,7 +768,7 @@ function CompactDescribeTab({
             </Animated.View>
           )}
         </View>
-      </View>
+      </ScrollView>
 
       <View className="px-4 pb-8">
         <Pressable
@@ -912,6 +925,8 @@ function CompactPetTypeSelector({
         const isOther = value === "Other";
         const active = isOther ? isCustom : selected === value;
         const label = translateValue(t.petFacts.species, isOther && isCustom ? selected : value);
+        // "Other" shows the type picked from its list, once there is one.
+        const avatar = isOther && !isCustom ? null : petAvatarFor(isOther ? selected : value);
 
         return (
           <Pressable
@@ -923,24 +938,30 @@ function CompactPetTypeSelector({
             accessibilityState={{ selected: active }}
           >
             <View>
+              {/* The ring around the picked one sits outside the circle. */}
               <View
-                className="items-center justify-center rounded-full"
-                style={[
-                  { width: 72, height: 72 },
-                  active
-                    ? {
-                        backgroundColor: withAlpha(colors.primary, 0.08),
-                        borderWidth: 2,
-                        borderColor: colors.primaryLight,
-                      }
-                    : { backgroundColor: colors.neutralTint },
-                ]}
+                className={`h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-full bg-card ${
+                  active ? "border-2 border-primary" : ""
+                }`}
               >
-                <MaterialCommunityIcons
-                  name={icon}
-                  size={32}
-                  color={active ? colors.primary : colors.textMuted}
-                />
+                {avatar ? (
+                  <PetAvatarImage type={avatar} style={{ width: 62, height: 62 }} />
+                ) : (
+                  <View
+                    className="items-center justify-center rounded-full"
+                    style={{
+                      width: 62,
+                      height: 62,
+                      backgroundColor: active ? withAlpha(colors.primary, 0.08) : colors.neutralTint,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={icon}
+                      size={28}
+                      color={active ? colors.primary : colors.textMuted}
+                    />
+                  </View>
+                )}
               </View>
               {active && (
                 <View
@@ -1037,11 +1058,10 @@ function CompactFormTab({
         onStepPress={setCurrentStep}
       />
 
-      <ScrollView
+      <FormScrollView
         className="flex-1 px-4"
         contentContainerStyle={{ paddingBottom: 16, paddingTop: 4 }}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
         {currentStep === 1 && (
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
@@ -1602,7 +1622,7 @@ function CompactFormTab({
             </View>
           </View>
         )}
-      </ScrollView>
+      </FormScrollView>
 
       <Animated.View
         className="flex-row-reverse gap-2.5 px-4 pb-8"
@@ -1940,20 +1960,16 @@ function CompactFormTab({
                 }
               >
                 <View
-                  className="mr-2.5 items-center justify-center rounded-full"
+                  className="mr-2.5 items-center justify-center overflow-hidden rounded-full"
                   style={{
-                    width: 34,
-                    height: 34,
+                    width: 40,
+                    height: 40,
                     backgroundColor: isSelected
                       ? withAlpha(colors.primary, 0.12)
                       : colors.neutralTint,
                   }}
                 >
-                  <MaterialCommunityIcons
-                    name={icon}
-                    size={18}
-                    color={isSelected ? colors.primary : colors.textMuted}
-                  />
+                  <PetTypeAvatar species={value} size={40} />
                 </View>
                 <Text
                   className="flex-1 font-medium"
@@ -2044,8 +2060,8 @@ function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
 
   return (
     <View className="flex-1 items-center justify-center px-8">
-      <Image
-        source={require("../../assets/images/loading-screen-illustration.png")}
+      <AppImage
+        name="ai-loading-illustration"
         style={{ width: 300, height: 300 }}
         contentFit="contain"
       />
@@ -2234,11 +2250,10 @@ function ReviewStep({
         </Pressable>
       </View>
 
-      <ScrollView
+      <FormScrollView
         className="flex-1"
         contentContainerStyle={{ paddingBottom: 16 }}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
         <View className="items-center pb-4 pt-2">
           <View
@@ -2258,7 +2273,7 @@ function ReviewStep({
                 contentFit="cover"
               />
             ) : (
-              <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={46} color={colors.primary} />
+              <PetTypeAvatar species={fields.species} size={115} />
             )}
           </View>
         </View>
@@ -2537,7 +2552,7 @@ function ReviewStep({
             </>
           )}
         </View>
-      </ScrollView>
+      </FormScrollView>
 
       <View className="px-4 pb-6 pt-2">
         <Pressable

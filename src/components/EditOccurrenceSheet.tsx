@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { BottomSheet } from "./BottomSheet";
+import { CareTypeTile } from "./CareTypeTile";
 import {
   DateStepper,
   TimeStepper,
@@ -12,7 +13,7 @@ import {
   relativeDay,
 } from "./DateTimeSteppers";
 import { PrimaryButton } from "./PrimaryButton";
-import { RemindBeforeSelect, RemindBeforeSummary, ReminderToggle } from "./RemindBeforePicker";
+import { RemindBeforeChoices, RemindBeforeSummary, ReminderToggle } from "./RemindBeforePicker";
 import {
   FieldLabel,
   SheetCard,
@@ -22,30 +23,12 @@ import {
 } from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
 import { getT, useT, type Messages } from "@/i18n";
-import type { ComputedOccurrence, RepeatRule } from "@/server/care/types";
+import type { ComputedOccurrence } from "@/server/care/types";
 import { useTheme } from "@/theme";
-import { useCareTypeIcons } from "@/theme/care-types";
+import { describeRepeat } from "@/utils/care-repeat";
 
 /** How far ahead an occurrence can move: the week Home loads. */
 const MAX_DAYS_AHEAD = 7;
-
-function describeRepeat(rule: RepeatRule, t: Messages): string {
-  switch (rule.type) {
-    case "once":
-      return t.care.oneTime;
-    case "weekdays": {
-      const days = [...(rule.weekdays ?? [])].sort();
-      if (days.length === 7) return t.care.everyDay;
-      return t.care.everyWeekdays(days);
-    }
-    case "interval": {
-      const n = rule.intervalDays ?? 1;
-      return n === 1 ? t.care.everyDay : t.care.everyNDays(n);
-    }
-    default:
-      return t.care.everyDay;
-  }
-}
 
 /** "today at 8:00 PM", "Tue, Oct 6 at 8:00 AM". */
 function describeSlot(date: string, time: string, t: Messages): string {
@@ -118,7 +101,6 @@ function EditOccurrenceForm({
   const { editOccurrence } = useCareActions();
   const { colors } = useTheme();
   const t = useT();
-  const careTypeIcons = useCareTypeIcons();
 
   const [dueDate, setDueDate] = useState(occurrence.dueDate);
   const [dueTime, setDueTime] = useState(occurrence.dueTime);
@@ -127,7 +109,6 @@ function EditOccurrenceForm({
   const [saving, setSaving] = useState(false);
 
   const today = localToday();
-  const typeIcon = careTypeIcons[occurrence.type] ?? careTypeIcons.custom;
   const repeats = occurrence.repeatRule.type !== "once";
   const awayFromSlot = dueDate !== occurrence.date || dueTime !== occurrence.time;
   const changed =
@@ -200,16 +181,7 @@ function EditOccurrenceForm({
         {/* Which activity this is, and deleting it. Its type belongs to the plan, so it isn't edited here. */}
         <SheetCard>
           <View className="flex-row items-center">
-            <View
-              className="h-[44px] w-[44px] items-center justify-center rounded-[13px]"
-              style={{ backgroundColor: typeIcon.iconBg }}
-            >
-              <Ionicons
-                name={typeIcon.icon as keyof typeof Ionicons.glyphMap}
-                size={21}
-                color={typeIcon.iconColor}
-              />
-            </View>
+            <CareTypeTile type={occurrence.type} size={44} />
             <View className="ml-3 flex-1">
               <Text
                 numberOfLines={1}
@@ -289,17 +261,17 @@ function EditOccurrenceForm({
           title={t.care.reminder}
           subtitle={repeats ? t.care.justThisOne : t.care.whenToNotify}
         >
-          <ReminderToggle value={remindersOn} onChange={setRemindersOn} />
+          <ReminderToggle time={dueTime} value={remindersOn} onChange={setRemindersOn} />
           {remindersOn && (
             <Animated.View
               entering={FadeIn.duration(180)}
               exiting={FadeOut.duration(120)}
-              className="mt-3"
+              className="mt-4"
             >
-              <FieldLabel>{t.care.headsUp}</FieldLabel>
-              <RemindBeforeSelect
+              <RemindBeforeChoices
                 type={occurrence.type}
                 repeat={occurrence.repeatRule}
+                time={dueTime}
                 value={remindBefore}
                 onChange={setRemindBefore}
               />

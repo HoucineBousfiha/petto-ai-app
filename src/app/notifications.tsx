@@ -18,17 +18,16 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
+import { CareTypeTile } from "@/components/CareTypeTile";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SwipeableRow, type SwipeAction } from "@/components/SwipeableRow";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { requestCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications, type AppNotification } from "@/hooks/use-notifications";
-import type { CareIconConfig, CareType } from "@/server/care/types";
 import { getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
-import { useTheme, type ThemeColors } from "@/theme";
-import { useCareTypeIcons } from "@/theme/care-types";
+import { useTheme } from "@/theme";
 
 /** The action bar rises this far over the list, so its rounded corners show the list beneath. */
 const ACTION_BAR_RADIUS = 24;
@@ -66,20 +65,14 @@ function groupByDay(items: AppNotification[], t: Messages) {
   return Array.from(groups, ([key, group]) => ({ key, ...group }));
 }
 
-function getIcons(
-  notification: AppNotification,
-  careTypeIcons: Record<CareType, CareIconConfig>,
-  colors: ThemeColors,
-) {
-  const careType = notification.data?.careType as CareType | undefined;
-  const fallbackIcon = { icon: "notifications", iconBg: colors.primarySoft, iconColor: colors.primary };
-  const typeIcon = (careType && careTypeIcons[careType]) || fallbackIcon;
+/** The care type whose illustration a notification shows, and the one badged on its bell; null for a bell alone. */
+function getIcons(notification: AppNotification): { careType: string | null; badge: string | null } {
+  const careType = (notification.data?.careType as string | undefined) ?? null;
   // A heads-up shows a bell, so it never reads as the activity itself being due;
-  // a badge with the activity's own icon says what it's for.
-  const headsUpIcon = { icon: "notifications", iconBg: colors.primaryLight, iconColor: colors.primary };
+  // a badge with the activity's own illustration says what it's for.
   return parseCareReminderPayload(notification.data)?.kind === "heads-up"
-    ? { icon: headsUpIcon, badge: typeIcon }
-    : { icon: typeIcon, badge: null };
+    ? { careType: null, badge: careType }
+    : { careType, badge: null };
 }
 
 export default function NotificationsScreen() {
@@ -379,8 +372,7 @@ function NotificationRow({
   const isUnread = !notification.readAt;
   const { colors } = useTheme();
   const t = useT();
-  const careTypeIcons = useCareTypeIcons();
-  const { icon: iconConfig, badge } = getIcons(notification, careTypeIcons, colors);
+  const { careType, badge } = getIcons(notification);
   // Read ones sink back: unread sit on a card, read ones on the recessed tone.
   const rowBg = isUnread ? colors.card : colors.well;
 
@@ -430,32 +422,22 @@ function NotificationRow({
     >
       <View className="flex-row items-center px-4 py-3.5">
         <View className="mr-3" style={{ opacity: isUnread ? 1 : 0.7 }}>
-          <View
-            className="h-10 w-10 items-center justify-center rounded-full"
-            style={{ backgroundColor: iconConfig.iconBg }}
-          >
-            <Ionicons
-              name={iconConfig.icon as keyof typeof Ionicons.glyphMap}
-              size={20}
-              color={iconConfig.iconColor}
-            />
-          </View>
+          {careType ? (
+            <CareTypeTile type={careType} size={40} shape="circle" />
+          ) : (
+            <View
+              className="h-10 w-10 items-center justify-center rounded-full"
+              style={{ backgroundColor: badge ? colors.primaryLight : colors.primarySoft }}
+            >
+              <Ionicons name="notifications" size={20} color={colors.primary} />
+            </View>
+          )}
           {badge && (
             <View
-              className="absolute h-5 w-5 items-center justify-center rounded-full"
-              style={{
-                right: -3,
-                bottom: -3,
-                backgroundColor: badge.iconBg,
-                borderWidth: 2,
-                borderColor: rowBg,
-              }}
+              className="absolute overflow-hidden rounded-full"
+              style={{ right: -4, bottom: -4, backgroundColor: rowBg, borderWidth: 2, borderColor: rowBg }}
             >
-              <Ionicons
-                name={badge.icon as keyof typeof Ionicons.glyphMap}
-                size={10}
-                color={badge.iconColor}
-              />
+              <CareTypeTile type={badge} size={22} shape="circle" />
             </View>
           )}
         </View>

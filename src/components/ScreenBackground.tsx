@@ -1,7 +1,6 @@
-import { Image, View, type ViewProps } from "react-native";
+import { View, type ViewProps } from "react-native";
+import { AppImage } from "@/components/AppImage";
 import { useTheme } from "@/theme";
-
-const bgShapes = require("../../design/ui-bg-img.png");
 
 type ScreenBackgroundProps = ViewProps & {
   children: React.ReactNode;
@@ -17,10 +16,11 @@ export function ScreenBackground({
     <View className={`flex-1 bg-background-warm ${className ?? ""}`} {...props}>
       <View className="absolute inset-0" pointerEvents="none">
         {/* The pastel shapes would glare on a dark screen; a trace of them keeps the warmth. */}
-        <Image
-          source={bgShapes}
+        {/* On every screen and its blur is all but the same at this opacity, so no fade. */}
+        <AppImage
+          name="screen-bg-shapes"
           className="h-full w-full"
-          resizeMode="cover"
+          transition={0}
           style={{ opacity: isDark ? 0.07 : 0.2 }}
         />
       </View>

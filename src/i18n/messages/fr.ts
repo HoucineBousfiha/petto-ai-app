@@ -344,7 +344,7 @@ export const fr: Messages = {
     sections: {
       petCare: "Soins",
       app: "Application",
-      support: "Assistance",
+      getHelp: "Obtenir de l'aide",
     },
     myPets: "Mes animaux",
     healthRecords: "Dossiers de santé",
@@ -352,9 +352,12 @@ export const fr: Messages = {
     notifications: "Notifications",
     settings: "Paramètres",
     settingsHint: "Apparence, unités, langue",
-    help: "Aide et assistance",
-    helpHint: "FAQ, contact et à propos",
+    reportIssue: "Signaler un problème",
+    helpCenter: "Centre d'aide",
+    privacyCenter: "Centre de confidentialité",
     rate: "Noter Petto",
+    about: "À propos",
+    aboutHint: "Conditions, confidentialité et version",
     unreadLabel: (label: string, count: string) => `${label}, ${count} non lues`,
     signOut: "Se déconnecter",
     signOutConfirm: "Voulez-vous vraiment vous déconnecter ?",
@@ -363,6 +366,44 @@ export const fr: Messages = {
     showOtherPets: "Affiche vos autres animaux pour en changer",
     switch: "Changer",
     switchTo: (name: string) => `Passer à ${name}`,
+  },
+
+  reportIssue: {
+    title: "Signaler un problème",
+    subtitle: "Aidez-nous à améliorer Petto",
+    kind: "De quoi s'agit-il ?",
+    kinds: {
+      bug: "Bug",
+      display: "Affichage",
+      idea: "Idée",
+      other: "Autre",
+    },
+    whatHappened: "Que s'est-il passé ?",
+    whatHappenedHint: "Ce que vous faisiez, et ce qui n'a pas marché",
+    placeholder: "ex. Le rappel de promenade n'est pas arrivé ce matin…",
+    screenshot: "Capture d'écran",
+    screenshotHint: "Facultative, mais très utile",
+    addScreenshot: "Joindre une capture d'écran",
+    addScreenshotHint: "Choisissez-la dans vos photos",
+    removeScreenshot: "Retirer la capture d'écran",
+    screenshotFailed: "Impossible de joindre cette image",
+    privacyTip:
+      "La version de l'app, votre appareil et vos dernières actions dans l'app sont joints à votre signalement, pour nous aider à trouver le problème.",
+    send: "Envoyer",
+    messageRequired: "Dites-nous ce qui s'est passé",
+    messageRequiredBody: "Décrivez le problème en quelques mots avant d'envoyer.",
+    sentTitle: "Merci de nous l'avoir signalé",
+    sentBody: "Votre signalement a été envoyé. Nous allons nous en occuper.",
+  },
+
+  about: {
+    title: "À propos",
+    termsOfUse: "Conditions d'utilisation",
+    privacyPolicy: "Politique de confidentialité",
+    appFor: (app: string, platform: string) => `${app} pour ${platform}`,
+    version: (version: string, build: string | null) => (build ? `${version} (${build})` : version),
+    versionLabel: (version: string, build: string | null) =>
+      build ? `Version ${version}, build ${build}` : `Version ${version}`,
   },
 
   pets: {
@@ -553,19 +594,19 @@ export const fr: Messages = {
 
   petDone: {
     allSet: "Tout est prêt",
-    readyToHelp: (name: string) => `PETTO est prêt à vous aider à prendre soin\n${de(name)} chaque jour.`,
-    routineFromPreferences: (name: string) =>
-      `Nous avons créé la routine ${de(name)} selon vos préférences. Modifiable à tout moment.`,
-    routineFromDescription: (name: string) =>
-      `Nous avons préparé la routine ${de(name)} d'après votre description. Modifiable à tout moment.`,
-    todaysCare: "Soins du jour",
-    showLess: "Voir moins",
-    viewAll: "Tout voir",
-    settingUp: "Préparation des activités de soin...",
-    noActivities: "Aucune activité de soin pour l'instant. Vous pouvez en ajouter depuis l'accueil.",
-    askAiLabel: (name: string) => `Interroger PETTO AI sur la routine ${de(name)}`,
-    petto: "PETTO AI",
-    askAi: (name: string) => `Posez toutes vos questions sur la routine ${de(name)}.`,
+    // A no-break space keeps the "!" with the name.
+    welcome: (name: string) => `Bienvenue dans la famille, ${name} !`,
+    routineTitle: (name: string) => `La routine de soins ${de(name)}`,
+    activityCount: (n: number) => frenchCount(n, "# activité", "# activités"),
+    fromDescription: "D'après votre description · Modifiable à tout moment",
+    fromPreferences: "D'après vos réponses · Modifiable à tout moment",
+    routineWhen: (times: string[], repeat: string) => `${times.join(", ")} · ${repeat}`,
+    upNext: "À suivre",
+    moreActivities: (n: number) => frenchCount(n, "Et # autre activité", "Et # autres activités"),
+    settingUp: (name: string) => `Préparation de la routine ${de(name)}…`,
+    noRoutineTitle: "Aucune activité pour l'instant",
+    noRoutineBody: (name: string) =>
+      `Ajoutez les repas, les promenades et les médicaments ${de(name)} depuis l'accueil, quand vous voulez.`,
     goHome: (name: string) => `Aller à l'accueil ${de(name)}`,
   },
 
@@ -616,6 +657,8 @@ export const fr: Messages = {
     reminder: "Rappel",
     reminderHint: "Recevez une notification au bon moment",
     headsUp: "Rappel anticipé",
+    optional: "Facultatif",
+    headsUpExplain: "Une notification en plus, avant l'heure",
     noRemindersTitle: "Aucun rappel pour cette activité",
     noRemindersBody: "Vous ne recevrez pas de notification à l'heure prévue.",
     selectDays: "Choisissez des jours",
@@ -660,11 +703,11 @@ export const fr: Messages = {
     dayHintPicker: "Ouvre un sélecteur pour choisir un jour",
     remindMe: "Me rappeler",
     noHeadsUp: "Sans rappel anticipé",
-    off: "Non",
-    headsUpLabel: (label: string) => `Rappel anticipé : ${label}`,
-    headsUpHint: "Affiche les choix de rappel anticipé",
+    none: "Aucun",
     suggested: "Suggéré",
     leadSuggested: (lead: string) => `${lead}, suggéré`,
+    leadAt: (lead: string, time: string) => `${lead}, à ${time}`,
+    remindMeAt: (time: string) => `Me rappeler à ${time}`,
     prep: (type: CareType, minutes: number): string => {
       switch (type) {
         case "feeding":
@@ -683,8 +726,8 @@ export const fr: Messages = {
           return "vous préparer";
       }
     },
-    oneReminder: "Un seul rappel, au bon moment",
-    oneReminderAt: (time: string) => `Un seul rappel à ${time}`,
+    remindedWhenDue: "Vous recevrez un rappel au bon moment",
+    remindedAt: (time: string) => `Vous recevrez un rappel à ${time}`,
     headsUpTip: (lead: number, prep: string) =>
       `Astuce : un rappel anticipé ${leadTime(lead)} avant vous laisse le temps de ${prep}.`,
     headsUpThenReminder: (lead: number) => `Rappel anticipé ${leadTime(lead)} avant, puis votre rappel`,

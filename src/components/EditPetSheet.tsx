@@ -4,15 +4,15 @@ import { Image } from "expo-image";
 import { useRef, useState } from "react";
 import {
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { PetAvatarImage } from "./AppImage";
 import { BottomSheet } from "./BottomSheet";
+import { FormScrollView } from "./FormScrollView";
 import { ImageSourceSheet } from "./ImageSourceSheet";
 import { PetPhoto } from "./PetPhoto";
 import { PrimaryButton } from "./PrimaryButton";
@@ -32,6 +32,7 @@ import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
 import { getT, useT } from "@/i18n";
 import { useTheme } from "@/theme";
+import { petAvatarFor } from "@/utils/app-images";
 import {
   ACTIVITY_OPTIONS,
   formatBirthdate,
@@ -256,17 +257,13 @@ function EditPetForm({
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <View className="flex-1">
       <SheetHeader title={t.editPet.title} subtitle={pet.name} onBack={onClose} onClose={onClose} />
 
-      <ScrollView
+      <FormScrollView
         className="flex-1"
         contentContainerClassName="gap-2.5 px-4 pb-4 pt-1"
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
         <SheetCard
           icon="card-account-details-outline"
@@ -353,25 +350,37 @@ function EditPetForm({
           <ChoiceGrid
             items={MAIN_PET_TYPES}
             perRow={4}
-            renderItem={(type) => (
-              <ChoiceTile
-                key={type.value}
-                icon={type.icon}
-                label={translateValue(t.petFacts.species, type.value)}
-                selected={type.value === speciesChoice}
-                onPress={() =>
-                  setForm((prev) =>
-                    type.value === "Other"
-                      ? {
-                          ...prev,
-                          otherSpecies: true,
-                          species: prev.otherSpecies ? prev.species : "",
-                        }
-                      : { ...prev, otherSpecies: false, species: type.value },
-                  )
-                }
-              />
-            )}
+            renderItem={(type) => {
+              // "Other" shows the type typed in, once there is one: its avatar, or the unknown pet's.
+              const isOther = type.value === "Other";
+              const typedIn = form.otherSpecies && !!form.species.trim();
+              const avatar =
+                isOther && !typedIn ? null : petAvatarFor(isOther ? form.species : type.value);
+              return (
+                <ChoiceTile
+                  key={type.value}
+                  icon={type.icon}
+                  media={
+                    avatar ? (
+                      <PetAvatarImage type={avatar} style={{ width: 30, height: 30 }} />
+                    ) : undefined
+                  }
+                  label={translateValue(t.petFacts.species, type.value)}
+                  selected={type.value === speciesChoice}
+                  onPress={() =>
+                    setForm((prev) =>
+                      type.value === "Other"
+                        ? {
+                            ...prev,
+                            otherSpecies: true,
+                            species: prev.otherSpecies ? prev.species : "",
+                          }
+                        : { ...prev, otherSpecies: false, species: type.value },
+                    )
+                  }
+                />
+              );
+            }}
           />
           {form.otherSpecies && (
             <Animated.View
@@ -502,7 +511,7 @@ function EditPetForm({
             accessibilityLabel={t.editPet.notes}
           />
         </SheetCard>
-      </ScrollView>
+      </FormScrollView>
 
       <SheetFooter>
         <PrimaryButton
@@ -520,7 +529,7 @@ function EditPetForm({
         onClose={imagePicker.hideSourcePicker}
         onSelect={imagePicker.handleSourceSelected}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

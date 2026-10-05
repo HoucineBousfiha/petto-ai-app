@@ -2,7 +2,16 @@
 "use no memo";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dimensions, Keyboard, Modal, Pressable, View } from "react-native";
+import {
+  Dimensions,
+  Keyboard,
+  LayoutAnimation,
+  Modal,
+  Platform,
+  Pressable,
+  View,
+  type KeyboardEvent,
+} from "react-native";
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -25,6 +34,20 @@ const VELOCITY_THRESHOLD = 500;
 const EXPANDABLE_RESTING_HEIGHT = SCREEN_HEIGHT * 0.55;
 const EXPANDED_TOP_GAP = SCREEN_HEIGHT * 0.08;
 const SNAP_SPRING = { damping: 28, stiffness: 280, mass: 0.8 };
+// What a short sheet keeps between its last button and the keyboard.
+const KEYBOARD_GAP = 16;
+
+/** Animates the next layout change along with the keyboard, as KeyboardAvoidingView does. */
+function moveWithKeyboard({ duration, easing }: KeyboardEvent) {
+  if (!duration || !easing) return;
+  LayoutAnimation.configureNext({
+    duration: Math.max(duration, 10),
+    update: {
+      duration: Math.max(duration, 10),
+      type: LayoutAnimation.Types[easing] ?? LayoutAnimation.Types.keyboard,
+    },
+  });
+}
 
 type BottomSheetProps = {
   visible: boolean;
@@ -47,6 +70,12 @@ type BottomSheetProps = {
   header?: React.ReactNode;
 };
 
+/**
+ * Makes room for the keyboard by itself: a short sheet rises above it and a
+ * full-screen one ends at its top, so the buttons at the bottom stay in reach.
+ * Don't wrap a sheet's content in a KeyboardAvoidingView; it measures from the
+ * sheet's top rather than the screen's and leaves them under the keyboard.
+ */
 export function BottomSheet({
   visible,
   onClose,
@@ -62,14 +91,17 @@ export function BottomSheet({
   const backdropOpacity = useSharedValue(0);
   const isClosing = useRef(false);
 
-  // Expandable sheets only. The window's height shrinks if Android resizes it
-  // for the keyboard; whatever the keyboard still covers is padded away.
+  // Expandable sheets only.
   const sheetHeight = useSharedValue(EXPANDABLE_RESTING_HEIGHT);
   const dragStartHeight = useSharedValue(0);
+  // The window's height shrinks if Android resizes it for the keyboard;
+  // whatever the keyboard still covers is padded away.
   const windowHeight = useSharedValue(SCREEN_HEIGHT);
   const [layoutHeight, setLayoutHeight] = useState(SCREEN_HEIGHT);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const keyboardOverlap = Math.max(0, keyboardHeight - (SCREEN_HEIGHT - layoutHeight));
+  // A full-screen sheet keeps its top where it was when Android shrinks the window.
+  const fullScreenHeight = SCREEN_HEIGHT * 0.92 - (keyboardHeight - keyboardOverlap);
 
   const onClosed = useCallback(() => {
     setShowModal(false);
@@ -108,6 +140,9 @@ export function BottomSheet({
 
   useEffect(() => {
     if (visible && !showModal && !isClosing.current) {
+      // A keyboard left up for the screen behind would cover the new sheet.
+      // Dismissed before the sheet's content mounts, so an autoFocus field in it still works.
+      Keyboard.dismiss();
       translateY.value = SCREEN_HEIGHT;
       backdropOpacity.value = 0;
       sheetHeight.value = EXPANDABLE_RESTING_HEIGHT;
@@ -160,12 +195,21 @@ export function BottomSheet({
     });
 
   useEffect(() => {
-    if (!expandable || !showModal) return;
-    const shown = Keyboard.addListener("keyboardDidShow", (e) => {
+    if (!showModal) return;
+    // On iOS a sheet makes room as the keyboard starts to rise, moving with it.
+    // An expandable one waits until the keyboard is up, then opens to full height.
+    const early = Platform.OS === "ios" && !expandable;
+    const shown = Keyboard.addListener(early ? "keyboardWillShow" : "keyboardDidShow", (e) => {
+      if (early) moveWithKeyboard(e);
       setKeyboardHeight(e.endCoordinates.height);
-      sheetHeight.value = withSpring(windowHeight.value - EXPANDED_TOP_GAP, SNAP_SPRING);
+      if (expandable) {
+        sheetHeight.value = withSpring(windowHeight.value - EXPANDED_TOP_GAP, SNAP_SPRING);
+      }
     });
-    const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0));
+    const hidden = Keyboard.addListener(early ? "keyboardWillHide" : "keyboardDidHide", (e) => {
+      if (early) moveWithKeyboard(e);
+      setKeyboardHeight(0);
+    });
     return () => {
       shown.remove();
       hidden.remove();
@@ -279,7 +323,7 @@ export function BottomSheet({
           ) : fullScreen ? (
             <Animated.View
               className="overflow-hidden rounded-t-3xl bg-background"
-              style={[sheetStyle, { height: SCREEN_HEIGHT * 0.92 }]}
+              style={[sheetStyle, { height: fullScreenHeight }]}
             >
               <GestureDetector gesture={panGesture}>
                 <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 }}>
@@ -288,13 +332,18 @@ export function BottomSheet({
                   </View>
                 </Animated.View>
               </GestureDetector>
-              <View className="flex-1" style={{ paddingTop: 28 }}>{children}</View>
+              <View className="flex-1" style={{ paddingTop: 28, paddingBottom: keyboardOverlap }}>
+                {children}
+              </View>
             </Animated.View>
           ) : (
             <GestureDetector gesture={panGesture}>
               <Animated.View
-                className={`rounded-t-3xl pb-8 ${surface === "cream" ? "bg-background" : "bg-card"}`}
-                style={sheetStyle}
+                className={`rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-card"}`}
+                style={[
+                  sheetStyle,
+                  { paddingBottom: keyboardOverlap ? keyboardOverlap + KEYBOARD_GAP : 32 },
+                ]}
               >
                 <View className="items-center py-3">
                   <View className="h-[5px] w-[36px] rounded-full bg-outline" />

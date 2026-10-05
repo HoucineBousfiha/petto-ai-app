@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { CareIllustration } from "./AppImage";
 import { BottomSheet } from "./BottomSheet";
+import { FormScrollView } from "./FormScrollView";
 import { TimeStepper } from "./DateTimeSteppers";
 import { PrimaryButton } from "./PrimaryButton";
 import {
-  RemindBeforeSelect,
+  RemindBeforeChoices,
   RemindBeforeSummary,
   ReminderToggle,
   useRemindBefore,
@@ -14,25 +16,24 @@ import {
   ChoiceGrid,
   ChoicePill,
   ChoiceTile,
-  FieldLabel,
   SheetCard,
   SheetFooter,
   SheetHeader,
   SheetTextField,
   TipCard,
-  type SheetIconName,
 } from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
 import { getT, useT } from "@/i18n";
 import type { CareType } from "@/server/care/types";
+import { useCareTypeWashes } from "@/theme/care-types";
 
-const CARE_TYPES: { value: CareType; icon: SheetIconName }[] = [
-  { value: "feeding", icon: "silverware-fork-knife" },
-  { value: "medication", icon: "pill" },
-  { value: "exercise", icon: "run" },
-  { value: "grooming", icon: "brush" },
-  { value: "appointment", icon: "calendar-month-outline" },
-  { value: "custom", icon: "dots-horizontal" },
+const CARE_TYPES: CareType[] = [
+  "feeding",
+  "medication",
+  "exercise",
+  "grooming",
+  "appointment",
+  "custom",
 ];
 
 const REPEAT_OPTIONS = ["daily", "weekdays", "once"] as const;
@@ -94,6 +95,7 @@ export function AddCareForm({
 }) {
   const { createPlan } = useCareActions();
   const t = useT();
+  const washes = useCareTypeWashes();
 
   const [type, setType] = useState<CareType>(preselectedType ?? "feeding");
   const [title, setTitle] = useState("");
@@ -157,11 +159,10 @@ export function AddCareForm({
     <View className="flex-1">
       <SheetHeader title={t.care.newActivity} onBack={onClose} onClose={onClose} />
 
-      <ScrollView
+      <FormScrollView
         className="flex-1"
         contentContainerClassName="gap-2.5 px-4 pb-4 pt-1"
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
         <SheetCard
           icon="shape-outline"
@@ -173,11 +174,13 @@ export function AddCareForm({
             perRow={3}
             renderItem={(ct) => (
               <ChoiceTile
-                key={ct.value}
-                icon={ct.icon}
-                label={t.care.types[ct.value]}
-                selected={ct.value === type}
-                onPress={() => setType(ct.value)}
+                key={ct}
+                media={<CareIllustration type={ct} style={{ width: 40, height: 40 }} />}
+                wash={washes[ct]}
+                tall
+                label={t.care.types[ct]}
+                selected={ct === type}
+                onPress={() => setType(ct)}
               />
             )}
           />
@@ -261,17 +264,17 @@ export function AddCareForm({
           title={t.care.reminder}
           subtitle={t.care.reminderHint}
         >
-          <ReminderToggle value={remindersOn} onChange={setRemindersOn} />
+          <ReminderToggle time={time} value={remindersOn} onChange={setRemindersOn} />
           {remindersOn && (
             <Animated.View
               entering={FadeIn.duration(180)}
               exiting={FadeOut.duration(120)}
-              className="mt-3"
+              className="mt-4"
             >
-              <FieldLabel>{t.care.headsUp}</FieldLabel>
-              <RemindBeforeSelect
+              <RemindBeforeChoices
                 type={type}
                 repeat={repeat}
+                time={time}
                 value={remindBefore}
                 onChange={setRemindBefore}
               />
@@ -288,7 +291,7 @@ export function AddCareForm({
             body={t.care.noRemindersBody}
           />
         )}
-      </ScrollView>
+      </FormScrollView>
 
       <SheetFooter>
         <PrimaryButton

@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { PetAvatarImage } from "@/components/AppImage";
 import { ActionRow } from "@/components/sheet";
 import type { Pet } from "@/hooks/use-pets";
 import { useT } from "@/i18n";
@@ -13,7 +14,6 @@ import {
   formatPetAge,
   formatPetDetails,
   formatWeight,
-  petTypeIcon,
   translateValue,
 } from "@/utils/pet-details";
 
@@ -127,9 +127,8 @@ function PetListRow({
   );
 }
 
-/** A pet's photo; without one, its illustrated portrait, or its type's icon. */
+/** A pet's photo; without one, its type's illustrated avatar, or the unknown pet's. */
 export function PetAvatar({ pet, size }: { pet: Pet; size: number }) {
-  const { colors } = useTheme();
   const art = usePetArt(pet.species);
   const photo = getPetImageUrl(pet.photoUrl, size > 48 ? "avatar" : "thumbnail");
   return (
@@ -144,10 +143,8 @@ export function PetAvatar({ pet, size }: { pet: Pet; size: number }) {
           contentFit="cover"
           style={{ width: size, height: size }}
         />
-      ) : art.illustration ? (
-        <Image source={art.illustration} contentFit="cover" style={{ width: size, height: size }} />
       ) : (
-        <MaterialCommunityIcons name={petTypeIcon(pet.species)} size={Math.round(size * 0.45)} color={colors.primary} />
+        <PetAvatarImage type={art.avatar} style={{ width: size, height: size }} />
       )}
     </View>
   );

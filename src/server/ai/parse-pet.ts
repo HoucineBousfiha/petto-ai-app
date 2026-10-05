@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { anthropic, MODEL_ID } from "./client";
 import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, type Language } from "../language";
+import { ALL_PET_TYPES } from "@/utils/pet-details";
+
+// The form's pet types, each with its own avatar in the app.
+const PET_TYPES = ALL_PET_TYPES.map(({ value }) => `"${value.toLowerCase()}"`).join(", ");
 
 export const parsedPetSchema = z.object({
   name: z.string().nullable().optional(),
@@ -24,7 +28,7 @@ Your job is to extract pet information from a plain-language description written
 Rules:
 - Only extract information the owner explicitly mentioned. Never invent, assume, or guess details.
 - If the owner mentions an age like "3 years old", convert it to an approximate birthdate (year and month).
-- For species, normalize to common terms: "dog", "cat", "bird", "fish", "rabbit", "hamster", "reptile", "other".
+- For species, use one of the app's pet types: ${PET_TYPES}. A parrot or macaw is "parrot"; any other bird is "bird". For an animal not on that list, use its common English name in lowercase.
 - For sex, normalize to: "male", "female", or null if not mentioned.
 - For activity level, normalize to: "low", "moderate", "high", or null if not mentioned.
 - Write a short, warm summary (1-2 sentences) about the pet based only on what was described.

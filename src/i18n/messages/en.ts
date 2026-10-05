@@ -351,7 +351,7 @@ export const en = {
     sections: {
       petCare: "Pet Care",
       app: "App",
-      support: "Support",
+      getHelp: "Get Help",
     },
     myPets: "My Pets",
     healthRecords: "Health Records",
@@ -359,9 +359,12 @@ export const en = {
     notifications: "Notifications",
     settings: "Settings",
     settingsHint: "Appearance, units, language",
-    help: "Help & Support",
-    helpHint: "FAQ, contact and about",
+    reportIssue: "Report App Issue",
+    helpCenter: "Help Center",
+    privacyCenter: "Privacy Center",
     rate: "Rate Petto",
+    about: "About",
+    aboutHint: "Terms, privacy and app version",
     unreadLabel: (label: string, count: string) => `${label}, ${count} unread`,
     signOut: "Sign out",
     signOutConfirm: "Are you sure you want to sign out?",
@@ -370,6 +373,47 @@ export const en = {
     showOtherPets: "Shows your other pets to switch to",
     switch: "Switch",
     switchTo: (name: string) => `Switch to ${name}`,
+  },
+
+  /** The menu's "Report App Issue" sheet; reports go to Sentry's User Feedback. */
+  reportIssue: {
+    title: "Report an issue",
+    subtitle: "Help us make Petto better",
+    kind: "What's it about?",
+    kinds: {
+      bug: "Bug",
+      display: "Display",
+      idea: "Idea",
+      other: "Other",
+    },
+    whatHappened: "What happened?",
+    whatHappenedHint: "What you were doing, and what went wrong",
+    placeholder: "e.g. The walk reminder didn't arrive this morning…",
+    screenshot: "Screenshot",
+    screenshotHint: "Optional, but it helps us a lot",
+    addScreenshot: "Attach a screenshot",
+    addScreenshotHint: "Pick one from your photos",
+    removeScreenshot: "Remove screenshot",
+    screenshotFailed: "Couldn't attach that picture",
+    privacyTip:
+      "Your app version, your device and your last steps in the app are sent with your report, to help us find the problem.",
+    send: "Send",
+    messageRequired: "Tell us what happened",
+    messageRequiredBody: "Add a few words about the issue before sending.",
+    sentTitle: "Thanks for letting us know",
+    sentBody: "Your report has been sent. We'll look into it.",
+  },
+
+  about: {
+    title: "About",
+    termsOfUse: "Terms of use",
+    privacyPolicy: "Privacy policy",
+    /** The app on this device: "PETTO for iOS". */
+    appFor: (app: string, platform: string) => `${app} for ${platform}`,
+    /** The installed version, then its build number: "1.0.0 (42)". */
+    version: (version: string, build: string | null) => (build ? `${version} (${build})` : version),
+    versionLabel: (version: string, build: string | null) =>
+      build ? `Version ${version}, build ${build}` : `Version ${version}`,
   },
 
   pets: {
@@ -561,19 +605,20 @@ export const en = {
 
   petDone: {
     allSet: "You're all set",
-    readyToHelp: (name: string) => `PETTO is ready to help you care\nfor ${name} every day.`,
-    routineFromPreferences: (name: string) =>
-      `We built ${name}'s routine from your preferences. Edit anytime.`,
-    routineFromDescription: (name: string) =>
-      `We set up ${name}'s routine from what you told us. Edit anytime.`,
-    todaysCare: "Today's care",
-    showLess: "Show less",
-    viewAll: "View all",
-    settingUp: "Setting up care activities...",
-    noActivities: "No care activities yet. You can add them from Home.",
-    askAiLabel: (name: string) => `Ask PETTO AI about ${name}'s routine`,
-    petto: "PETTO AI",
-    askAi: (name: string) => `Ask PETTO anything about ${name}'s routine.`,
+    welcome: (name: string) => `Welcome to the family, ${name}!`,
+    routineTitle: (name: string) => `${name}'s care routine`,
+    activityCount: (n: number) => englishCount(n, "1 activity", "# activities"),
+    fromDescription: "Based on what you told us · Edit anytime",
+    fromPreferences: "Based on your answers · Edit anytime",
+    /** An activity's times and how often it comes round: "8:00 AM, 6:00 PM · Every day". */
+    routineWhen: (times: string[], repeat: string) => `${times.join(", ")} · ${repeat}`,
+    upNext: "Up next",
+    /** Below the activities the card has room for. */
+    moreActivities: (n: number) => englishCount(n, "And 1 more activity", "And # more activities"),
+    settingUp: (name: string) => `Preparing ${name}'s routine…`,
+    noRoutineTitle: "No activities yet",
+    noRoutineBody: (name: string) =>
+      `Add ${name}'s meals, walks and medicine from Home whenever you're ready.`,
     goHome: (name: string) => `Go to ${name}'s home`,
   },
 
@@ -623,7 +668,9 @@ export const en = {
     },
     reminder: "Reminder",
     reminderHint: "Get notified when it's time",
-    headsUp: "Heads-up",
+    headsUp: "Early heads-up",
+    optional: "Optional",
+    headsUpExplain: "An extra notification before it's time",
     noRemindersTitle: "No reminders for this activity",
     noRemindersBody: "You won't get notified when it's due.",
     selectDays: "Select days",
@@ -672,11 +719,12 @@ export const en = {
     // Heads-up
     remindMe: "Remind me",
     noHeadsUp: "No heads-up",
-    off: "Off",
-    headsUpLabel: (label: string) => `Heads-up: ${label}`,
-    headsUpHint: "Shows the heads-up choices",
+    none: "None",
     suggested: "Suggested",
     leadSuggested: (lead: string) => `${lead}, suggested`,
+    /** Read out for a heads-up choice: "10 min before, at 7:50 AM". */
+    leadAt: (lead: string, time: string) => `${lead}, at ${time}`,
+    remindMeAt: (time: string) => `Remind me at ${time}`,
     /** What a heads-up gives the owner time to do. */
     prep: (type: CareType, minutes: number): string => {
       switch (type) {
@@ -696,8 +744,8 @@ export const en = {
           return "get ready";
       }
     },
-    oneReminder: "One reminder, when it's time",
-    oneReminderAt: (time: string) => `One reminder at ${time}`,
+    remindedWhenDue: "You'll be reminded when it's time",
+    remindedAt: (time: string) => `You'll be reminded at ${time}`,
     headsUpTip: (lead: number, prep: string) =>
       `Tip: a heads-up ${leadTime(lead)} before gives you time to ${prep}.`,
     headsUpThenReminder: (lead: number) => `Heads-up ${leadTime(lead)} before, then your reminder`,

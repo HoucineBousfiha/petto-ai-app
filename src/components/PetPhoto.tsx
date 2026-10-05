@@ -1,15 +1,12 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { View } from "react-native";
+import { PetAvatarImage } from "./AppImage";
 import { ImageWithSkeleton } from "./ImageWithSkeleton";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
-import { useTheme } from "@/theme";
-import { usePetArt } from "@/theme/pet-art";
-import { petTypeIcon } from "@/utils/pet-details";
+import { petAvatarFor } from "@/utils/app-images";
 
 /**
- * A pet's round photo. Until it has one: its illustrated portrait, as on My
- * Pets, or else its type's icon. `ring` marks the active pet.
+ * A pet's round photo. Until it has one: its type's illustrated avatar, as on
+ * My Pets, or the unknown pet's. `ring` marks the active pet.
  */
 export function PetPhoto({
   photoUrl,
@@ -25,8 +22,6 @@ export function PetPhoto({
   // Thumbnails are 80px, too soft for anything bigger than the menu's avatars.
   const uri = getPetImageUrl(photoUrl, size > 48 ? "avatar" : "thumbnail");
   const inner = ring ? size - 6 : size;
-  const { colors } = useTheme();
-  const art = usePetArt(species);
   return (
     <View
       className={`items-center justify-center rounded-full ${
@@ -45,16 +40,25 @@ export function PetPhoto({
             style={{ width: inner, height: inner, borderRadius: inner / 2 }}
             contentFit="cover"
           />
-        ) : art.illustration ? (
-          <Image source={art.illustration} contentFit="cover" style={{ width: inner, height: inner }} />
         ) : (
-          <MaterialCommunityIcons
-            name={petTypeIcon(species)}
-            size={Math.round(inner * 0.45)}
-            color={colors.primary}
-          />
+          <PetTypeAvatar species={species} size={inner} />
         )}
       </View>
     </View>
   );
+}
+
+/**
+ * Where a pet has no photo: its type's round avatar, `size` wide, or for a
+ * type without one (one the owner typed in), the unknown pet's. Put it in a
+ * round, clipped circle.
+ */
+export function PetTypeAvatar({
+  species,
+  size,
+}: {
+  species: string | null | undefined;
+  size: number;
+}) {
+  return <PetAvatarImage type={petAvatarFor(species)} style={{ width: size, height: size }} />;
 }

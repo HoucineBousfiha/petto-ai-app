@@ -9,41 +9,70 @@ import { useTheme } from "@/theme";
 /** A choice shown as an icon over its label, in an even grid (activity types, pet types). */
 export function ChoiceTile({
   icon,
+  media,
+  tall,
+  wash,
   label,
   selected,
   onPress,
   accessibilityLabel,
 }: {
-  icon: SheetIconName;
+  icon?: SheetIconName;
+  /** Shown instead of the icon, about 30 wide: e.g. a pet type's avatar. */
+  media?: ReactNode;
+  /** Room for media about 40 wide, like a care type's illustration. */
+  tall?: boolean;
+  /**
+   * Fills the tile with this colour, e.g. a care type's wash. Being selected
+   * then shows as a primary border and a check, so the fill stays.
+   */
+  wash?: string;
   label: string;
   selected: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
+  const onPrimary = selected && !wash;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      className={`h-16 flex-1 items-center justify-center rounded-2xl border px-1 ${
-        selected ? "border-primary bg-primary" : "border-line bg-field"
+      className={`${tall ? "h-[74px]" : "h-16"} flex-1 items-center justify-center rounded-2xl px-1 ${
+        wash
+          ? "border-2"
+          : selected
+            ? "border border-primary bg-primary"
+            : "border border-line bg-field"
       }`}
+      // A wash tile keeps its fill when selected; its border shows instead.
+      style={wash ? { backgroundColor: wash, borderColor: selected ? colors.primary : wash } : undefined}
     >
-      <MaterialCommunityIcons
-        name={icon}
-        size={24}
-        color={selected ? colors.onPrimary : colors.textPrimary}
-      />
+      {media ??
+        (icon && (
+          <MaterialCommunityIcons
+            name={icon}
+            size={24}
+            color={onPrimary ? colors.onPrimary : colors.textPrimary}
+          />
+        ))}
       <Text
         numberOfLines={1}
-        className={`mt-1 text-[12px] font-medium leading-4 ${
-          selected ? "text-white" : "text-text-primary"
+        className={`mt-1 text-[12px] leading-4 ${
+          onPrimary
+            ? "font-medium text-white"
+            : `text-text-primary ${selected ? "font-semibold" : "font-medium"}`
         }`}
       >
         {label}
       </Text>
+      {wash && selected && (
+        <View className="absolute right-1.5 top-1.5 h-[18px] w-[18px] items-center justify-center rounded-full bg-primary">
+          <Ionicons name="checkmark" size={12} color={colors.onPrimary} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -55,6 +84,8 @@ export function ChoicePill({
   onPress,
   icon,
   suggested,
+  tall,
+  detail,
   accessibilityLabel,
 }: {
   label: string;
@@ -63,6 +94,10 @@ export function ChoicePill({
   icon?: SheetIconName;
   /** Marks the option the app recommends with a sparkle. */
   suggested?: boolean;
+  /** Room for a detail line; give every pill in the row it, so they line up. */
+  tall?: boolean;
+  /** A smaller line under the label, e.g. the clock time a heads-up goes out. Needs `tall`. */
+  detail?: string;
   accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
@@ -72,30 +107,42 @@ export function ChoicePill({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      className={`h-9 flex-1 flex-row items-center justify-center gap-1 rounded-full border px-2 ${
+      className={`${tall ? "h-[50px] rounded-2xl" : "h-9 rounded-full"} flex-1 items-center justify-center border px-2 ${
         selected ? "border-primary bg-primary" : "border-line bg-field"
       }`}
     >
-      {suggested && (
-        <Ionicons
-          name="sparkles"
-          size={12}
-          color={selected ? colors.onPrimary : colors.accent}
-        />
-      )}
-      {icon && (
-        <MaterialCommunityIcons
-          name={icon}
-          size={15}
-          color={selected ? colors.onPrimary : colors.textSecondary}
-        />
-      )}
-      <Text
-        numberOfLines={1}
-        className={`text-caption font-semibold ${selected ? "text-white" : "text-text-primary"}`}
-      >
-        {label}
-      </Text>
+      <View className="flex-row items-center gap-1">
+        {suggested && (
+          <Ionicons
+            name="sparkles"
+            size={12}
+            color={selected ? colors.onPrimary : colors.accent}
+          />
+        )}
+        {icon && (
+          <MaterialCommunityIcons
+            name={icon}
+            size={15}
+            color={selected ? colors.onPrimary : colors.textSecondary}
+          />
+        )}
+        <Text
+          numberOfLines={1}
+          className={`text-caption font-semibold ${selected ? "text-white" : "text-text-primary"}`}
+        >
+          {label}
+        </Text>
+      </View>
+      {detail ? (
+        <Text
+          numberOfLines={1}
+          className={`text-[12px] font-medium leading-4 ${
+            selected ? "text-on-primary/80" : "text-text-secondary"
+          }`}
+        >
+          {detail}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -118,7 +165,12 @@ export function ChoiceGrid<T>({
     <View className={gap}>
       {rows.map((row, i) => (
         <View key={i} className={`flex-row ${gap}`}>
-          {row.map(renderItem)}
+          {/* Each in an unpadded slot: a padded choice would otherwise grow wider than the filler slots. */}
+          {row.map((item, k) => (
+            <View key={k} className="flex-1 flex-row">
+              {renderItem(item)}
+            </View>
+          ))}
           {Array.from({ length: perRow - row.length }, (_, k) => (
             <View key={`gap-${k}`} className="flex-1" />
           ))}
