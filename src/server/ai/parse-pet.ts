@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { anthropic, MODEL_ID } from "./client";
+import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, type Language } from "../language";
 
 export const parsedPetSchema = z.object({
   name: z.string().nullable().optional(),
@@ -46,13 +47,24 @@ You must respond with a JSON object matching this exact structure:
 
 Respond ONLY with valid JSON. No other text.`;
 
+/** The owner reads the summary and details in the app, so they're written in its language. */
+function languageRules(language: Language): string {
+  return `
+
+Language:
+- Write "summary" in ${LANGUAGE_NAMES[language]}, whatever language the description is in.
+- Write "breed", "diet", "allergies" and "notes" in ${LANGUAGE_NAMES[language]} too, keeping proper names (a breed, a food brand, a medicine) as the owner wrote them.
+- Keep "species", "sex" and "activityLevel" as the English values listed above, and keep the JSON keys in English.`;
+}
+
 export async function parsePetDescription(
   description: string,
+  language: Language = DEFAULT_LANGUAGE,
 ): Promise<ParsedPet> {
   const response = await anthropic.messages.create({
     model: MODEL_ID,
     max_tokens: 1024,
-    system: SYSTEM_PROMPT,
+    system: SYSTEM_PROMPT + languageRules(language),
     messages: [
       {
         role: "user",

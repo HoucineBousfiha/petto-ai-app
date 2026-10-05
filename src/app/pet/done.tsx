@@ -9,6 +9,8 @@ import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
 import { useOccurrences } from "@/hooks/use-care";
 import { useReminderPrompt } from "@/hooks/use-push-notifications";
+import { useT, type Messages } from "@/i18n";
+import { FORWARD_CHEVRON } from "@/i18n/direction";
 import type { CareIconConfig, CareType } from "@/server/care/types";
 import { useTheme, withAlpha } from "@/theme";
 import { useCareTypeIcons } from "@/theme/care-types";
@@ -16,11 +18,9 @@ import { useCareTypeIcons } from "@/theme/care-types";
 const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
 const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
 
-function formatTime(time: string): string {
+function formatTime(time: string, t: Messages): string {
   const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const displayH = h % 12 || 12;
-  return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+  return t.dates.time(h, m);
 }
 
 function getOccurrenceIcon(type: CareType, careTypeIcons: Record<CareType, CareIconConfig>) {
@@ -41,6 +41,7 @@ function getOccurrenceIcon(type: CareType, careTypeIcons: Record<CareType, CareI
 
 export default function PetCreatedDoneScreen() {
   const { colors } = useTheme();
+  const t = useT();
   const careTypeIcons = useCareTypeIcons();
   const { petId, name, photoUrl, fromAi } = useLocalSearchParams<{
     petId?: string;
@@ -48,7 +49,7 @@ export default function PetCreatedDoneScreen() {
     photoUrl?: string;
     fromAi?: string;
   }>();
-  const petName = name || "your pet";
+  const petName = name || t.common.yourPet;
   const petImageUrl = getPetImageUrl(photoUrl, "avatar");
   const { overdue, today, upcoming, loading: careLoading, refetch } = useOccurrences(petId ?? null);
   const todayAll = [...overdue, ...today];
@@ -109,7 +110,7 @@ export default function PetCreatedDoneScreen() {
             className="mt-8 text-center font-semibold"
             style={{ fontSize: 28, lineHeight: 36, color: colors.inkNavy }}
           >
-            You{"'"}re all set
+            {t.petDone.allSet}
           </Text>
 
           {/* Pet avatar with decoration */}
@@ -171,7 +172,7 @@ export default function PetCreatedDoneScreen() {
             className="mt-1 px-10 text-center font-medium"
             style={{ fontSize: 17, lineHeight: 24, color: colors.inkNavy }}
           >
-            PETTO is ready to help you care{"\n"}for {petName} every day.
+            {t.petDone.readyToHelp(petName)}
           </Text>
 
           {/* AI-generated banner */}
@@ -184,8 +185,8 @@ export default function PetCreatedDoneScreen() {
                 <Ionicons name="sparkles" size={18} color={colors.primary} />
                 <Text className="ml-2 flex-1 text-caption font-medium" style={{ color: colors.primary }}>
                   {fromAi === "form-routine"
-                    ? `We built ${petName}'s routine from your preferences. Edit anytime.`
-                    : `We set up ${petName}'s routine from what you told us. Edit anytime.`}
+                    ? t.petDone.routineFromPreferences(petName)
+                    : t.petDone.routineFromDescription(petName)}
                 </Text>
               </View>
             </View>
@@ -210,7 +211,7 @@ export default function PetCreatedDoneScreen() {
                   className="font-bold"
                   style={{ fontSize: 20, color: colors.inkNavy }}
                 >
-                  Today{"'"}s care
+                  {t.petDone.todaysCare}
                 </Text>
                 {hasTasks && (
                   <Pressable
@@ -220,10 +221,10 @@ export default function PetCreatedDoneScreen() {
                     className="flex-row items-center gap-1"
                   >
                     <Text className="text-caption font-semibold" style={{ color: colors.primary }}>
-                      {showAll ? "Show less" : "View all"}
+                      {showAll ? t.petDone.showLess : t.petDone.viewAll}
                     </Text>
                     <Ionicons
-                      name={showAll ? "chevron-up" : "chevron-forward"}
+                      name={showAll ? "chevron-up" : FORWARD_CHEVRON}
                       size={14}
                       color={colors.primary}
                     />
@@ -236,7 +237,7 @@ export default function PetCreatedDoneScreen() {
                   <CareActivitySkeleton count={3} variant="done" />
                   {shouldPollRoutine && (
                     <Text className="mt-4 text-center text-caption text-text-secondary">
-                      Setting up care activities...
+                      {t.petDone.settingUp}
                     </Text>
                   )}
                 </View>
@@ -269,7 +270,7 @@ export default function PetCreatedDoneScreen() {
                             className="mt-0.5"
                             style={{ fontSize: 14, color: colors.textMuted }}
                           >
-                            {formatTime(occ.time)}
+                            {formatTime(occ.time, t)}
                           </Text>
                         </View>
                         <View
@@ -283,7 +284,7 @@ export default function PetCreatedDoneScreen() {
               ) : (
                 <View className="items-center py-4">
                   <Text className="text-body text-text-secondary">
-                    No care activities yet. You can add them from Home.
+                    {t.petDone.noActivities}
                   </Text>
                 </View>
               )}
@@ -294,7 +295,7 @@ export default function PetCreatedDoneScreen() {
           <View className="mx-5 mt-4">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Ask PETTO AI about ${petName}'s routine`}
+              accessibilityLabel={t.petDone.askAiLabel(petName)}
               className="flex-row items-center rounded-card px-5 py-4 active:opacity-90"
               style={{ backgroundColor: colors.primaryWash }}
             >
@@ -309,16 +310,16 @@ export default function PetCreatedDoneScreen() {
                   className="font-bold"
                   style={{ fontSize: 15, color: colors.primary }}
                 >
-                  PETTO AI
+                  {t.petDone.petto}
                 </Text>
                 <Text
                   className="mt-0.5"
                   style={{ fontSize: 13, lineHeight: 18, color: colors.primary }}
                 >
-                  Ask PETTO anything about {petName}{"'"}s routine.
+                  {t.petDone.askAi(petName)}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+              <Ionicons name={FORWARD_CHEVRON} size={20} color={colors.primary} />
             </Pressable>
           </View>
         </ScrollView>
@@ -327,7 +328,7 @@ export default function PetCreatedDoneScreen() {
         <View className="px-5 pb-6">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Go to ${petName}'s home`}
+            accessibilityLabel={t.petDone.goHome(petName)}
             onPress={() => {
               router.dismissAll();
               router.replace("/(tabs)");
@@ -337,7 +338,7 @@ export default function PetCreatedDoneScreen() {
           >
             <Ionicons name="home-outline" size={20} color={colors.onPrimary} />
             <Text className="text-button font-medium text-white">
-              Go to {petName}{"'"}s home
+              {t.petDone.goHome(petName)}
             </Text>
           </Pressable>
         </View>

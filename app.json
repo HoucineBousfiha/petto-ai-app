@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/app-icon.png",
-      "bundleIdentifier": "com.houcinebousfiha.petto"
+      "bundleIdentifier": "com.houcinebousfiha.petto",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +23,10 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.houcinebousfiha.petto",
       "googleServicesFile": "./google-services.json"
+    },
+    "locales": {
+      "fr": "./assets/locales/fr.json",
+      "ar": "./assets/locales/ar.json"
     },
     "web": {
       "bundler": "metro",
@@ -72,6 +79,16 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#af674d",
           "defaultChannel": "care-reminders"
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "fr",
+            "ar"
+          ]
         }
       ]
     ],

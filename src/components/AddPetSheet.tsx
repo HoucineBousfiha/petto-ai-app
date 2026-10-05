@@ -34,7 +34,18 @@ import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
-import { petTypeIcon } from "@/utils/pet-details";
+import { getT, useT, type Messages } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
+import {
+  ACTIVITY_OPTIONS,
+  ALL_PET_TYPES,
+  GROOMING_OPTIONS,
+  MAIN_PET_TYPES,
+  petTypeIcon,
+  PREDEFINED_SPECIES,
+  SEX_OPTIONS,
+  translateValue,
+} from "@/utils/pet-details";
 import { useTheme, withAlpha } from "@/theme";
 
 type PetFields = {
@@ -68,16 +79,11 @@ const EMPTY_FIELDS: PetFields = {
 type SheetStep = "input" | "ai-loading" | "review";
 
 const TABS = [
-  { key: "describe", label: "Describe", icon: "chatbubble-ellipses-outline" as const },
-  { key: "form", label: "Form", icon: "document-text-outline" as const },
-];
+  { key: "describe", icon: "chatbubble-ellipses-outline" as const },
+  { key: "form", icon: "document-text-outline" as const },
+] as const;
 
-const FORM_STEPS = [
-  { key: "basic", label: "Basic Info" },
-  { key: "health", label: "Health & Care" },
-  { key: "routine", label: "Routine" },
-  { key: "notes", label: "Notes" },
-];
+const FORM_STEPS = ["basic", "health", "routine", "notes"] as const;
 
 type RoutineFields = {
   mealsPerDay: number | null;
@@ -103,54 +109,22 @@ const EMPTY_ROUTINE: RoutineFields = {
 
 const MEALS_OPTIONS = [1, 2, 3, 4, 5];
 const EXERCISE_OPTIONS = [0, 1, 2, 3, 4, 5];
-const GROOMING_OPTIONS = ["None", "Weekly", "Biweekly", "Monthly"];
 
-const PET_TYPE_ICONS: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-}[] = [
-  { label: "Dog", icon: "dog" },
-  { label: "Cat", icon: "cat" },
-  { label: "Bird", icon: "bird" },
-  { label: "Other", icon: "dots-horizontal" },
-];
+/** Pet types whose name, in the app's language or in English, contains `query`. */
+function findPetTypes(query: string, t: Messages) {
+  const q = query.trim().toLowerCase();
+  return ALL_PET_TYPES.filter(
+    (type) =>
+      type.value.toLowerCase().includes(q) ||
+      translateValue(t.petFacts.species, type.value).toLowerCase().includes(q),
+  );
+}
 
-const PREDEFINED_SPECIES = new Set(["Dog", "Cat", "Bird"]);
-const SEX_OPTIONS = ["Male", "Female"];
-const ACTIVITY_OPTIONS: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-}[] = [
-  { label: "Low", icon: "leaf" },
-  { label: "Moderate", icon: "heart-pulse" },
-  { label: "High", icon: "run-fast" },
-];
-
-const ALL_PET_TYPES: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-}[] = [
-  { label: "Dog", icon: "dog" },
-  { label: "Cat", icon: "cat" },
-  { label: "Bird", icon: "bird" },
-  { label: "Fish", icon: "fish" },
-  { label: "Rabbit", icon: "rabbit" },
-  { label: "Hamster", icon: "rodent" },
-  { label: "Guinea Pig", icon: "rodent" },
-  { label: "Turtle", icon: "turtle" },
-  { label: "Snake", icon: "snake" },
-  { label: "Lizard", icon: "snake" },
-  { label: "Frog", icon: "turtle" },
-  { label: "Parrot", icon: "bird" },
-  { label: "Ferret", icon: "rodent" },
-  { label: "Chinchilla", icon: "rodent" },
-  { label: "Hedgehog", icon: "rodent" },
-  { label: "Horse", icon: "horse-variant" },
-  { label: "Pig", icon: "pig-variant" },
-  { label: "Goat", icon: "sheep" },
-  { label: "Chicken", icon: "bird" },
-  { label: "Duck", icon: "duck" },
-];
+/** Keeps digits and one decimal point; a comma (French) counts as the point. */
+function cleanWeight(value: string): string | null {
+  const filtered = value.replace(",", ".").replace(/[^0-9.]/g, "");
+  return (filtered.match(/\./g) || []).length <= 1 ? filtered : null;
+}
 
 // The border colour comes from the `border-card-line` class, so it follows the theme.
 const CARD_STYLE = {
@@ -178,7 +152,7 @@ function mapAiResult(r: Record<string, unknown>): PetFields {
   };
 }
 
-function computeAge(birthdate: string): string {
+function computeAge(birthdate: string, t: Messages): string {
   if (!birthdate) return "";
   const parts = birthdate.split("-");
   const year = Number(parts[0]);
@@ -197,27 +171,22 @@ function computeAge(birthdate: string): string {
     const months =
       (now.getFullYear() - born.getFullYear()) * 12 +
       (now.getMonth() - born.getMonth());
-    return months <= 1 ? "1 month" : `${months} months`;
+    return t.petFacts.ageMonths(Math.max(1, months));
   }
-  return years === 1 ? "1 year" : `${years} years`;
+  return t.petFacts.ageYears(years);
 }
 
-function formatActivityLevel(level: string): string {
-  if (!level) return "";
-  const l = level.toLowerCase();
-  if (l === "high") return "Very active";
-  if (l === "moderate") return "Active";
-  if (l === "low") return "Calm";
-  return level;
+function formatActivityLevel(level: string, t: Messages): string {
+  return translateValue(t.petFacts.activityDescribed, level);
 }
 
-function formatDietShort(diet: string): string {
+function formatDietShort(diet: string, t: Messages): string {
   if (!diet) return "";
-  const match = diet.match(/(\d+)\s*(?:times?|meals?|x)/i);
-  if (match) return `${match[1]} meals / day`;
-  if (/twice/i.test(diet)) return "2 meals / day";
-  if (/once|one/i.test(diet)) return "1 meal / day";
-  if (/three|3/i.test(diet)) return "3 meals / day";
+  const match = diet.match(/(\d+)\s*(?:times?|meals?|x|fois|repas|مرات|وجبات)/i);
+  if (match) return t.addPet.mealsPerDayShort(Number(match[1]));
+  if (/twice|deux fois|مرتين/i.test(diet)) return t.addPet.mealsPerDayShort(2);
+  if (/once|one|une fois|مرة واحدة/i.test(diet)) return t.addPet.mealsPerDayShort(1);
+  if (/three|trois fois|ثلاث/i.test(diet)) return t.addPet.mealsPerDayShort(3);
   return diet.length > 20 ? diet.slice(0, 18) + "..." : diet;
 }
 
@@ -280,17 +249,17 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
             return;
           }
           if (job.status === "failed") {
-            throw new Error(
-              (job.errorMessage as string) || "AI processing failed",
-            );
+            const t = getT();
+            Alert.alert(t.common.error, t.addPet.aiNotEnough);
+            setStep("input");
+            return;
           }
           pollTimerRef.current = setTimeout(poll, 1500);
         } catch (err) {
           if (aiCancelledRef.current) return;
-          Alert.alert(
-            "Error",
-            err instanceof Error ? err.message : "Something went wrong",
-          );
+          console.warn("[add-pet] AI parsing failed:", (err as Error).message);
+          const t = getT();
+          Alert.alert(t.common.error, t.addPet.aiFailed);
           setStep("input");
         }
       };
@@ -298,20 +267,17 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
       pollTimerRef.current = setTimeout(poll, 2000);
     } catch (err) {
       if (aiCancelledRef.current) return;
-      Alert.alert(
-        "Error",
-        err instanceof Error ? err.message : "Something went wrong",
-      );
+      console.warn("[add-pet] AI parsing failed:", (err as Error).message);
+      const t = getT();
+      Alert.alert(t.common.error, t.addPet.aiFailed);
       setStep("input");
     }
   }, [description, apiFetch]);
 
   const handleAiSubmit = useCallback(() => {
     if (!description.trim() || description.trim().length < 5) {
-      Alert.alert(
-        "Tell us more",
-        "Please describe your pet in a bit more detail.",
-      );
+      const t = getT();
+      Alert.alert(t.addPet.tellUsMore, t.addPet.tellUsMoreBody);
       return;
     }
     void startAiParsing();
@@ -319,7 +285,8 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
 
   const handleFormSubmit = useCallback(() => {
     if (!fields.name.trim()) {
-      Alert.alert("Name required", "Please give your pet a name.");
+      const t = getT();
+      Alert.alert(t.common.nameRequired, t.common.giveYourPetAName);
       return;
     }
     setStep("review");
@@ -327,7 +294,8 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
 
   const handleCreatePet = useCallback(async () => {
     if (!fields.name.trim()) {
-      Alert.alert("Name required", "Please give your pet a name.");
+      const t = getT();
+      Alert.alert(t.common.nameRequired, t.common.giveYourPetAName);
       return;
     }
     setSaving(true);
@@ -400,16 +368,12 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
       });
     } catch (err) {
       const e = err as Error & { code?: string };
+      const t = getT();
       if (e.code === "cap_reached") {
-        Alert.alert(
-          "Pet limit reached",
-          "You've reached the limit of 3 pets on the free plan.",
-        );
+        Alert.alert(t.common.petLimitTitle, t.common.petLimitBody(3));
       } else {
-        Alert.alert(
-          "Couldn't save",
-          `Something went wrong. Please try again.\n\nError: ${e.message}`,
-        );
+        console.warn("[add-pet] Creating the pet failed:", e.message);
+        Alert.alert(t.common.couldntSave, t.addPet.saveFailed);
       }
     } finally {
       setSaving(false);
@@ -508,6 +472,7 @@ function InputStep({
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
   const { colors, isDark } = useTheme();
+  const t = useT();
   return (
     <View className="flex-1">
       {/* Hero image behind header + tabs, only on describe */}
@@ -543,17 +508,17 @@ function InputStep({
       <View style={{ zIndex: 1 }}>
         <View className="flex-row items-center px-4 pb-3">
           <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
-            Add a pet
+            {t.addPet.title}
           </Text>
           {/* Out of the flow, so the title, tabs and hero image keep their places. */}
           <View className="absolute right-3" style={{ top: -5 }}>
-            <HeaderIconButton icon="close" label="Close" onPress={onClose} />
+            <HeaderIconButton icon="close" label={t.common.close} onPress={onClose} />
           </View>
         </View>
 
         <View className="px-4 pb-0" style={{ zIndex: 20, position: 'relative' }}>
           <TabSwitcher
-            tabs={TABS}
+            tabs={TABS.map((tab) => ({ ...tab, label: t.addPet.tabs[tab.key] }))}
             activeTab={activeTab}
             onTabChange={onTabChange}
           />
@@ -565,8 +530,9 @@ function InputStep({
           <Animated.View
             key="describe"
             className="flex-1"
-            entering={SlideInLeft.duration(200)}
-            exiting={SlideOutLeft.duration(200)}
+            // Describe is the first tab: on the left, or the right in Arabic.
+            entering={(IS_RTL ? SlideInRight : SlideInLeft).duration(200)}
+            exiting={(IS_RTL ? SlideOutRight : SlideOutLeft).duration(200)}
           >
             <CompactDescribeTab
               description={description}
@@ -579,8 +545,8 @@ function InputStep({
           <Animated.View
             key="form"
             className="flex-1"
-            entering={SlideInRight.duration(200)}
-            exiting={SlideOutRight.duration(200)}
+            entering={(IS_RTL ? SlideInLeft : SlideInRight).duration(200)}
+            exiting={(IS_RTL ? SlideOutLeft : SlideOutRight).duration(200)}
           >
             <CompactFormTab
               fields={fields}
@@ -613,6 +579,7 @@ function CompactDescribeTab({
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   const handlePhotoPick = useCallback(() => {
     imagePicker.showImageSourcePicker(async (source) => {
       await imagePicker.pickAndUpload(source, "/pets");
@@ -641,11 +608,11 @@ function CompactDescribeTab({
           <TextInput
             multiline
             maxLength={500}
-            placeholder="e.g. Max, 4 year old golden retriever, eats twice a day"
+            placeholder={t.addPet.describePlaceholderShort}
             placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={onDescriptionChange}
-            accessibilityLabel="Describe your pet"
+            accessibilityLabel={t.addPet.describeLabel}
             scrollEnabled
             className="min-h-[110px]"
             style={{
@@ -675,7 +642,7 @@ function CompactDescribeTab({
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Change photo"
+                accessibilityLabel={t.addPet.changePhoto}
                 onPress={handlePhotoPick}
                 disabled={imagePicker.uploading}
                 className="items-center justify-center overflow-hidden"
@@ -706,7 +673,7 @@ function CompactDescribeTab({
                 <>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Change photo"
+                    accessibilityLabel={t.addPet.changePhoto}
                     onPress={handlePhotoPick}
                     className="absolute items-center justify-center"
                     style={{
@@ -729,7 +696,7 @@ function CompactDescribeTab({
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Remove photo"
+                    accessibilityLabel={t.addPet.removePhoto}
                     onPress={() => imagePicker.reset()}
                     className="absolute items-center justify-center"
                     style={{
@@ -757,7 +724,7 @@ function CompactDescribeTab({
             <Animated.View entering={FadeIn.duration(200)} className="items-center">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Add a photo"
+                accessibilityLabel={t.addPet.addPhoto}
                 onPress={handlePhotoPick}
                 className="items-center justify-center overflow-hidden"
                 style={{
@@ -772,7 +739,7 @@ function CompactDescribeTab({
               >
                 <Ionicons name="camera-outline" size={36} color={colors.textSecondary} />
                 <Text style={{ fontSize: 14, color: colors.textSecondary, marginTop: 4 }}>
-                  Add a photo
+                  {t.addPet.addPhoto}
                 </Text>
               </Pressable>
               <View className="mt-2.5 flex-row items-center justify-center gap-1">
@@ -782,7 +749,7 @@ function CompactDescribeTab({
                   color={colors.textSecondary}
                 />
                 <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-                  Help us recognize your pet
+                  {t.addPet.recognizeHint}
                 </Text>
               </View>
             </Animated.View>
@@ -793,7 +760,7 @@ function CompactDescribeTab({
       <View className="px-4 pb-8">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Continue"
+          accessibilityLabel={t.common.continue}
           onPress={onSubmit}
           disabled={!description.trim() || imagePicker.uploading}
           className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
@@ -804,8 +771,8 @@ function CompactDescribeTab({
               : undefined,
           ]}
         >
-          <Text className="text-body font-medium text-white">Continue</Text>
-          <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
+          <Text className="text-body font-medium text-white">{t.common.continue}</Text>
+          <Ionicons name={FORWARD_ARROW} size={18} color={colors.onPrimary} />
         </Pressable>
       </View>
     </View>
@@ -824,6 +791,7 @@ function CompactStepIndicator({
   onStepPress: (step: number) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View className="flex-row items-start justify-center px-4 pb-4 pt-4">
       {FORM_STEPS.map((s, index) => {
@@ -833,7 +801,7 @@ function CompactStepIndicator({
         const isLast = index === FORM_STEPS.length - 1;
 
         return (
-          <Fragment key={s.key}>
+          <Fragment key={s}>
             <Pressable
               className="items-center"
               style={{ width: 70 }}
@@ -841,7 +809,7 @@ function CompactStepIndicator({
                 if (stepNum <= currentStep) onStepPress(stepNum);
               }}
               accessibilityRole="button"
-              accessibilityLabel={`Step ${stepNum}: ${s.label}`}
+              accessibilityLabel={t.addPet.stepLabel(stepNum, t.addPet.steps[s], isActive, isCompleted)}
             >
               <View
                 className="items-center justify-center rounded-full"
@@ -878,7 +846,7 @@ function CompactStepIndicator({
                   color: isActive ? colors.primary : colors.textMuted,
                 }}
               >
-                {s.label}
+                {t.addPet.steps[s]}
               </Text>
             </Pressable>
             {!isLast && (
@@ -935,19 +903,21 @@ function CompactPetTypeSelector({
   onSelect: (value: string) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   const isCustom = !!selected && !PREDEFINED_SPECIES.has(selected);
 
   return (
     <View className="flex-row justify-between px-1">
-      {PET_TYPE_ICONS.map(({ label, icon }) => {
-        const isOther = label === "Other";
-        const active = isOther ? isCustom : selected === label;
+      {MAIN_PET_TYPES.map(({ value, icon }) => {
+        const isOther = value === "Other";
+        const active = isOther ? isCustom : selected === value;
+        const label = translateValue(t.petFacts.species, isOther && isCustom ? selected : value);
 
         return (
           <Pressable
-            key={label}
+            key={value}
             className="items-center"
-            onPress={() => onSelect(label)}
+            onPress={() => onSelect(value)}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}
@@ -995,7 +965,7 @@ function CompactPetTypeSelector({
                 color: active ? colors.primary : colors.textSecondary,
               }}
             >
-              {isOther && isCustom ? selected : label}
+              {label}
             </Text>
           </Pressable>
         );
@@ -1019,7 +989,8 @@ function CompactFormTab({
   updateField: (key: keyof PetFields, value: string) => void;
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const t = useT();
   const [currentStep, setCurrentStep] = useState(1);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showMealTimePicker, setShowMealTimePicker] = useState(false);
@@ -1056,7 +1027,8 @@ function CompactFormTab({
     }
   }, [currentStep, totalSteps, onSubmit]);
 
-  const buttonLabel = currentStep < totalSteps ? "Next" : "Create pet profile";
+  const buttonLabel = currentStep < totalSteps ? t.common.next : t.addPet.createProfile;
+  const matchingPetTypes = findPetTypes(otherSpeciesText, t);
 
   return (
     <View className="flex-1">
@@ -1073,14 +1045,12 @@ function CompactFormTab({
       >
         {currentStep === 1 && (
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-            <CompactFormCardHeader icon="id-card-outline" title="Basic Information" />
+            <CompactFormCardHeader icon="id-card-outline" title={t.addPet.basicInfo} />
 
             <View className="mb-4 flex-row items-center gap-3">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  imagePicker.uri ? "Change photo" : "Add a photo"
-                }
+                accessibilityLabel={imagePicker.uri ? t.addPet.changePhoto : t.addPet.addPhoto}
                 onPress={() => {
                   imagePicker.showImageSourcePicker(async (source) => {
                     await imagePicker.pickAndUpload(source, "/pets");
@@ -1114,7 +1084,7 @@ function CompactFormTab({
                 )}
               </Pressable>
               <View className="flex-1">
-                <CompactFormLabel label="Pet's Name" />
+                <CompactFormLabel label={t.addPet.petName} />
                 <View
                   className="flex-row items-center rounded-input bg-card px-3"
                   style={{
@@ -1127,7 +1097,7 @@ function CompactFormTab({
                   <TextInput
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
-                    placeholder="What's your pet called?"
+                    placeholder={t.addPet.petNamePlaceholder}
                     placeholderTextColor={colors.textFaint}
                     className="ml-2.5 flex-1 text-body text-text-primary"
                     style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -1136,7 +1106,7 @@ function CompactFormTab({
               </View>
             </View>
 
-            <CompactFormLabel label="Pet Type" />
+            <CompactFormLabel label={t.addPet.petType} />
             <CompactPetTypeSelector
               selected={fields.species}
               onSelect={(v) => {
@@ -1156,19 +1126,18 @@ function CompactFormTab({
             />
 
             <View className="mt-5">
-              <CompactFormLabel label="Sex" />
+              <CompactFormLabel label={t.addPet.sex} />
               <View className="flex-row gap-2">
-                {SEX_OPTIONS.map((opt) => {
-                  const active = fields.sex === opt;
-                  const icon =
-                    opt === "Male" ? "gender-male" : "gender-female";
+                {SEX_OPTIONS.map(({ value, icon }) => {
+                  const active = fields.sex === value;
+                  const label = translateValue(t.petFacts.sex, value);
                   return (
                     <Pressable
-                      key={opt}
+                      key={value}
                       accessibilityRole="button"
-                      accessibilityLabel={opt}
+                      accessibilityLabel={label}
                       accessibilityState={{ selected: active }}
-                      onPress={() => updateField("sex", active ? "" : opt)}
+                      onPress={() => updateField("sex", active ? "" : value)}
                       className="flex-1 flex-row items-center justify-center gap-1 rounded-full py-2.5"
                       style={{
                         backgroundColor: active
@@ -1192,7 +1161,7 @@ function CompactFormTab({
                           color: active ? colors.primary : colors.textSecondary,
                         }}
                       >
-                        {opt}
+                        {label}
                       </Text>
                     </Pressable>
                   );
@@ -1201,10 +1170,14 @@ function CompactFormTab({
             </View>
 
             <View className="mt-4">
-              <CompactFormLabel label="Date of Birth" />
+              <CompactFormLabel label={t.addPet.dateOfBirth} />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Select birthdate${fields.birthdate ? `: ${fields.birthdate}` : ""}`}
+                accessibilityLabel={
+                  fields.birthdate
+                    ? t.addPet.birthdateLabel(fields.birthdate)
+                    : t.addPet.selectBirthdate
+                }
                 onPress={() => setShowDatePicker(true)}
                 className="flex-row items-center rounded-input bg-card px-3"
                 style={{
@@ -1221,7 +1194,7 @@ function CompactFormTab({
                   }}
                   numberOfLines={1}
                 >
-                  {fields.birthdate || "Select date"}
+                  {fields.birthdate || t.common.selectDate}
                 </Text>
                 <Ionicons name="calendar-outline" size={16} color={colors.textMuted} />
               </Pressable>
@@ -1231,9 +1204,9 @@ function CompactFormTab({
 
         {currentStep === 2 && (
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-            <CompactFormCardHeader icon="medkit-outline" title="Health & Care" />
+            <CompactFormCardHeader icon="medkit-outline" title={t.addPet.healthCare} />
 
-            <CompactFormLabel label="Breed" />
+            <CompactFormLabel label={t.addPet.breed} />
             <View
               className="mb-4 flex-row items-center rounded-input bg-card px-3"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1242,14 +1215,14 @@ function CompactFormTab({
               <TextInput
                 value={fields.breed}
                 onChangeText={(v) => updateField("breed", v)}
-                placeholder="e.g. Golden Retriever"
+                placeholder={t.addPet.breedPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 className="ml-2.5 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
             </View>
 
-            <CompactFormLabel label="Weight" />
+            <CompactFormLabel label={t.addPet.weight} />
             <View
               className="mb-4 flex-row items-center rounded-input bg-card px-3"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1262,9 +1235,8 @@ function CompactFormTab({
               <TextInput
                 value={fields.weightKg}
                 onChangeText={(v) => {
-                  const filtered = v.replace(/[^0-9.]/g, "");
-                  if ((filtered.match(/\./g) || []).length <= 1)
-                    updateField("weightKg", filtered);
+                  const weight = cleanWeight(v);
+                  if (weight !== null) updateField("weightKg", weight);
                 }}
                 placeholder="0.0"
                 placeholderTextColor={colors.textFaint}
@@ -1272,21 +1244,22 @@ function CompactFormTab({
                 className="mx-2 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
-              <Text className="text-body text-text-secondary">kg</Text>
+              <Text className="text-body text-text-secondary">{t.common.kg}</Text>
             </View>
 
-            <CompactFormLabel label="Activity Level" />
+            <CompactFormLabel label={t.addPet.activityLevel} />
             <View className="mb-4 flex-row gap-2">
-              {ACTIVITY_OPTIONS.map(({ label, icon }) => {
-                const active = fields.activityLevel === label;
+              {ACTIVITY_OPTIONS.map(({ value, icon }) => {
+                const active = fields.activityLevel === value;
+                const label = translateValue(t.petFacts.activity, value);
                 return (
                   <Pressable
-                    key={label}
+                    key={value}
                     accessibilityRole="button"
                     accessibilityLabel={label}
                     accessibilityState={{ selected: active }}
                     onPress={() =>
-                      updateField("activityLevel", active ? "" : label)
+                      updateField("activityLevel", active ? "" : value)
                     }
                     className="flex-1 flex-row items-center justify-center gap-1 rounded-full py-2.5"
                     style={{
@@ -1318,7 +1291,7 @@ function CompactFormTab({
               })}
             </View>
 
-            <CompactFormLabel label="Diet" />
+            <CompactFormLabel label={t.addPet.diet} />
             <View
               className="mb-4 flex-row items-center rounded-input bg-card px-3"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1327,14 +1300,14 @@ function CompactFormTab({
               <TextInput
                 value={fields.diet}
                 onChangeText={(v) => updateField("diet", v)}
-                placeholder="e.g. Dry food twice a day"
+                placeholder={t.addPet.dietPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 className="ml-2.5 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
             </View>
 
-            <CompactFormLabel label="Allergies" />
+            <CompactFormLabel label={t.addPet.allergies} />
             <View
               className="flex-row items-center rounded-input bg-card px-3"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1347,7 +1320,7 @@ function CompactFormTab({
               <TextInput
                 value={fields.allergies}
                 onChangeText={(v) => updateField("allergies", v)}
-                placeholder="e.g. Chicken, pollen"
+                placeholder={t.addPet.allergiesPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 className="ml-2.5 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -1360,9 +1333,9 @@ function CompactFormTab({
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <CompactFormCardHeader
               icon="document-text-outline"
-              title="Additional Notes"
+              title={t.addPet.additionalNotes}
             />
-            <CompactFormLabel label="Notes" />
+            <CompactFormLabel label={t.addPet.notes} />
             <View
               className="rounded-input bg-card px-3"
               style={{
@@ -1374,7 +1347,7 @@ function CompactFormTab({
               <TextInput
                 value={fields.notes}
                 onChangeText={(v) => updateField("notes", v)}
-                placeholder="Special habits, medical history, favorite toys..."
+                placeholder={t.addPet.notesPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 multiline
                 textAlignVertical="top"
@@ -1389,15 +1362,15 @@ function CompactFormTab({
           <View>
             <View className="mb-2 flex-row items-center gap-1.5 px-1">
               <Ionicons name="information-circle-outline" size={14} color={colors.textSecondary} />
-              <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-                Optional — fill in what you know and we{"'"}ll build a care routine.
+              <Text className="flex-1" style={{ fontSize: 12, color: colors.textSecondary }}>
+                {t.addPet.routineOptional}
               </Text>
             </View>
 
             <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <CompactFormCardHeader icon="time-outline" title="Daily Routine" />
+              <CompactFormCardHeader icon="time-outline" title={t.addPet.dailyRoutine} />
 
-              <CompactFormLabel label="Meals per day" />
+              <CompactFormLabel label={t.addPet.mealsPerDay} />
               <View className="mb-4 flex-row gap-2">
                 {MEALS_OPTIONS.map((n) => {
                   const active = routineFields.mealsPerDay === n;
@@ -1405,7 +1378,7 @@ function CompactFormTab({
                     <Pressable
                       key={n}
                       accessibilityRole="button"
-                      accessibilityLabel={`${n} meal${n > 1 ? "s" : ""}`}
+                      accessibilityLabel={t.addPet.mealsLabel(n)}
                       accessibilityState={{ selected: active }}
                       onPress={() =>
                         onRoutineFieldsChange((prev) => ({
@@ -1430,9 +1403,14 @@ function CompactFormTab({
                 })}
               </View>
 
-              <CompactFormLabel label="First meal time" />
+              <CompactFormLabel label={t.addPet.firstMealTime} />
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={
+                  routineFields.firstMealTime
+                    ? t.addPet.firstMealTimeLabel(routineFields.firstMealTime)
+                    : t.addPet.firstMealTime
+                }
                 onPress={() => setShowMealTimePicker(true)}
                 className="mb-4 flex-row items-center rounded-input bg-card px-3"
                 style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1442,11 +1420,13 @@ function CompactFormTab({
                   className="mx-2.5 flex-1 text-body"
                   style={{ color: routineFields.firstMealTime ? colors.textPrimary : colors.textFaint }}
                 >
-                  {routineFields.firstMealTime || "Select time"}
+                  {routineFields.firstMealTime || t.common.selectTime}
                 </Text>
               </Pressable>
 
-              <CompactFormLabel label={fields.species === "Dog" ? "Walks per day" : "Play sessions per day"} />
+              <CompactFormLabel
+                label={fields.species === "Dog" ? t.addPet.walksPerDay : t.addPet.playSessionsPerDay}
+              />
               <View className="flex-row gap-2">
                 {EXERCISE_OPTIONS.map((n) => {
                   const active = routineFields.exercisePerDay === n;
@@ -1481,7 +1461,7 @@ function CompactFormTab({
             </View>
 
             <View className="mt-3 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <CompactFormCardHeader icon="medkit-outline" title="Medication" />
+              <CompactFormCardHeader icon="medkit-outline" title={t.addPet.medication} />
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: routineFields.takesMedication }}
@@ -1494,7 +1474,9 @@ function CompactFormTab({
                 }
                 className="flex-row items-center justify-between py-1"
               >
-                <Text className="text-body font-medium text-text-primary">Takes medication</Text>
+                <Text className="text-body font-medium text-text-primary">
+                  {t.addPet.takesMedication}
+                </Text>
                 <View
                   className="items-center justify-center rounded-full"
                   style={{
@@ -1508,7 +1490,10 @@ function CompactFormTab({
                     style={{
                       width: 20,
                       height: 20,
-                      transform: [{ translateX: routineFields.takesMedication ? 9 : -9 }],
+                      // On sits at the end: the right, or the left in Arabic.
+                      transform: [
+                        { translateX: (routineFields.takesMedication ? 9 : -9) * READING_DIRECTION },
+                      ],
                     }}
                   />
                 </View>
@@ -1516,7 +1501,7 @@ function CompactFormTab({
 
               {routineFields.takesMedication && (
                 <View className="mt-3">
-                  <CompactFormLabel label="Medication name" />
+                  <CompactFormLabel label={t.addPet.medicationName} />
                   <View
                     className="mb-3 flex-row items-center rounded-input bg-card px-3"
                     style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1527,14 +1512,14 @@ function CompactFormTab({
                       onChangeText={(v) =>
                         onRoutineFieldsChange((prev) => ({ ...prev, medicationName: v }))
                       }
-                      placeholder="e.g. Heartworm pill"
+                      placeholder={t.addPet.medicationPlaceholder}
                       placeholderTextColor={colors.textFaint}
                       className="ml-2.5 flex-1 text-body text-text-primary"
                       style={{ lineHeight: undefined, paddingVertical: 0 }}
                     />
                   </View>
 
-                  <CompactFormLabel label="Medication time" />
+                  <CompactFormLabel label={t.addPet.medicationTime} />
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => setShowMedTimePicker(true)}
@@ -1546,7 +1531,7 @@ function CompactFormTab({
                       className="mx-2.5 flex-1 text-body"
                       style={{ color: routineFields.medicationTime ? colors.textPrimary : colors.textFaint }}
                     >
-                      {routineFields.medicationTime || "Select time"}
+                      {routineFields.medicationTime || t.common.selectTime}
                     </Text>
                   </Pressable>
                 </View>
@@ -1554,16 +1539,17 @@ function CompactFormTab({
             </View>
 
             <View className="mt-3 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <CompactFormCardHeader icon="cut-outline" title="Grooming" />
-              <CompactFormLabel label="Grooming frequency" />
+              <CompactFormCardHeader icon="cut-outline" title={t.addPet.grooming} />
+              <CompactFormLabel label={t.addPet.groomingFrequency} />
               <View className="flex-row gap-2">
                 {GROOMING_OPTIONS.map((opt) => {
                   const active = routineFields.groomingFrequency === opt;
+                  const label = translateValue(t.petFacts.grooming, opt);
                   return (
                     <Pressable
                       key={opt}
                       accessibilityRole="button"
-                      accessibilityLabel={opt}
+                      accessibilityLabel={label}
                       accessibilityState={{ selected: active }}
                       onPress={() =>
                         onRoutineFieldsChange((prev) => ({
@@ -1579,9 +1565,11 @@ function CompactFormTab({
                       }}
                     >
                       <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
                         style={{ fontSize: 13, fontWeight: "600", color: active ? colors.primary : colors.textSecondary }}
                       >
-                        {opt}
+                        {label}
                       </Text>
                     </Pressable>
                   );
@@ -1590,10 +1578,15 @@ function CompactFormTab({
             </View>
 
             <View className="mt-3 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <CompactFormCardHeader icon="calendar-outline" title="Vet Visit" />
-              <CompactFormLabel label="Upcoming vet visit" />
+              <CompactFormCardHeader icon="calendar-outline" title={t.addPet.vetVisit} />
+              <CompactFormLabel label={t.addPet.upcomingVetVisit} />
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={
+                  routineFields.upcomingVetVisit
+                    ? t.addPet.vetVisitLabel(routineFields.upcomingVetVisit)
+                    : t.addPet.upcomingVetVisit
+                }
                 onPress={() => setShowVetDatePicker(true)}
                 className="flex-row items-center rounded-input bg-card px-3"
                 style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1603,7 +1596,7 @@ function CompactFormTab({
                   className="mx-2.5 flex-1 text-body"
                   style={{ color: routineFields.upcomingVetVisit ? colors.textPrimary : colors.textFaint }}
                 >
-                  {routineFields.upcomingVetVisit || "Select date"}
+                  {routineFields.upcomingVetVisit || t.common.selectDate}
                 </Text>
               </Pressable>
             </View>
@@ -1629,7 +1622,7 @@ function CompactFormTab({
             <Text className="text-body font-medium text-white">
               {buttonLabel}
             </Text>
-            <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
+            <Ionicons name={FORWARD_ARROW} size={18} color={colors.onPrimary} />
           </Pressable>
         </Animated.View>
         {currentStep > 1 && (
@@ -1640,7 +1633,7 @@ function CompactFormTab({
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t.common.back}
               onPress={() => setCurrentStep((prev) => prev - 1)}
               className="flex-row items-center justify-center rounded-full active:opacity-80"
               style={{
@@ -1651,9 +1644,9 @@ function CompactFormTab({
                 backgroundColor: colors.card,
               }}
             >
-              <Ionicons name="chevron-back" size={18} color={colors.textSecondary} />
+              <Ionicons name={BACK_CHEVRON} size={18} color={colors.textSecondary} />
               <Text className="ml-1 text-body font-medium text-text-secondary">
-                Back
+                {t.common.back}
               </Text>
             </Pressable>
           </Animated.View>
@@ -1669,12 +1662,14 @@ function CompactFormTab({
             className="text-center font-semibold text-text-primary"
             style={{ fontSize: 16 }}
           >
-            Select birthdate
+            {t.addPet.selectBirthdate}
           </Text>
           <DateTimePicker
             value={dateValue}
             mode="date"
             display="inline"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             maximumDate={new Date()}
             onChange={handleDateChange}
             style={{ alignSelf: "center", marginTop: 8 }}
@@ -1690,7 +1685,7 @@ function CompactFormTab({
                 className="flex-1 items-center justify-center rounded-full border border-border py-3"
               >
                 <Text className="text-body font-medium text-text-secondary">
-                  Clear
+                  {t.common.clear}
                 </Text>
               </Pressable>
             ) : null}
@@ -1699,7 +1694,7 @@ function CompactFormTab({
               onPress={() => setShowDatePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1711,7 +1706,7 @@ function CompactFormTab({
       >
         <View className="px-5">
           <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 16 }}>
-            First meal time
+            {t.addPet.firstMealTime}
           </Text>
           <DateTimePicker
             value={(() => {
@@ -1727,6 +1722,8 @@ function CompactFormTab({
             })()}
             mode="time"
             display="spinner"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             onChange={(_e, date) => {
               if (date) {
                 const hh = String(date.getHours()).padStart(2, "0");
@@ -1746,7 +1743,7 @@ function CompactFormTab({
                 }}
                 className="flex-1 items-center justify-center rounded-full border border-border py-3"
               >
-                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+                <Text className="text-body font-medium text-text-secondary">{t.common.clear}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -1754,7 +1751,7 @@ function CompactFormTab({
               onPress={() => setShowMealTimePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1766,7 +1763,7 @@ function CompactFormTab({
       >
         <View className="px-5">
           <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 16 }}>
-            Medication time
+            {t.addPet.medicationTime}
           </Text>
           <DateTimePicker
             value={(() => {
@@ -1782,6 +1779,8 @@ function CompactFormTab({
             })()}
             mode="time"
             display="spinner"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             onChange={(_e, date) => {
               if (date) {
                 const hh = String(date.getHours()).padStart(2, "0");
@@ -1801,7 +1800,7 @@ function CompactFormTab({
                 }}
                 className="flex-1 items-center justify-center rounded-full border border-border py-3"
               >
-                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+                <Text className="text-body font-medium text-text-secondary">{t.common.clear}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -1809,7 +1808,7 @@ function CompactFormTab({
               onPress={() => setShowMedTimePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1821,7 +1820,7 @@ function CompactFormTab({
       >
         <View className="px-5">
           <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 16 }}>
-            Upcoming vet visit
+            {t.addPet.upcomingVetVisit}
           </Text>
           <DateTimePicker
             value={(() => {
@@ -1833,6 +1832,8 @@ function CompactFormTab({
             })()}
             mode="date"
             display="inline"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             minimumDate={new Date()}
             onChange={(_e, date) => {
               if (date) {
@@ -1854,7 +1855,7 @@ function CompactFormTab({
                 }}
                 className="flex-1 items-center justify-center rounded-full border border-border py-3"
               >
-                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+                <Text className="text-body font-medium text-text-secondary">{t.common.clear}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -1862,7 +1863,7 @@ function CompactFormTab({
               onPress={() => setShowVetDatePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1878,7 +1879,7 @@ function CompactFormTab({
               className="text-center font-semibold text-text-primary"
               style={{ fontSize: 16 }}
             >
-              Choose pet type
+              {t.addPet.choosePetType}
             </Text>
             <View
               className="mt-3 flex-row items-center rounded-full bg-surface px-3"
@@ -1888,7 +1889,7 @@ function CompactFormTab({
               <TextInput
                 value={otherSpeciesText}
                 onChangeText={setOtherSpeciesText}
-                placeholder="Search pet type..."
+                placeholder={t.addPet.searchPetType}
                 placeholderTextColor={colors.textFaint}
                 autoFocus
                 autoCorrect={false}
@@ -1898,7 +1899,7 @@ function CompactFormTab({
               {otherSpeciesText.length > 0 && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Clear search"
+                  accessibilityLabel={t.addPet.clearSearch}
                   onPress={() => setOtherSpeciesText("")}
                   className="h-5 w-5 items-center justify-center rounded-full"
                   style={{ backgroundColor: colors.border }}
@@ -1917,20 +1918,17 @@ function CompactFormTab({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          {ALL_PET_TYPES.filter((t) =>
-            t.label
-              .toLowerCase()
-              .includes(otherSpeciesText.toLowerCase().trim()),
-          ).map(({ label, icon }) => {
-            const isSelected = fields.species === label;
+          {matchingPetTypes.map(({ value, icon }) => {
+            const isSelected = fields.species === value;
+            const label = translateValue(t.petFacts.species, value);
             return (
               <Pressable
-                key={label}
+                key={value}
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: isSelected }}
                 onPress={() => {
-                  updateField("species", label);
+                  updateField("species", value);
                   setShowOtherSpecies(false);
                   setOtherSpeciesText("");
                 }}
@@ -1976,15 +1974,11 @@ function CompactFormTab({
               </Pressable>
             );
           })}
-          {ALL_PET_TYPES.filter((t) =>
-            t.label
-              .toLowerCase()
-              .includes(otherSpeciesText.toLowerCase().trim()),
-          ).length === 0 &&
+          {matchingPetTypes.length === 0 &&
             otherSpeciesText.trim().length > 0 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Use "${otherSpeciesText.trim()}"`}
+                accessibilityLabel={t.addPet.useCustomType(otherSpeciesText.trim())}
                 onPress={() => {
                   updateField("species", otherSpeciesText.trim());
                   setShowOtherSpecies(false);
@@ -2006,7 +2000,7 @@ function CompactFormTab({
                   className="flex-1 font-medium"
                   style={{ fontSize: 14, color: colors.primary }}
                 >
-                  {`Use "${otherSpeciesText.trim()}"`}
+                  {t.addPet.useCustomType(otherSpeciesText.trim())}
                 </Text>
               </Pressable>
             )}
@@ -2025,6 +2019,7 @@ const LOADING_DOT_CYCLE_MS = 600;
 
 function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
   const { colors } = useTheme();
+  const t = useT();
   const [dotAnims] = useState(() =>
     Array.from({ length: LOADING_DOT_COUNT }, () => new RNAnimated.Value(0)),
   );
@@ -2058,13 +2053,13 @@ function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
         className="mt-6 text-center font-semibold"
         style={{ fontSize: 26, lineHeight: 34, letterSpacing: 0.5, color: colors.inkWarm }}
       >
-        Understanding{"\n"}your pet...
+        {t.addPet.understanding}
       </Text>
       <Text
         className="mt-3 text-center"
         style={{ fontSize: 15, lineHeight: 22, maxWidth: 280, color: colors.inkWarmSoft }}
       >
-        Our AI is extracting the important{"\n"}information from your description.
+        {t.addPet.extracting}
       </Text>
       <View className="mt-6 flex-row items-center gap-3">
         {dotAnims.map((anim, i) => {
@@ -2092,11 +2087,11 @@ function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cancel"
+        accessibilityLabel={t.common.cancel}
         onPress={onCancel}
         className="mt-8 rounded-full border border-primary-light bg-primary-light px-10 py-3.5 active:opacity-80"
       >
-        <Text className="text-button font-semibold text-primary">Cancel</Text>
+        <Text className="text-button font-semibold text-primary">{t.common.cancel}</Text>
       </Pressable>
     </View>
   );
@@ -2179,54 +2174,55 @@ function ReviewStep({
   onBack: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   const [editing, setEditing] = useState(false);
-  const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
+  const age = useMemo(() => computeAge(fields.birthdate, t), [fields.birthdate, t]);
 
   const quickInfoItems: QuickInfoItem[] = useMemo(
     () => [
       {
-        label: "Age",
+        label: t.addPet.age,
         value: age || (fields.birthdate ? fields.birthdate : "—"),
         icon: "time-outline" as const,
       },
       {
-        label: "Breed",
+        label: t.addPet.breed,
         value: fields.breed || "—",
         icon: "ribbon-outline" as const,
       },
       {
-        label: "Activity",
-        value: formatActivityLevel(fields.activityLevel) || "—",
+        label: t.addPet.activity,
+        value: formatActivityLevel(fields.activityLevel, t) || "—",
         icon: "flash-outline" as const,
       },
       {
-        label: "Diet",
-        value: formatDietShort(fields.diet) || "—",
+        label: t.addPet.diet,
+        value: formatDietShort(fields.diet, t) || "—",
         icon: "restaurant-outline" as const,
       },
     ],
-    [age, fields.breed, fields.activityLevel, fields.diet, fields.birthdate],
+    [age, fields.breed, fields.activityLevel, fields.diet, fields.birthdate, t],
   );
 
-  const petName = fields.name || "your pet";
+  const petName = fields.name || t.common.yourPet;
 
   return (
     <View className="flex-1">
       <View className="flex-row items-center px-4 pb-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t.common.goBack}
           onPress={onBack}
           className="h-9 w-9 items-center justify-center"
         >
-          <Ionicons name="chevron-back" size={22} color={colors.textPrimary} />
+          <Ionicons name={BACK_CHEVRON} size={22} color={colors.textPrimary} />
         </Pressable>
         <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
-          {editing ? "Edit details" : `Meet ${petName}`}
+          {editing ? t.addPet.editDetails : t.addPet.meet(petName)}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={editing ? "Done editing" : "Edit details"}
+          accessibilityLabel={editing ? t.addPet.doneEditing : t.addPet.editDetails}
           onPress={() => setEditing((prev) => !prev)}
           className="h-9 w-9 items-center justify-center"
         >
@@ -2315,13 +2311,13 @@ function ReviewStep({
             </View>
             <View className="flex-1">
               <Text className="text-caption font-bold text-text-primary">
-                Diet
+                {t.addPet.diet}
               </Text>
               {editing ? (
                 <TextInput
                   value={fields.diet}
                   onChangeText={(v) => updateField("diet", v)}
-                  placeholder="Add diet..."
+                  placeholder={t.addPet.addDiet}
                   placeholderTextColor={colors.textFaint}
                   multiline
                   style={{
@@ -2337,7 +2333,7 @@ function ReviewStep({
                   style={{ fontSize: 12, color: colors.textSecondary }}
                   numberOfLines={2}
                 >
-                  {fields.diet || "Not set"}
+                  {fields.diet || t.common.notSet}
                 </Text>
               )}
             </View>
@@ -2355,13 +2351,13 @@ function ReviewStep({
             </View>
             <View className="flex-1">
               <Text className="text-caption font-bold text-text-primary">
-                Notes
+                {t.addPet.notes}
               </Text>
               {editing ? (
                 <TextInput
                   value={fields.notes}
                   onChangeText={(v) => updateField("notes", v)}
-                  placeholder="Add notes..."
+                  placeholder={t.addPet.addNotes}
                   placeholderTextColor={colors.textFaint}
                   multiline
                   style={{
@@ -2377,7 +2373,7 @@ function ReviewStep({
                   style={{ fontSize: 12, color: colors.textSecondary }}
                   numberOfLines={2}
                 >
-                  {fields.notes || "Not set"}
+                  {fields.notes || t.common.notSet}
                 </Text>
               )}
             </View>
@@ -2397,12 +2393,12 @@ function ReviewStep({
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
-                    Name
+                    {t.addPet.name}
                   </Text>
                   <TextInput
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
-                    placeholder="Pet name"
+                    placeholder={t.addPet.petNameShort}
                     placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
@@ -2426,12 +2422,12 @@ function ReviewStep({
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
-                    Species
+                    {t.addPet.species}
                   </Text>
                   <TextInput
                     value={fields.species}
                     onChangeText={(v) => updateField("species", v)}
-                    placeholder="Species"
+                    placeholder={t.addPet.species}
                     placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
@@ -2459,12 +2455,12 @@ function ReviewStep({
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
-                    Sex
+                    {t.addPet.sex}
                   </Text>
                   <TextInput
                     value={fields.sex}
                     onChangeText={(v) => updateField("sex", v)}
-                    placeholder="Sex"
+                    placeholder={t.addPet.sex}
                     placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
@@ -2488,16 +2484,15 @@ function ReviewStep({
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
-                    Weight (kg)
+                    {t.addPet.weightKg}
                   </Text>
                   <TextInput
                     value={fields.weightKg}
                     onChangeText={(v) => {
-                      const filtered = v.replace(/[^0-9.]/g, "");
-                      if ((filtered.match(/\./g) || []).length <= 1)
-                        updateField("weightKg", filtered);
+                      const weight = cleanWeight(v);
+                      if (weight !== null) updateField("weightKg", weight);
                     }}
-                    placeholder="Weight"
+                    placeholder={t.addPet.weight}
                     placeholderTextColor={colors.textFaint}
                     keyboardType="decimal-pad"
                     style={{
@@ -2522,12 +2517,12 @@ function ReviewStep({
                 </View>
                 <View className="flex-1">
                   <Text className="text-caption font-bold text-text-primary">
-                    Allergies
+                    {t.addPet.allergies}
                   </Text>
                   <TextInput
                     value={fields.allergies}
                     onChangeText={(v) => updateField("allergies", v)}
-                    placeholder="Allergies"
+                    placeholder={t.addPet.allergies}
                     placeholderTextColor={colors.textFaint}
                     style={{
                       fontSize: 12,
@@ -2547,7 +2542,7 @@ function ReviewStep({
       <View className="px-4 pb-6 pt-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Create ${petName}'s profile`}
+          accessibilityLabel={t.addPet.createNamedProfile(petName)}
           onPress={onConfirm}
           disabled={saving}
           className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
@@ -2558,14 +2553,14 @@ function ReviewStep({
           ) : (
             <>
               <Text className="text-body font-medium text-white">
-                Create {petName}{"'"}s profile
+                {t.addPet.createNamedProfile(petName)}
               </Text>
-              <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} />
+              <Ionicons name={FORWARD_ARROW} size={18} color={colors.onPrimary} />
             </>
           )}
         </Pressable>
         <Text className="mt-2 text-center" style={{ fontSize: 12, color: colors.textSecondary }}>
-          Review and edit anything before we create the profile.
+          {t.addPet.reviewHint}
         </Text>
       </View>
     </View>

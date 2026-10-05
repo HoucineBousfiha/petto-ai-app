@@ -20,12 +20,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { useSession } from "@clerk/expo";
 import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
-import { petTypeIcon } from "@/utils/pet-details";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
 import * as Crypto from "expo-crypto";
+import { getLanguage, getT, useT, type Messages } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_ARROW, FORWARD_CHEVRON } from "@/i18n/direction";
+import { LANGUAGE_HEADER } from "@/server/language";
 import { useTheme, withAlpha } from "@/theme";
+import { petTypeIcon, translateValue } from "@/utils/pet-details";
 
 const aiIllustration = require("../../../design/loading-screen-illustration.png");
 
@@ -62,6 +65,7 @@ const DOT_CYCLE_MS = 600;
 
 function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
   const { colors } = useTheme();
+  const t = useT();
   const [dotAnims] = useState(() =>
     Array.from({ length: DOT_COUNT }, () => new Animated.Value(0)),
   );
@@ -91,21 +95,20 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
           <Image
             source={aiIllustration}
             resizeMode="contain"
-            accessibilityLabel="AI robot analyzing pet information"
+            accessibilityLabel={t.addPet.aiIllustration}
             style={{ width: 390, height: 390, marginRight: 20 }}
           />
           <Text
             className="mt-6 text-center font-semibold"
             style={{ fontSize: 30, lineHeight: 40, letterSpacing: 0.5, color: colors.inkWarm }}
           >
-            Understanding{"\n"}your pet...
+            {t.addPet.understanding}
           </Text>
           <Text
             className="mt-4 text-center"
             style={{ fontSize: 16, lineHeight: 24, maxWidth: 300, color: colors.inkWarmSoft }}
           >
-            Our AI is extracting the important{"\n"}information from your
-            description.
+            {t.addPet.extracting}
           </Text>
           <View className="mt-8 flex-row items-center gap-3">
             {dotAnims.map((anim, i) => {
@@ -135,12 +138,12 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
         <View className="items-center pb-6">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t.common.cancel}
             onPress={onCancel}
             className="rounded-full border border-primary-light bg-primary-light px-10 py-3.5 active:opacity-80"
           >
             <Text className="text-button font-semibold text-primary">
-              Cancel
+              {t.common.cancel}
             </Text>
           </Pressable>
         </View>
@@ -165,7 +168,7 @@ function mapAiResult(r: Record<string, unknown>): PetFields {
   };
 }
 
-function computeAge(birthdate: string): string {
+function computeAge(birthdate: string, t: Messages): string {
   if (!birthdate) return "";
   const parts = birthdate.split("-");
   const year = Number(parts[0]);
@@ -184,27 +187,22 @@ function computeAge(birthdate: string): string {
     const months =
       (now.getFullYear() - born.getFullYear()) * 12 +
       (now.getMonth() - born.getMonth());
-    return months <= 1 ? "1 month" : `${months} months`;
+    return t.petFacts.ageMonths(Math.max(1, months));
   }
-  return years === 1 ? "1 year" : `${years} years`;
+  return t.petFacts.ageYears(years);
 }
 
-function formatActivityLevel(level: string): string {
-  if (!level) return "";
-  const l = level.toLowerCase();
-  if (l === "high") return "Very active";
-  if (l === "moderate") return "Active";
-  if (l === "low") return "Calm";
-  return level;
+function formatActivityLevel(level: string, t: Messages): string {
+  return translateValue(t.petFacts.activityDescribed, level);
 }
 
-function formatDietShort(diet: string): string {
+function formatDietShort(diet: string, t: Messages): string {
   if (!diet) return "";
-  const match = diet.match(/(\d+)\s*(?:times?|meals?|x)/i);
-  if (match) return `${match[1]} meals / day`;
-  if (/twice/i.test(diet)) return "2 meals / day";
-  if (/once|one/i.test(diet)) return "1 meal / day";
-  if (/three|3/i.test(diet)) return "3 meals / day";
+  const match = diet.match(/(\d+)\s*(?:times?|meals?|x|fois|repas|مرات|وجبات)/i);
+  if (match) return t.addPet.mealsPerDayShort(Number(match[1]));
+  if (/twice|deux fois|مرتين/i.test(diet)) return t.addPet.mealsPerDayShort(2);
+  if (/once|one|une fois|مرة واحدة/i.test(diet)) return t.addPet.mealsPerDayShort(1);
+  if (/three|trois fois|ثلاث/i.test(diet)) return t.addPet.mealsPerDayShort(3);
   return diet.length > 20 ? diet.slice(0, 18) + "..." : diet;
 }
 
@@ -286,6 +284,7 @@ function DetailCard({
   onChangeText: (text: string) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View
       className="flex-row items-center rounded-card border-card-line bg-card px-4 py-4"
@@ -307,7 +306,7 @@ function DetailCard({
           <TextInput
             value={editValue}
             onChangeText={onChangeText}
-            placeholder={`Add ${label.toLowerCase()}...`}
+            placeholder={t.addPet.addField(label)}
             placeholderTextColor={colors.textFaint}
             multiline
             className="mt-0.5 text-caption text-text-secondary"
@@ -315,12 +314,12 @@ function DetailCard({
           />
         ) : (
           <Text className="mt-0.5 text-caption text-text-secondary" numberOfLines={2}>
-            {value || "Not set"}
+            {value || t.common.notSet}
           </Text>
         )}
       </View>
       {!editing && (
-        <Ionicons name="chevron-forward" size={18} color={colors.outline} />
+        <Ionicons name={FORWARD_CHEVRON} size={18} color={colors.outline} />
       )}
     </View>
   );
@@ -328,6 +327,7 @@ function DetailCard({
 
 export default function ReviewScreen() {
   const { colors } = useTheme();
+  const t = useT();
   const params = useLocalSearchParams<{
     fields?: string;
     description?: string;
@@ -375,7 +375,7 @@ export default function ReviewScreen() {
       try {
         const token = await session?.getToken();
         if (!token) {
-          setAiError("Not authenticated. Please sign in again.");
+          setAiError(getT().addPet.notSignedIn);
           setAiLoading(false);
           return;
         }
@@ -383,6 +383,8 @@ export default function ReviewScreen() {
         const headers = {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          // The summary and free-text details come back in this language.
+          [LANGUAGE_HEADER]: getLanguage(),
         };
 
         const submitRes = await fetch("/api/pets/ai-parse", {
@@ -406,6 +408,7 @@ export default function ReviewScreen() {
             const pollRes = await fetch(`/api/pets/ai-parse/${jobId}`, {
               headers: {
                 Authorization: `Bearer ${freshToken}`,
+                [LANGUAGE_HEADER]: getLanguage(),
               },
             });
 
@@ -424,14 +427,16 @@ export default function ReviewScreen() {
             }
 
             if (job.status === "failed") {
-              throw new Error(job.errorMessage || "AI processing failed");
+              setAiError(getT().addPet.aiNotEnough);
+              setAiLoading(false);
+              return;
             }
 
             pollTimer = setTimeout(poll, 1500);
           } catch (err) {
             if (cancelled) return;
-            const message = err instanceof Error ? err.message : "Unknown error";
-            setAiError(message);
+            console.warn("[review] AI parsing failed:", (err as Error).message);
+            setAiError(getT().addPet.aiFailed);
             setAiLoading(false);
           }
         };
@@ -439,8 +444,8 @@ export default function ReviewScreen() {
         pollTimer = setTimeout(poll, 2000);
       } catch (err) {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : "Unknown error";
-        setAiError(message);
+        console.warn("[review] AI parsing failed:", (err as Error).message);
+        setAiError(getT().addPet.aiFailed);
         setAiLoading(false);
       }
     };
@@ -483,7 +488,8 @@ export default function ReviewScreen() {
 
   const handleConfirm = useCallback(async () => {
     if (!fields.name.trim()) {
-      Alert.alert("Name required", "Please give your pet a name.");
+      const t = getT();
+      Alert.alert(t.common.nameRequired, t.common.giveYourPetAName);
       return;
     }
 
@@ -553,48 +559,44 @@ export default function ReviewScreen() {
       }
     } catch (err) {
       const e = err as Error & { code?: string };
+      const t = getT();
       if (e.code === "cap_reached") {
-        Alert.alert(
-          "Pet limit reached",
-          "You've reached the limit of 3 pets on the free plan.",
-        );
+        Alert.alert(t.common.petLimitTitle, t.common.petLimitBody(3));
       } else {
-        Alert.alert(
-          "Couldn't save",
-          `Something went wrong. Please try again.\n\nError: ${e.message}`,
-        );
+        console.warn("[review] Creating the pet failed:", e.message);
+        Alert.alert(t.common.couldntSave, t.addPet.saveFailed);
       }
     } finally {
       setSaving(false);
     }
   }, [fields, fromAi, params.description, params.routinePreferences, apiFetch, params.photoFileId, params.photoUrl, setActivePetId]);
 
-  const age = useMemo(() => computeAge(fields.birthdate), [fields.birthdate]);
+  const age = useMemo(() => computeAge(fields.birthdate, t), [fields.birthdate, t]);
 
   const quickInfoItems: QuickInfoItem[] = useMemo(
     () => [
       {
-        label: "Age",
+        label: t.addPet.age,
         value: age || (fields.birthdate ? fields.birthdate : "—"),
         icon: "time-outline" as const,
       },
       {
-        label: "Breed",
+        label: t.addPet.breed,
         value: fields.breed || "—",
         icon: "ribbon-outline" as const,
       },
       {
-        label: "Activity level",
-        value: formatActivityLevel(fields.activityLevel) || "—",
+        label: t.addPet.activityLevel,
+        value: formatActivityLevel(fields.activityLevel, t) || "—",
         icon: "flash-outline" as const,
       },
       {
-        label: "Diet",
-        value: formatDietShort(fields.diet) || "—",
+        label: t.addPet.diet,
+        value: formatDietShort(fields.diet, t) || "—",
         icon: "restaurant-outline" as const,
       },
     ],
-    [age, fields.breed, fields.activityLevel, fields.diet, fields.birthdate],
+    [age, fields.breed, fields.activityLevel, fields.diet, fields.birthdate, t],
   );
 
   if (aiLoading) {
@@ -611,19 +613,19 @@ export default function ReviewScreen() {
           >
             <Ionicons name="alert-circle" size={40} color={colors.error} />
             <Text className="mt-4 text-h3 font-semibold text-text-primary">
-              Something went wrong
+              {t.common.somethingWentWrong}
             </Text>
             <Text className="mt-2 text-center text-body text-text-secondary">
               {aiError}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Go back and try again"
+              accessibilityLabel={t.addPet.goBackAndRetry}
               onPress={() => router.back()}
               className="mt-6 rounded-full bg-primary px-8 py-3"
             >
               <Text className="text-button font-medium text-white">
-                Go back
+                {t.common.goBack}
               </Text>
             </Pressable>
           </View>
@@ -632,7 +634,7 @@ export default function ReviewScreen() {
     );
   }
 
-  const petName = fields.name || "your pet";
+  const petName = fields.name || t.common.yourPet;
 
   return (
     <ScreenBackground>
@@ -646,7 +648,7 @@ export default function ReviewScreen() {
             {editing ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Reset changes"
+                accessibilityLabel={t.addPet.resetChanges}
                 onPress={() => {
                   if (fieldsSnapshot.current) {
                     setFields({ ...fieldsSnapshot.current });
@@ -659,20 +661,20 @@ export default function ReviewScreen() {
             ) : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Go back"
+                accessibilityLabel={t.common.goBack}
                 onPress={() => router.back()}
                 className="h-10 w-10 items-center justify-center"
               >
-                <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+                <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
               </Pressable>
             )}
             <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
-              {editing ? "Edit details" : `Meet ${petName}`}
+              {editing ? t.addPet.editDetails : t.addPet.meet(petName)}
             </Text>
             {editing ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Save edits"
+                accessibilityLabel={t.addPet.saveEdits}
                 onPress={handleFinishEditing}
                 className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: withAlpha(colors.success, 0.12) }}
@@ -682,7 +684,7 @@ export default function ReviewScreen() {
             ) : (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Edit details"
+                accessibilityLabel={t.addPet.editDetails}
                 onPress={() => {
                   fieldsSnapshot.current = { ...fields };
                   setEditing(true);
@@ -776,16 +778,16 @@ export default function ReviewScreen() {
               <DetailCard
                 icon="restaurant-outline"
                 iconName="silverware-fork-knife"
-                label="Diet"
-                value={fields.diet || "Not set"}
+                label={t.addPet.diet}
+                value={fields.diet || t.common.notSet}
                 editing={editing}
                 editValue={fields.diet}
                 onChangeText={(v) => updateField("diet", v)}
               />
               <DetailCard
                 icon="document-text-outline"
-                label="Notes"
-                value={fields.notes || "Not set"}
+                label={t.addPet.notes}
+                value={fields.notes || t.common.notSet}
                 editing={editing}
                 editValue={fields.notes}
                 onChangeText={(v) => updateField("notes", v)}
@@ -796,7 +798,7 @@ export default function ReviewScreen() {
                 <>
                   <DetailCard
                     icon="pricetag-outline"
-                    label="Name"
+                    label={t.addPet.name}
                     value={fields.name}
                     editing={editing}
                     editValue={fields.name}
@@ -804,28 +806,29 @@ export default function ReviewScreen() {
                   />
                   <DetailCard
                     icon="happy-outline"
-                    label="Species"
-                    value={fields.species || "Not set"}
+                    label={t.addPet.species}
+                    value={translateValue(t.petFacts.species, fields.species) || t.common.notSet}
                     editing={editing}
                     editValue={fields.species}
                     onChangeText={(v) => updateField("species", v)}
                   />
                   <DetailCard
                     icon="male-female-outline"
-                    label="Sex"
-                    value={fields.sex || "Not set"}
+                    label={t.addPet.sex}
+                    value={translateValue(t.petFacts.sex, fields.sex) || t.common.notSet}
                     editing={editing}
                     editValue={fields.sex}
                     onChangeText={(v) => updateField("sex", v)}
                   />
                   <DetailCard
                     icon="scale-outline"
-                    label="Weight (kg)"
-                    value={fields.weightKg ? `${fields.weightKg} kg` : "Not set"}
+                    label={t.addPet.weightKg}
+                    value={fields.weightKg ? t.common.weight(fields.weightKg) : t.common.notSet}
                     editing={editing}
                     editValue={fields.weightKg}
                     onChangeText={(v) => {
-                      const filtered = v.replace(/[^0-9.]/g, "");
+                      // A comma (French) counts as the decimal point.
+                      const filtered = v.replace(",", ".").replace(/[^0-9.]/g, "");
                       if ((filtered.match(/\./g) || []).length <= 1) {
                         updateField("weightKg", filtered);
                       }
@@ -833,8 +836,8 @@ export default function ReviewScreen() {
                   />
                   <DetailCard
                     icon="warning-outline"
-                    label="Allergies"
-                    value={fields.allergies || "Not set"}
+                    label={t.addPet.allergies}
+                    value={fields.allergies || t.common.notSet}
                     editing={editing}
                     editValue={fields.allergies}
                     onChangeText={(v) => updateField("allergies", v)}
@@ -858,14 +861,14 @@ export default function ReviewScreen() {
               >
                 <Ionicons name="checkmark-circle" size={16} color={colors.onPrimary} />
                 <Text className="text-caption font-semibold text-white">
-                  Details updated
+                  {t.addPet.detailsUpdated}
                 </Text>
               </Animated.View>
             )}
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Create ${petName}'s profile`}
+              accessibilityLabel={t.addPet.createNamedProfile(petName)}
               onPress={handleConfirm}
               disabled={saving}
               className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
@@ -879,9 +882,9 @@ export default function ReviewScreen() {
               ) : (
                 <>
                   <Text className="text-button font-medium text-white">
-                    Create {petName}{"'"}s profile
+                    {t.addPet.createNamedProfile(petName)}
                   </Text>
-                  <Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />
+                  <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
                 </>
               )}
             </Pressable>
@@ -889,7 +892,7 @@ export default function ReviewScreen() {
             <Text
               className="mt-3 text-center text-caption text-text-secondary"
             >
-              Review and edit anything before we create the profile.
+              {t.addPet.reviewHint}
             </Text>
           </View>
         </KeyboardAvoidingView>

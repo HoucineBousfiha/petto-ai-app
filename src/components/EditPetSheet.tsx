@@ -25,37 +25,26 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTextField,
-  type SheetIconName,
 } from "./sheet";
 import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useApi } from "@/hooks/use-api";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
+import { getT, useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import {
+  ACTIVITY_OPTIONS,
   formatBirthdate,
   formatPetAge,
   formatWeight,
+  MAIN_PET_TYPES,
   parseBirthdate,
+  SEX_OPTIONS,
   toBirthdate,
+  translateValue,
 } from "@/utils/pet-details";
 
 // The same choices as the Add a pet form, so an edit can't produce a value it wouldn't.
-const PET_TYPES: { label: string; icon: SheetIconName }[] = [
-  { label: "Dog", icon: "dog" },
-  { label: "Cat", icon: "cat" },
-  { label: "Bird", icon: "bird" },
-  { label: "Other", icon: "dots-horizontal" },
-];
-const SEX_OPTIONS: { label: string; icon: SheetIconName }[] = [
-  { label: "Male", icon: "gender-male" },
-  { label: "Female", icon: "gender-female" },
-];
-const ACTIVITY_OPTIONS: { label: string; icon: SheetIconName }[] = [
-  { label: "Low", icon: "leaf" },
-  { label: "Moderate", icon: "heart-pulse" },
-  { label: "High", icon: "run-fast" },
-];
 
 const PHOTO_SIZE = 76;
 
@@ -79,7 +68,7 @@ function sameText(a: string, b: string): boolean {
 }
 
 function isListedType(species: string): boolean {
-  return PET_TYPES.some((t) => t.label !== "Other" && sameText(t.label, species));
+  return MAIN_PET_TYPES.some((t) => t.value !== "Other" && sameText(t.value, species));
 }
 
 // Saved values stay as they are, even lowercase ones the AI wrote: a choice only
@@ -173,6 +162,7 @@ function EditPetForm({
 }) {
   const { apiFetch } = useApi();
   const { colors } = useTheme();
+  const t = useT();
   const imagePicker = useImagePicker();
   const [form, setForm] = useState(() => toForm(pet));
   const [photoRemoved, setPhotoRemoved] = useState(false);
@@ -192,7 +182,8 @@ function EditPetForm({
 
   const speciesChoice = form.otherSpecies
     ? "Other"
-    : PET_TYPES.find((t) => t.label !== "Other" && sameText(t.label, form.species))?.label;
+    : MAIN_PET_TYPES.find((type) => type.value !== "Other" && sameText(type.value, form.species))
+        ?.value;
 
   const pickPhoto = () => {
     imagePicker.showImageSourcePicker(async (source) => {
@@ -203,7 +194,8 @@ function EditPetForm({
         await imagePicker.uploadImage(uri, "/pets");
       } catch {
         imagePicker.reset();
-        Alert.alert("Upload failed", "Couldn't upload the photo. Please try again.");
+        const t = getT();
+        Alert.alert(t.editPet.uploadFailedTitle, t.editPet.uploadFailedBody);
       }
     });
   };
@@ -214,12 +206,13 @@ function EditPetForm({
   };
 
   const handleSave = async () => {
+    const t = getT();
     if (!form.name.trim()) {
-      Alert.alert("Name required", "Your pet needs a name.");
+      Alert.alert(t.common.nameRequired, t.editPet.nameRequiredBody);
       return;
     }
     if (Number.isNaN(changes.weightKg)) {
-      Alert.alert("Check the weight", "Enter the weight in kilograms, like 12.5.");
+      Alert.alert(t.editPet.checkWeightTitle, t.editPet.checkWeightBody);
       return;
     }
 
@@ -257,7 +250,7 @@ function EditPetForm({
       onSaved({ ...saved, ...photo });
       onClose();
     } catch {
-      Alert.alert("Couldn't save", "Something went wrong. Please try again.");
+      Alert.alert(t.common.couldntSave, t.common.pleaseTryAgain);
       setSaving(false);
     }
   };
@@ -267,7 +260,7 @@ function EditPetForm({
       className="flex-1"
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <SheetHeader title="Edit Profile" subtitle={pet.name} onBack={onClose} onClose={onClose} />
+      <SheetHeader title={t.editPet.title} subtitle={pet.name} onBack={onClose} onClose={onClose} />
 
       <ScrollView
         className="flex-1"
@@ -275,12 +268,16 @@ function EditPetForm({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetCard icon="card-account-details-outline" title="Basics" subtitle="Photo, name and type">
+        <SheetCard
+          icon="card-account-details-outline"
+          title={t.editPet.basics}
+          subtitle={t.editPet.basicsHint}
+        >
           <View className="flex-row items-center">
             <View style={{ width: PHOTO_SIZE, height: PHOTO_SIZE }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={hasPhoto ? "Change photo" : "Add a photo"}
+                accessibilityLabel={hasPhoto ? t.editPet.changePhoto : t.editPet.addPhoto}
                 onPress={pickPhoto}
                 disabled={imagePicker.uploading}
                 className="active:opacity-80"
@@ -321,14 +318,14 @@ function EditPetForm({
                 <>
                   <PhotoBadge
                     icon="camera-outline"
-                    label="Change photo"
+                    label={t.editPet.changePhoto}
                     onPress={pickPhoto}
                     className="bottom-0 right-0 bg-card"
                     color={colors.primary}
                   />
                   <PhotoBadge
                     icon="close"
-                    label="Remove photo"
+                    label={t.editPet.removePhoto}
                     onPress={removePhoto}
                     className="right-0 top-0 bg-danger-tint"
                     color={colors.error}
@@ -338,39 +335,39 @@ function EditPetForm({
             </View>
 
             <View className="ml-3.5 flex-1">
-              <FieldLabel>Name</FieldLabel>
+              <FieldLabel>{t.editPet.name}</FieldLabel>
               <SheetTextField
                 icon="pencil-outline"
                 value={form.name}
                 onChangeText={(v) => set("name", v)}
-                placeholder="Your pet's name"
+                placeholder={t.editPet.namePlaceholder}
                 maxLength={100}
-                accessibilityLabel="Name"
+                accessibilityLabel={t.editPet.name}
               />
             </View>
           </View>
 
           <View className="mt-4">
-            <FieldLabel>Pet type</FieldLabel>
+            <FieldLabel>{t.editPet.petType}</FieldLabel>
           </View>
           <ChoiceGrid
-            items={PET_TYPES}
+            items={MAIN_PET_TYPES}
             perRow={4}
-            renderItem={(t) => (
+            renderItem={(type) => (
               <ChoiceTile
-                key={t.label}
-                icon={t.icon}
-                label={t.label}
-                selected={t.label === speciesChoice}
+                key={type.value}
+                icon={type.icon}
+                label={translateValue(t.petFacts.species, type.value)}
+                selected={type.value === speciesChoice}
                 onPress={() =>
                   setForm((prev) =>
-                    t.label === "Other"
+                    type.value === "Other"
                       ? {
                           ...prev,
                           otherSpecies: true,
                           species: prev.otherSpecies ? prev.species : "",
                         }
-                      : { ...prev, otherSpecies: false, species: t.label },
+                      : { ...prev, otherSpecies: false, species: type.value },
                   )
                 }
               />
@@ -386,54 +383,54 @@ function EditPetForm({
                 icon="shape-outline"
                 value={form.species}
                 onChangeText={(v) => set("species", v)}
-                placeholder="e.g. Rabbit, Hamster, Turtle"
+                placeholder={t.editPet.otherTypePlaceholder}
                 maxLength={50}
-                accessibilityLabel="Pet type"
+                accessibilityLabel={t.editPet.petType}
               />
             </Animated.View>
           )}
 
           <View className="mt-4">
-            <FieldLabel>Breed</FieldLabel>
+            <FieldLabel>{t.editPet.breed}</FieldLabel>
           </View>
           <SheetTextField
             icon="dna"
             value={form.breed}
             onChangeText={(v) => set("breed", v)}
-            placeholder="e.g. Golden Retriever"
+            placeholder={t.editPet.breedPlaceholder}
             maxLength={100}
-            accessibilityLabel="Breed"
+            accessibilityLabel={t.editPet.breed}
           />
         </SheetCard>
 
         <SheetCard
           icon="card-account-details-outline"
-          title="Details"
-          subtitle="Sex, age, size and energy"
+          title={t.editPet.details}
+          subtitle={t.editPet.detailsHint}
         >
-          <FieldLabel>Sex</FieldLabel>
+          <FieldLabel>{t.editPet.sex}</FieldLabel>
           <View className="flex-row gap-2.5">
             {SEX_OPTIONS.map((opt) => {
-              const selected = sameText(opt.label, form.sex);
+              const selected = sameText(opt.value, form.sex);
               return (
                 <ChoicePill
-                  key={opt.label}
+                  key={opt.value}
                   icon={opt.icon}
-                  label={opt.label}
+                  label={translateValue(t.petFacts.sex, opt.value)}
                   selected={selected}
-                  onPress={() => set("sex", selected ? "" : opt.label)}
+                  onPress={() => set("sex", selected ? "" : opt.value)}
                 />
               );
             })}
           </View>
 
           <View className="mt-4">
-            <FieldLabel>Birthday</FieldLabel>
+            <FieldLabel>{t.editPet.birthday}</FieldLabel>
           </View>
           <BirthdayField value={form.birthdate} onChange={(v) => set("birthdate", v)} />
 
           <View className="mt-4">
-            <FieldLabel>Weight</FieldLabel>
+            <FieldLabel>{t.editPet.weight}</FieldLabel>
           </View>
           <SheetTextField
             icon="weight-kilogram"
@@ -445,23 +442,23 @@ function EditPetForm({
             placeholder="0.0"
             keyboardType="decimal-pad"
             maxLength={6}
-            accessibilityLabel="Weight in kilograms"
-            trailing={<Text className="ml-2 text-body text-text-secondary">kg</Text>}
+            accessibilityLabel={t.editPet.weightLabel}
+            trailing={<Text className="ml-2 text-body text-text-secondary">{t.common.kg}</Text>}
           />
 
           <View className="mt-4">
-            <FieldLabel>Activity level</FieldLabel>
+            <FieldLabel>{t.editPet.activityLevel}</FieldLabel>
           </View>
           <View className="flex-row gap-2.5">
             {ACTIVITY_OPTIONS.map((opt) => {
-              const selected = sameText(opt.label, form.activityLevel);
+              const selected = sameText(opt.value, form.activityLevel);
               return (
                 <ChoicePill
-                  key={opt.label}
+                  key={opt.value}
                   icon={opt.icon}
-                  label={opt.label}
+                  label={translateValue(t.petFacts.activity, opt.value)}
                   selected={selected}
-                  onPress={() => set("activityLevel", selected ? "" : opt.label)}
+                  onPress={() => set("activityLevel", selected ? "" : opt.value)}
                 />
               );
             })}
@@ -470,46 +467,46 @@ function EditPetForm({
 
         <SheetCard
           icon="food-apple-outline"
-          title="Health & diet"
-          subtitle="What they eat and what to avoid"
+          title={t.editPet.healthDiet}
+          subtitle={t.editPet.healthDietHint}
         >
-          <FieldLabel>Diet</FieldLabel>
+          <FieldLabel>{t.editPet.diet}</FieldLabel>
           <SheetTextField
             icon="silverware-fork-knife"
             value={form.diet}
             onChangeText={(v) => set("diet", v)}
-            placeholder="e.g. Dry food twice a day"
+            placeholder={t.editPet.dietPlaceholder}
             maxLength={500}
-            accessibilityLabel="Diet"
+            accessibilityLabel={t.editPet.diet}
           />
           <View className="mt-4">
-            <FieldLabel>Allergies</FieldLabel>
+            <FieldLabel>{t.editPet.allergies}</FieldLabel>
           </View>
           <SheetTextField
             icon="alert-circle-outline"
             value={form.allergies}
             onChangeText={(v) => set("allergies", v)}
-            placeholder="e.g. Chicken, pollen"
+            placeholder={t.editPet.allergiesPlaceholder}
             maxLength={500}
-            accessibilityLabel="Allergies"
+            accessibilityLabel={t.editPet.allergies}
           />
         </SheetCard>
 
-        <SheetCard icon="note-text-outline" title="Notes" subtitle="Habits, history, anything else">
+        <SheetCard icon="note-text-outline" title={t.editPet.notes} subtitle={t.editPet.notesHint}>
           <SheetTextField
             multiline
             value={form.notes}
             onChangeText={(v) => set("notes", v)}
-            placeholder="e.g. Scared of thunder, loves belly rubs…"
+            placeholder={t.editPet.notesPlaceholder}
             maxLength={2000}
-            accessibilityLabel="Notes"
+            accessibilityLabel={t.editPet.notes}
           />
         </SheetCard>
       </ScrollView>
 
       <SheetFooter>
         <PrimaryButton
-          label="Save"
+          label={t.common.save}
           onPress={handleSave}
           loading={saving}
           disabled={!changed || imagePicker.uploading}
@@ -563,10 +560,13 @@ function PhotoBadge({
 function BirthdayField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [showIosPicker, setShowIosPicker] = useState(false);
   const { colors, scheme } = useTheme();
+  const t = useT();
   const parsed = parseBirthdate(value);
   const today = new Date();
   const pickerValue = parsed ? new Date(parsed.year, parsed.month, 1) : today;
-  const shown = value ? [formatBirthdate(value), formatPetAge(value)].filter(Boolean).join(" · ") : "";
+  const shown = value
+    ? [formatBirthdate(value, t), formatPetAge(value, t)].filter(Boolean).join(" · ")
+    : "";
 
   const pick = (date: Date) => onChange(toBirthdate(date.getFullYear(), date.getMonth()));
 
@@ -589,8 +589,8 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={shown ? `Birthday: ${shown}` : "Birthday"}
-        accessibilityHint="Opens a picker to choose the month and year"
+        accessibilityLabel={shown ? t.editPet.birthdayLabel(shown) : t.editPet.birthday}
+        accessibilityHint={t.editPet.birthdayHint}
         onPress={open}
         className="h-11 flex-row items-center rounded-input border border-line bg-field px-3.5 active:opacity-80"
       >
@@ -599,12 +599,12 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
           numberOfLines={1}
           className={`ml-2.5 flex-1 text-body ${shown ? "text-text-primary" : "text-text-muted"}`}
         >
-          {shown || "Month and year"}
+          {shown || t.editPet.monthAndYear}
         </Text>
         {value ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear birthday"
+            accessibilityLabel={t.editPet.clearBirthday}
             onPress={() => {
               onChange("");
               setShowIosPicker(false);
@@ -624,6 +624,7 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
             mode="date"
             display="spinner"
             themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             maximumDate={today}
             onChange={(_, date) => {
               if (date) pick(date);

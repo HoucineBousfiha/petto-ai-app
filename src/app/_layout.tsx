@@ -13,16 +13,22 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { restoreLanguagePreference } from "@/i18n";
 import { useTheme } from "@/theme";
 import { restoreAppearancePreference } from "@/theme/appearance";
 import { showNotificationsInForeground } from "@/utils/push-notifications";
 
 showNotificationsInForeground();
 
-// The splash stays up until the saved appearance is applied, so a dark-mode
-// user never sees the app flash light first.
+// The splash stays up until the saved appearance and language are applied, so
+// a dark-mode user never sees the app flash light first, nor a French speaker
+// English. It stays up through a restart that flips the layout direction.
 void SplashScreen.preventAutoHideAsync();
-void restoreAppearancePreference().finally(() => SplashScreen.hide());
+void Promise.all([restoreAppearancePreference(), restoreLanguagePreference()]).then(
+  ([, restarting]) => {
+    if (!restarting) SplashScreen.hide();
+  },
+);
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",

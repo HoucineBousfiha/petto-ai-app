@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback } from "react";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { READING_DIRECTION } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import Animated, {
   useAnimatedStyle,
@@ -20,9 +21,9 @@ export type SwipeAction = {
 const SWIPE_BUTTON_WIDTH = 72;
 
 /**
- * A card that slides left to reveal action buttons behind it, the same
- * interaction as the care activity rows on Home. An action slides the card
- * back before it runs; tapping an open card just closes it.
+ * A card that slides left (right in Arabic) to reveal action buttons behind
+ * it, the same interaction as the care activity rows on Home. An action slides
+ * the card back before it runs; tapping an open card just closes it.
  */
 export function SwipeableRow({
   actions,
@@ -39,6 +40,8 @@ export function SwipeableRow({
 }) {
   const { colors } = useTheme();
   const openWidth = SWIPE_BUTTON_WIDTH * actions.length;
+  // How far the card has slid back from the end edge, where the actions are:
+  // 0 at rest, -openWidth open. On screen it moves by this times READING_DIRECTION.
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
 
@@ -66,7 +69,7 @@ export function SwipeableRow({
       startX.set(translateX.get());
     })
     .onUpdate((e) => {
-      const next = startX.get() + e.translationX;
+      const next = startX.get() + e.translationX * READING_DIRECTION;
       translateX.set(Math.max(-openWidth, Math.min(0, next)));
     })
     .onEnd(() => {
@@ -85,7 +88,7 @@ export function SwipeableRow({
   }));
 
   const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.get() }],
+    transform: [{ translateX: translateX.get() * READING_DIRECTION }],
   }));
 
   const actionsOpacity = useAnimatedStyle(() => ({
@@ -108,8 +111,8 @@ export function SwipeableRow({
               bottom: 0,
               width: openWidth,
               flexDirection: "row",
-              borderTopRightRadius: 16,
-              borderBottomRightRadius: 16,
+              borderTopEndRadius: 16,
+              borderBottomEndRadius: 16,
               overflow: "hidden",
             },
           ]}

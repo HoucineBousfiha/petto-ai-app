@@ -29,7 +29,18 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { getT, useT, type Messages } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
+import {
+  ACTIVITY_OPTIONS,
+  ALL_PET_TYPES,
+  GROOMING_OPTIONS,
+  MAIN_PET_TYPES,
+  PREDEFINED_SPECIES,
+  SEX_OPTIONS,
+  translateValue,
+} from "@/utils/pet-details";
 
 type PetFields = {
   name: string;
@@ -69,7 +80,6 @@ const EMPTY_ROUTINE: RoutineFields = {
 
 const MEALS_OPTIONS = [1, 2, 3, 4, 5];
 const EXERCISE_OPTIONS = [0, 1, 2, 3, 4, 5];
-const GROOMING_OPTIONS = ["None", "Weekly", "Biweekly", "Monthly"];
 
 const EMPTY_FIELDS: PetFields = {
   name: "",
@@ -86,66 +96,31 @@ const EMPTY_FIELDS: PetFields = {
 };
 
 const TABS = [
-  { key: "describe", label: "Describe", icon: "chatbubble-ellipses-outline" as const },
-  { key: "form", label: "Form", icon: "document-text-outline" as const },
-];
+  { key: "describe", icon: "chatbubble-ellipses-outline" as const },
+  { key: "form", icon: "document-text-outline" as const },
+] as const;
 
-const FORM_STEPS = [
-  { key: "basic", label: "Basic Info" },
-  { key: "health", label: "Health & Care" },
-  { key: "routine", label: "Routine" },
-  { key: "notes", label: "Notes" },
-];
+const FORM_STEPS = ["basic", "health", "routine", "notes"] as const;
 
-const PET_TYPE_ICONS: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-}[] = [
-  { label: "Dog", icon: "dog" },
-  { label: "Cat", icon: "cat" },
-  { label: "Bird", icon: "bird" },
-  { label: "Other", icon: "dots-horizontal" },
-];
+/** Pet types whose name, in the app's language or in English, contains `query`. */
+function findPetTypes(query: string, t: Messages) {
+  const q = query.trim().toLowerCase();
+  return ALL_PET_TYPES.filter(
+    (type) =>
+      type.value.toLowerCase().includes(q) ||
+      translateValue(t.petFacts.species, type.value).toLowerCase().includes(q),
+  );
+}
 
-const PREDEFINED_SPECIES = new Set(["Dog", "Cat", "Bird"]);
-const SEX_OPTIONS = ["Male", "Female"];
-const ACTIVITY_OPTIONS: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-}[] = [
-  { label: "Low", icon: "leaf" },
-  { label: "Moderate", icon: "heart-pulse" },
-  { label: "High", icon: "run-fast" },
-];
-
-const ALL_PET_TYPES: {
-  label: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-}[] = [
-  { label: "Dog", icon: "dog" },
-  { label: "Cat", icon: "cat" },
-  { label: "Bird", icon: "bird" },
-  { label: "Fish", icon: "fish" },
-  { label: "Rabbit", icon: "rabbit" },
-  { label: "Hamster", icon: "rodent" },
-  { label: "Guinea Pig", icon: "rodent" },
-  { label: "Turtle", icon: "turtle" },
-  { label: "Snake", icon: "snake" },
-  { label: "Lizard", icon: "snake" },
-  { label: "Frog", icon: "turtle" },
-  { label: "Parrot", icon: "bird" },
-  { label: "Ferret", icon: "rodent" },
-  { label: "Chinchilla", icon: "rodent" },
-  { label: "Hedgehog", icon: "rodent" },
-  { label: "Horse", icon: "horse-variant" },
-  { label: "Pig", icon: "pig-variant" },
-  { label: "Goat", icon: "sheep" },
-  { label: "Chicken", icon: "bird" },
-  { label: "Duck", icon: "duck" },
-];
+/** Keeps digits and one decimal point; a comma (French) counts as the point. */
+function cleanWeight(value: string): string | null {
+  const filtered = value.replace(",", ".").replace(/[^0-9.]/g, "");
+  return (filtered.match(/\./g) || []).length <= 1 ? filtered : null;
+}
 
 export default function NewPetScreen() {
   const { colors, isDark } = useTheme();
+  const t = useT();
   const [activeTab, setActiveTab] = useState("describe");
   const [description, setDescription] = useState("");
   const [fields, setFields] = useState<PetFields>(EMPTY_FIELDS);
@@ -154,7 +129,8 @@ export default function NewPetScreen() {
 
   const handleAiSubmit = useCallback(() => {
     if (!description.trim() || description.trim().length < 5) {
-      Alert.alert("Tell us more", "Please describe your pet in a bit more detail.");
+      const t = getT();
+      Alert.alert(t.addPet.tellUsMore, t.addPet.tellUsMoreBody);
       return;
     }
     const photoParams = imagePicker.uploadResult
@@ -168,7 +144,8 @@ export default function NewPetScreen() {
 
   const handleFormSubmit = useCallback(() => {
     if (!fields.name.trim()) {
-      Alert.alert("Name required", "Please give your pet a name.");
+      const t = getT();
+      Alert.alert(t.common.nameRequired, t.common.giveYourPetAName);
       return;
     }
     const photoParams = imagePicker.uploadResult
@@ -246,18 +223,18 @@ export default function NewPetScreen() {
           <View className="flex-row items-center px-5 pb-4 pt-2">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Go back"
+              accessibilityLabel={t.common.goBack}
               onPress={() => router.canGoBack() ? router.back() : null}
               className="h-10 w-10 items-center justify-center"
             >
-              <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+              <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
             </Pressable>
             <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
-              Add a pet
+              {t.addPet.title}
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Info"
+              accessibilityLabel={t.addPet.info}
               className="h-10 w-10 items-center justify-center"
             >
               <Ionicons name="information-circle-outline" size={24} color={colors.primary} />
@@ -267,7 +244,7 @@ export default function NewPetScreen() {
           {/* Tab Switcher */}
           <View className="px-5 pb-0" style={{ zIndex: 20, position: 'relative' }}>
             <TabSwitcher
-              tabs={TABS}
+              tabs={TABS.map((tab) => ({ ...tab, label: t.addPet.tabs[tab.key] }))}
               activeTab={activeTab}
               onTabChange={setActiveTab}
             />
@@ -278,8 +255,9 @@ export default function NewPetScreen() {
               <Animated.View
                 key="describe"
                 className="flex-1"
-                entering={SlideInLeft.duration(200)}
-                exiting={SlideOutLeft.duration(200)}
+                // Describe is the first tab: on the left, or the right in Arabic.
+                entering={(IS_RTL ? SlideInRight : SlideInLeft).duration(200)}
+                exiting={(IS_RTL ? SlideOutRight : SlideOutLeft).duration(200)}
               >
                 <DescribeTab
                   description={description}
@@ -292,8 +270,8 @@ export default function NewPetScreen() {
               <Animated.View
                 key="form"
                 className="flex-1"
-                entering={SlideInRight.duration(200)}
-                exiting={SlideOutRight.duration(200)}
+                entering={(IS_RTL ? SlideInLeft : SlideInRight).duration(200)}
+                exiting={(IS_RTL ? SlideOutLeft : SlideOutRight).duration(200)}
               >
                 <FormTab
                   fields={fields}
@@ -330,6 +308,7 @@ function DescribeTab({
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   const handlePhotoPick = useCallback(() => {
     imagePicker.showImageSourcePicker(async (source) => {
       await imagePicker.pickAndUpload(source, "/pets");
@@ -359,11 +338,11 @@ function DescribeTab({
         <TextInput
           multiline
           maxLength={500}
-          placeholder="e.g. Max, 4 year old golden retriever, eats twice a day, walks after work"
+          placeholder={t.addPet.describePlaceholder}
           placeholderTextColor={colors.textMuted}
           value={description}
           onChangeText={onDescriptionChange}
-          accessibilityLabel="Describe your pet"
+          accessibilityLabel={t.addPet.describeLabel}
           scrollEnabled
           className="min-h-[130px]"
           style={{
@@ -391,7 +370,7 @@ function DescribeTab({
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Change photo"
+              accessibilityLabel={t.addPet.changePhoto}
               onPress={handlePhotoPick}
               disabled={imagePicker.uploading}
               className="items-center justify-center overflow-hidden"
@@ -422,7 +401,7 @@ function DescribeTab({
               <>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Change photo"
+                  accessibilityLabel={t.addPet.changePhoto}
                   onPress={handlePhotoPick}
                   className="absolute items-center justify-center"
                   style={{
@@ -445,7 +424,7 @@ function DescribeTab({
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Remove photo"
+                  accessibilityLabel={t.addPet.removePhoto}
                   onPress={() => imagePicker.reset()}
                   className="absolute items-center justify-center"
                   style={{
@@ -473,7 +452,7 @@ function DescribeTab({
           <Animated.View entering={FadeIn.duration(200)} className="items-center">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Add a photo"
+              accessibilityLabel={t.addPet.addPhoto}
               onPress={handlePhotoPick}
               className="items-center justify-center overflow-hidden"
               style={{
@@ -488,13 +467,13 @@ function DescribeTab({
             >
               <Ionicons name="camera-outline" size={36} color={colors.textSecondary} />
               <Text className="mt-2" style={{ fontSize: 14, color: colors.textSecondary }}>
-                Add a photo
+                {t.addPet.addPhoto}
               </Text>
             </Pressable>
             <View className="mt-3 flex-row items-center justify-center gap-1.5">
               <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
               <Text className="text-caption text-text-secondary">
-                Help us recognize your pet
+                {t.addPet.recognizeHint}
               </Text>
             </View>
           </Animated.View>
@@ -506,7 +485,7 @@ function DescribeTab({
       <View className="px-5 pb-10">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Continue"
+          accessibilityLabel={t.common.continue}
           onPress={onSubmit}
           disabled={!description.trim() || imagePicker.uploading}
           className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
@@ -516,9 +495,9 @@ function DescribeTab({
           ]}
         >
           <Text className="text-button font-medium text-white">
-            Continue
+            {t.common.continue}
           </Text>
-          <Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />
+          <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
         </Pressable>
       </View>
     </View>
@@ -537,6 +516,7 @@ function StepIndicator({
   onStepPress: (step: number) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View className="flex-row items-start justify-center px-6 pb-5 pt-6">
       {FORM_STEPS.map((step, index) => {
@@ -546,7 +526,7 @@ function StepIndicator({
         const isLast = index === FORM_STEPS.length - 1;
 
         return (
-          <Fragment key={step.key}>
+          <Fragment key={step}>
             <Pressable
               className="items-center"
               style={{ width: 85 }}
@@ -554,7 +534,7 @@ function StepIndicator({
                 if (stepNum <= currentStep) onStepPress(stepNum);
               }}
               accessibilityRole="button"
-              accessibilityLabel={`Step ${stepNum}: ${step.label}${isActive ? ", current" : ""}${isCompleted ? ", completed" : ""}`}
+              accessibilityLabel={t.addPet.stepLabel(stepNum, t.addPet.steps[step], isActive, isCompleted)}
             >
               <View
                 className="items-center justify-center rounded-full"
@@ -587,7 +567,7 @@ function StepIndicator({
                   color: isActive ? colors.primary : colors.textMuted,
                 }}
               >
-                {step.label}
+                {t.addPet.steps[step]}
               </Text>
             </Pressable>
             {!isLast && (
@@ -644,19 +624,21 @@ function PetTypeCircleSelector({
   onSelect: (value: string) => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   const isCustom = !!selected && !PREDEFINED_SPECIES.has(selected);
 
   return (
     <View className="flex-row justify-between px-2">
-      {PET_TYPE_ICONS.map(({ label, icon }) => {
-        const isOther = label === "Other";
-        const active = isOther ? isCustom : selected === label;
+      {MAIN_PET_TYPES.map(({ value, icon }) => {
+        const isOther = value === "Other";
+        const active = isOther ? isCustom : selected === value;
+        const label = translateValue(t.petFacts.species, isOther && isCustom ? selected : value);
 
         return (
           <Pressable
-            key={label}
+            key={value}
             className="items-center"
-            onPress={() => onSelect(label)}
+            onPress={() => onSelect(value)}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}
@@ -704,7 +686,7 @@ function PetTypeCircleSelector({
                 color: active ? colors.primary : colors.textSecondary,
               }}
             >
-              {isOther && isCustom ? selected : label}
+              {label}
             </Text>
           </Pressable>
         );
@@ -742,7 +724,8 @@ function FormTab({
   updateField: (key: keyof PetFields, value: string) => void;
   imagePicker: ReturnType<typeof useImagePicker>;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const t = useT();
   const [currentStep, setCurrentStep] = useState(1);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showMealTimePicker, setShowMealTimePicker] = useState(false);
@@ -780,7 +763,8 @@ function FormTab({
     }
   }, [currentStep, totalSteps, onSubmit]);
 
-  const buttonLabel = currentStep < totalSteps ? "Next" : "Create pet profile";
+  const buttonLabel = currentStep < totalSteps ? t.common.next : t.addPet.createProfile;
+  const matchingPetTypes = findPetTypes(otherSpeciesText, t);
 
   return (
     <View className="flex-1">
@@ -797,14 +781,14 @@ function FormTab({
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <FormCardHeader
               icon="id-card-outline"
-              title="Basic Information"
+              title={t.addPet.basicInfo}
             />
 
             {/* Photo + Name */}
             <View className="mb-5 flex-row items-center gap-4">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={imagePicker.uri ? "Change photo" : "Add a photo"}
+                accessibilityLabel={imagePicker.uri ? t.addPet.changePhoto : t.addPet.addPhoto}
                 onPress={() => {
                   imagePicker.showImageSourcePicker(async (source) => {
                     await imagePicker.pickAndUpload(source, "/pets");
@@ -835,7 +819,7 @@ function FormTab({
                 )}
               </Pressable>
               <View className="flex-1">
-                <FormFieldLabel label="Pet's Name" />
+                <FormFieldLabel label={t.addPet.petName} />
                 <View
                   className="flex-row items-center rounded-input bg-card px-4"
                   style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -844,7 +828,7 @@ function FormTab({
                   <TextInput
                     value={fields.name}
                     onChangeText={(v) => updateField("name", v)}
-                    placeholder="What's your pet called?"
+                    placeholder={t.addPet.petNamePlaceholder}
                     placeholderTextColor={colors.textFaint}
                     className="ml-3 flex-1 text-body text-text-primary"
                     style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -854,7 +838,7 @@ function FormTab({
             </View>
 
             {/* Pet Type */}
-            <FormFieldLabel label="Pet Type" />
+            <FormFieldLabel label={t.addPet.petType} />
             <PetTypeCircleSelector
               selected={fields.species}
               onSelect={(v) => {
@@ -875,18 +859,18 @@ function FormTab({
 
             {/* Sex */}
             <View className="mt-6">
-              <FormFieldLabel label="Sex" />
+              <FormFieldLabel label={t.addPet.sex} />
               <View className="flex-row gap-2">
-                {SEX_OPTIONS.map((opt) => {
-                  const active = fields.sex === opt;
-                  const icon = opt === "Male" ? "gender-male" : "gender-female";
+                {SEX_OPTIONS.map(({ value, icon }) => {
+                  const active = fields.sex === value;
+                  const label = translateValue(t.petFacts.sex, value);
                   return (
                     <Pressable
-                      key={opt}
+                      key={value}
                       accessibilityRole="button"
-                      accessibilityLabel={opt}
+                      accessibilityLabel={label}
                       accessibilityState={{ selected: active }}
-                      onPress={() => updateField("sex", active ? "" : opt)}
+                      onPress={() => updateField("sex", active ? "" : value)}
                       className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full py-3"
                       style={{
                         backgroundColor: active
@@ -907,7 +891,7 @@ function FormTab({
                         className="text-caption font-semibold"
                         style={{ color: active ? colors.primary : colors.textSecondary }}
                       >
-                        {opt}
+                        {label}
                       </Text>
                     </Pressable>
                   );
@@ -917,10 +901,14 @@ function FormTab({
 
             {/* Date of Birth */}
             <View className="mt-5">
-              <FormFieldLabel label="Date of Birth" />
+              <FormFieldLabel label={t.addPet.dateOfBirth} />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Select birthdate${fields.birthdate ? `: ${fields.birthdate}` : ""}`}
+                accessibilityLabel={
+                  fields.birthdate
+                    ? t.addPet.birthdateLabel(fields.birthdate)
+                    : t.addPet.selectBirthdate
+                }
                 onPress={() => setShowDatePicker(true)}
                 className="flex-row items-center rounded-input bg-card px-3"
                 style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -931,7 +919,7 @@ function FormTab({
                   style={{ color: fields.birthdate ? colors.textPrimary : colors.textFaint }}
                   numberOfLines={1}
                 >
-                  {fields.birthdate || "Select date"}
+                  {fields.birthdate || t.common.selectDate}
                 </Text>
                 <Ionicons name="calendar-outline" size={18} color={colors.textMuted} />
               </Pressable>
@@ -945,11 +933,11 @@ function FormTab({
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <FormCardHeader
               icon="medkit-outline"
-              title="Health & Care"
+              title={t.addPet.healthCare}
             />
 
             {/* Breed */}
-            <FormFieldLabel label="Breed" />
+            <FormFieldLabel label={t.addPet.breed} />
             <View
               className="mb-5 flex-row items-center rounded-input bg-card px-4"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -958,7 +946,7 @@ function FormTab({
               <TextInput
                 value={fields.breed}
                 onChangeText={(v) => updateField("breed", v)}
-                placeholder="e.g. Golden Retriever"
+                placeholder={t.addPet.breedPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 className="ml-3 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -966,7 +954,7 @@ function FormTab({
             </View>
 
             {/* Weight */}
-            <FormFieldLabel label="Weight" />
+            <FormFieldLabel label={t.addPet.weight} />
             <View
               className="mb-5 flex-row items-center rounded-input bg-card px-3"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -979,10 +967,8 @@ function FormTab({
               <TextInput
                 value={fields.weightKg}
                 onChangeText={(v) => {
-                  const filtered = v.replace(/[^0-9.]/g, "");
-                  if ((filtered.match(/\./g) || []).length <= 1) {
-                    updateField("weightKg", filtered);
-                  }
+                  const weight = cleanWeight(v);
+                  if (weight !== null) updateField("weightKg", weight);
                 }}
                 placeholder="0.0"
                 placeholderTextColor={colors.textFaint}
@@ -990,22 +976,23 @@ function FormTab({
                 className="mx-2 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
-              <Text className="text-body text-text-secondary">kg</Text>
+              <Text className="text-body text-text-secondary">{t.common.kg}</Text>
             </View>
 
             {/* Activity Level */}
-            <FormFieldLabel label="Activity Level" />
+            <FormFieldLabel label={t.addPet.activityLevel} />
             <View className="mb-5 flex-row gap-2">
-              {ACTIVITY_OPTIONS.map(({ label, icon }) => {
-                const active = fields.activityLevel === label;
+              {ACTIVITY_OPTIONS.map(({ value, icon }) => {
+                const active = fields.activityLevel === value;
+                const label = translateValue(t.petFacts.activity, value);
                 return (
                   <Pressable
-                    key={label}
+                    key={value}
                     accessibilityRole="button"
                     accessibilityLabel={label}
                     accessibilityState={{ selected: active }}
                     onPress={() =>
-                      updateField("activityLevel", active ? "" : label)
+                      updateField("activityLevel", active ? "" : value)
                     }
                     className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full py-3"
                     style={{
@@ -1035,7 +1022,7 @@ function FormTab({
             </View>
 
             {/* Diet */}
-            <FormFieldLabel label="Diet" />
+            <FormFieldLabel label={t.addPet.diet} />
             <View
               className="mb-5 flex-row items-center rounded-input bg-card px-4"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1044,7 +1031,7 @@ function FormTab({
               <TextInput
                 value={fields.diet}
                 onChangeText={(v) => updateField("diet", v)}
-                placeholder="e.g. Dry food twice a day"
+                placeholder={t.addPet.dietPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 className="ml-3 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -1052,7 +1039,7 @@ function FormTab({
             </View>
 
             {/* Allergies */}
-            <FormFieldLabel label="Allergies" />
+            <FormFieldLabel label={t.addPet.allergies} />
             <View
               className="flex-row items-center rounded-input bg-card px-4"
               style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1061,7 +1048,7 @@ function FormTab({
               <TextInput
                 value={fields.allergies}
                 onChangeText={(v) => updateField("allergies", v)}
-                placeholder="e.g. Chicken, pollen"
+                placeholder={t.addPet.allergiesPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 className="ml-3 flex-1 text-body text-text-primary"
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
@@ -1075,10 +1062,10 @@ function FormTab({
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <FormCardHeader
               icon="document-text-outline"
-              title="Additional Notes"
+              title={t.addPet.additionalNotes}
             />
 
-            <FormFieldLabel label="Notes" />
+            <FormFieldLabel label={t.addPet.notes} />
             <View
               className="rounded-input bg-card px-4"
               style={{
@@ -1090,7 +1077,7 @@ function FormTab({
               <TextInput
                 value={fields.notes}
                 onChangeText={(v) => updateField("notes", v)}
-                placeholder="Special habits, medical history, favorite toys..."
+                placeholder={t.addPet.notesPlaceholder}
                 placeholderTextColor={colors.textFaint}
                 multiline
                 textAlignVertical="top"
@@ -1107,15 +1094,15 @@ function FormTab({
             <View className="mb-3 flex-row items-center gap-2 px-1">
               <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
               <Text className="flex-1 text-caption text-text-secondary">
-                Optional — fill in what you know and we{"'"}ll build a care routine.
+                {t.addPet.routineOptional}
               </Text>
             </View>
 
             <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <FormCardHeader icon="time-outline" title="Daily Routine" />
+              <FormCardHeader icon="time-outline" title={t.addPet.dailyRoutine} />
 
               {/* Meals per day */}
-              <FormFieldLabel label="Meals per day" />
+              <FormFieldLabel label={t.addPet.mealsPerDay} />
               <View className="mb-5 flex-row gap-2">
                 {MEALS_OPTIONS.map((n) => {
                   const active = routineFields.mealsPerDay === n;
@@ -1123,7 +1110,7 @@ function FormTab({
                     <Pressable
                       key={n}
                       accessibilityRole="button"
-                      accessibilityLabel={`${n} meal${n > 1 ? "s" : ""}`}
+                      accessibilityLabel={t.addPet.mealsLabel(n)}
                       accessibilityState={{ selected: active }}
                       onPress={() =>
                         onRoutineFieldsChange((prev) => ({
@@ -1150,10 +1137,14 @@ function FormTab({
               </View>
 
               {/* First meal time */}
-              <FormFieldLabel label="First meal time" />
+              <FormFieldLabel label={t.addPet.firstMealTime} />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`First meal time${routineFields.firstMealTime ? `: ${routineFields.firstMealTime}` : ""}`}
+                accessibilityLabel={
+                  routineFields.firstMealTime
+                    ? t.addPet.firstMealTimeLabel(routineFields.firstMealTime)
+                    : t.addPet.firstMealTime
+                }
                 onPress={() => setShowMealTimePicker(true)}
                 className="mb-5 flex-row items-center rounded-input bg-card px-3"
                 style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1163,12 +1154,14 @@ function FormTab({
                   className="mx-3 flex-1 text-body"
                   style={{ color: routineFields.firstMealTime ? colors.textPrimary : colors.textFaint }}
                 >
-                  {routineFields.firstMealTime || "Select time"}
+                  {routineFields.firstMealTime || t.common.selectTime}
                 </Text>
               </Pressable>
 
               {/* Exercise / walks per day */}
-              <FormFieldLabel label={fields.species === "Dog" ? "Walks per day" : "Play sessions per day"} />
+              <FormFieldLabel
+                label={fields.species === "Dog" ? t.addPet.walksPerDay : t.addPet.playSessionsPerDay}
+              />
               <View className="mb-1 flex-row gap-2">
                 {EXERCISE_OPTIONS.map((n) => {
                   const active = routineFields.exercisePerDay === n;
@@ -1205,7 +1198,7 @@ function FormTab({
 
             {/* Medication */}
             <View className="mt-4 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <FormCardHeader icon="medkit-outline" title="Medication" />
+              <FormCardHeader icon="medkit-outline" title={t.addPet.medication} />
 
               <Pressable
                 accessibilityRole="switch"
@@ -1220,7 +1213,7 @@ function FormTab({
                 className="flex-row items-center justify-between py-1"
               >
                 <Text className="text-body font-medium text-text-primary">
-                  Takes medication
+                  {t.addPet.takesMedication}
                 </Text>
                 <View
                   className="items-center justify-center rounded-full"
@@ -1235,7 +1228,10 @@ function FormTab({
                     style={{
                       width: 22,
                       height: 22,
-                      transform: [{ translateX: routineFields.takesMedication ? 10 : -10 }],
+                      // On sits at the end: the right, or the left in Arabic.
+                      transform: [
+                        { translateX: (routineFields.takesMedication ? 10 : -10) * READING_DIRECTION },
+                      ],
                     }}
                   />
                 </View>
@@ -1243,7 +1239,7 @@ function FormTab({
 
               {routineFields.takesMedication && (
                 <View className="mt-4">
-                  <FormFieldLabel label="Medication name" />
+                  <FormFieldLabel label={t.addPet.medicationName} />
                   <View
                     className="mb-4 flex-row items-center rounded-input bg-card px-4"
                     style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1254,14 +1250,14 @@ function FormTab({
                       onChangeText={(v) =>
                         onRoutineFieldsChange((prev) => ({ ...prev, medicationName: v }))
                       }
-                      placeholder="e.g. Heartworm pill"
+                      placeholder={t.addPet.medicationPlaceholder}
                       placeholderTextColor={colors.textFaint}
                       className="ml-3 flex-1 text-body text-text-primary"
                       style={{ lineHeight: undefined, paddingVertical: 0 }}
                     />
                   </View>
 
-                  <FormFieldLabel label="Medication time" />
+                  <FormFieldLabel label={t.addPet.medicationTime} />
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => setShowMedTimePicker(true)}
@@ -1273,7 +1269,7 @@ function FormTab({
                       className="mx-3 flex-1 text-body"
                       style={{ color: routineFields.medicationTime ? colors.textPrimary : colors.textFaint }}
                     >
-                      {routineFields.medicationTime || "Select time"}
+                      {routineFields.medicationTime || t.common.selectTime}
                     </Text>
                   </Pressable>
                 </View>
@@ -1282,17 +1278,18 @@ function FormTab({
 
             {/* Grooming */}
             <View className="mt-4 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <FormCardHeader icon="cut-outline" title="Grooming" />
+              <FormCardHeader icon="cut-outline" title={t.addPet.grooming} />
 
-              <FormFieldLabel label="Grooming frequency" />
+              <FormFieldLabel label={t.addPet.groomingFrequency} />
               <View className="flex-row gap-2">
                 {GROOMING_OPTIONS.map((opt) => {
                   const active = routineFields.groomingFrequency === opt;
+                  const label = translateValue(t.petFacts.grooming, opt);
                   return (
                     <Pressable
                       key={opt}
                       accessibilityRole="button"
-                      accessibilityLabel={opt}
+                      accessibilityLabel={label}
                       accessibilityState={{ selected: active }}
                       onPress={() =>
                         onRoutineFieldsChange((prev) => ({
@@ -1309,9 +1306,11 @@ function FormTab({
                     >
                       <Text
                         className="text-caption font-semibold"
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
                         style={{ color: active ? colors.primary : colors.textSecondary }}
                       >
-                        {opt}
+                        {label}
                       </Text>
                     </Pressable>
                   );
@@ -1321,12 +1320,16 @@ function FormTab({
 
             {/* Vet visit */}
             <View className="mt-4 rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
-              <FormCardHeader icon="calendar-outline" title="Vet Visit" />
+              <FormCardHeader icon="calendar-outline" title={t.addPet.vetVisit} />
 
-              <FormFieldLabel label="Upcoming vet visit" />
+              <FormFieldLabel label={t.addPet.upcomingVetVisit} />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Vet visit date${routineFields.upcomingVetVisit ? `: ${routineFields.upcomingVetVisit}` : ""}`}
+                accessibilityLabel={
+                  routineFields.upcomingVetVisit
+                    ? t.addPet.vetVisitLabel(routineFields.upcomingVetVisit)
+                    : t.addPet.upcomingVetVisit
+                }
                 onPress={() => setShowVetDatePicker(true)}
                 className="flex-row items-center rounded-input bg-card px-3"
                 style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1336,7 +1339,7 @@ function FormTab({
                   className="mx-3 flex-1 text-body"
                   style={{ color: routineFields.upcomingVetVisit ? colors.textPrimary : colors.textFaint }}
                 >
-                  {routineFields.upcomingVetVisit || "Select date"}
+                  {routineFields.upcomingVetVisit || t.common.selectDate}
                 </Text>
               </Pressable>
             </View>
@@ -1363,7 +1366,7 @@ function FormTab({
             <Text className="text-button font-medium text-white">
               {buttonLabel}
             </Text>
-            <Ionicons name="arrow-forward" size={20} color={colors.onPrimary} />
+            <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
           </Pressable>
         </Animated.View>
         {currentStep > 1 && (
@@ -1374,7 +1377,7 @@ function FormTab({
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t.common.back}
               onPress={() => setCurrentStep((prev) => prev - 1)}
               className="flex-row items-center justify-center rounded-full active:opacity-80"
               style={{
@@ -1385,9 +1388,9 @@ function FormTab({
                 backgroundColor: colors.card,
               }}
             >
-              <Ionicons name="chevron-back" size={20} color={colors.textSecondary} />
+              <Ionicons name={BACK_CHEVRON} size={20} color={colors.textSecondary} />
               <Text className="ml-1 text-button font-medium text-text-secondary">
-                Back
+                {t.common.back}
               </Text>
             </Pressable>
           </Animated.View>
@@ -1404,12 +1407,14 @@ function FormTab({
             className="text-center font-semibold text-text-primary"
             style={{ fontSize: 17 }}
           >
-            Select birthdate
+            {t.addPet.selectBirthdate}
           </Text>
           <DateTimePicker
             value={dateValue}
             mode="date"
             display="inline"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             maximumDate={new Date()}
             onChange={handleDateChange}
             style={{ alignSelf: "center", marginTop: 8 }}
@@ -1425,7 +1430,7 @@ function FormTab({
                 className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
               >
                 <Text className="text-body font-medium text-text-secondary">
-                  Clear
+                  {t.common.clear}
                 </Text>
               </Pressable>
             ) : null}
@@ -1435,7 +1440,7 @@ function FormTab({
               className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
             >
               <Text className="text-body font-semibold text-white">
-                Done
+                {t.common.done}
               </Text>
             </Pressable>
           </View>
@@ -1449,7 +1454,7 @@ function FormTab({
       >
         <View className="px-5">
           <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 17 }}>
-            First meal time
+            {t.addPet.firstMealTime}
           </Text>
           <DateTimePicker
             value={(() => {
@@ -1465,6 +1470,8 @@ function FormTab({
             })()}
             mode="time"
             display="spinner"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             onChange={(_e, date) => {
               if (date) {
                 const hh = String(date.getHours()).padStart(2, "0");
@@ -1484,7 +1491,7 @@ function FormTab({
                 }}
                 className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
               >
-                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+                <Text className="text-body font-medium text-text-secondary">{t.common.clear}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -1492,7 +1499,7 @@ function FormTab({
               onPress={() => setShowMealTimePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1505,7 +1512,7 @@ function FormTab({
       >
         <View className="px-5">
           <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 17 }}>
-            Medication time
+            {t.addPet.medicationTime}
           </Text>
           <DateTimePicker
             value={(() => {
@@ -1521,6 +1528,8 @@ function FormTab({
             })()}
             mode="time"
             display="spinner"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             onChange={(_e, date) => {
               if (date) {
                 const hh = String(date.getHours()).padStart(2, "0");
@@ -1540,7 +1549,7 @@ function FormTab({
                 }}
                 className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
               >
-                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+                <Text className="text-body font-medium text-text-secondary">{t.common.clear}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -1548,7 +1557,7 @@ function FormTab({
               onPress={() => setShowMedTimePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1561,7 +1570,7 @@ function FormTab({
       >
         <View className="px-5">
           <Text className="text-center font-semibold text-text-primary" style={{ fontSize: 17 }}>
-            Upcoming vet visit
+            {t.addPet.upcomingVetVisit}
           </Text>
           <DateTimePicker
             value={(() => {
@@ -1573,6 +1582,8 @@ function FormTab({
             })()}
             mode="date"
             display="inline"
+            themeVariant={scheme}
+            locale={t.dates.pickerLocale}
             minimumDate={new Date()}
             onChange={(_e, date) => {
               if (date) {
@@ -1594,7 +1605,7 @@ function FormTab({
                 }}
                 className="flex-1 items-center justify-center rounded-full border border-border py-3.5"
               >
-                <Text className="text-body font-medium text-text-secondary">Clear</Text>
+                <Text className="text-body font-medium text-text-secondary">{t.common.clear}</Text>
               </Pressable>
             ) : null}
             <Pressable
@@ -1602,7 +1613,7 @@ function FormTab({
               onPress={() => setShowVetDatePicker(false)}
               className="flex-1 items-center justify-center rounded-full bg-primary py-3.5"
             >
-              <Text className="text-body font-semibold text-white">Done</Text>
+              <Text className="text-body font-semibold text-white">{t.common.done}</Text>
             </Pressable>
           </View>
         </View>
@@ -1619,7 +1630,7 @@ function FormTab({
               className="text-center font-semibold text-text-primary"
               style={{ fontSize: 17 }}
             >
-              Choose pet type
+              {t.addPet.choosePetType}
             </Text>
 
             {/* Search bar */}
@@ -1631,7 +1642,7 @@ function FormTab({
               <TextInput
                 value={otherSpeciesText}
                 onChangeText={setOtherSpeciesText}
-                placeholder="Search pet type..."
+                placeholder={t.addPet.searchPetType}
                 placeholderTextColor={colors.textFaint}
                 autoFocus
                 autoCorrect={false}
@@ -1641,7 +1652,7 @@ function FormTab({
               {otherSpeciesText.length > 0 && (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Clear search"
+                  accessibilityLabel={t.addPet.clearSearch}
                   onPress={() => setOtherSpeciesText("")}
                   className="h-6 w-6 items-center justify-center rounded-full"
                   style={{ backgroundColor: colors.border }}
@@ -1660,18 +1671,17 @@ function FormTab({
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          {ALL_PET_TYPES.filter((t) =>
-            t.label.toLowerCase().includes(otherSpeciesText.toLowerCase().trim()),
-          ).map(({ label, icon }) => {
-            const isSelected = fields.species === label;
+          {matchingPetTypes.map(({ value, icon }) => {
+            const isSelected = fields.species === value;
+            const label = translateValue(t.petFacts.species, value);
             return (
               <Pressable
-                key={label}
+                key={value}
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: isSelected }}
                 onPress={() => {
-                  updateField("species", label);
+                  updateField("species", value);
                   setShowOtherSpecies(false);
                   setOtherSpeciesText("");
                 }}
@@ -1715,13 +1725,11 @@ function FormTab({
           })}
 
           {/* No results — allow custom entry */}
-          {ALL_PET_TYPES.filter((t) =>
-            t.label.toLowerCase().includes(otherSpeciesText.toLowerCase().trim()),
-          ).length === 0 &&
+          {matchingPetTypes.length === 0 &&
             otherSpeciesText.trim().length > 0 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Use "${otherSpeciesText.trim()}"`}
+                accessibilityLabel={t.addPet.useCustomType(otherSpeciesText.trim())}
                 onPress={() => {
                   updateField("species", otherSpeciesText.trim());
                   setShowOtherSpecies(false);
@@ -1739,7 +1747,7 @@ function FormTab({
                   className="flex-1 font-medium"
                   style={{ fontSize: 15, color: colors.primary }}
                 >
-                  {`Use "${otherSpeciesText.trim()}"`}
+                  {t.addPet.useCustomType(otherSpeciesText.trim())}
                 </Text>
               </Pressable>
             )}

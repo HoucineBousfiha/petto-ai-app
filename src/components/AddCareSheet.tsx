@@ -23,24 +23,19 @@ import {
   type SheetIconName,
 } from "./sheet";
 import { useCareActions } from "@/hooks/use-care";
+import { getT, useT } from "@/i18n";
 import type { CareType } from "@/server/care/types";
 
-const CARE_TYPES: { value: CareType; label: string; icon: SheetIconName }[] = [
-  { value: "feeding", label: "Feeding", icon: "silverware-fork-knife" },
-  { value: "medication", label: "Medication", icon: "pill" },
-  { value: "exercise", label: "Exercise", icon: "run" },
-  { value: "grooming", label: "Grooming", icon: "brush" },
-  { value: "appointment", label: "Appointment", icon: "calendar-month-outline" },
-  { value: "custom", label: "Custom", icon: "dots-horizontal" },
+const CARE_TYPES: { value: CareType; icon: SheetIconName }[] = [
+  { value: "feeding", icon: "silverware-fork-knife" },
+  { value: "medication", icon: "pill" },
+  { value: "exercise", icon: "run" },
+  { value: "grooming", icon: "brush" },
+  { value: "appointment", icon: "calendar-month-outline" },
+  { value: "custom", icon: "dots-horizontal" },
 ];
 
-const REPEAT_OPTIONS = [
-  { value: "daily", label: "Daily" },
-  { value: "weekdays", label: "Weekdays" },
-  { value: "once", label: "Once" },
-] as const;
-
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const REPEAT_OPTIONS = ["daily", "weekdays", "once"] as const;
 
 function todayStr(): string {
   const d = new Date();
@@ -98,6 +93,7 @@ export function AddCareForm({
   onCreated?: () => void;
 }) {
   const { createPlan } = useCareActions();
+  const t = useT();
 
   const [type, setType] = useState<CareType>(preselectedType ?? "feeding");
   const [title, setTitle] = useState("");
@@ -121,15 +117,17 @@ export function AddCareForm({
 
   const handleSave = useCallback(async () => {
     if (repeatType === "weekdays" && weekdays.length === 0) {
-      Alert.alert("Select days", "Pick at least one day of the week.");
+      const t = getT();
+      Alert.alert(t.care.selectDays, t.care.selectDaysBody);
       return;
     }
 
     setSaving(true);
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      // The title is optional; without one the activity is named after its type.
-      const typeLabel = CARE_TYPES.find((ct) => ct.value === type)?.label ?? "Activity";
+      // The title is optional; without one the activity is named after its type,
+      // in the language the app is in.
+      const typeLabel = getT().care.types[type] ?? getT().care.activity;
       await createPlan({
         petId,
         type,
@@ -149,14 +147,15 @@ export function AddCareForm({
       onCreated?.();
       onClose();
     } catch {
-      Alert.alert("Error", "Failed to create care plan. Try again.");
+      const t = getT();
+      Alert.alert(t.common.error, t.care.createFailed);
       setSaving(false);
     }
   }, [petId, title, time, type, repeatType, weekdays, remindBefore, remindersOn, createPlan, onClose, onCreated]);
 
   return (
     <View className="flex-1">
-      <SheetHeader title="New Activity" onBack={onClose} onClose={onClose} />
+      <SheetHeader title={t.care.newActivity} onBack={onClose} onClose={onClose} />
 
       <ScrollView
         className="flex-1"
@@ -164,7 +163,11 @@ export function AddCareForm({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <SheetCard icon="shape-outline" title="Activity Type" subtitle="Choose what your pet needs">
+        <SheetCard
+          icon="shape-outline"
+          title={t.care.activityType}
+          subtitle={t.care.activityTypeHint}
+        >
           <ChoiceGrid
             items={CARE_TYPES}
             perRow={3}
@@ -172,7 +175,7 @@ export function AddCareForm({
               <ChoiceTile
                 key={ct.value}
                 icon={ct.icon}
-                label={ct.label}
+                label={t.care.types[ct.value]}
                 selected={ct.value === type}
                 onPress={() => setType(ct.value)}
               />
@@ -180,38 +183,40 @@ export function AddCareForm({
           />
         </SheetCard>
 
-        <SheetCard icon="pencil-outline" title="Title" subtitle="Add a short description (optional)">
+        <SheetCard icon="pencil-outline" title={t.care.title} subtitle={t.care.titleHint}>
           <SheetTextField
             icon="note-text-outline"
             value={title}
             onChangeText={setTitle}
-            placeholder="e.g. Breakfast, Evening walk…"
+            placeholder={t.care.titlePlaceholder}
             maxLength={100}
-            accessibilityLabel="Title"
+            accessibilityLabel={t.care.title}
           />
         </SheetCard>
 
         <SheetCard
           icon="clock-outline"
-          title="Time"
-          subtitle="When should it happen?"
+          title={t.care.time}
+          subtitle={t.care.timeHint}
           accessory={
             <View className="rounded-full border border-line px-2.5 py-1">
-              <Text className="text-caption font-medium text-text-secondary">24h</Text>
+              <Text className="text-caption font-medium text-text-secondary">
+                {t.common.hours24}
+              </Text>
             </View>
           }
         >
           <TimeStepper value={time} onChange={setTime} />
         </SheetCard>
 
-        <SheetCard icon="calendar-sync-outline" title="Repeat" subtitle="How often should we do this?">
+        <SheetCard icon="calendar-sync-outline" title={t.care.repeat} subtitle={t.care.repeatHint}>
           <View className="flex-row gap-2.5">
-            {REPEAT_OPTIONS.map((opt) => (
+            {REPEAT_OPTIONS.map((option) => (
               <ChoicePill
-                key={opt.value}
-                label={opt.label}
-                selected={opt.value === repeatType}
-                onPress={() => setRepeatType(opt.value)}
+                key={option}
+                label={t.care.repeatOptions[option]}
+                selected={option === repeatType}
+                onPress={() => setRepeatType(option)}
               />
             ))}
           </View>
@@ -222,13 +227,13 @@ export function AddCareForm({
               exiting={FadeOut.duration(120)}
               className="mt-3 flex-row gap-1.5"
             >
-              {DAY_LABELS.map((label, i) => {
+              {t.dates.weekdaysShort.map((label, i) => {
                 const isActive = weekdays.includes(i);
                 return (
                   <Pressable
                     key={i}
                     accessibilityRole="button"
-                    accessibilityLabel={label}
+                    accessibilityLabel={t.dates.weekdaysLong[i]}
                     accessibilityState={{ selected: isActive }}
                     onPress={() => toggleWeekday(i)}
                     className={`aspect-square flex-1 items-center justify-center rounded-full border ${
@@ -236,6 +241,8 @@ export function AddCareForm({
                     }`}
                   >
                     <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
                       className={`text-[12px] font-semibold ${
                         isActive ? "text-white" : "text-text-secondary"
                       }`}
@@ -251,8 +258,8 @@ export function AddCareForm({
 
         <SheetCard
           icon={remindersOn ? "bell-outline" : "bell-off-outline"}
-          title="Reminder"
-          subtitle="Get notified when it's time"
+          title={t.care.reminder}
+          subtitle={t.care.reminderHint}
         >
           <ReminderToggle value={remindersOn} onChange={setRemindersOn} />
           {remindersOn && (
@@ -261,7 +268,7 @@ export function AddCareForm({
               exiting={FadeOut.duration(120)}
               className="mt-3"
             >
-              <FieldLabel>Heads-up</FieldLabel>
+              <FieldLabel>{t.care.headsUp}</FieldLabel>
               <RemindBeforeSelect
                 type={type}
                 repeat={repeat}
@@ -277,15 +284,15 @@ export function AddCareForm({
         ) : (
           <TipCard
             icon="bell-off-outline"
-            title="No reminders for this activity"
-            body="You won't get notified when it's due."
+            title={t.care.noRemindersTitle}
+            body={t.care.noRemindersBody}
           />
         )}
       </ScrollView>
 
       <SheetFooter>
         <PrimaryButton
-          label="Save"
+          label={t.common.save}
           onPress={handleSave}
           loading={saving}
           icon="checkmark"

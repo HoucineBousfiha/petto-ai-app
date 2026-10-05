@@ -17,17 +17,14 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, SheetCard, type SheetIconName } from "@/components/sheet";
 import { useApi } from "@/hooks/use-api";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
+import { getT, useT } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { getUserImageUrl } from "@/utils/imagekit";
 
 // Static for now: there's no assistant usage or billing backend yet.
 const DAILY_MESSAGE_LIMIT = 25;
 const MESSAGES_USED_TODAY = 0;
-
-const MONTH_LABELS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
 
 const AVATAR_SIZE = 84;
 
@@ -44,14 +41,16 @@ export default function ProfileScreen() {
   const { apiFetch } = useApi();
   const insets = useSafeAreaInsets();
   const { colors, shadows } = useTheme();
+  const t = useT();
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [editNameVisible, setEditNameVisible] = useState(false);
 
   const handleSignOut = useCallback(() => {
-    Alert.alert("Sign out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
+    const t = getT();
+    Alert.alert(t.profile.signOut, t.profile.signOutConfirm, [
+      { text: t.common.cancel, style: "cancel" },
       {
-        text: "Sign out",
+        text: t.profile.signOut,
         style: "destructive",
         onPress: () => void unregisterDevice(apiFetch).finally(() => signOut()),
       },
@@ -59,29 +58,31 @@ export default function ProfileScreen() {
   }, [signOut, apiFetch]);
 
   const handleDeleteAccount = useCallback(() => {
+    const t = getT();
     Alert.alert(
-      "Delete account?",
-      "This will permanently delete your account, all your pets, and all associated data. This cannot be undone.",
+      t.profile.deleteTitle,
+      t.profile.deleteBody,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t.common.cancel, style: "cancel" },
         {
-          text: "Delete my account",
+          text: t.profile.deleteConfirm,
           style: "destructive",
           onPress: () => {
             Alert.alert(
-              "Are you absolutely sure?",
-              "This action is permanent and cannot be reversed.",
+              t.profile.sureTitle,
+              t.profile.sureBody,
               [
-                { text: "Cancel", style: "cancel" },
+                { text: t.common.cancel, style: "cancel" },
                 {
-                  text: "Yes, delete everything",
+                  text: t.profile.sureConfirm,
                   style: "destructive",
                   onPress: async () => {
                     setDeletingAccount(true);
                     try {
                       await user?.delete();
                     } catch (err) {
-                      Alert.alert("Error", (err as Error).message);
+                      Alert.alert(t.common.error, t.common.pleaseTryAgain);
+                      console.warn("[profile] Deleting the account failed:", (err as Error).message);
                       setDeletingAccount(false);
                       return;
                     }
@@ -116,9 +117,9 @@ export default function ProfileScreen() {
         label: signInAccount.providerTitle(),
         icon: "account-key-outline" as const,
       })
-    : { label: "Email", icon: "email-outline" as const };
+    : { label: t.profile.email, icon: "email-outline" as const };
   const memberSince = user?.createdAt
-    ? `${MONTH_LABELS[user.createdAt.getMonth()]} ${user.createdAt.getFullYear()}`
+    ? t.dates.monthYear(user.createdAt.getMonth(), user.createdAt.getFullYear())
     : null;
 
   return (
@@ -128,14 +129,14 @@ export default function ProfileScreen() {
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}
             className="h-10 w-10 items-center justify-center active:opacity-70"
           >
-            <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
+            <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
           </Pressable>
           <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
-            Account
+            {t.profile.title}
           </Text>
           <View className="h-10 w-10" />
         </View>
@@ -170,7 +171,7 @@ export default function ProfileScreen() {
               )}
             </View>
             <Text numberOfLines={1} className="mt-3 text-h2 font-bold text-text-primary">
-              {fullName || "Pet Parent"}
+              {fullName || t.profile.petParent}
             </Text>
             {email ? (
               <Text numberOfLines={1} className="mt-0.5 text-caption text-text-secondary">
@@ -179,52 +180,66 @@ export default function ProfileScreen() {
             ) : null}
             <View className="mt-3 flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint px-3 py-1.5">
               <MaterialCommunityIcons name="gift-outline" size={14} color={colors.primary} />
-              <Text className="text-[12px] font-semibold leading-4 text-primary">Free plan</Text>
+              <Text className="text-[12px] font-semibold leading-4 text-primary">
+                {t.profile.freePlan}
+              </Text>
             </View>
           </View>
 
-          <SectionLabel>Today</SectionLabel>
+          <SectionLabel>{t.profile.today}</SectionLabel>
           <MessageUsageCard used={MESSAGES_USED_TODAY} limit={DAILY_MESSAGE_LIMIT} />
 
-          <SectionLabel>Subscription & billing</SectionLabel>
+          <SectionLabel>{t.profile.billingSection}</SectionLabel>
           <View
             className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
             style={shadows.card}
           >
-            <DetailRow icon="gift-outline" label="Subscription" value="Free" />
+            <DetailRow icon="gift-outline" label={t.profile.subscription} value={t.profile.free} />
             <RowDivider />
-            <DetailRow icon="receipt-text-outline" label="Billing history" value="No payments yet" />
+            <DetailRow
+              icon="receipt-text-outline"
+              label={t.profile.billingHistory}
+              value={t.profile.noPayments}
+            />
           </View>
 
-          <SectionLabel>Account</SectionLabel>
+          <SectionLabel>{t.profile.accountSection}</SectionLabel>
           <View
             className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
             style={shadows.card}
           >
             <DetailRow
               icon="account-outline"
-              label="Name"
-              value={fullName || "Add your name"}
+              label={t.profile.name}
+              value={fullName || t.profile.addName}
               onPress={() => setEditNameVisible(true)}
             />
             <RowDivider />
             <DetailRow
               icon={signInMethod.icon}
-              label="Signed in with"
+              label={t.profile.signedInWith}
               value={signInMethod.label}
             />
             {memberSince ? (
               <>
                 <RowDivider />
-                <DetailRow icon="calendar-heart" label="Member since" value={memberSince} />
+                <DetailRow
+                  icon="calendar-heart"
+                  label={t.profile.memberSince}
+                  value={memberSince}
+                />
               </>
             ) : null}
           </View>
 
           <View className="mt-8 gap-3">
-            <SecondaryButton label="Sign out" icon="log-out-outline" onPress={handleSignOut} />
             <SecondaryButton
-              label="Delete account"
+              label={t.profile.signOut}
+              icon="log-out-outline"
+              onPress={handleSignOut}
+            />
+            <SecondaryButton
+              label={t.profile.deleteAccount}
               icon="trash-outline"
               tone="danger"
               onPress={handleDeleteAccount}
@@ -254,11 +269,12 @@ function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
   const left = Math.max(0, limit - used);
   const percent = Math.min(100, (used / limit) * 100);
   const { colors } = useTheme();
+  const t = useT();
   return (
     <SheetCard
       icon="chat-processing-outline"
-      title="Assistant messages"
-      subtitle="Your daily allowance resets every day"
+      title={t.profile.assistantMessages}
+      subtitle={t.profile.allowanceResets}
       accessory={
         <Text className="text-caption text-text-secondary">
           <Text className="text-h3 font-bold text-text-primary">{used}</Text> / {limit}
@@ -267,7 +283,7 @@ function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
     >
       <View
         accessibilityRole="progressbar"
-        accessibilityLabel="Assistant messages used today"
+        accessibilityLabel={t.profile.usedToday}
         accessibilityValue={{ min: 0, max: limit, now: used }}
         className="h-2.5 overflow-hidden rounded-full bg-tint-line"
       >
@@ -275,17 +291,19 @@ function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
       </View>
       <View className="mt-3 flex-row items-center justify-between">
         <Text className="text-caption text-text-secondary">
-          {left === 1 ? "1 message left today" : `${left} messages left today`}
+          {t.profile.messagesLeft(left)}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open the assistant"
+          accessibilityLabel={t.profile.openAssistant}
           onPress={() => router.push("/(tabs)/assistant" as never)}
           hitSlop={8}
           className="flex-row items-center gap-0.5 active:opacity-70"
         >
-          <Text className="text-caption font-semibold text-primary">Ask the assistant</Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+          <Text className="text-caption font-semibold text-primary">
+            {t.profile.askAssistant}
+          </Text>
+          <Ionicons name={FORWARD_CHEVRON} size={14} color={colors.primary} />
         </Pressable>
       </View>
     </SheetCard>
@@ -305,10 +323,11 @@ function DetailRow({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityLabel={`${label}, ${value}`}
+      accessibilityLabel={t.common.labelValue(label, value)}
       disabled={!onPress}
       onPress={onPress}
       className="flex-row items-center py-3 active:opacity-80"
@@ -322,7 +341,7 @@ function DetailRow({
       </Text>
       {onPress && (
         <Ionicons
-          name="chevron-forward"
+          name={FORWARD_CHEVRON}
           size={18}
           color={colors.textMuted}
           style={{ marginLeft: 4 }}

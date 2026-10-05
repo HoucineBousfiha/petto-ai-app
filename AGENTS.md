@@ -74,6 +74,17 @@ PETTO supports Light, Dark and System appearance (picked in `src/app/settings.ts
 - **Photos and illustrations** stay the same in both modes. If text or controls sit on a bright image, add a dark-mode scrim (`experimental_backgroundImage` gradient) so they stay readable.
 - The `design/` files show light mode only. Build dark mode from the tokens rather than inventing new colours.
 
+## Languages — required for every feature
+
+PETTO speaks English, French and Arabic. The first launch takes the device's language and keeps it (English if the device's isn't one of the three); after that only Settings (`src/app/settings.tsx`) changes it. **Every new or changed string must be translated into all three, and every screen must work right to left, even when the task doesn't mention it.** The owner cares most that the Arabic is correct.
+
+- **No hardcoded text.** Every label, placeholder, alert, accessibility label and error goes through `const t = useT()` from `@/i18n` (`getT()` outside a component, e.g. in an alert raised from a callback). Add the key to `src/i18n/messages/en.ts`, then to `fr.ts` and `ar.ts`; they're typed against English, so a missing key fails the typecheck.
+- **Anything with a number or a name is a function**, so each language handles its grammar: Arabic counts take a singular, a dual, a plural (3–10) and an accusative singular (11–99) via `arabicCount` in `src/i18n/plural.ts`, and its dual changes after a preposition ("ساعتان", but "قبل ساعتين"). Write Modern Standard Arabic with Western digits; French uses "vous", 24-hour time and decimal commas. Don't build sentences by joining fragments.
+- **Dates and times** come from `t.dates` (`time`, `dayMonth`, `weekdayDayMonth`, `monthYear`, `leadTime`…), never from hand-made month arrays or `toLocale*`. Pass `locale={t.dates.pickerLocale}` to iOS `DateTimePicker`.
+- **Saved values stay in English** (species, sex, activity level, grooming). Show them with `translateValue(t.petFacts.species, value)`; take the choices from `src/utils/pet-details.ts`. What the owner types (names, activity titles, notes) is shown as typed.
+- **Right to left**: Arabic restarts the app with `I18nManager.forceRTL`, so flexbox, margins, padding and `left`/`right` flip by themselves. What doesn't flip, use `@/i18n/direction` for: arrow icons (`BACK_CHEVRON`, `FORWARD_CHEVRON`, `FORWARD_ARROW`), `translateX` animations and swipe gestures (`READING_DIRECTION`), and horizontal ScrollView offsets (`offsetFromStart`, since Android reports them from the left). Clocks and numbers read left to right: give a row of digits `style={{ direction: "ltr" }}`.
+- **The server words things too.** It reads the app's language from the `X-Petto-Language` header (`requestLanguage()` in `src/server/http.ts`) for suggestions and AI output, and from `users.language` for reminders. Server copy also comes from `src/i18n/messages`, so keep those files free of React Native imports.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
@@ -87,7 +98,8 @@ When building or modifying a UI screen:
 2. **Take a simulator screenshot** — after each round of changes, use the simulator screenshot tool to capture the current state of the screen in the running app.
 3. **Compare and iterate** — compare the screenshot against the design file. If the UI does not match the design, identify the differences (spacing, colors, typography, alignment, component structure, etc.), make corrections, and take another screenshot. **Repeat this loop until the implementation matches the provided design.**
 4. **Check dark mode too** — switch to Dark (Settings, or `xcrun simctl ui <udid> appearance dark` while the app is on System) and screenshot again. Look for unreadable text, white or light surfaces that didn't switch, invisible borders or icons, and bright images without a scrim. Then switch back.
-5. **Do not declare the task done** until the simulator screenshot closely matches the design provided by the app owner *and* the screen reads well in dark mode. Pixel-perfection is not required, but layout, visual hierarchy, colors, and component structure must match.
+5. **Check Arabic too** — switch to العربية in Settings (the app restarts right to left) and screenshot again. Look for English left behind, arrows pointing the wrong way, swipes or slides going the wrong way, and text that overflows. Then switch back.
+6. **Do not declare the task done** until the simulator screenshot closely matches the design provided by the app owner *and* the screen reads well in dark mode and in Arabic. Pixel-perfection is not required, but layout, visual hierarchy, colors, and component structure must match.
 
 The user runs the dev server — never start it yourself. If the simulator is not available or the app is not running, ask the user to start it before beginning the visual QA loop.
 

@@ -16,23 +16,17 @@ import { TabTransitionView } from "@/components/TabTransitionView";
 import { usePets } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useCareLogs, type CareLogData, type DateRange } from "@/hooks/use-care";
+import { useT, type Messages } from "@/i18n";
 import { useTheme } from "@/theme";
 
 function toCardStatus(status: string): CareActivityStatus {
   return status === "skipped" || status === "missed" ? status : "completed";
 }
 
-function formatTime(dateStr: string): string {
+function formatTime(dateStr: string, t: Messages): string {
   const d = new Date(dateStr);
-  const h = d.getHours();
-  const m = d.getMinutes();
-  const period = h >= 12 ? "PM" : "AM";
-  const displayH = h % 12 || 12;
-  return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+  return t.dates.time(d.getHours(), d.getMinutes());
 }
-
-const SHORT_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function toDateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -43,32 +37,32 @@ function parseDateKey(dateKey: string): Date {
   return new Date(y, m - 1, d);
 }
 
-function withYearIfNotThisYear(label: string, date: Date): string {
-  return date.getFullYear() === new Date().getFullYear() ? label : `${label}, ${date.getFullYear()}`;
+function isThisYear(date: Date): boolean {
+  return date.getFullYear() === new Date().getFullYear();
 }
 
 /** "Mon, Sep 22", plus the year when it isn't this year. */
-function formatFullDate(dateKey: string): string {
+function formatFullDate(dateKey: string, t: Messages): string {
   const date = parseDateKey(dateKey);
-  return withYearIfNotThisYear(
-    `${SHORT_DAYS[date.getDay()]}, ${SHORT_MONTHS[date.getMonth()]} ${date.getDate()}`,
-    date,
-  );
+  return t.dates.weekdayDayMonth(date, !isThisYear(date));
 }
 
 /** "Sep 22", plus the year when it isn't this year. */
-function formatShortDate(dateKey: string): string {
+function formatShortDate(dateKey: string, t: Messages): string {
   const date = parseDateKey(dateKey);
-  return withYearIfNotThisYear(`${SHORT_MONTHS[date.getMonth()]} ${date.getDate()}`, date);
+  return t.dates.dayMonth(date, !isThisYear(date));
 }
 
-function formatRange(range: DateRange): string {
+function formatRange(range: DateRange, t: Messages): string {
   return range.from === range.to
-    ? formatFullDate(range.from)
-    : `${formatShortDate(range.from)} – ${formatShortDate(range.to)}`;
+    ? formatFullDate(range.from, t)
+    : t.dates.range(formatShortDate(range.from, t), formatShortDate(range.to, t));
 }
 
-function groupByDate(logs: CareLogData[]): { date: string; label: string; logs: CareLogData[] }[] {
+function groupByDate(
+  logs: CareLogData[],
+  t: Messages,
+): { date: string; label: string; logs: CareLogData[] }[] {
   const groups = new Map<string, CareLogData[]>();
 
   for (const log of logs) {
@@ -83,7 +77,7 @@ function groupByDate(logs: CareLogData[]): { date: string; label: string; logs: 
 
   return Array.from(groups.entries()).map(([date, items]) => ({
     date,
-    label: formatFullDate(date),
+    label: formatFullDate(date, t),
     logs: items,
   }));
 }
@@ -92,6 +86,7 @@ export default function HistoryScreen() {
   const { pets } = usePets();
   const { activePetId } = useActivePet();
   const { colors } = useTheme();
+  const t = useT();
 
   const currentPet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
@@ -108,10 +103,10 @@ export default function HistoryScreen() {
 
   const { logs, loading, error, refetch } = useCareLogs(currentPet?.id ?? null, range);
 
-  const grouped = useMemo(() => groupByDate(logs), [logs]);
+  const grouped = useMemo(() => groupByDate(logs, t), [logs, t]);
 
   const hasLogs = logs.length > 0;
-  const rangeLabel = range ? formatRange(range) : "";
+  const rangeLabel = range ? formatRange(range, t) : "";
 
   return (
     <ScreenBackground>
@@ -119,10 +114,10 @@ export default function HistoryScreen() {
         <SafeAreaView className="flex-1" edges={["top"]}>
           {/* Header */}
           <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
-            <Text className="text-h1 font-bold text-text-primary">History</Text>
+            <Text className="text-h1 font-bold text-text-primary">{t.history.title}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Open calendar"
+              accessibilityLabel={t.history.openCalendar}
               accessibilityState={{ selected: !!range }}
               onPress={() => setDatePickerVisible(true)}
               className={`flex-row items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 active:opacity-80 ${
@@ -135,7 +130,7 @@ export default function HistoryScreen() {
                 color={range ? colors.onPrimary : colors.clay}
               />
               <Text className={`text-[13px] font-bold ${range ? "text-on-primary" : "text-clay"}`}>
-                Calendar
+                {t.history.calendar}
               </Text>
             </Pressable>
           </View>
@@ -148,7 +143,7 @@ export default function HistoryScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Showing ${rangeLabel}. Show all history`}
+                accessibilityLabel={t.history.showingRange(rangeLabel)}
                 onPress={() => setRange(null)}
                 hitSlop={6}
                 className="flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint py-1.5 pl-3 pr-2 active:opacity-80"
@@ -172,14 +167,14 @@ export default function HistoryScreen() {
             <View className="flex-1 items-center justify-center px-8">
               <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
               <Text className="mt-4 text-h2 font-semibold text-text-primary">
-                Something went wrong
+                {t.common.somethingWentWrong}
               </Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={refetch}
                 className="mt-4 rounded-full bg-primary px-6 py-2.5"
               >
-                <Text className="text-button font-medium text-white">Retry</Text>
+                <Text className="text-button font-medium text-white">{t.common.retry}</Text>
               </Pressable>
             </View>
           ) : !hasLogs && range ? (
@@ -188,19 +183,22 @@ export default function HistoryScreen() {
                 <Ionicons name="calendar-outline" size={40} color={colors.primary} />
               </View>
               <Text className="mt-5 text-h2 font-semibold text-text-primary">
-                Nothing logged
+                {t.history.nothingLogged}
               </Text>
               <Text className="mt-2 text-center text-body text-text-secondary">
                 {range.from === range.to
-                  ? `No completed or skipped activities on ${rangeLabel}.`
-                  : `No completed or skipped activities from ${formatShortDate(range.from)} to ${formatShortDate(range.to)}.`}
+                  ? t.history.nothingOn(rangeLabel)
+                  : t.history.nothingBetween(
+                      formatShortDate(range.from, t),
+                      formatShortDate(range.to, t),
+                    )}
               </Text>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setRange(null)}
                 className="mt-6 rounded-full bg-primary px-6 py-2.5 active:opacity-80"
               >
-                <Text className="text-button font-medium text-white">Show all history</Text>
+                <Text className="text-button font-medium text-white">{t.history.showAll}</Text>
               </Pressable>
             </View>
           ) : !hasLogs ? (
@@ -209,10 +207,10 @@ export default function HistoryScreen() {
                 <Ionicons name="time-outline" size={40} color={colors.primary} />
               </View>
               <Text className="mt-5 text-h2 font-semibold text-text-primary">
-                No history yet
+                {t.history.noHistory}
               </Text>
               <Text className="mt-2 text-center text-body text-text-secondary">
-                {"Completed and skipped care activities\nwill appear here."}
+                {t.history.noHistoryBody}
               </Text>
             </View>
           ) : (
@@ -231,7 +229,7 @@ export default function HistoryScreen() {
                       <CareActivityCard
                         type={log.type}
                         title={log.title}
-                        time={formatTime(log.scheduledAt)}
+                        time={formatTime(log.scheduledAt, t)}
                         status={toCardStatus(log.status)}
                         note={log.notes}
                         dimFinished={false}

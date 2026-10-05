@@ -13,18 +13,21 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { useCareSuggestions, useCareActions } from "@/hooks/use-care";
 import { useCareTypeIcons } from "@/theme/care-types";
+import { useT, type Messages } from "@/i18n";
+import { FORWARD_ARROW } from "@/i18n/direction";
 import type { CareType } from "@/server/care/types";
 import { useTheme } from "@/theme";
 
 export default function RoutineSetupScreen() {
   const { colors } = useTheme();
+  const t = useT();
   const careTypeIcons = useCareTypeIcons();
   const { petId, name, photoUrl } = useLocalSearchParams<{
     petId: string;
     name: string;
     photoUrl?: string;
   }>();
-  const petName = name || "your pet";
+  const petName = name || t.common.yourPet;
   const { suggestions, loading, error, refetch } = useCareSuggestions(petId ?? null);
   const { acceptSuggestions, dismissSuggestions } = useCareActions();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -97,7 +100,7 @@ export default function RoutineSetupScreen() {
         <SafeAreaView className="flex-1 items-center justify-center" edges={["top", "bottom"]}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text className="mt-4 text-body text-text-secondary">
-            Preparing suggestions for {petName}...
+            {t.routineSetup.preparing(petName)}
           </Text>
         </SafeAreaView>
       </ScreenBackground>
@@ -111,10 +114,10 @@ export default function RoutineSetupScreen() {
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top", "bottom"]}>
           <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
           <Text className="mt-4 text-h2 font-semibold text-text-primary">
-            Something went wrong
+            {t.common.somethingWentWrong}
           </Text>
           <Text className="mt-2 text-center text-body text-text-secondary">
-            {error}
+            {t.common.checkConnection}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -122,7 +125,7 @@ export default function RoutineSetupScreen() {
             className="mt-6 rounded-full bg-primary px-8 py-3"
           >
             <Text className="text-button font-medium text-white">
-              Skip for now
+              {t.common.skipForNow}
             </Text>
           </Pressable>
         </SafeAreaView>
@@ -142,11 +145,10 @@ export default function RoutineSetupScreen() {
           {/* Header */}
           <View className="px-5 pb-2 pt-6">
             <Text className="text-h1 font-bold text-text-primary">
-              Let{"'"}s set up {petName}{"'"}s routine
+              {t.routineSetup.title(petName)}
             </Text>
             <Text className="mt-2 text-body text-text-secondary">
-              We suggest these care activities based on {petName}{"'"}s profile.
-              Select what works for you.
+              {t.routineSetup.subtitle(petName)}
             </Text>
           </View>
 
@@ -161,7 +163,10 @@ export default function RoutineSetupScreen() {
                   key={suggestion.id}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: isSelected }}
-                  accessibilityLabel={`${suggestion.title} at ${formatTime(suggestion.suggestedTime)}`}
+                  accessibilityLabel={t.routineSetup.itemLabel(
+                    suggestion.title,
+                    formatTime(suggestion.suggestedTime, t),
+                  )}
                   onPress={() => toggleSelection(suggestion.id)}
                   className="mb-3 flex-row items-center rounded-card bg-card px-4 py-4"
                   style={{
@@ -189,7 +194,7 @@ export default function RoutineSetupScreen() {
                       {suggestion.title}
                     </Text>
                     <Text className="text-caption text-text-secondary">
-                      {formatTime(suggestion.suggestedTime)} · {formatRepeat(suggestion.repeatRule)}
+                      {formatTime(suggestion.suggestedTime, t)} · {formatRepeat(suggestion.repeatRule, t)}
                     </Text>
                   </View>
                   <View
@@ -213,11 +218,11 @@ export default function RoutineSetupScreen() {
         {/* Bottom actions */}
         <View className="px-5 pb-6">
           <PrimaryButton
-            label={`Add selected (${selected.size})`}
+            label={t.routineSetup.addSelected(selected.size)}
             onPress={handleAddSelected}
             loading={saving}
             disabled={selected.size === 0}
-            icon="arrow-forward"
+            icon={FORWARD_ARROW}
           />
           <Pressable
             accessibilityRole="button"
@@ -225,7 +230,7 @@ export default function RoutineSetupScreen() {
             className="mt-3 items-center py-3"
           >
             <Text className="text-button font-medium text-text-secondary">
-              Skip for now
+              {t.common.skipForNow}
             </Text>
           </Pressable>
         </View>
@@ -234,25 +239,21 @@ export default function RoutineSetupScreen() {
   );
 }
 
-function formatTime(time: string): string {
+function formatTime(time: string, t: Messages): string {
   const [h, m] = time.split(":").map(Number);
-  const period = h >= 12 ? "PM" : "AM";
-  const displayH = h % 12 || 12;
-  return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+  return t.dates.time(h, m);
 }
 
-function formatRepeat(rule: { type: string; weekdays?: number[] }): string {
+function formatRepeat(rule: { type: string; weekdays?: number[] }, t: Messages): string {
   switch (rule.type) {
     case "daily":
-      return "Daily";
+      return t.routineSetup.repeat.daily;
     case "once":
-      return "Once";
-    case "weekdays": {
-      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      return rule.weekdays?.map((d) => days[d]).join(", ") ?? "Weekly";
-    }
+      return t.routineSetup.repeat.once;
+    case "weekdays":
+      return rule.weekdays ? t.dates.weekdayList(rule.weekdays) : t.routineSetup.repeat.weekly;
     case "interval":
-      return "Repeating";
+      return t.routineSetup.repeat.repeating;
     default:
       return "";
   }

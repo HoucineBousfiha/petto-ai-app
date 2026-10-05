@@ -14,6 +14,8 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import type { Pet } from "@/hooks/use-pets";
+import { useT } from "@/i18n";
+import { offsetFromStart } from "@/i18n/direction";
 import { ON_PHOTO, useTheme, withAlpha } from "@/theme";
 import { PET_PORTRAITS, usePetArt } from "@/theme/pet-art";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
@@ -38,9 +40,26 @@ function rangeFor(index: number) {
   return [(index - 1) * STEP, index * STEP, (index + 1) * STEP];
 }
 
-/** Scrolls the carousel so card `index` is centred. */
-export function scrollToCard(ref: AnimatedRef<Animated.ScrollView>, index: number, animated = true) {
-  ref.current?.scrollTo({ x: index * STEP, animated });
+/** How far the carousel scrolls from its first card to its last. */
+function maxScroll(cardCount: number) {
+  "worklet";
+  return Math.max(0, (cardCount - 1) * STEP);
+}
+
+/**
+ * Scrolls the carousel so card `index` of `cardCount` (the add card included)
+ * is centred.
+ */
+export function scrollToCard(
+  ref: AnimatedRef<Animated.ScrollView>,
+  index: number,
+  cardCount: number,
+  animated = true,
+) {
+  // The content is the cards plus an inset either side that adds up to one
+  // screen less one card, so the viewport-less width is the last card's offset.
+  const x = offsetFromStart(index * STEP, maxScroll(cardCount) + SCREEN_WIDTH, SCREEN_WIDTH);
+  ref.current?.scrollTo({ x, animated });
 }
 
 /* ──────────────────────────────────────────────────────────────
@@ -71,9 +90,13 @@ export function PetCarousel({
   onAddPet: () => void;
 }) {
   const placed = useRef(false);
+  const cardCount = pets.length + 1;
 
+  // Measured from the first card, which is at the right in Arabic.
   const onScroll = useAnimatedScrollHandler((event) => {
-    scrollX.set(event.contentOffset.x);
+    scrollX.set(
+      offsetFromStart(event.contentOffset.x, event.contentSize.width, event.layoutMeasurement.width),
+    );
   });
 
   // The centre card changes mid-swipe, so the panel below follows the finger.
@@ -87,7 +110,7 @@ export function PetCarousel({
   // A tapped side card comes to the centre; a centred one opens.
   const pressCard = (index: number, open: () => void) => {
     if (index === focusedIndex) open();
-    else scrollToCard(scrollRef, index);
+    else scrollToCard(scrollRef, index, cardCount);
   };
 
   return (
@@ -105,7 +128,7 @@ export function PetCarousel({
       onLayout={() => {
         if (placed.current) return;
         placed.current = true;
-        scrollToCard(scrollRef, initialIndex, false);
+        scrollToCard(scrollRef, initialIndex, cardCount, false);
         scrollX.set(initialIndex * STEP);
       }}
     >
@@ -168,9 +191,10 @@ function PortraitCard({
   onPress: () => void;
 }) {
   const { colors, shadows } = useTheme();
+  const t = useT();
   const art = usePetArt(pet.species);
   const photo = getPetImageUrl(pet.photoUrl, "portrait");
-  const details = formatPetDetails(pet);
+  const details = formatPetDetails(pet, t);
 
   const ink = photo ? ON_PHOTO.text : colors.textPrimary;
   const inkSoft = photo ? ON_PHOTO.textSoft : colors.textSecondary;
@@ -181,8 +205,10 @@ function PortraitCard({
     <View className="flex-1" style={[{ borderRadius: CARD_RADIUS }, shadows.hero]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[pet.name, details, active ? "active pet" : null].filter(Boolean).join(", ")}
-        accessibilityHint={focused ? "Opens their full profile" : "Brings them to the front"}
+        accessibilityLabel={[pet.name, details, active ? t.pets.activePet : null]
+          .filter(Boolean)
+          .join(", ")}
+        accessibilityHint={focused ? t.pets.opensProfile : t.pets.bringsToFront}
         onPress={onPress}
         className="flex-1 overflow-hidden active:opacity-95"
         style={{ borderRadius: CARD_RADIUS, backgroundColor: art.wash }}
@@ -232,7 +258,7 @@ function PortraitCard({
             >
               <View className="h-[8px] w-[8px] rounded-full bg-success" />
               <Text className="text-[12px] font-bold" style={{ color: ink }}>
-                Active
+                {t.pets.active}
               </Text>
             </Animated.View>
           ) : null}
@@ -264,11 +290,12 @@ function PortraitCard({
 
 function AddPetCard({ focused, onPress }: { focused: boolean; onPress: () => void }) {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Add a new pet"
-      accessibilityHint={focused ? undefined : "Brings it to the front"}
+      accessibilityLabel={t.pets.addNewPet}
+      accessibilityHint={focused ? undefined : t.pets.bringsItToFront}
       onPress={onPress}
       className="flex-1 items-center justify-center rounded-[32px] border-2 border-dashed border-primary-light bg-card/60 px-6 active:opacity-80"
     >
@@ -276,9 +303,9 @@ function AddPetCard({ focused, onPress }: { focused: boolean; onPress: () => voi
       <View className="mt-6 h-12 w-12 items-center justify-center rounded-full bg-primary">
         <Ionicons name="add" size={26} color={colors.onPrimary} />
       </View>
-      <Text className="mt-4 text-h2 font-bold text-text-primary">Add a new pet</Text>
+      <Text className="mt-4 text-h2 font-bold text-text-primary">{t.pets.addNewPet}</Text>
       <Text className="mt-1 text-center text-caption text-text-secondary">
-        Every pet gets their own care routine and reminders.
+        {t.pets.addNewPetBody}
       </Text>
     </Pressable>
   );

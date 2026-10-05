@@ -9,6 +9,7 @@ import {
   notifications,
   pets,
   pushTokens,
+  users,
 } from "../db/schema";
 import {
   checkReminderStillDue,
@@ -16,6 +17,7 @@ import {
   type PlannedReminder,
 } from "../care/reminders";
 import { addDaysToDate, resolveTimeZone, utcToZonedParts } from "../care/timezone";
+import { toLanguage } from "../language";
 import type { CarePlan } from "../care/types";
 import {
   CARE_REMINDER_CHANNEL_ID,
@@ -267,9 +269,15 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
   const now = new Date();
 
   const [row] = await db
-    .select({ plan: carePlans, petName: pets.name, petArchivedAt: pets.archivedAt })
+    .select({
+      plan: carePlans,
+      petName: pets.name,
+      petArchivedAt: pets.archivedAt,
+      language: users.language,
+    })
     .from(carePlans)
     .innerJoin(pets, eq(pets.id, carePlans.petId))
+    .leftJoin(users, eq(users.clerkId, carePlans.userId))
     .where(eq(carePlans.id, reminder.planId));
   if (!row || row.petArchivedAt) return { status: "skipped", reason: "plan_removed" };
 
@@ -310,6 +318,8 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     type: plan.type,
     activityTitle: plan.title,
     dueTime: check.due.time,
+    // Worded in the language the owner's app last reported; English until it does.
+    language: toLanguage(row.language) ?? undefined,
     headsUp,
   };
   const copy = buildReminderCopy(copyInput);

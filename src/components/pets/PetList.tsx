@@ -4,15 +4,17 @@ import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { ActionRow } from "@/components/sheet";
 import type { Pet } from "@/hooks/use-pets";
+import { useT } from "@/i18n";
+import { FORWARD_CHEVRON_MCI } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { usePetArt } from "@/theme/pet-art";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
 import {
-  capitalize,
   formatPetAge,
   formatPetDetails,
   formatWeight,
   petTypeIcon,
+  translateValue,
 } from "@/utils/pet-details";
 
 /**
@@ -32,6 +34,7 @@ export function PetList({
   onMakeActive: (pet: Pet) => void;
   onAddPet: () => void;
 }) {
+  const t = useT();
   return (
     <Animated.View entering={FadeIn.duration(180)} className="gap-2.5 px-5 pt-2">
       {pets.map((pet) => (
@@ -43,7 +46,7 @@ export function PetList({
           onMakeActive={() => onMakeActive(pet)}
         />
       ))}
-      <ActionRow dashed icon="plus" title="Add a new pet" onPress={onAddPet} />
+      <ActionRow dashed icon="plus" title={t.pets.addNewPet} onPress={onAddPet} />
     </Animated.View>
   );
 }
@@ -60,20 +63,23 @@ function PetListRow({
   onMakeActive: () => void;
 }) {
   const { colors, shadows } = useTheme();
-  const details = formatPetDetails(pet);
+  const t = useT();
+  const details = formatPetDetails(pet, t);
   const weight = formatWeight(pet.weightKg);
   const sex = pet.sex?.toLowerCase();
   const facts = [
-    formatPetAge(pet.birthdate),
-    weight && `${weight} kg`,
-    sex === "male" || sex === "female" ? capitalize(sex) : "",
+    formatPetAge(pet.birthdate, t),
+    weight && t.common.weight(weight),
+    sex === "male" || sex === "female" ? translateValue(t.petFacts.sex, sex) : "",
   ].filter(Boolean);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[pet.name, details, ...facts, active ? "active pet" : null].filter(Boolean).join(", ")}
-      accessibilityHint="Opens their full profile"
+      accessibilityLabel={[pet.name, details, ...facts, active ? t.pets.activePet : null]
+        .filter(Boolean)
+        .join(", ")}
+      accessibilityHint={t.pets.opensProfile}
       onPress={onPress}
       className="flex-row items-center rounded-[20px] border border-card-line bg-card p-3 active:opacity-90"
       style={shadows.card}
@@ -97,21 +103,26 @@ function PetListRow({
       {active ? (
         <View className="ml-2 flex-row items-center gap-1.5 rounded-full bg-success-light px-2.5 py-1">
           <View className="h-[7px] w-[7px] rounded-full bg-success" />
-          <Text className="text-[12px] font-semibold text-success-text">Active</Text>
+          <Text className="text-[12px] font-semibold text-success-text">{t.pets.active}</Text>
         </View>
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Show ${pet.name} on Home`}
+          accessibilityLabel={t.pets.showOnHome(pet.name)}
           onPress={onMakeActive}
           hitSlop={6}
           className="ml-2 flex-row items-center gap-1 rounded-full border border-line bg-field px-2.5 py-1.5 active:opacity-70"
         >
           <MaterialCommunityIcons name="home-outline" size={14} color={colors.primary} />
-          <Text className="text-[12px] font-semibold text-primary">Make active</Text>
+          <Text className="text-[12px] font-semibold text-primary">{t.pets.makeActive}</Text>
         </Pressable>
       )}
-      <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} style={{ marginLeft: 4 }} />
+      <MaterialCommunityIcons
+        name={FORWARD_CHEVRON_MCI}
+        size={20}
+        color={colors.textMuted}
+        style={{ marginLeft: 4 }}
+      />
     </Pressable>
   );
 }

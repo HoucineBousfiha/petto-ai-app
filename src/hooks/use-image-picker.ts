@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
+import { getT } from "@/i18n";
 import { useApi } from "./use-api";
 import { uploadImageToImageKit } from "@/utils/imagekit";
 
@@ -32,20 +33,16 @@ export function useImagePicker() {
       if (type === "camera") {
         const { status } = await ImagePicker.requestCameraPermissionsAsync();
         if (status !== "granted") {
-          Alert.alert(
-            "Camera access needed",
-            "Please enable camera access in your device settings.",
-          );
+          const t = getT();
+          Alert.alert(t.photo.cameraNeeded, t.photo.cameraNeededBody);
           return false;
         }
       } else {
         const { status } =
           await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== "granted") {
-          Alert.alert(
-            "Photo access needed",
-            "Please enable photo library access in your device settings.",
-          );
+          const t = getT();
+          Alert.alert(t.photo.photosNeeded, t.photo.photosNeededBody);
           return false;
         }
       }
@@ -132,7 +129,8 @@ export function useImagePicker() {
       try {
         return await uploadImage(uri, folder);
       } catch {
-        Alert.alert("Upload failed", "Could not upload the image. Please try again.");
+        const t = getT();
+        Alert.alert(t.photo.uploadFailed, t.photo.uploadFailedBody);
         return null;
       }
     },

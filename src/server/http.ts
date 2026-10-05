@@ -1,5 +1,6 @@
 import { type ZodSchema } from "zod";
 import { authenticateRequest, AuthError, type AuthenticatedUser } from "./auth";
+import { DEFAULT_LANGUAGE, LANGUAGE_HEADER, toLanguage, type Language } from "./language";
 
 type ApiContext = {
   user: AuthenticatedUser;
@@ -7,6 +8,11 @@ type ApiContext = {
 };
 
 type ApiHandler = (ctx: ApiContext, request: Request) => Promise<Response>;
+
+/** The language the app is in, for anything worded for the owner; English when it doesn't say. */
+export function requestLanguage(request: Request): Language {
+  return toLanguage(request.headers.get(LANGUAGE_HEADER)) ?? DEFAULT_LANGUAGE;
+}
 
 export function jsonResponse(data: unknown, status = 200) {
   return Response.json(data, { status });

@@ -4,6 +4,8 @@ import { useApi } from "@/hooks/use-api";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
+import { getT, useT, type Messages } from "@/i18n";
+import { FORWARD_CHEVRON, READING_DIRECTION } from "@/i18n/direction";
 import { getPetImageUrl, getUserImageUrl } from "@/utils/imagekit";
 import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
 import { useTheme, type ThemeColors } from "@/theme";
@@ -64,11 +66,15 @@ function iconToneColors(tone: IconTone, colors: ThemeColors) {
   }
 }
 
+type MenuText = Messages["menu"];
+/** The menu's messages that are plain text, for a row's label and description. */
+type MenuTextKey = { [K in keyof MenuText]: MenuText[K] extends string ? K : never }[keyof MenuText];
+
 type MenuItem = {
   icon: keyof typeof Ionicons.glyphMap;
-  label: string;
+  label: MenuTextKey;
   /** Names what a merged entry now holds, e.g. Settings' appearance and units. */
-  description?: string;
+  description?: MenuTextKey;
   tone: IconTone;
   /** Rows without one are placeholders until their screen exists. */
   href?: Href;
@@ -78,60 +84,60 @@ type MenuItem = {
 };
 
 type MenuSection = {
-  title: string;
+  title: keyof MenuText["sections"];
   items: MenuItem[];
 };
 
 const SECTIONS: MenuSection[] = [
   {
-    title: "Pet Care",
+    title: "petCare",
     items: [
       {
         icon: "heart-outline",
-        label: "My Pets",
+        label: "myPets",
         tone: "primary",
         href: "/pets",
       },
       {
         icon: "medkit-outline",
-        label: "Health Records",
-        description: "Records and care history",
+        label: "healthRecords",
+        description: "healthRecordsHint",
         tone: "success",
         comingSoon: true,
       },
     ],
   },
   {
-    title: "App",
+    title: "app",
     items: [
       {
         icon: "notifications-outline",
-        label: "Notifications",
+        label: "notifications",
         tone: "accent",
         href: "/notifications",
         showsUnreadCount: true,
       },
       {
         icon: "settings-outline",
-        label: "Settings",
-        description: "Appearance, units, language",
+        label: "settings",
+        description: "settingsHint",
         tone: "neutral",
         href: "/settings",
       },
     ],
   },
   {
-    title: "Support",
+    title: "support",
     items: [
       {
         icon: "help-circle-outline",
-        label: "Help & Support",
-        description: "FAQ, contact and about",
+        label: "help",
+        description: "helpHint",
         tone: "neutral",
       },
       {
         icon: "star-outline",
-        label: "Rate Petto",
+        label: "rate",
         tone: "accent",
       },
     ],
@@ -159,6 +165,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
   const [openCount, setOpenCount] = useState(0);
   const progress = useSharedValue(0);
   const { colors } = useTheme();
+  const t = useT();
 
   const openMenu = useCallback(() => {
     setOpenCount((c) => c + 1);
@@ -184,15 +191,16 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
     return () => subscription.remove();
   }, [visible]);
 
+  // The drawer comes in from the start edge: the left, or the right in Arabic.
   const drawerStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: -DRAWER_WIDTH * (1 - progress.value) },
+      { translateX: -DRAWER_WIDTH * (1 - progress.value) * READING_DIRECTION },
     ],
   }));
 
   const contentStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: DRAWER_WIDTH * progress.value },
+      { translateX: DRAWER_WIDTH * progress.value * READING_DIRECTION },
       { scale: 1 - 0.04 * progress.value },
     ],
     borderRadius: 24 * progress.value,
@@ -230,7 +238,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
           {children}
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Close menu"
+            accessibilityLabel={t.menu.close}
             onPress={closeMenu}
             pointerEvents={visible ? "auto" : "none"}
             style={[
@@ -265,6 +273,7 @@ function DrawerBody({
   const { pets } = usePets();
   const { activePetId, setActivePetId } = useActivePet();
   const { colors } = useTheme();
+  const t = useT();
   // The same pet Home shows.
   const activePet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
@@ -286,10 +295,11 @@ function DrawerBody({
   };
 
   const handleSignOut = useCallback(() => {
-    Alert.alert("Sign out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
+    const t = getT();
+    Alert.alert(t.menu.signOut, t.menu.signOutConfirm, [
+      { text: t.common.cancel, style: "cancel" },
       {
-        text: "Sign out",
+        text: t.menu.signOut,
         style: "destructive",
         onPress: () => {
           onClose();
@@ -306,16 +316,16 @@ function DrawerBody({
     user?.fullName ??
     user?.firstName ??
     user?.primaryEmailAddress?.emailAddress ??
-    "Your profile";
+    t.menu.yourProfile;
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
       <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
-        <Text className="text-h1 font-bold text-text-primary">Menu</Text>
+        <Text className="text-h1 font-bold text-text-primary">{t.menu.title}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close menu"
+          accessibilityLabel={t.menu.close}
           onPress={onClose}
           hitSlop={10}
           className="h-9 w-9 items-center justify-center rounded-full bg-surface active:opacity-70"
@@ -329,11 +339,11 @@ function DrawerBody({
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
       >
         <Text className="mb-2 mt-3 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary">
-          Account
+          {t.menu.account}
         </Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open your profile"
+          accessibilityLabel={t.menu.openProfile}
           onPress={handleProfilePress}
           className="mb-2.5 flex-row items-center rounded-card border border-card-line bg-card px-4 py-4 active:opacity-90"
         >
@@ -365,7 +375,7 @@ function DrawerBody({
               </Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+          <Ionicons name={FORWARD_CHEVRON} size={20} color={colors.textMuted} />
         </Pressable>
 
         {activePet ? (
@@ -381,7 +391,7 @@ function DrawerBody({
         {SECTIONS.map((section) => (
           <View key={section.title} className="mb-5">
             <Text className="mb-2 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary">
-              {section.title}
+              {t.menu.sections[section.title]}
             </Text>
             <View className="overflow-hidden rounded-card border border-card-line bg-card">
               {section.items.map((item, idx) => {
@@ -393,6 +403,7 @@ function DrawerBody({
                     : undefined;
                 const { href, comingSoon } = item;
                 const tone = iconToneColors(item.tone, colors);
+                const label = t.menu[item.label];
                 return (
                   <View key={item.label}>
                     {idx > 0 && <View className="ml-[60px] h-px bg-card-line" />}
@@ -400,10 +411,10 @@ function DrawerBody({
                       accessibilityRole="button"
                       accessibilityLabel={
                         comingSoon
-                          ? `${item.label}, coming soon`
+                          ? t.common.withComingSoon(label)
                           : trailing
-                            ? `${item.label}, ${trailing} unread`
-                            : item.label
+                            ? t.menu.unreadLabel(label, trailing)
+                            : label
                       }
                       accessibilityState={{ disabled: !!comingSoon }}
                       disabled={comingSoon}
@@ -419,15 +430,13 @@ function DrawerBody({
                         <Ionicons name={item.icon} size={18} color={tone.fg} />
                       </View>
                       <View className={`ml-3 flex-1 ${comingSoon ? "opacity-50" : ""}`}>
-                        <Text className="text-body font-medium text-text-primary">
-                          {item.label}
-                        </Text>
+                        <Text className="text-body font-medium text-text-primary">{label}</Text>
                         {item.description ? (
                           <Text
                             numberOfLines={1}
                             className="text-[12px] leading-[16px] text-text-secondary"
                           >
-                            {item.description}
+                            {t.menu[item.description]}
                           </Text>
                         ) : null}
                       </View>
@@ -441,12 +450,12 @@ function DrawerBody({
                       {comingSoon ? (
                         <View className="rounded-full border border-tint-line bg-tint px-2.5 py-1">
                           <Text className="text-[11px] font-semibold leading-[14px] text-primary">
-                            Coming soon
+                            {t.common.comingSoon}
                           </Text>
                         </View>
                       ) : (
                         <Ionicons
-                          name="chevron-forward"
+                          name={FORWARD_CHEVRON}
                           size={18}
                           color={colors.textMuted}
                         />
@@ -461,12 +470,12 @@ function DrawerBody({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Sign out"
+          accessibilityLabel={t.menu.signOut}
           onPress={handleSignOut}
           className="mt-1 flex-row items-center justify-center rounded-card border border-card-line bg-card px-4 py-3.5 active:opacity-80"
         >
           <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-          <Text className="ml-2 text-body font-semibold text-danger">Sign out</Text>
+          <Text className="ml-2 text-body font-semibold text-danger">{t.menu.signOut}</Text>
         </Pressable>
 
         <Text className="mt-6 text-center text-caption text-text-secondary">
@@ -523,9 +532,10 @@ function ActivePetCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const { colors } = useTheme();
+  const t = useT();
   const otherPets = pets.filter((p) => p.id !== activePet.id);
   const canSwitch = otherPets.length > 0;
-  const details = formatPetDetails(activePet);
+  const details = formatPetDetails(activePet, t);
 
   return (
     <Animated.View
@@ -534,8 +544,8 @@ function ActivePetCard({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Active pet, ${[activePet.name, details].filter(Boolean).join(", ")}`}
-        accessibilityHint={canSwitch ? "Shows your other pets to switch to" : undefined}
+        accessibilityLabel={t.menu.activePetLabel([activePet.name, details].filter(Boolean).join(", "))}
+        accessibilityHint={canSwitch ? t.menu.showOtherPets : undefined}
         accessibilityState={{ expanded, disabled: !canSwitch }}
         disabled={!canSwitch}
         onPress={() => setExpanded((v) => !v)}
@@ -544,7 +554,7 @@ function ActivePetCard({
         <PetAvatar pet={activePet} size={48} active />
         <View className="ml-3 flex-1">
           <Text className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-            Active pet
+            {t.menu.activePet}
           </Text>
           <Text numberOfLines={1} className="text-h3 font-semibold text-text-primary">
             {activePet.name}
@@ -557,7 +567,7 @@ function ActivePetCard({
         </View>
         {canSwitch && (
           <View className="ml-2 flex-row items-center gap-1 rounded-full bg-card px-2.5 py-1.5">
-            <Text className="text-[12px] font-semibold text-primary">Switch</Text>
+            <Text className="text-[12px] font-semibold text-primary">{t.menu.switch}</Text>
             <Ionicons
               name={expanded ? "chevron-up" : "chevron-down"}
               size={14}
@@ -570,12 +580,12 @@ function ActivePetCard({
       {expanded && (
         <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
           {otherPets.map((pet) => {
-            const petDetails = formatPetDetails(pet);
+            const petDetails = formatPetDetails(pet, t);
             return (
               <Pressable
                 key={pet.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Switch to ${pet.name}`}
+                accessibilityLabel={t.menu.switchTo(pet.name)}
                 onPress={() => onSwitch(pet.id)}
                 className="flex-row items-center border-t border-primary-light px-4 py-3 active:opacity-80"
               >

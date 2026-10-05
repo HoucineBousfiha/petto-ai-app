@@ -2,6 +2,8 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 import type { SheetIconName } from "./SheetLayout";
+import { useT } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 /** A choice shown as an icon over its label, in an even grid (activity types, pet types). */
@@ -239,7 +241,7 @@ export function SelectRow({
       <Text className="ml-3 flex-1 text-body font-medium text-text-primary">{label}</Text>
       {badge}
       <Ionicons
-        name={expanded ? "chevron-down" : "chevron-forward"}
+        name={expanded ? "chevron-down" : FORWARD_CHEVRON}
         size={18}
         color={colors.textSecondary}
       />
@@ -250,10 +252,11 @@ export function SelectRow({
 /** "✨ Suggested", for the option the app recommends. */
 export function SuggestedBadge() {
   const { colors } = useTheme();
+  const t = useT();
   return (
     <View className="mr-2 flex-row items-center gap-1 rounded-full bg-card px-2 py-0.5">
       <Ionicons name="sparkles" size={10} color={colors.accent} />
-      <Text className="text-[11px] font-semibold text-accent-text">Suggested</Text>
+      <Text className="text-[11px] font-semibold text-accent-text">{t.care.suggested}</Text>
     </View>
   );
 }
@@ -363,7 +366,7 @@ export function ActionRow({
       )}
       {trailing === "chevron" && (
         <Ionicons
-          name="chevron-forward"
+          name={FORWARD_CHEVRON}
           size={18}
           color={dashed ? colors.primary : colors.textMuted}
         />
@@ -433,7 +436,7 @@ export function Stepper({
   return (
     <View className="flex-row items-center rounded-full border border-card-line bg-well p-1">
       <CircleIconButton
-        icon="chevron-back"
+        icon={BACK_CHEVRON}
         label={previousLabel}
         onPress={onPrevious}
         disabled={previousDisabled}
@@ -448,7 +451,7 @@ export function Stepper({
         {children}
       </Pressable>
       <CircleIconButton
-        icon="chevron-forward"
+        icon={FORWARD_CHEVRON}
         label={nextLabel}
         onPress={onNext}
         disabled={nextDisabled}

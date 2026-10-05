@@ -1,0 +1,884 @@
+// French. Typed against en.ts: a missing or extra key fails the typecheck.
+// Shared with the server: keep it free of React Native imports.
+
+import type { CareType } from "@/server/care/types";
+import { frenchCount } from "../plural";
+import { isWalk, type Messages } from "./en";
+
+const WEEKDAYS_SHORT = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const WEEKDAYS_LONG = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const MONTHS_SHORT = [
+  "janv.", "févr.", "mars", "avr.", "mai", "juin",
+  "juil.", "août", "sept.", "oct.", "nov.", "déc.",
+];
+const MONTHS_LONG = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+];
+
+const ONE_DAY = 24 * 60;
+
+/** French writes 24-hour time: 18:30 → "18:30". */
+function time(hours: number, minutes: number): string {
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** "22 sept.", or "22 sept. 2025" with the year. */
+function dayMonth(date: Date, withYear = false): string {
+  const label = `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+  return withYear ? `${label} ${date.getFullYear()}` : label;
+}
+
+/** 15 → "15 min", 60 → "1 heure", 90 → "1 h 30", 1440 → "1 jour". */
+function leadTime(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes % ONE_DAY === 0) return frenchCount(minutes / ONE_DAY, "# jour", "# jours");
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (rest === 0) return frenchCount(hours, "# heure", "# heures");
+  return `${hours} h ${String(rest).padStart(2, "0")}`;
+}
+
+/** "de Max", but "d'Oscar": "de" elides before a vowel or a silent h. */
+function de(name: string): string {
+  return /^[aeiouyhàâäéèêëîïôöûüœ]/i.test(name) ? `d'${name}` : `de ${name}`;
+}
+
+/** French decimals take a comma: "12.5" → "12,5". */
+function decimal(value: string): string {
+  return value.replace(".", ",");
+}
+
+const CARE_TYPES: Record<CareType, string> = {
+  feeding: "Repas",
+  medication: "Médicament",
+  exercise: "Exercice",
+  grooming: "Toilettage",
+  appointment: "Rendez-vous",
+  custom: "Autre",
+};
+
+export const fr: Messages = {
+  languageName: "Français",
+
+  common: {
+    cancel: "Annuler",
+    save: "Enregistrer",
+    done: "Terminé",
+    clear: "Effacer",
+    delete: "Supprimer",
+    back: "Retour",
+    goBack: "Revenir en arrière",
+    next: "Suivant",
+    close: "Fermer",
+    continue: "Continuer",
+    retry: "Réessayer",
+    tryAgain: "Réessayer",
+    skipForNow: "Passer pour l'instant",
+    error: "Erreur",
+    somethingWentWrong: "Un problème est survenu",
+    pleaseTryAgain: "Un problème est survenu. Veuillez réessayer.",
+    checkConnection: "Vérifiez votre connexion et réessayez.",
+    couldntSave: "Enregistrement impossible",
+    notSet: "Non renseigné",
+    comingSoon: "Bientôt",
+    withComingSoon: (label: string) => `${label}, bientôt disponible`,
+    selectDate: "Choisir une date",
+    selectTime: "Choisir une heure",
+    yourPet: "votre animal",
+    nameRequired: "Nom requis",
+    giveYourPetAName: "Veuillez donner un nom à votre animal.",
+    kg: "kg",
+    weight: (kg: string) => `${decimal(kg)} kg`,
+    labelValue: (label: string, value: string) => `${label}, ${value}`,
+    hours24: "24 h",
+    petLimitTitle: "Limite d'animaux atteinte",
+    petLimitBody: (limit: number) =>
+      `Vous avez atteint la limite de ${limit} animaux de l'offre gratuite.`,
+  },
+
+  dates: {
+    weekdaysShort: WEEKDAYS_SHORT,
+    weekdaysLong: WEEKDAYS_LONG,
+    weekdaysNarrow: ["D", "L", "M", "M", "J", "V", "S"],
+    monthsLong: MONTHS_LONG,
+    today: "Aujourd'hui",
+    tomorrow: "Demain",
+    yesterday: "Hier",
+    time,
+    dayMonth,
+    weekdayDay: (weekday: string, day: number) => `${weekday} ${day}`,
+    weekdayDayMonth: (date: Date, withYear = false) =>
+      `${WEEKDAYS_SHORT[date.getDay()]} ${dayMonth(date, withYear)}`,
+    monthYear: (month: number, year: number) => `${MONTHS_LONG[month]} ${year}`,
+    weekdayList: (days: number[]) => days.map((d) => WEEKDAYS_SHORT[d]).join(", "),
+    range: (from: string, to: string) => `${from} – ${to}`,
+    daysAgo: (days: number) => {
+      if (days === 1) return "Hier";
+      if (days < 14) return `Il y a ${days} jours`;
+      if (days < 60) return `Il y a ${Math.floor(days / 7)} semaines`;
+      if (days < 365) return `Il y a ${Math.floor(days / 30)} mois`;
+      return frenchCount(Math.floor(days / 365), "Il y a # an", "Il y a # ans");
+    },
+    leadTime,
+    leadTimeBefore: (minutes: number) => `${leadTime(minutes)} avant`,
+    pickerLocale: "fr_FR",
+  },
+
+  tabs: {
+    home: "Accueil",
+    assistant: "Assistant",
+    history: "Historique",
+  },
+
+  auth: {
+    logo: "Logo Petto",
+    tagline: "Votre nouvel allié\nintelligent pour votre animal",
+    continueWithEmail: "Continuer avec l'e-mail",
+    continueWithGoogle: "Continuer avec Google",
+    continueWithApple: "Continuer avec Apple",
+    termsPrefix: "En continuant, vous acceptez nos\n",
+    terms: "Conditions d'utilisation",
+    and: " et notre ",
+    privacy: "Politique de confidentialité",
+    termsSuffix: ".",
+  },
+
+  onboarding: {
+    steps: {
+      welcome: {
+        title: "Le compagnon du quotidien pour les soins de votre animal",
+        subtitle: "Soins, rappels, historique et une IA utile, réunis en un seul endroit.",
+        button: "Découvrir PETTO",
+      },
+      dailyCare: {
+        title: "Sachez ce dont votre animal a besoin aujourd'hui",
+        subtitle: "Voyez les soins du jour d'un coup d'œil et ne manquez aucun moment important.",
+        button: "Suivant",
+      },
+      reminders: {
+        title: "Ne manquez plus les moments importants",
+        subtitle: "Créez des rappels ponctuels ou récurrents adaptés à votre routine.",
+        button: "Suivant",
+      },
+      aiHistory: {
+        title: "Comprenez votre animal avec PETTO AI",
+        subtitle:
+          "Posez vos questions sur ses routines, ses soins du jour et son activité récente : PETTO connaît déjà son profil.",
+        button: "Suivant",
+      },
+      ready: {
+        title: "Prendre soin. Partager. Créer du lien.",
+        subtitle: "Tout est prêt pour intégrer PETTO au quotidien de votre animal.",
+        button: "C'est parti",
+      },
+    },
+    skip: "Passer",
+    skipLabel: "Passer l'introduction",
+  },
+
+  home: {
+    settingUpAccount: "Configuration de votre compte",
+    settingUpBody: "Cela ne prend généralement qu'un instant.",
+    openMenu: "Ouvrir le menu",
+    switchPet: (current: string) => `Changer d'animal, actuel : ${current}`,
+    notifications: "Notifications",
+    notificationsUnread: "Notifications, non lues",
+    from: "Du",
+    to: "Au",
+    clearRange: "Effacer la période",
+    backToToday: "Revenir à aujourd'hui",
+    openCalendar: "Ouvrir le calendrier",
+    calendar: "Calendrier",
+    filterBy: (label: string) => `Filtrer : ${label}`,
+    clearFilters: "Effacer tous les filtres",
+    clear: "Effacer",
+    nothingPlanned: "Rien de prévu pour l'instant",
+    addFirstActivity: (pet: string) => `Ajoutez la première activité de soin pour ${pet}.`,
+    quickAdd: {
+      feeding: "Repas",
+      walk: "Promenade",
+      medication: "Médicament",
+      vetVisit: "Visite véto",
+    },
+    addPreset: (label: string) => `Ajouter : ${label}`,
+    overdue: "En retard",
+    doneCount: (done: number, total: number) => `Terminé : ${done} sur ${total}`,
+    allDoneToday: "Tout est fait pour aujourd'hui !",
+    noActivitiesThisDay: "Aucune activité ce jour-là",
+    periods: {
+      morning: "Matin",
+      afternoon: "Après-midi",
+      evening: "Soir",
+    },
+    addCareActivity: "Ajouter une activité",
+    yourPets: "Vos animaux",
+    chooseWho: "Choisissez de qui vous vous occupez",
+    selectPet: (name: string) => `Choisir ${name}`,
+    addNewPet: "Ajouter un animal",
+    noReminder: "Sans rappel",
+    headsUpBefore: (lead: string) => `Rappel anticipé ${lead}`,
+    complete: "Terminer",
+    completeHint: "Marquer comme fait",
+    skip: "Passer",
+    skipHint: "Passer pour cette fois",
+    edit: "Modifier",
+    editHint: "Changer l'heure ou le rappel, ou la supprimer",
+    swipeDone: "Fait",
+    swipeSkip: "Passer",
+    swipeEdit: "Modifier",
+    pastDay: (ago: string) => `Jour passé · ${ago}`,
+    pastDayLabel: (date: string, ago: string) => `Jour passé affiché, ${date}, ${ago}`,
+    pastDayHint: "Ouvre le calendrier pour choisir un autre jour",
+    minutesLate: (minutes: number) => `${minutes} min de retard`,
+    hoursLate: (hours: number) => `${hours} h de retard`,
+    failedComplete: "Impossible de terminer l'activité. Veuillez réessayer.",
+    failedSkip: "Impossible de passer l'activité. Veuillez réessayer.",
+    failedDelete: "Impossible de supprimer l'activité. Veuillez réessayer.",
+  },
+
+  history: {
+    title: "Historique",
+    openCalendar: "Ouvrir le calendrier",
+    calendar: "Calendrier",
+    showingRange: (range: string) => `Affichage : ${range}. Afficher tout l'historique`,
+    nothingLogged: "Rien d'enregistré",
+    nothingOn: (day: string) => `Aucune activité terminée ou passée le ${day}.`,
+    nothingBetween: (from: string, to: string) =>
+      `Aucune activité terminée ou passée du ${from} au ${to}.`,
+    showAll: "Afficher tout l'historique",
+    noHistory: "Pas encore d'historique",
+    noHistoryBody: "Les activités de soin terminées ou passées\napparaîtront ici.",
+  },
+
+  assistant: {
+    title: "Assistant",
+    heading: "Assistant IA pour animaux",
+    body: "Posez vos questions sur la santé,\nle comportement et les soins de votre animal.",
+  },
+
+  notifications: {
+    title: "Notifications",
+    unreadCount: (n: number) => frenchCount(n, "# non lue", "# non lues"),
+    allRead: "Tout est lu",
+    caughtUp: "Tout est à jour",
+    caughtUpBody: "Les rappels de soins de vos animaux apparaîtront ici.",
+    clearAll: "Tout effacer",
+    readAll: "Tout lire",
+    read: "Lu",
+    unread: "Non lu",
+    clear: "Effacer",
+    clearAllTitle: "Effacer toutes les notifications ?",
+    clearAllBody: "Tout votre historique de notifications sera supprimé.",
+    updateFailed: "Impossible de mettre à jour la notification. Veuillez réessayer.",
+    clearFailed: "Impossible d'effacer la notification. Veuillez réessayer.",
+    readAllFailed: "Impossible de marquer vos notifications comme lues. Veuillez réessayer.",
+    clearAllFailed: "Impossible d'effacer vos notifications. Veuillez réessayer.",
+    rowLabel: (unread: boolean, headsUp: boolean, title: string, body: string) =>
+      `${unread ? "Non lue. " : ""}${headsUp ? "Rappel anticipé. " : ""}${title}. ${body}`,
+  },
+
+  profile: {
+    title: "Compte",
+    petParent: "Parent d'animal",
+    freePlan: "Offre gratuite",
+    today: "Aujourd'hui",
+    billingSection: "Abonnement et facturation",
+    subscription: "Abonnement",
+    free: "Gratuit",
+    billingHistory: "Historique de facturation",
+    noPayments: "Aucun paiement",
+    accountSection: "Compte",
+    name: "Nom",
+    addName: "Ajouter votre nom",
+    signedInWith: "Connexion via",
+    email: "E-mail",
+    memberSince: "Membre depuis",
+    signOut: "Se déconnecter",
+    signOutConfirm: "Voulez-vous vraiment vous déconnecter ?",
+    deleteAccount: "Supprimer le compte",
+    deleteTitle: "Supprimer le compte ?",
+    deleteBody:
+      "Votre compte, tous vos animaux et toutes les données associées seront définitivement supprimés. Cette action est irréversible.",
+    deleteConfirm: "Supprimer mon compte",
+    sureTitle: "Dernière confirmation",
+    sureBody: "Cette action est définitive et ne peut pas être annulée.",
+    sureConfirm: "Oui, tout supprimer",
+    assistantMessages: "Messages à l'assistant",
+    allowanceResets: "Votre quota se renouvelle chaque jour",
+    usedToday: "Messages à l'assistant utilisés aujourd'hui",
+    messagesLeft: (n: number) =>
+      frenchCount(n, "# message restant aujourd'hui", "# messages restants aujourd'hui"),
+    openAssistant: "Ouvrir l'assistant",
+    askAssistant: "Demander à l'assistant",
+  },
+
+  settings: {
+    title: "Paramètres",
+    appearance: "Apparence",
+    system: "Système",
+    light: "Clair",
+    dark: "Sombre",
+    appearanceLabel: (label: string) => `Apparence : ${label}`,
+    followsDevice: (dark: boolean) =>
+      `Suit votre appareil, actuellement en mode ${dark ? "sombre" : "clair"}.`,
+    staysFixed: (dark: boolean) =>
+      `PETTO reste en mode ${dark ? "sombre" : "clair"}, quel que soit le réglage de votre appareil.`,
+    language: "Langue",
+    languageHint: "PETTO s'adresse à vous dans votre langue : écrans, rappels et suggestions.",
+    restartTitle: "Redémarrer PETTO ?",
+    restartBody: "PETTO redémarre pour passer au français, qui se lit de gauche à droite.",
+    restart: "Redémarrer",
+    preferences: "Préférences",
+    units: "Unités",
+    about: "À propos",
+    version: "Version",
+  },
+
+  menu: {
+    title: "Menu",
+    close: "Fermer le menu",
+    account: "Compte",
+    openProfile: "Ouvrir votre profil",
+    yourProfile: "Votre profil",
+    sections: {
+      petCare: "Soins",
+      app: "Application",
+      support: "Assistance",
+    },
+    myPets: "Mes animaux",
+    healthRecords: "Dossiers de santé",
+    healthRecordsHint: "Dossiers et historique de soins",
+    notifications: "Notifications",
+    settings: "Paramètres",
+    settingsHint: "Apparence, unités, langue",
+    help: "Aide et assistance",
+    helpHint: "FAQ, contact et à propos",
+    rate: "Noter Petto",
+    unreadLabel: (label: string, count: string) => `${label}, ${count} non lues`,
+    signOut: "Se déconnecter",
+    signOutConfirm: "Voulez-vous vraiment vous déconnecter ?",
+    activePet: "Animal actif",
+    activePetLabel: (details: string) => `Animal actif, ${details}`,
+    showOtherPets: "Affiche vos autres animaux pour en changer",
+    switch: "Changer",
+    switchTo: (name: string) => `Passer à ${name}`,
+  },
+
+  pets: {
+    title: "Mes animaux",
+    count: (n: number) => frenchCount(n, "# animal", "# animaux"),
+    loadFailed: "Impossible de charger vos animaux",
+    noPets: "Aucun animal pour l'instant",
+    noPetsBody: "Ajoutez votre premier animal et PETTO créera une routine de soins sur mesure.",
+    addPet: "Ajouter un animal",
+    addNewPet: "Ajouter un animal",
+    addNewPetBody: "Chaque animal a sa propre routine de soins et ses rappels.",
+    cardView: "Vue en cartes",
+    listView: "Vue en liste",
+    deleteFailedTitle: "Suppression impossible",
+    deleteFailedBody: (name: string) => `${name} est toujours là. Veuillez réessayer.`,
+    deleteTitle: (name: string) => `Supprimer ${name} ?`,
+    deleteBody: (name: string) =>
+      `Le profil, les activités de soin et les rappels ${de(name)} seront supprimés. Cette action est irréversible.`,
+    active: "Actif",
+    activePet: "animal actif",
+    makeActive: "Activer",
+    showOnHome: (name: string) => `Afficher ${name} sur l'accueil`,
+    opensProfile: "Ouvre son profil complet",
+    bringsToFront: "L'amène au premier plan",
+    bringsItToFront: "L'amène au premier plan",
+    age: "Âge",
+    weight: "Poids",
+    sex: "Sexe",
+    about: (name: string) => `À propos ${de(name)}`,
+    deletePet: (name: string) => `Supprimer ${name}`,
+    editProfile: "Modifier le profil",
+    editPetProfile: (name: string) => `Modifier le profil ${de(name)}`,
+    profileTitle: "Profil de l'animal",
+    summarizedBy: "Résumé par PETTO",
+    details: "Détails",
+    detailsHint: "L'essentiel en un coup d'œil",
+    type: "Type",
+    breed: "Race",
+    birthday: "Date de naissance",
+    activityLevel: "Niveau d'activité",
+    healthDiet: "Santé et alimentation",
+    healthDietHint: "Son alimentation et ce qu'il faut éviter",
+    diet: "Alimentation",
+    allergies: "Allergies",
+    notes: "Notes",
+    notesHint: "Habitudes, antécédents, tout le reste",
+    noNotes: "Aucune note pour l'instant",
+    added: (date: string) => `Ajouté le ${date}`,
+  },
+
+  editPet: {
+    title: "Modifier le profil",
+    basics: "L'essentiel",
+    basicsHint: "Photo, nom et type",
+    changePhoto: "Changer la photo",
+    addPhoto: "Ajouter une photo",
+    removePhoto: "Retirer la photo",
+    name: "Nom",
+    namePlaceholder: "Le nom de votre animal",
+    petType: "Type d'animal",
+    otherTypePlaceholder: "ex. Lapin, hamster, tortue",
+    breed: "Race",
+    breedPlaceholder: "ex. Golden retriever",
+    details: "Détails",
+    detailsHint: "Sexe, âge, poids et énergie",
+    sex: "Sexe",
+    birthday: "Date de naissance",
+    birthdayLabel: (shown: string) => `Date de naissance : ${shown}`,
+    birthdayHint: "Ouvre un sélecteur pour choisir le mois et l'année",
+    monthAndYear: "Mois et année",
+    clearBirthday: "Effacer la date de naissance",
+    weight: "Poids",
+    weightLabel: "Poids en kilogrammes",
+    activityLevel: "Niveau d'activité",
+    healthDiet: "Santé et alimentation",
+    healthDietHint: "Son alimentation et ce qu'il faut éviter",
+    diet: "Alimentation",
+    dietPlaceholder: "ex. Croquettes deux fois par jour",
+    allergies: "Allergies",
+    allergiesPlaceholder: "ex. Poulet, pollen",
+    notes: "Notes",
+    notesHint: "Habitudes, antécédents, tout le reste",
+    notesPlaceholder: "ex. A peur de l'orage, adore les caresses sur le ventre…",
+    uploadFailedTitle: "Échec de l'envoi",
+    uploadFailedBody: "Impossible d'envoyer la photo. Veuillez réessayer.",
+    nameRequiredBody: "Votre animal a besoin d'un nom.",
+    checkWeightTitle: "Vérifiez le poids",
+    checkWeightBody: "Saisissez le poids en kilogrammes, par exemple 12,5.",
+  },
+
+  addPet: {
+    title: "Ajouter un animal",
+    info: "Infos",
+    tabs: {
+      describe: "Décrire",
+      form: "Formulaire",
+    },
+    describePlaceholder:
+      "ex. Max, golden retriever de 4 ans, mange deux fois par jour, se promène après le travail",
+    describePlaceholderShort: "ex. Max, golden retriever de 4 ans, mange deux fois par jour",
+    describeLabel: "Décrivez votre animal",
+    changePhoto: "Changer la photo",
+    removePhoto: "Retirer la photo",
+    addPhoto: "Ajouter une photo",
+    recognizeHint: "Aidez-nous à reconnaître votre animal",
+    tellUsMore: "Dites-nous-en plus",
+    tellUsMoreBody: "Décrivez votre animal avec un peu plus de détails.",
+    steps: {
+      basic: "Infos de base",
+      health: "Santé et soins",
+      routine: "Routine",
+      notes: "Notes",
+    },
+    stepLabel: (n: number, label: string, current: boolean, completed: boolean) =>
+      `Étape ${n} : ${label}${current ? ", en cours" : ""}${completed ? ", terminée" : ""}`,
+    basicInfo: "Informations de base",
+    petName: "Nom de l'animal",
+    petNamePlaceholder: "Comment s'appelle votre animal ?",
+    petType: "Type d'animal",
+    sex: "Sexe",
+    dateOfBirth: "Date de naissance",
+    selectBirthdate: "Choisir la date de naissance",
+    birthdateLabel: (date: string) => `Choisir la date de naissance : ${date}`,
+    healthCare: "Santé et soins",
+    breed: "Race",
+    breedPlaceholder: "ex. Golden retriever",
+    weight: "Poids",
+    activityLevel: "Niveau d'activité",
+    diet: "Alimentation",
+    dietPlaceholder: "ex. Croquettes deux fois par jour",
+    allergies: "Allergies",
+    allergiesPlaceholder: "ex. Poulet, pollen",
+    additionalNotes: "Notes complémentaires",
+    notes: "Notes",
+    notesPlaceholder: "Habitudes particulières, antécédents médicaux, jouets préférés...",
+    routineOptional:
+      "Facultatif : renseignez ce que vous savez et nous créerons une routine de soins.",
+    dailyRoutine: "Routine quotidienne",
+    mealsPerDay: "Repas par jour",
+    mealsLabel: (n: number) => `${n} repas`,
+    firstMealTime: "Heure du premier repas",
+    firstMealTimeLabel: (time: string) => `Heure du premier repas : ${time}`,
+    walksPerDay: "Promenades par jour",
+    playSessionsPerDay: "Séances de jeu par jour",
+    medication: "Médicaments",
+    takesMedication: "Suit un traitement",
+    medicationName: "Nom du médicament",
+    medicationPlaceholder: "ex. Comprimé antiparasitaire",
+    medicationTime: "Heure du médicament",
+    grooming: "Toilettage",
+    groomingFrequency: "Fréquence du toilettage",
+    vetVisit: "Visite vétérinaire",
+    upcomingVetVisit: "Prochaine visite vétérinaire",
+    vetVisitLabel: (date: string) => `Date de la visite vétérinaire : ${date}`,
+    createProfile: "Créer le profil",
+    choosePetType: "Choisir le type d'animal",
+    searchPetType: "Rechercher un type d'animal...",
+    clearSearch: "Effacer la recherche",
+    useCustomType: (type: string) => `Utiliser « ${type} »`,
+    understanding: "Nous découvrons\nvotre animal...",
+    extracting: "Notre IA extrait les informations\nimportantes de votre description.",
+    aiIllustration: "Robot IA analysant les informations de l'animal",
+    aiFailed: "Nous n'avons pas pu lire votre description. Veuillez réessayer.",
+    aiNotEnough:
+      "Nous n'avons pas trouvé assez de détails dans votre description. Réessayez avec plus d'informations.",
+    notSignedIn: "Vous n'êtes pas connecté. Veuillez vous reconnecter.",
+    saveFailed: "Un problème est survenu. Veuillez réessayer.",
+    editDetails: "Modifier les détails",
+    doneEditing: "Terminer les modifications",
+    resetChanges: "Annuler les modifications",
+    saveEdits: "Enregistrer les modifications",
+    meet: (name: string) => `Voici ${name}`,
+    age: "Âge",
+    activity: "Activité",
+    name: "Nom",
+    petNameShort: "Nom de l'animal",
+    species: "Espèce",
+    weightKg: "Poids (kg)",
+    addField: (label: string) => `Ajouter : ${label.toLowerCase()}...`,
+    addDiet: "Ajouter l'alimentation...",
+    addNotes: "Ajouter des notes...",
+    detailsUpdated: "Détails mis à jour",
+    createNamedProfile: (name: string) => `Créer le profil ${de(name)}`,
+    reviewHint: "Vérifiez et modifiez ce que vous voulez avant que nous créions le profil.",
+    goBackAndRetry: "Revenir et réessayer",
+    mealsPerDayShort: (n: number) => `${n} repas / jour`,
+  },
+
+  petDone: {
+    allSet: "Tout est prêt",
+    readyToHelp: (name: string) => `PETTO est prêt à vous aider à prendre soin\n${de(name)} chaque jour.`,
+    routineFromPreferences: (name: string) =>
+      `Nous avons créé la routine ${de(name)} selon vos préférences. Modifiable à tout moment.`,
+    routineFromDescription: (name: string) =>
+      `Nous avons préparé la routine ${de(name)} d'après votre description. Modifiable à tout moment.`,
+    todaysCare: "Soins du jour",
+    showLess: "Voir moins",
+    viewAll: "Tout voir",
+    settingUp: "Préparation des activités de soin...",
+    noActivities: "Aucune activité de soin pour l'instant. Vous pouvez en ajouter depuis l'accueil.",
+    askAiLabel: (name: string) => `Interroger PETTO AI sur la routine ${de(name)}`,
+    petto: "PETTO AI",
+    askAi: (name: string) => `Posez toutes vos questions sur la routine ${de(name)}.`,
+    goHome: (name: string) => `Aller à l'accueil ${de(name)}`,
+  },
+
+  routineSetup: {
+    preparing: (name: string) => `Préparation des suggestions pour ${name}...`,
+    title: (name: string) => `Préparons la routine ${de(name)}`,
+    subtitle: (name: string) =>
+      `Voici des activités de soin suggérées d'après le profil ${de(name)}. Choisissez celles qui vous conviennent.`,
+    itemLabel: (title: string, time: string) => `${title} à ${time}`,
+    addSelected: (n: number) => `Ajouter la sélection (${n})`,
+    repeat: {
+      daily: "Tous les jours",
+      once: "Une fois",
+      weekly: "Chaque semaine",
+      repeating: "Récurrent",
+    },
+  },
+
+  care: {
+    types: CARE_TYPES,
+    activity: "Activité",
+    status: {
+      overdue: "En retard",
+      snoozed: "Reporté",
+      moved: "Déplacé",
+      done: "Fait",
+      skipped: "Passé",
+      missed: "Manqué",
+    },
+    noReminder: "Sans rappel",
+    completed: "Terminé",
+    markComplete: "Marquer comme fait",
+    newActivity: "Nouvelle activité",
+    activityType: "Type d'activité",
+    activityTypeHint: "Choisissez ce dont votre animal a besoin",
+    title: "Titre",
+    titleHint: "Ajoutez une courte description (facultatif)",
+    titlePlaceholder: "ex. Petit-déjeuner, promenade du soir…",
+    time: "Heure",
+    timeHint: "À quel moment ?",
+    repeat: "Répétition",
+    repeatHint: "À quelle fréquence ?",
+    repeatOptions: {
+      daily: "Chaque jour",
+      weekdays: "Certains jours",
+      once: "Une fois",
+    },
+    reminder: "Rappel",
+    reminderHint: "Recevez une notification au bon moment",
+    headsUp: "Rappel anticipé",
+    noRemindersTitle: "Aucun rappel pour cette activité",
+    noRemindersBody: "Vous ne recevrez pas de notification à l'heure prévue.",
+    selectDays: "Choisissez des jours",
+    selectDaysBody: "Choisissez au moins un jour de la semaine.",
+    createFailed: "Impossible de créer l'activité. Réessayez.",
+    editActivity: "Modifier l'activité",
+    thisOneOnly: "Les modifications ne s'appliquent qu'à celle-ci",
+    oneTime: "Ponctuelle",
+    everyDay: "Tous les jours",
+    everyWeekdays: (days: number[]) => `Chaque ${days.map((d) => WEEKDAYS_SHORT[d]).join(", ")}`,
+    everyNDays: (n: number) => `Tous les ${n} jours`,
+    deleteActivity: "Supprimer cette activité",
+    removesOnlyThis: "Supprime uniquement celle-ci",
+    removesFromSchedule: "La retire de votre planning",
+    when: "Quand",
+    moveJustThis: "Déplacer uniquement celle-ci",
+    pickNewTime: "Choisissez un autre jour ou une autre heure",
+    day: "Jour",
+    backTo: (slot: string) => `Revenir à : ${slot}`,
+    moveBackTo: (slot: string) => `Remettre à : ${slot}`,
+    justThisOne: "Uniquement pour celle-ci",
+    whenToNotify: "Quand vous prévenir",
+    noReminderThisOne: "Aucun rappel pour celle-ci",
+    noReminderThisOneBody: "Vous ne recevrez pas de notification pour celle-ci.",
+    cantEdit: "Impossible de modifier cette activité",
+    cantEditBody: "Elle a été terminée, passée ou supprimée entre-temps.",
+    saveFailed: "Impossible d'enregistrer vos modifications. Réessayez.",
+    deleteTitle: "Supprimer cette activité ?",
+    deleteRepeating: (title: string, when: string) =>
+      `L'activité « ${title} » ${when} sera supprimée. Vos autres activités « ${title} » restent inchangées.`,
+    deleteOnce: (title: string, when: string) =>
+      `L'activité « ${title} » ${when} sera retirée de votre planning.`,
+    slot: (day: "today" | "tomorrow" | null, date: string, time: string) =>
+      `${day === "today" ? "aujourd'hui" : day === "tomorrow" ? "demain" : `le ${date}`} à ${time}`,
+    earlier: (minutes: number) => `${minutes} minutes plus tôt`,
+    later: (minutes: number) => `${minutes} minutes plus tard`,
+    timeLabel: (time: string) => `Heure, ${time}`,
+    timeHintPicker: "Ouvre un sélecteur pour choisir l'heure exacte",
+    dayBefore: "Jour précédent",
+    dayAfter: "Jour suivant",
+    dayLabel: (day: string) => `Jour, ${day}`,
+    dayHintPicker: "Ouvre un sélecteur pour choisir un jour",
+    remindMe: "Me rappeler",
+    noHeadsUp: "Sans rappel anticipé",
+    off: "Non",
+    headsUpLabel: (label: string) => `Rappel anticipé : ${label}`,
+    headsUpHint: "Affiche les choix de rappel anticipé",
+    suggested: "Suggéré",
+    leadSuggested: (lead: string) => `${lead}, suggéré`,
+    prep: (type: CareType, minutes: number): string => {
+      switch (type) {
+        case "feeding":
+          return "préparer la nourriture";
+        case "medication":
+          return "trouver la dose et une friandise pour la cacher";
+        case "exercise":
+          return "terminer ce que vous faites et vous préparer à sortir";
+        case "grooming":
+          return "sortir la brosse, les serviettes et le shampooing";
+        case "appointment":
+          return minutes >= ONE_DAY
+            ? "vous préparer, car certaines visites demandent d'être à jeun ou d'apporter un échantillon"
+            : "prendre la caisse de transport et le carnet de santé, puis partir";
+        default:
+          return "vous préparer";
+      }
+    },
+    oneReminder: "Un seul rappel, au bon moment",
+    oneReminderAt: (time: string) => `Un seul rappel à ${time}`,
+    headsUpTip: (lead: number, prep: string) =>
+      `Astuce : un rappel anticipé ${leadTime(lead)} avant vous laisse le temps de ${prep}.`,
+    headsUpThenReminder: (lead: number) => `Rappel anticipé ${leadTime(lead)} avant, puis votre rappel`,
+    headsUpAtThenReminder: (when: string, time: string) =>
+      `Rappel anticipé ${when}, puis votre rappel à ${time}`,
+    givesTimeTo: (prep: string) => `Vous laisse le temps de ${prep}.`,
+    headsUpAt: (time: string) => `à ${time}`,
+    headsUpNightBefore: (time: string) => `à ${time} la veille au soir`,
+    headsUpDayBefore: (time: string) => `la veille à ${time}`,
+  },
+
+  datePicker: {
+    selectDate: "Choisir une date",
+    selectEndDate: "Choisir la date de fin",
+    tapLastDay: "Touchez le dernier jour de la période",
+    tapDay: "Touchez un jour, ou deux pour une période",
+    previousMonth: "Mois précédent",
+    nextMonth: "Mois suivant",
+    today: "Aujourd'hui",
+    applyRange: "Appliquer la période",
+    applyDate: "Appliquer la date",
+  },
+
+  photo: {
+    addPhoto: "Ajouter une photo",
+    recognizeHint: "Aidez-nous à reconnaître votre animal",
+    takePhoto: "Prendre une photo",
+    useCamera: "Utiliser l'appareil photo",
+    chooseFromGallery: "Choisir dans la galerie",
+    pickExisting: "Choisir une photo existante",
+    cameraNeeded: "Accès à l'appareil photo requis",
+    cameraNeededBody: "Autorisez l'accès à l'appareil photo dans les réglages de votre appareil.",
+    photosNeeded: "Accès aux photos requis",
+    photosNeededBody: "Autorisez l'accès à la photothèque dans les réglages de votre appareil.",
+    uploadFailed: "Échec de l'envoi",
+    uploadFailedBody: "Impossible d'envoyer l'image. Veuillez réessayer.",
+    stages: {
+      reading: "Préparation…",
+      uploading: "Envoi…",
+      finalizing: "Finalisation…",
+      done: "Terminé !",
+    },
+  },
+
+  editName: {
+    title: "Modifier le nom",
+    subtitle: "Comment Petto vous salue",
+    yourName: "Votre nom",
+    shownOnAccount: "Affiché sur votre compte",
+    firstName: "Prénom",
+    lastName: "Nom",
+    lastNamePlaceholder: "Nom (facultatif)",
+    firstNameRequired: "Saisissez au moins votre prénom.",
+  },
+
+  petFacts: {
+    species: {
+      dog: "Chien",
+      cat: "Chat",
+      bird: "Oiseau",
+      fish: "Poisson",
+      rabbit: "Lapin",
+      hamster: "Hamster",
+      "guinea pig": "Cochon d'Inde",
+      turtle: "Tortue",
+      snake: "Serpent",
+      lizard: "Lézard",
+      frog: "Grenouille",
+      parrot: "Perroquet",
+      ferret: "Furet",
+      chinchilla: "Chinchilla",
+      hedgehog: "Hérisson",
+      horse: "Cheval",
+      pig: "Cochon",
+      goat: "Chèvre",
+      chicken: "Poule",
+      duck: "Canard",
+      reptile: "Reptile",
+      other: "Autre",
+    },
+    sex: {
+      male: "Mâle",
+      female: "Femelle",
+    },
+    activity: {
+      low: "Faible",
+      moderate: "Modéré",
+      high: "Élevé",
+    },
+    activityDescribed: {
+      low: "Calme",
+      moderate: "Actif",
+      high: "Très actif",
+    },
+    grooming: {
+      none: "Aucun",
+      weekly: "Hebdo",
+      biweekly: "Bimensuel",
+      monthly: "Mensuel",
+    },
+    ageMonths: (n: number) => `${n} mois`,
+    ageYears: (n: number) => frenchCount(n, "# an", "# ans"),
+    humanYears: (n: number) => `≈ ${n} ans humains`,
+  },
+
+  reminders: {
+    promptTitle: (name: string) => `Recevoir des rappels pour ${name} ?`,
+    promptBody: (name: string) =>
+      `Nous vous préviendrons quand il sera temps de nourrir ${name}, de sortir en promenade ou de donner un médicament, même quand PETTO est fermé.`,
+    notNow: "Plus tard",
+    turnOn: "Activer",
+    channelName: "Rappels de soins",
+    channelDescription:
+      "Repas, promenades, médicaments et rendez-vous à l'heure prévue, et les rappels anticipés que vous définissez",
+    yourPet: "votre animal",
+    due: (type: CareType, pet: string, activity: string): string => {
+      switch (type) {
+        case "feeding":
+          return `C'est l'heure de nourrir ${pet}`;
+        case "medication":
+          return `C'est l'heure du médicament ${de(pet)}`;
+        case "exercise":
+          return isWalk(activity)
+            ? `C'est l'heure de promener ${pet}`
+            : `C'est l'heure de l'exercice ${de(pet)}`;
+        case "grooming":
+          return `C'est l'heure du toilettage ${de(pet)}`;
+        case "appointment":
+          return `C'est l'heure du rendez-vous ${de(pet)}`;
+        default:
+          return `Rappel pour ${pet}`;
+      }
+    },
+    headsUp: (type: CareType, pet: string, activity: string, when: string): string => {
+      switch (type) {
+        case "feeding":
+          return `Le repas ${de(pet)} est ${when}`;
+        case "medication":
+          return `Le médicament ${de(pet)} est prévu ${when}`;
+        case "exercise":
+          return isWalk(activity)
+            ? `La promenade ${de(pet)} est ${when}`
+            : `L'exercice ${de(pet)} est ${when}`;
+        case "grooming":
+          return `Le toilettage ${de(pet)} est ${when}`;
+        case "appointment":
+          return `Le rendez-vous ${de(pet)} est ${when}`;
+        default:
+          return `Bientôt pour ${pet} : ${when}`;
+      }
+    },
+    inMinutes: (minutes: number) => `dans ${leadTime(minutes)}`,
+    tomorrow: "demain",
+    tip: (type: CareType, activity: string): string | null => {
+      switch (type) {
+        case "feeding":
+          return "Préparez la nourriture";
+        case "medication":
+          return "Préparez la dose";
+        case "exercise":
+          return isWalk(activity) ? "Prenez la laisse" : "Préparez-vous à jouer";
+        case "grooming":
+          return "Préparez le matériel";
+        case "appointment":
+          return "Partez à temps pour arriver à l'heure";
+        default:
+          return null;
+      }
+    },
+    dueBody: (activity: string, time: string) => `${activity} · ${time}`,
+    tomorrowBody: (activity: string, time: string) => `${activity} · demain à ${time}`,
+    atBody: (activity: string, time: string) => `${activity} à ${time}`,
+    withTip: (body: string, tip: string) => `${body} · ${tip}`,
+  },
+
+  suggestions: {
+    breakfast: "Petit-déjeuner",
+    dinner: "Dîner",
+    morningWalk: "Promenade du matin",
+    eveningWalk: "Promenade du soir",
+    middayWalk: "Promenade de midi",
+    playSession: "Séance de jeu",
+    litterCheck: "Vérifier la litière",
+    morningFeed: "Repas du matin",
+    eveningFeed: "Repas du soir",
+    freshWater: "Eau fraîche",
+    cageCleaning: "Nettoyage de la cage",
+    feeding: "Repas",
+    waterCheck: "Contrôle de l'eau",
+    tankCleaning: "Nettoyage de l'aquarium",
+    morningHay: "Foin et granulés du matin",
+    eveningVegetables: "Légumes du soir",
+    freeRoam: "Temps de liberté",
+    cageSpotClean: "Nettoyage rapide de la cage",
+    medication: "Médicament",
+  },
+};

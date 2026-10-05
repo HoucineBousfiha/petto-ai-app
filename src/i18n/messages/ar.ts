@@ -1,0 +1,1019 @@
+// Arabic (Modern Standard Arabic). Typed against en.ts: a missing or extra key
+// fails the typecheck. Shared with the server: keep it free of React Native
+// imports.
+//
+// Numbers are written with Western digits (0–9), as across the Maghreb and in
+// most Arabic apps, so they match the digits in dates, times and weights.
+// Counted nouns follow Arabic grammar: one and two have their own forms (the
+// dual), 3–10 take the plural, 11–99 the singular in the accusative, and 100+
+// the singular. The dual also changes after a preposition ("ساعتان", but
+// "قبل ساعتين"), so durations take a grammatical case.
+
+import type { CareType } from "@/server/care/types";
+import { arabicCount } from "../plural";
+import { isWalk, type Messages } from "./en";
+
+const WEEKDAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+/** Without the article, as CLDR's short forms: for tight spaces, and "كل يوم إثنين". */
+const WEEKDAYS_SHORT = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+
+/** "الإثنين والأربعاء والجمعة": Arabic joins a list with "و". */
+function weekdayList(days: number[]): string {
+  return days.map((d) => WEEKDAYS[d]).join(" و");
+}
+const MONTHS = [
+  "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+];
+
+const ONE_DAY = 24 * 60;
+
+/** Nominative stands alone ("ساعتان"); oblique follows a preposition or a verb ("قبل ساعتين"). */
+type GrammaticalCase = "nominative" | "oblique";
+
+/** A countable noun in each form a number can ask of it. */
+type Noun = {
+  /** 1 on its own, with "one" for clarity: "ساعة واحدة". */
+  one: string;
+  /** 1 after a preposition, where "one" is left out: "قبل ساعة". */
+  single: string;
+  dual: { nominative: string; oblique: string };
+  /** 3–10. */
+  plural: string;
+  /** 11–99, in the accusative: "15 يومًا". */
+  many: string;
+};
+
+const MINUTE: Noun = {
+  one: "دقيقة واحدة",
+  single: "دقيقة",
+  dual: { nominative: "دقيقتان", oblique: "دقيقتين" },
+  plural: "دقائق",
+  many: "دقيقة",
+};
+const HOUR: Noun = {
+  one: "ساعة واحدة",
+  single: "ساعة",
+  dual: { nominative: "ساعتان", oblique: "ساعتين" },
+  plural: "ساعات",
+  many: "ساعة",
+};
+const DAY: Noun = {
+  one: "يوم واحد",
+  single: "يوم",
+  dual: { nominative: "يومان", oblique: "يومين" },
+  plural: "أيام",
+  many: "يومًا",
+};
+const WEEK: Noun = {
+  one: "أسبوع واحد",
+  single: "أسبوع",
+  dual: { nominative: "أسبوعان", oblique: "أسبوعين" },
+  plural: "أسابيع",
+  many: "أسبوعًا",
+};
+const MONTH: Noun = {
+  one: "شهر واحد",
+  single: "شهر",
+  dual: { nominative: "شهران", oblique: "شهرين" },
+  plural: "أشهر",
+  many: "شهرًا",
+};
+/** A year of time passed: "منذ عامين". */
+const YEAR_AGO: Noun = {
+  one: "عام واحد",
+  single: "عام",
+  dual: { nominative: "عامان", oblique: "عامين" },
+  plural: "أعوام",
+  many: "عامًا",
+};
+/** A year of age: "عمره 5 سنوات". */
+const YEAR_OF_AGE: Noun = {
+  one: "سنة واحدة",
+  single: "سنة",
+  dual: { nominative: "سنتان", oblique: "سنتين" },
+  plural: "سنوات",
+  many: "سنة",
+};
+
+/** `n` of a noun: "5 دقائق", "15 دقيقة", "ساعتان". */
+function count(n: number, noun: Noun, grammaticalCase: GrammaticalCase): string {
+  return arabicCount(n, {
+    zero: `0 ${noun.single}`,
+    one: grammaticalCase === "nominative" ? noun.one : noun.single,
+    two: noun.dual[grammaticalCase],
+    few: `# ${noun.plural}`,
+    many: `# ${noun.many}`,
+    other: `# ${noun.single}`,
+  });
+}
+
+/** 15 → "15 دقيقة", 60 → "ساعة واحدة", 90 → "ساعة و30 دقيقة", 1440 → "يوم واحد". */
+function duration(minutes: number, grammaticalCase: GrammaticalCase): string {
+  if (minutes < 60) return count(minutes, MINUTE, grammaticalCase);
+  if (minutes % ONE_DAY === 0) return count(minutes / ONE_DAY, DAY, grammaticalCase);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (rest === 0) return count(hours, HOUR, grammaticalCase);
+  // Within a compound, a single hour needs no "واحدة": "ساعة و30 دقيقة".
+  return `${count(hours, HOUR, hours === 1 ? "oblique" : grammaticalCase)} و${count(rest, MINUTE, grammaticalCase)}`;
+}
+
+/** "قبل 15 دقيقة", "قبل ساعتين". */
+function before(minutes: number): string {
+  return `قبل ${duration(minutes, "oblique")}`;
+}
+
+/** 18:30 → "6:30 م": ص before noon, م after. */
+function time(hours: number, minutes: number): string {
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "م" : "ص"}`;
+}
+
+/** "22 سبتمبر", or "22 سبتمبر 2025" with the year. */
+function dayMonth(date: Date, withYear = false): string {
+  const label = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return withYear ? `${label} ${date.getFullYear()}` : label;
+}
+
+const CARE_TYPES: Record<CareType, string> = {
+  feeding: "إطعام",
+  medication: "دواء",
+  exercise: "تمرين",
+  grooming: "نظافة",
+  appointment: "موعد",
+  custom: "أخرى",
+};
+
+export const ar: Messages = {
+  languageName: "العربية",
+
+  common: {
+    cancel: "إلغاء",
+    save: "حفظ",
+    done: "تم",
+    clear: "مسح",
+    delete: "حذف",
+    back: "رجوع",
+    goBack: "العودة",
+    next: "التالي",
+    close: "إغلاق",
+    continue: "متابعة",
+    retry: "إعادة المحاولة",
+    tryAgain: "حاول مرة أخرى",
+    skipForNow: "التخطي الآن",
+    error: "خطأ",
+    somethingWentWrong: "حدث خطأ ما",
+    pleaseTryAgain: "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+    checkConnection: "تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.",
+    couldntSave: "تعذّر الحفظ",
+    notSet: "غير محدد",
+    comingSoon: "قريبًا",
+    withComingSoon: (label: string) => `${label}، قريبًا`,
+    selectDate: "اختر التاريخ",
+    selectTime: "اختر الوقت",
+    yourPet: "حيوانك الأليف",
+    nameRequired: "الاسم مطلوب",
+    giveYourPetAName: "يُرجى إدخال اسم لحيوانك الأليف.",
+    kg: "كغ",
+    weight: (kg: string) => `${kg} كغ`,
+    labelValue: (label: string, value: string) => `${label}، ${value}`,
+    hours24: "24 ساعة",
+    petLimitTitle: "بلغت الحد الأقصى",
+    petLimitBody: (limit: number) =>
+      `لقد بلغت الحد الأقصى المسموح به في الخطة المجانية، وهو ${arabicCount(limit, {
+        zero: "0 حيوانات أليفة",
+        one: "حيوان أليف واحد",
+        two: "حيوانان أليفان",
+        few: "# حيوانات أليفة",
+        many: "# حيوانًا أليفًا",
+        other: "# حيوان أليف",
+      })}.`,
+  },
+
+  dates: {
+    weekdaysShort: WEEKDAYS_SHORT,
+    weekdaysLong: WEEKDAYS,
+    weekdaysNarrow: ["ح", "ن", "ث", "ر", "خ", "ج", "س"],
+    monthsLong: MONTHS,
+    today: "اليوم",
+    tomorrow: "غدًا",
+    yesterday: "أمس",
+    time,
+    dayMonth,
+    weekdayDay: (weekday: string, day: number) => `${weekday} ${day}`,
+    weekdayDayMonth: (date: Date, withYear = false) =>
+      `${WEEKDAYS[date.getDay()]}، ${dayMonth(date, withYear)}`,
+    monthYear: (month: number, year: number) => `${MONTHS[month]} ${year}`,
+    weekdayList,
+    range: (from: string, to: string) => `${from} – ${to}`,
+    daysAgo: (days: number) => {
+      if (days === 1) return "أمس";
+      if (days < 14) return `منذ ${count(days, DAY, "oblique")}`;
+      if (days < 60) return `منذ ${count(Math.floor(days / 7), WEEK, "oblique")}`;
+      if (days < 365) return `منذ ${count(Math.floor(days / 30), MONTH, "oblique")}`;
+      return `منذ ${count(Math.floor(days / 365), YEAR_AGO, "oblique")}`;
+    },
+    leadTime: (minutes: number) => duration(minutes, "nominative"),
+    leadTimeBefore: before,
+    // Arabic, but with the Western digits the rest of the app uses.
+    pickerLocale: "ar@numbers=latn",
+  },
+
+  tabs: {
+    home: "الرئيسية",
+    assistant: "المساعد",
+    history: "السجل",
+  },
+
+  auth: {
+    logo: "شعار Petto",
+    tagline: "شريكك الذكي الجديد\nفي رعاية حيوانك الأليف",
+    continueWithEmail: "المتابعة بالبريد الإلكتروني",
+    continueWithGoogle: "المتابعة باستخدام Google",
+    continueWithApple: "المتابعة باستخدام Apple",
+    termsPrefix: "بالمتابعة، فإنك توافق على\n",
+    terms: "شروط الخدمة",
+    and: " و",
+    privacy: "سياسة الخصوصية",
+    termsSuffix: ".",
+  },
+
+  onboarding: {
+    steps: {
+      welcome: {
+        title: "رفيقك اليومي في رعاية حيوانك الأليف",
+        subtitle: "الرعاية والتذكيرات والسجل ومساعد ذكي مفيد، كلها في مكان واحد بسيط.",
+        button: "اكتشف كيف يساعدك PETTO",
+      },
+      dailyCare: {
+        title: "اعرف ما يحتاجه حيوانك الأليف اليوم",
+        subtitle: "اطّلع على مهام رعاية اليوم بلمحة سريعة، ولا تفوّت اللحظات المهمة.",
+        button: "التالي",
+      },
+      reminders: {
+        title: "لا تفوّت اللحظات المهمة أبدًا",
+        subtitle: "اضبط تذكيرات لمرة واحدة أو متكررة تناسب روتينك.",
+        button: "التالي",
+      },
+      aiHistory: {
+        title: "افهم حيوانك الأليف أكثر مع PETTO AI",
+        subtitle: "اسأل عن روتينه ورعاية اليوم ونشاطه الأخير، فـPETTO يعرف ملفه مسبقًا.",
+        button: "التالي",
+      },
+      ready: {
+        title: "رعاية. مشاركة. تواصل.",
+        subtitle: "كل شيء جاهز لتجعل PETTO جزءًا من الروتين اليومي لحيوانك الأليف.",
+        button: "لنبدأ",
+      },
+    },
+    skip: "تخطي",
+    skipLabel: "تخطي التعريف بالتطبيق",
+  },
+
+  home: {
+    settingUpAccount: "جارٍ إعداد حسابك",
+    settingUpBody: "لا يستغرق ذلك عادةً سوى لحظات.",
+    openMenu: "فتح القائمة",
+    switchPet: (current: string) => `تبديل الحيوان الأليف، الحالي: ${current}`,
+    notifications: "الإشعارات",
+    notificationsUnread: "الإشعارات، توجد إشعارات غير مقروءة",
+    from: "من",
+    to: "إلى",
+    clearRange: "مسح النطاق",
+    backToToday: "العودة إلى اليوم",
+    openCalendar: "فتح التقويم",
+    calendar: "التقويم",
+    filterBy: (label: string) => `تصفية: ${label}`,
+    clearFilters: "مسح كل عوامل التصفية",
+    clear: "مسح",
+    nothingPlanned: "لا توجد أنشطة مخطط لها بعد",
+    addFirstActivity: (pet: string) => `أضف أول نشاط رعاية من أجل ${pet}.`,
+    quickAdd: {
+      feeding: "إطعام",
+      walk: "نزهة",
+      medication: "دواء",
+      vetVisit: "زيارة بيطرية",
+    },
+    addPreset: (label: string) => `إضافة ${label}`,
+    overdue: "متأخرة",
+    doneCount: (done: number, total: number) => `تم ${done} من ${total}`,
+    allDoneToday: "اكتملت كل مهام اليوم!",
+    noActivitiesThisDay: "لا توجد أنشطة في هذا اليوم",
+    periods: {
+      morning: "الصباح",
+      afternoon: "بعد الظهر",
+      evening: "المساء",
+    },
+    addCareActivity: "إضافة نشاط رعاية",
+    yourPets: "حيواناتك الأليفة",
+    chooseWho: "اختر الحيوان الذي تعتني به",
+    selectPet: (name: string) => `اختيار ${name}`,
+    addNewPet: "إضافة حيوان أليف جديد",
+    noReminder: "بدون تذكير",
+    headsUpBefore: (lead: string) => `تنبيه مبكر ${lead}`,
+    complete: "إكمال",
+    completeHint: "تعيينه كمكتمل",
+    skip: "تخطي",
+    skipHint: "تخطيه هذه المرة",
+    edit: "تعديل",
+    editHint: "تغيير الوقت أو التذكير، أو حذفه",
+    swipeDone: "تم",
+    swipeSkip: "تخطي",
+    swipeEdit: "تعديل",
+    pastDay: (ago: string) => `يوم سابق · ${ago}`,
+    pastDayLabel: (date: string, ago: string) => `عرض يوم سابق، ${date}، ${ago}`,
+    pastDayHint: "يفتح التقويم لاختيار يوم آخر",
+    minutesLate: (minutes: number) => `تأخر ${count(minutes, MINUTE, "oblique")}`,
+    hoursLate: (hours: number) => `تأخر ${count(hours, HOUR, "oblique")}`,
+    failedComplete: "تعذّر إكمال النشاط. يُرجى المحاولة مرة أخرى.",
+    failedSkip: "تعذّر تخطي النشاط. يُرجى المحاولة مرة أخرى.",
+    failedDelete: "تعذّر حذف النشاط. يُرجى المحاولة مرة أخرى.",
+  },
+
+  history: {
+    title: "السجل",
+    openCalendar: "فتح التقويم",
+    calendar: "التقويم",
+    showingRange: (range: string) => `يتم عرض ${range}. عرض السجل كاملًا`,
+    nothingLogged: "لا يوجد ما يُعرض",
+    nothingOn: (day: string) => `لا توجد أنشطة مكتملة أو متخطاة في ${day}.`,
+    nothingBetween: (from: string, to: string) =>
+      `لا توجد أنشطة مكتملة أو متخطاة من ${from} إلى ${to}.`,
+    showAll: "عرض السجل كاملًا",
+    noHistory: "لا يوجد سجل بعد",
+    noHistoryBody: "ستظهر هنا أنشطة الرعاية\nالمكتملة والمتخطاة.",
+  },
+
+  assistant: {
+    title: "المساعد",
+    heading: "المساعد الذكي للحيوانات الأليفة",
+    body: "اطرح أسئلتك حول صحة حيوانك الأليف\nوسلوكه وروتين رعايته.",
+  },
+
+  notifications: {
+    title: "الإشعارات",
+    unreadCount: (n: number) =>
+      arabicCount(n, {
+        zero: "لا توجد إشعارات غير مقروءة",
+        one: "إشعار واحد غير مقروء",
+        two: "إشعاران غير مقروءين",
+        few: "# إشعارات غير مقروءة",
+        many: "# إشعارًا غير مقروء",
+        other: "# إشعار غير مقروء",
+      }),
+    allRead: "تمت قراءة الكل",
+    caughtUp: "لا توجد إشعارات جديدة",
+    caughtUpBody: "ستظهر هنا تذكيرات رعاية حيواناتك الأليفة.",
+    clearAll: "مسح الكل",
+    readAll: "قراءة الكل",
+    read: "مقروء",
+    unread: "غير مقروء",
+    clear: "مسح",
+    clearAllTitle: "مسح كل الإشعارات؟",
+    clearAllBody: "سيؤدي ذلك إلى حذف سجل إشعاراتك بالكامل.",
+    updateFailed: "تعذّر تحديث الإشعار. يُرجى المحاولة مرة أخرى.",
+    clearFailed: "تعذّر مسح الإشعار. يُرجى المحاولة مرة أخرى.",
+    readAllFailed: "تعذّر تعليم إشعاراتك كمقروءة. يُرجى المحاولة مرة أخرى.",
+    clearAllFailed: "تعذّر مسح إشعاراتك. يُرجى المحاولة مرة أخرى.",
+    rowLabel: (unread: boolean, headsUp: boolean, title: string, body: string) =>
+      `${unread ? "غير مقروء. " : ""}${headsUp ? "تنبيه مبكر. " : ""}${title}. ${body}`,
+  },
+
+  profile: {
+    title: "الحساب",
+    petParent: "صديق الحيوانات",
+    freePlan: "الخطة المجانية",
+    today: "اليوم",
+    billingSection: "الاشتراك والفوترة",
+    subscription: "الاشتراك",
+    free: "مجاني",
+    billingHistory: "سجل الفواتير",
+    noPayments: "لا توجد مدفوعات بعد",
+    accountSection: "الحساب",
+    name: "الاسم",
+    addName: "أضف اسمك",
+    signedInWith: "تسجيل الدخول عبر",
+    email: "البريد الإلكتروني",
+    memberSince: "عضو منذ",
+    signOut: "تسجيل الخروج",
+    signOutConfirm: "هل تريد بالتأكيد تسجيل الخروج؟",
+    deleteAccount: "حذف الحساب",
+    deleteTitle: "حذف الحساب؟",
+    deleteBody:
+      "سيؤدي ذلك إلى حذف حسابك وجميع حيواناتك الأليفة وكل البيانات المرتبطة بها نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
+    deleteConfirm: "حذف حسابي",
+    sureTitle: "تأكيد أخير",
+    sureBody: "هذا الإجراء نهائي ولا يمكن التراجع عنه.",
+    sureConfirm: "نعم، احذف كل شيء",
+    assistantMessages: "رسائل المساعد",
+    allowanceResets: "يتجدد رصيدك من الرسائل كل يوم",
+    usedToday: "رسائل المساعد المستخدمة اليوم",
+    messagesLeft: (n: number) =>
+      arabicCount(n, {
+        zero: "لم تتبقَّ لك رسائل اليوم",
+        one: "تبقّت لك رسالة واحدة اليوم",
+        two: "تبقّت لك رسالتان اليوم",
+        few: "تبقّت لك # رسائل اليوم",
+        many: "تبقّت لك # رسالة اليوم",
+        other: "تبقّت لك # رسالة اليوم",
+      }),
+    openAssistant: "فتح المساعد",
+    askAssistant: "اسأل المساعد",
+  },
+
+  settings: {
+    title: "الإعدادات",
+    appearance: "المظهر",
+    system: "النظام",
+    light: "فاتح",
+    dark: "داكن",
+    appearanceLabel: (label: string) => `المظهر: ${label}`,
+    followsDevice: (dark: boolean) =>
+      `يتبع إعداد جهازك، وهو الآن في الوضع ${dark ? "الداكن" : "الفاتح"}.`,
+    staysFixed: (dark: boolean) =>
+      `يبقى PETTO في الوضع ${dark ? "الداكن" : "الفاتح"} مهما كان إعداد جهازك.`,
+    language: "اللغة",
+    languageHint: "يخاطبك PETTO بلغتك في كل مكان: الشاشات والتذكيرات والاقتراحات.",
+    restartTitle: "إعادة تشغيل PETTO؟",
+    restartBody: "سيُعاد تشغيل PETTO للتبديل إلى العربية، لأنها تُقرأ من اليمين إلى اليسار.",
+    restart: "إعادة التشغيل",
+    preferences: "التفضيلات",
+    units: "الوحدات",
+    about: "حول التطبيق",
+    version: "الإصدار",
+  },
+
+  menu: {
+    title: "القائمة",
+    close: "إغلاق القائمة",
+    account: "الحساب",
+    openProfile: "فتح ملفك الشخصي",
+    yourProfile: "ملفك الشخصي",
+    sections: {
+      petCare: "رعاية الحيوانات",
+      app: "التطبيق",
+      support: "الدعم",
+    },
+    myPets: "حيواناتي الأليفة",
+    healthRecords: "السجلات الصحية",
+    healthRecordsHint: "السجلات وتاريخ الرعاية",
+    notifications: "الإشعارات",
+    settings: "الإعدادات",
+    settingsHint: "المظهر والوحدات واللغة",
+    help: "المساعدة والدعم",
+    helpHint: "الأسئلة الشائعة والتواصل ومعلومات التطبيق",
+    rate: "قيّم Petto",
+    unreadLabel: (label: string, count: string) => `${label}، ${count} غير مقروءة`,
+    signOut: "تسجيل الخروج",
+    signOutConfirm: "هل تريد بالتأكيد تسجيل الخروج؟",
+    activePet: "الحيوان الحالي",
+    activePetLabel: (details: string) => `الحيوان الحالي، ${details}`,
+    showOtherPets: "يعرض حيواناتك الأليفة الأخرى للتبديل إليها",
+    switch: "تبديل",
+    switchTo: (name: string) => `التبديل إلى ${name}`,
+  },
+
+  pets: {
+    title: "حيواناتي الأليفة",
+    count: (n: number) =>
+      arabicCount(n, {
+        zero: "لا توجد حيوانات أليفة",
+        one: "حيوان أليف واحد",
+        two: "حيوانان أليفان",
+        few: "# حيوانات أليفة",
+        many: "# حيوانًا أليفًا",
+        other: "# حيوان أليف",
+      }),
+    loadFailed: "تعذّر تحميل حيواناتك الأليفة",
+    noPets: "لا توجد حيوانات أليفة بعد",
+    noPetsBody: "أضف أول حيوان أليف لديك، وسيُعدّ PETTO روتين رعاية يناسبه.",
+    addPet: "إضافة حيوان أليف",
+    addNewPet: "إضافة حيوان أليف جديد",
+    addNewPetBody: "لكل حيوان أليف روتين رعاية وتذكيرات خاصة به.",
+    cardView: "عرض البطاقات",
+    listView: "عرض القائمة",
+    deleteFailedTitle: "تعذّر الحذف",
+    deleteFailedBody: (name: string) => `لم يُحذف ${name}. يُرجى المحاولة مرة أخرى.`,
+    deleteTitle: (name: string) => `حذف ${name}؟`,
+    deleteBody: (name: string) =>
+      `سيُحذف ملف ${name} وأنشطة رعايته وتذكيراته. لا يمكن التراجع عن ذلك.`,
+    active: "الحالي",
+    activePet: "الحيوان الحالي",
+    makeActive: "اجعله الحالي",
+    showOnHome: (name: string) => `عرض ${name} في الرئيسية`,
+    opensProfile: "يفتح ملفه الكامل",
+    bringsToFront: "يعرضه في المقدمة",
+    bringsItToFront: "يعرضها في المقدمة",
+    age: "العمر",
+    weight: "الوزن",
+    sex: "الجنس",
+    about: (name: string) => `عن ${name}`,
+    deletePet: (name: string) => `حذف ${name}`,
+    editProfile: "تعديل الملف",
+    editPetProfile: (name: string) => `تعديل ملف ${name}`,
+    profileTitle: "ملف الحيوان الأليف",
+    summarizedBy: "ملخص من PETTO",
+    details: "التفاصيل",
+    detailsHint: "نظرة سريعة على أهم المعلومات",
+    type: "النوع",
+    breed: "السلالة",
+    birthday: "تاريخ الميلاد",
+    activityLevel: "مستوى النشاط",
+    healthDiet: "الصحة والتغذية",
+    healthDietHint: "ما يأكله وما يجب تجنبه",
+    diet: "النظام الغذائي",
+    allergies: "الحساسية",
+    notes: "ملاحظات",
+    notesHint: "العادات والتاريخ الصحي وأي شيء آخر",
+    noNotes: "لا توجد ملاحظات بعد",
+    added: (date: string) => `أُضيف في ${date}`,
+  },
+
+  editPet: {
+    title: "تعديل الملف",
+    basics: "الأساسيات",
+    basicsHint: "الصورة والاسم والنوع",
+    changePhoto: "تغيير الصورة",
+    addPhoto: "إضافة صورة",
+    removePhoto: "إزالة الصورة",
+    name: "الاسم",
+    namePlaceholder: "اسم حيوانك الأليف",
+    petType: "نوع الحيوان",
+    otherTypePlaceholder: "مثل: أرنب، هامستر، سلحفاة",
+    breed: "السلالة",
+    breedPlaceholder: "مثل: غولدن ريتريفر",
+    details: "التفاصيل",
+    detailsHint: "الجنس والعمر والوزن والنشاط",
+    sex: "الجنس",
+    birthday: "تاريخ الميلاد",
+    birthdayLabel: (shown: string) => `تاريخ الميلاد: ${shown}`,
+    birthdayHint: "يفتح أداة لاختيار الشهر والسنة",
+    monthAndYear: "الشهر والسنة",
+    clearBirthday: "مسح تاريخ الميلاد",
+    weight: "الوزن",
+    weightLabel: "الوزن بالكيلوغرام",
+    activityLevel: "مستوى النشاط",
+    healthDiet: "الصحة والتغذية",
+    healthDietHint: "ما يأكله وما يجب تجنبه",
+    diet: "النظام الغذائي",
+    dietPlaceholder: "مثل: طعام جاف مرتين يوميًا",
+    allergies: "الحساسية",
+    allergiesPlaceholder: "مثل: الدجاج، حبوب اللقاح",
+    notes: "ملاحظات",
+    notesHint: "العادات والتاريخ الصحي وأي شيء آخر",
+    notesPlaceholder: "مثل: يخاف من الرعد، ويحب مداعبة بطنه…",
+    uploadFailedTitle: "فشل الرفع",
+    uploadFailedBody: "تعذّر رفع الصورة. يُرجى المحاولة مرة أخرى.",
+    nameRequiredBody: "يحتاج حيوانك الأليف إلى اسم.",
+    checkWeightTitle: "تحقّق من الوزن",
+    checkWeightBody: "أدخل الوزن بالكيلوغرام، مثل 12.5.",
+  },
+
+  addPet: {
+    title: "إضافة حيوان أليف",
+    info: "معلومات",
+    tabs: {
+      describe: "الوصف",
+      form: "النموذج",
+    },
+    describePlaceholder:
+      "مثال: ماكس، كلب غولدن ريتريفر عمره 4 سنوات، يأكل مرتين يوميًا ويتنزّه بعد العمل",
+    describePlaceholderShort: "مثال: ماكس، كلب غولدن ريتريفر عمره 4 سنوات، يأكل مرتين يوميًا",
+    describeLabel: "صِف حيوانك الأليف",
+    changePhoto: "تغيير الصورة",
+    removePhoto: "إزالة الصورة",
+    addPhoto: "إضافة صورة",
+    recognizeHint: "ساعدنا على التعرّف على حيوانك الأليف",
+    tellUsMore: "أخبرنا بالمزيد",
+    tellUsMoreBody: "يُرجى وصف حيوانك الأليف بتفاصيل أكثر قليلًا.",
+    steps: {
+      basic: "الأساسيات",
+      health: "الصحة والرعاية",
+      routine: "الروتين",
+      notes: "ملاحظات",
+    },
+    stepLabel: (n: number, label: string, current: boolean, completed: boolean) =>
+      `الخطوة ${n}: ${label}${current ? "، الحالية" : ""}${completed ? "، مكتملة" : ""}`,
+    basicInfo: "المعلومات الأساسية",
+    petName: "اسم الحيوان الأليف",
+    petNamePlaceholder: "ما اسم حيوانك الأليف؟",
+    petType: "نوع الحيوان",
+    sex: "الجنس",
+    dateOfBirth: "تاريخ الميلاد",
+    selectBirthdate: "اختر تاريخ الميلاد",
+    birthdateLabel: (date: string) => `اختر تاريخ الميلاد: ${date}`,
+    healthCare: "الصحة والرعاية",
+    breed: "السلالة",
+    breedPlaceholder: "مثل: غولدن ريتريفر",
+    weight: "الوزن",
+    activityLevel: "مستوى النشاط",
+    diet: "النظام الغذائي",
+    dietPlaceholder: "مثل: طعام جاف مرتين يوميًا",
+    allergies: "الحساسية",
+    allergiesPlaceholder: "مثل: الدجاج، حبوب اللقاح",
+    additionalNotes: "ملاحظات إضافية",
+    notes: "ملاحظات",
+    notesPlaceholder: "عادات خاصة، تاريخ طبي، ألعاب مفضلة...",
+    routineOptional: "اختياري: املأ ما تعرفه وسنُعدّ لك روتين رعاية.",
+    dailyRoutine: "الروتين اليومي",
+    mealsPerDay: "عدد الوجبات يوميًا",
+    mealsLabel: (n: number) =>
+      arabicCount(n, {
+        zero: "بدون وجبات",
+        one: "وجبة واحدة",
+        two: "وجبتان",
+        few: "# وجبات",
+        many: "# وجبة",
+        other: "# وجبة",
+      }),
+    firstMealTime: "وقت الوجبة الأولى",
+    firstMealTimeLabel: (time: string) => `وقت الوجبة الأولى: ${time}`,
+    walksPerDay: "عدد النزهات يوميًا",
+    playSessionsPerDay: "عدد جلسات اللعب يوميًا",
+    medication: "الدواء",
+    takesMedication: "يتناول دواءً",
+    medicationName: "اسم الدواء",
+    medicationPlaceholder: "مثل: حبوب الوقاية من الديدان",
+    medicationTime: "وقت الدواء",
+    grooming: "النظافة",
+    groomingFrequency: "تكرار العناية بالنظافة",
+    vetVisit: "زيارة الطبيب البيطري",
+    upcomingVetVisit: "الزيارة البيطرية القادمة",
+    vetVisitLabel: (date: string) => `تاريخ الزيارة البيطرية: ${date}`,
+    createProfile: "إنشاء الملف",
+    choosePetType: "اختر نوع الحيوان",
+    searchPetType: "ابحث عن نوع الحيوان...",
+    clearSearch: "مسح البحث",
+    useCustomType: (type: string) => `استخدام «${type}»`,
+    understanding: "نتعرّف على\nحيوانك الأليف...",
+    extracting: "يستخلص الذكاء الاصطناعي المعلومات\nالمهمة من وصفك.",
+    aiIllustration: "روبوت ذكاء اصطناعي يحلّل معلومات الحيوان الأليف",
+    aiFailed: "تعذّرت قراءة وصفك. يُرجى المحاولة مرة أخرى.",
+    aiNotEnough: "لم نجد تفاصيل كافية في وصفك. يُرجى المحاولة مرة أخرى بمعلومات أكثر.",
+    notSignedIn: "لم تعد مسجّل الدخول. يُرجى تسجيل الدخول مرة أخرى.",
+    saveFailed: "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
+    editDetails: "تعديل التفاصيل",
+    doneEditing: "إنهاء التعديل",
+    resetChanges: "التراجع عن التغييرات",
+    saveEdits: "حفظ التعديلات",
+    meet: (name: string) => `تعرّف على ${name}`,
+    age: "العمر",
+    activity: "النشاط",
+    name: "الاسم",
+    petNameShort: "اسم الحيوان",
+    species: "النوع",
+    weightKg: "الوزن (كغ)",
+    addField: (label: string) => `أضف ${label}...`,
+    addDiet: "أضف النظام الغذائي...",
+    addNotes: "أضف ملاحظات...",
+    detailsUpdated: "تم تحديث التفاصيل",
+    createNamedProfile: (name: string) => `إنشاء ملف ${name}`,
+    reviewHint: "راجع أي معلومة وعدّلها قبل أن ننشئ الملف.",
+    goBackAndRetry: "العودة والمحاولة مرة أخرى",
+    mealsPerDayShort: (n: number) =>
+      arabicCount(n, {
+        zero: "بدون وجبات",
+        one: "وجبة واحدة يوميًا",
+        two: "وجبتان يوميًا",
+        few: "# وجبات يوميًا",
+        many: "# وجبة يوميًا",
+        other: "# وجبة يوميًا",
+      }),
+  },
+
+  petDone: {
+    allSet: "كل شيء جاهز",
+    readyToHelp: (name: string) => `PETTO جاهز لمساعدتك في رعاية\n${name} كل يوم.`,
+    routineFromPreferences: (name: string) =>
+      `أعددنا روتين ${name} وفق تفضيلاتك. يمكنك تعديله في أي وقت.`,
+    routineFromDescription: (name: string) =>
+      `أعددنا روتين ${name} بناءً على ما أخبرتنا به. يمكنك تعديله في أي وقت.`,
+    todaysCare: "رعاية اليوم",
+    showLess: "عرض أقل",
+    viewAll: "عرض الكل",
+    settingUp: "جارٍ إعداد أنشطة الرعاية...",
+    noActivities: "لا توجد أنشطة رعاية بعد. يمكنك إضافتها من الصفحة الرئيسية.",
+    askAiLabel: (name: string) => `اسأل PETTO AI عن روتين ${name}`,
+    petto: "PETTO AI",
+    askAi: (name: string) => `اسأل PETTO أي شيء عن روتين ${name}.`,
+    goHome: (name: string) => `الانتقال إلى صفحة ${name}`,
+  },
+
+  routineSetup: {
+    preparing: (name: string) => `جارٍ تجهيز الاقتراحات من أجل ${name}...`,
+    title: (name: string) => `لنُعِدّ روتين ${name}`,
+    subtitle: (name: string) =>
+      `نقترح أنشطة الرعاية هذه بناءً على ملف ${name}. اختر ما يناسبك.`,
+    itemLabel: (title: string, time: string) => `${title} الساعة ${time}`,
+    addSelected: (n: number) => `إضافة المحدد (${n})`,
+    repeat: {
+      daily: "يوميًا",
+      once: "مرة واحدة",
+      weekly: "أسبوعيًا",
+      repeating: "متكرر",
+    },
+  },
+
+  care: {
+    types: CARE_TYPES,
+    activity: "نشاط",
+    status: {
+      overdue: "متأخر",
+      snoozed: "مؤجَّل",
+      moved: "تم نقله",
+      done: "تم",
+      skipped: "تم تخطيه",
+      missed: "فائت",
+    },
+    noReminder: "بدون تذكير",
+    completed: "مكتمل",
+    markComplete: "تعيين كمكتمل",
+    newActivity: "نشاط جديد",
+    activityType: "نوع النشاط",
+    activityTypeHint: "اختر ما يحتاجه حيوانك الأليف",
+    title: "العنوان",
+    titleHint: "أضف وصفًا قصيرًا (اختياري)",
+    titlePlaceholder: "مثل: الفطور، نزهة المساء…",
+    time: "الوقت",
+    timeHint: "متى يجب أن يتم؟",
+    repeat: "التكرار",
+    repeatHint: "كم مرة يتكرر؟",
+    repeatOptions: {
+      daily: "يوميًا",
+      weekdays: "أيام محددة",
+      once: "مرة واحدة",
+    },
+    reminder: "التذكير",
+    reminderHint: "احصل على إشعار عندما يحين الوقت",
+    headsUp: "تنبيه مبكر",
+    noRemindersTitle: "لا تذكيرات لهذا النشاط",
+    noRemindersBody: "لن تتلقى إشعارًا عند حلول موعده.",
+    selectDays: "اختر الأيام",
+    selectDaysBody: "اختر يومًا واحدًا على الأقل من أيام الأسبوع.",
+    createFailed: "تعذّر إنشاء النشاط. حاول مرة أخرى.",
+    editActivity: "تعديل النشاط",
+    thisOneOnly: "تُطبَّق التغييرات على هذا الموعد فقط",
+    oneTime: "مرة واحدة",
+    everyDay: "كل يوم",
+    // "كل يوم إثنين" for one day, "أيام الإثنين والأربعاء" for several.
+    everyWeekdays: (days: number[]) =>
+      days.length === 1 ? `كل يوم ${WEEKDAYS_SHORT[days[0]]}` : `أيام ${weekdayList(days)}`,
+    everyNDays: (n: number) =>
+      arabicCount(n, {
+        zero: "كل يوم",
+        one: "كل يوم",
+        two: "كل يومين",
+        few: "كل # أيام",
+        many: "كل # يومًا",
+        other: "كل # يوم",
+      }),
+    deleteActivity: "حذف هذا النشاط",
+    removesOnlyThis: "يحذف هذا الموعد فقط",
+    removesFromSchedule: "يزيله من جدولك",
+    when: "الموعد",
+    moveJustThis: "انقل هذا الموعد فقط",
+    pickNewTime: "اختر يومًا أو وقتًا جديدًا",
+    day: "اليوم",
+    backTo: (slot: string) => `العودة إلى ${slot}`,
+    moveBackTo: (slot: string) => `إعادته إلى ${slot}`,
+    justThisOne: "لهذا الموعد فقط",
+    whenToNotify: "متى نذكّرك",
+    noReminderThisOne: "لا تذكير لهذا الموعد",
+    noReminderThisOneBody: "لن تتلقى إشعارًا بشأنه.",
+    cantEdit: "لا يمكن تعديل هذا النشاط",
+    cantEditBody: "تم إكماله أو تخطيه أو حذفه في هذه الأثناء.",
+    saveFailed: "تعذّر حفظ تغييراتك. حاول مرة أخرى.",
+    deleteTitle: "حذف هذا النشاط؟",
+    deleteRepeating: (title: string, when: string) =>
+      `سيُحذف «${title}» ${when}. تبقى مواعيد «${title}» الأخرى كما هي.`,
+    deleteOnce: (title: string, when: string) => `سيُحذف «${title}» ${when} من جدولك.`,
+    slot: (day: "today" | "tomorrow" | null, date: string, time: string) =>
+      `${day === "today" ? "اليوم" : day === "tomorrow" ? "غدًا" : date} الساعة ${time}`,
+    earlier: (minutes: number) => `تقديم ${count(minutes, MINUTE, "oblique")}`,
+    later: (minutes: number) => `تأخير ${count(minutes, MINUTE, "oblique")}`,
+    timeLabel: (time: string) => `الوقت، ${time}`,
+    timeHintPicker: "يفتح أداة لاختيار الوقت بدقة",
+    dayBefore: "اليوم السابق",
+    dayAfter: "اليوم التالي",
+    dayLabel: (day: string) => `اليوم، ${day}`,
+    dayHintPicker: "يفتح أداة لاختيار اليوم",
+    remindMe: "ذكّرني",
+    noHeadsUp: "بدون تنبيه مبكر",
+    off: "بدون",
+    headsUpLabel: (label: string) => `التنبيه المبكر: ${label}`,
+    headsUpHint: "يعرض خيارات التنبيه المبكر",
+    suggested: "مقترح",
+    leadSuggested: (lead: string) => `${lead}، مقترح`,
+    // Each phrase carries its own "لـ", so the sentences below read "يمنحك وقتًا كافيًا لتجهيز الطعام".
+    prep: (type: CareType, minutes: number): string => {
+      switch (type) {
+        case "feeding":
+          return "لتجهيز الطعام";
+        case "medication":
+          return "لتحضير الجرعة وقطعة حلوى تخفيها فيها";
+        case "exercise":
+          return "لإنهاء ما تفعله والاستعداد للخروج";
+        case "grooming":
+          return "لتجهيز الفرشاة والمناشف والشامبو";
+        case "appointment":
+          return minutes >= ONE_DAY
+            ? "للاستعداد، فبعض الزيارات تتطلب صيامًا أو إحضار عيّنة"
+            : "لتجهيز حقيبة النقل والسجلات ثم الانطلاق";
+        default:
+          return "للاستعداد";
+      }
+    },
+    oneReminder: "تذكير واحد عند حلول الموعد",
+    oneReminderAt: (time: string) => `تذكير واحد الساعة ${time}`,
+    headsUpTip: (lead: number, prep: string) =>
+      `نصيحة: تنبيه مبكر ${before(lead)} يمنحك وقتًا كافيًا ${prep}.`,
+    headsUpThenReminder: (lead: number) => `تنبيه مبكر ${before(lead)}، ثم تذكيرك في الموعد`,
+    headsUpAtThenReminder: (when: string, time: string) =>
+      `تنبيه مبكر ${when}، ثم تذكيرك الساعة ${time}`,
+    givesTimeTo: (prep: string) => `يمنحك وقتًا كافيًا ${prep}.`,
+    headsUpAt: (time: string) => `الساعة ${time}`,
+    headsUpNightBefore: (time: string) => `الساعة ${time} في الليلة السابقة`,
+    headsUpDayBefore: (time: string) => `في اليوم السابق الساعة ${time}`,
+  },
+
+  datePicker: {
+    selectDate: "اختر التاريخ",
+    selectEndDate: "اختر تاريخ النهاية",
+    tapLastDay: "اضغط على آخر يوم في النطاق",
+    tapDay: "اضغط على يوم، أو على يومين لتحديد نطاق",
+    previousMonth: "الشهر السابق",
+    nextMonth: "الشهر التالي",
+    today: "اليوم",
+    applyRange: "تطبيق النطاق",
+    applyDate: "تطبيق التاريخ",
+  },
+
+  photo: {
+    addPhoto: "إضافة صورة",
+    recognizeHint: "ساعدنا على التعرّف على حيوانك الأليف",
+    takePhoto: "التقاط صورة",
+    useCamera: "استخدم الكاميرا",
+    chooseFromGallery: "الاختيار من المعرض",
+    pickExisting: "اختر صورة موجودة لديك",
+    cameraNeeded: "يلزم الوصول إلى الكاميرا",
+    cameraNeededBody: "يُرجى السماح بالوصول إلى الكاميرا من إعدادات جهازك.",
+    photosNeeded: "يلزم الوصول إلى الصور",
+    photosNeededBody: "يُرجى السماح بالوصول إلى مكتبة الصور من إعدادات جهازك.",
+    uploadFailed: "فشل الرفع",
+    uploadFailedBody: "تعذّر رفع الصورة. يُرجى المحاولة مرة أخرى.",
+    stages: {
+      reading: "جارٍ التحضير…",
+      uploading: "جارٍ الرفع…",
+      finalizing: "جارٍ الإنهاء…",
+      done: "تم!",
+    },
+  },
+
+  editName: {
+    title: "تعديل الاسم",
+    subtitle: "كيف يناديك Petto",
+    yourName: "اسمك",
+    shownOnAccount: "يظهر في حسابك",
+    firstName: "الاسم الأول",
+    lastName: "اسم العائلة",
+    lastNamePlaceholder: "اسم العائلة (اختياري)",
+    firstNameRequired: "أدخل اسمك الأول على الأقل.",
+  },
+
+  petFacts: {
+    species: {
+      dog: "كلب",
+      cat: "قطة",
+      bird: "طائر",
+      fish: "سمكة",
+      rabbit: "أرنب",
+      hamster: "هامستر",
+      "guinea pig": "خنزير غينيا",
+      turtle: "سلحفاة",
+      snake: "ثعبان",
+      lizard: "سحلية",
+      frog: "ضفدع",
+      parrot: "ببغاء",
+      ferret: "نمس",
+      chinchilla: "شنشيلة",
+      hedgehog: "قنفذ",
+      horse: "حصان",
+      pig: "خنزير",
+      goat: "ماعز",
+      chicken: "دجاجة",
+      duck: "بطة",
+      reptile: "زاحف",
+      other: "أخرى",
+    },
+    sex: {
+      male: "ذكر",
+      female: "أنثى",
+    },
+    activity: {
+      low: "منخفض",
+      moderate: "متوسط",
+      high: "مرتفع",
+    },
+    activityDescribed: {
+      low: "هادئ",
+      moderate: "نشيط",
+      high: "نشيط جدًا",
+    },
+    grooming: {
+      none: "بدون",
+      weekly: "أسبوعيًا",
+      biweekly: "كل أسبوعين",
+      monthly: "شهريًا",
+    },
+    ageMonths: (n: number) => count(n, MONTH, "nominative"),
+    ageYears: (n: number) => count(n, YEAR_OF_AGE, "nominative"),
+    humanYears: (n: number) => `≈ ${count(n, YEAR_OF_AGE, "nominative")} بعمر الإنسان`,
+  },
+
+  reminders: {
+    promptTitle: (name: string) => `هل تريد تذكيرات لرعاية ${name}؟`,
+    promptBody: (name: string) =>
+      `سنُعلمك عندما يحين وقت إطعام ${name} أو الخروج في نزهة أو إعطاء الدواء، حتى عندما يكون PETTO مغلقًا.`,
+    notNow: "ليس الآن",
+    turnOn: "تفعيل",
+    channelName: "تذكيرات الرعاية",
+    channelDescription: "الإطعام والنزهات والأدوية والمواعيد عند حلول وقتها، وأي تنبيهات مبكرة تضبطها",
+    yourPet: "حيوانك الأليف",
+    due: (type: CareType, pet: string, activity: string): string => {
+      switch (type) {
+        case "feeding":
+          return `حان وقت إطعام ${pet}`;
+        case "medication":
+          return `حان وقت دواء ${pet}`;
+        case "exercise":
+          return isWalk(activity) ? `حان وقت نزهة ${pet}` : `حان وقت تمرين ${pet}`;
+        case "grooming":
+          return `حان وقت العناية بنظافة ${pet}`;
+        case "appointment":
+          return `حان موعد ${pet}`;
+        default:
+          return `تذكير بخصوص ${pet}`;
+      }
+    },
+    headsUp: (type: CareType, pet: string, activity: string, when: string): string => {
+      switch (type) {
+        case "feeding":
+          return `وجبة ${pet} ${when}`;
+        case "medication":
+          return `موعد دواء ${pet} ${when}`;
+        case "exercise":
+          return isWalk(activity) ? `نزهة ${pet} ${when}` : `تمرين ${pet} ${when}`;
+        case "grooming":
+          return `العناية بنظافة ${pet} ${when}`;
+        case "appointment":
+          return `موعد ${pet} ${when}`;
+        default:
+          return `نشاط قادم مع ${pet} ${when}`;
+      }
+    },
+    inMinutes: (minutes: number) => `بعد ${duration(minutes, "oblique")}`,
+    tomorrow: "غدًا",
+    tip: (type: CareType, activity: string): string | null => {
+      switch (type) {
+        case "feeding":
+          return "جهّز الطعام";
+        case "medication":
+          return "جهّز الجرعة";
+        case "exercise":
+          return isWalk(activity) ? "أحضر المقود" : "استعد للعب";
+        case "grooming":
+          return "جهّز الأدوات";
+        case "appointment":
+          return "انطلق مبكرًا لتصل في الموعد";
+        default:
+          return null;
+      }
+    },
+    dueBody: (activity: string, time: string) => `${activity} · ${time}`,
+    tomorrowBody: (activity: string, time: string) => `${activity} · غدًا الساعة ${time}`,
+    atBody: (activity: string, time: string) => `${activity} الساعة ${time}`,
+    withTip: (body: string, tip: string) => `${body} · ${tip}`,
+  },
+
+  suggestions: {
+    breakfast: "الفطور",
+    dinner: "العشاء",
+    morningWalk: "نزهة الصباح",
+    eveningWalk: "نزهة المساء",
+    middayWalk: "نزهة الظهيرة",
+    playSession: "جلسة لعب",
+    litterCheck: "تفقّد صندوق الفضلات",
+    morningFeed: "وجبة الصباح",
+    eveningFeed: "وجبة المساء",
+    freshWater: "ماء نظيف",
+    cageCleaning: "تنظيف القفص",
+    feeding: "إطعام",
+    waterCheck: "تفقّد الماء",
+    tankCleaning: "تنظيف الحوض",
+    morningHay: "تبن وحبيبات الصباح",
+    eveningVegetables: "خضروات المساء",
+    freeRoam: "وقت التجوّل الحر",
+    cageSpotClean: "تنظيف سريع للقفص",
+    medication: "دواء",
+  },
+};

@@ -4,6 +4,7 @@ import { router, useNavigationContainerRef } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { Alert, AppState, Platform } from "react-native";
 import { useApi } from "./use-api";
+import { getLanguage, getT, subscribeToLanguage } from "@/i18n";
 import { requestCareFocus } from "./use-care-focus";
 import { refreshNotifications, setNotificationRead } from "./use-notifications";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
@@ -22,7 +23,8 @@ import {
 
 type ApiFetch = ReturnType<typeof useApi>["apiFetch"];
 
-// Re-register daily so the server's record of the device, and its time zone, stays current.
+// Re-register daily so the server's record of the device, its time zone and
+// language, stays current.
 const REFRESH_REGISTRATION_MS = 24 * 60 * 60 * 1000;
 // "Not now" on the reminders prompt holds for a week.
 const REPROMPT_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
@@ -51,9 +53,12 @@ async function registerDevice(apiFetch: ApiFetch, userId: string): Promise<void>
 
   // Fetching the Expo token is a network call, so skip it while the last registration holds.
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // Reminders are worded on the server, in the language it has for the owner.
+  const language = getLanguage();
   const upToDate =
     stored?.userId === userId &&
     stored.timezone === timezone &&
+    stored.language === language &&
     Date.now() - stored.registeredAt < REFRESH_REGISTRATION_MS;
   if (upToDate) return;
 
@@ -67,9 +72,10 @@ async function registerDevice(apiFetch: ApiFetch, userId: string): Promise<void>
       platform: Platform.OS,
       deviceName: getDeviceName(),
       timezone,
+      language,
     }),
   });
-  await storeRegistration({ userId, token, timezone, registeredAt: Date.now() });
+  await storeRegistration({ userId, token, timezone, language, registeredAt: Date.now() });
 }
 
 // Launch, returning to the foreground and the prompt can ask at the same
@@ -108,7 +114,12 @@ export function usePushNotifications() {
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") void sync();
     });
-    return () => appState.remove();
+    // So the next reminder comes in the language just picked.
+    const unsubscribeLanguage = subscribeToLanguage(() => void sync());
+    return () => {
+      appState.remove();
+      unsubscribeLanguage();
+    };
   }, [apiFetch, userId]);
 
   // Reminders that arrived while the app was in the background, or that
@@ -177,13 +188,14 @@ export function useReminderPrompt() {
       if (promptedAt && Date.now() - promptedAt < REPROMPT_AFTER_MS) return;
       await markRemindersPrompted();
 
+      const t = getT();
       Alert.alert(
-        `Get reminders for ${petName}?`,
-        `We'll let you know when it's time to feed ${petName}, head out for a walk, or give medication, even when PETTO is closed.`,
+        t.reminders.promptTitle(petName),
+        t.reminders.promptBody(petName),
         [
-          { text: "Not now", style: "cancel" },
+          { text: t.reminders.notNow, style: "cancel" },
           {
-            text: "Turn on",
+            text: t.reminders.turnOn,
             onPress: () => {
               void requestReminderPermission()
                 .then((granted) => (granted ? syncDeviceRegistration(apiFetch, userId) : undefined))

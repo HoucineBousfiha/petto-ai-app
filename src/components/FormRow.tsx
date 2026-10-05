@@ -1,5 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
+import { useT } from "@/i18n";
+import { FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 type Props = {
@@ -12,10 +14,12 @@ type Props = {
 
 export function FormRow({ icon, label, value, placeholder, onPress }: Props) {
   const { colors } = useTheme();
+  const t = useT();
+  const shown = value || placeholder || t.common.notSet;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value || placeholder || "Not set"}`}
+      accessibilityLabel={t.common.labelValue(label, shown)}
       onPress={onPress}
       className="flex-row items-center rounded-card bg-card px-4 py-3.5"
     >
@@ -28,10 +32,10 @@ export function FormRow({ icon, label, value, placeholder, onPress }: Props) {
           className={`text-body ${value ? "text-text-primary" : "text-text-secondary"}`}
           numberOfLines={1}
         >
-          {value || placeholder || "Not set"}
+          {shown}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.textFaint} />
+      <Ionicons name={FORWARD_CHEVRON} size={20} color={colors.textFaint} />
     </Pressable>
   );
 }

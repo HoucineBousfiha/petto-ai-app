@@ -7,6 +7,7 @@ import Animated, {
   Easing,
 } from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
+import { READING_DIRECTION } from "@/i18n/direction";
 
 const TAB_ORDER = ["index", "history", "assistant", "profile"];
 const SLIDE_DISTANCE = Dimensions.get("window").width * 0.25;
@@ -32,7 +33,8 @@ export function TabTransitionView({ tabName, children }: Props) {
         return;
       }
 
-      const direction = tabIndex >= lastTabIndex ? 1 : -1;
+      // A later tab comes in from the end edge: the right, or the left in Arabic.
+      const direction = (tabIndex >= lastTabIndex ? 1 : -1) * READING_DIRECTION;
 
       translateX.value = direction * SLIDE_DISTANCE;
       opacity.value = 0.6;

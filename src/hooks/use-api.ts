@@ -1,5 +1,7 @@
 import { useSession } from "@clerk/expo";
 import { useCallback, useEffect, useRef } from "react";
+import { getLanguage } from "@/i18n";
+import { LANGUAGE_HEADER } from "@/server/language";
 
 export function useApi() {
   const { session } = useSession();
@@ -27,6 +29,8 @@ export function useApi() {
         headers: {
           "Content-Type": "application/json",
           Authorization: authHeader,
+          // What the server writes for the owner (suggestions, AI summaries) comes back in it.
+          [LANGUAGE_HEADER]: getLanguage(),
           ...options.headers,
         },
       });
