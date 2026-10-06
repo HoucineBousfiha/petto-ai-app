@@ -9,22 +9,21 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CareTypeTile } from "@/components/CareTypeTile";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { useCareSuggestions, useCareActions } from "@/hooks/use-care";
-import { useCareTypeIcons } from "@/theme/care-types";
 import { useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW } from "@/i18n/direction";
-import type { CareType } from "@/server/care/types";
 import { useTheme } from "@/theme";
 
 export default function RoutineSetupScreen() {
   const { colors } = useTheme();
   const t = useT();
-  const careTypeIcons = useCareTypeIcons();
-  const { petId, name, photoUrl } = useLocalSearchParams<{
+  const { petId, name, species, photoUrl } = useLocalSearchParams<{
     petId: string;
     name: string;
+    species?: string;
     photoUrl?: string;
   }>();
   const petName = name || t.common.yourPet;
@@ -75,23 +74,23 @@ export default function RoutineSetupScreen() {
         params: {
           petId,
           name: petName,
+          ...(species ? { species } : {}),
           ...(photoUrl ? { photoUrl } : {}),
         },
       });
     } catch {
       setSaving(false);
     }
-  }, [petId, selected, petName, photoUrl, acceptSuggestions]);
+  }, [petId, selected, petName, species, photoUrl, acceptSuggestions]);
 
   const handleSkip = useCallback(async () => {
     if (petId) {
       await dismissSuggestions(petId).catch(() => {});
     }
-    router.dismissAll();
+    // This screen can be the only one in its stack, with nothing to dismiss.
+    if (router.canDismiss()) router.dismissAll();
     router.replace("/(tabs)");
   }, [petId, dismissSuggestions]);
-
-  const getIcon = (type: string) => careTypeIcons[type as CareType] ?? careTypeIcons.custom;
 
   if (loading && suggestions.length === 0) {
     return (
@@ -156,8 +155,6 @@ export default function RoutineSetupScreen() {
           <View className="mt-4 px-5">
             {suggestions.map((suggestion) => {
               const isSelected = selected.has(suggestion.id);
-              const iconConfig = getIcon(suggestion.type);
-
               return (
                 <Pressable
                   key={suggestion.id}
@@ -179,16 +176,7 @@ export default function RoutineSetupScreen() {
                     elevation: 1,
                   }}
                 >
-                  <View
-                    className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-                    style={{ backgroundColor: iconConfig.iconBg }}
-                  >
-                    <Ionicons
-                      name={iconConfig.icon as keyof typeof Ionicons.glyphMap}
-                      size={20}
-                      color={iconConfig.iconColor}
-                    />
-                  </View>
+                  <CareTypeTile type={suggestion.type} size={40} shape="circle" className="mr-3" />
                   <View className="flex-1">
                     <Text className="text-body font-medium text-text-primary">
                       {suggestion.title}

@@ -16,6 +16,7 @@ const light = {
   accent: "#E8965A", // suggestions, the Edit swipe action, notification icons
   accentText: "#C2703F", // accent as text, e.g. the "Suggested" badge
   accentTint: "#FEF3E7",
+  sunny: "#F2C14E", // a sunny yellow, among the confetti when a pet joins
   clay: "#b58371", // outlined calendar buttons
   success: "#6B8F71",
   successLight: "#E6F4EA",
@@ -76,6 +77,7 @@ const dark = {
   accent: "#F0A46C",
   accentText: "#F0A46C",
   accentTint: "#3A2A1C",
+  sunny: "#E8B84A",
   clay: "#C49482",
   success: "#82A889",
   successLight: "#1F2D23",

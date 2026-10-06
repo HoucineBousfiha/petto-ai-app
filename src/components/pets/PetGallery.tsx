@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRef } from "react";
 import { Dimensions, Pressable, Text, View } from "react-native";
@@ -13,13 +13,14 @@ import Animated, {
   type AnimatedRef,
   type SharedValue,
 } from "react-native-reanimated";
+import { PetAvatarImage } from "@/components/AppImage";
 import type { Pet } from "@/hooks/use-pets";
 import { useT } from "@/i18n";
 import { offsetFromStart } from "@/i18n/direction";
 import { ON_PHOTO, useTheme, withAlpha } from "@/theme";
 import { PET_PORTRAITS, usePetArt } from "@/theme/pet-art";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
-import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
+import { formatPetDetails } from "@/utils/pet-details";
 
 // My Pets' gallery: one tall portrait card per pet in a snapping carousel,
 // ending with a card to add another. Side cards sit a little smaller and
@@ -223,24 +224,11 @@ function PortraitCard({
           />
         ) : (
           <View className="absolute inset-0 items-center pt-[12%]">
-            {art.illustration ? (
-              <Image
-                source={art.illustration}
-                contentFit="contain"
-                style={{ width: CARD_WIDTH * 0.74, height: CARD_WIDTH * 0.74 }}
-              />
-            ) : (
-              <View
-                className="items-center justify-center rounded-full bg-primary-light"
-                style={{ width: CARD_WIDTH * 0.62, height: CARD_WIDTH * 0.62 }}
-              >
-                <MaterialCommunityIcons
-                  name={petTypeIcon(pet.species)}
-                  size={Math.round(CARD_WIDTH * 0.28)}
-                  color={colors.primary}
-                />
-              </View>
-            )}
+            <PetAvatarImage
+              type={art.avatar}
+              contentFit="contain"
+              style={{ width: CARD_WIDTH * 0.74, height: CARD_WIDTH * 0.74 }}
+            />
           </View>
         )}
 
@@ -311,17 +299,19 @@ function AddPetCard({ focused, onPress }: { focused: boolean; onPress: () => voi
   );
 }
 
-/** The dog, cat and bird portraits side by side, slightly overlapping. */
+/** The dog, cat and bird avatars side by side, slightly overlapping. */
 export function PortraitRow({ size }: { size: number }) {
   return (
     <View className="flex-row">
-      {PET_PORTRAITS.map((portrait, i) => (
-        <Image
-          key={i}
-          source={portrait}
-          contentFit="contain"
-          style={{ width: size, height: size, marginLeft: i === 0 ? 0 : -size * 0.22 }}
-        />
+      {PET_PORTRAITS.map((type, i) => (
+        // A ring in the card's colour keeps the overlapping circles apart.
+        <View
+          key={type}
+          className="rounded-full border-[3px] border-card"
+          style={{ marginLeft: i === 0 ? 0 : -size * 0.22 }}
+        >
+          <PetAvatarImage type={type} contentFit="contain" style={{ width: size, height: size }} />
+        </View>
       ))}
     </View>
   );

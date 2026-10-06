@@ -4,29 +4,31 @@ import { ANDROID_TAB_BAR_RADIUS } from "@/components/AndroidTabBar";
 import { BottomSheet } from "@/components/BottomSheet";
 import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
+import { CareTypeTile } from "@/components/CareTypeTile";
 import { DatePickerSheet } from "@/components/DatePickerSheet";
 import { EditOccurrenceSheet } from "@/components/EditOccurrenceSheet";
 import { ActionRow, SheetHeader } from "@/components/sheet";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { useMenu } from "@/components/MenuSheet";
+import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
-import { useTheme } from "@/theme";
+import { useTheme, withAlpha } from "@/theme";
 import { useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
-import { usePets } from "@/hooks/use-pets";
+import { usePets, type Pet } from "@/hooks/use-pets";
 import type { CareType, ComputedOccurrence } from "@/server/care/types";
 import { getPetImageUrl } from "@/utils/imagekit";
-import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { formatPetDetails } from "@/utils/pet-details";
+import { Ionicons } from "@expo/vector-icons";
 import { GlassView } from "expo-glass-effect";
 import { Redirect, router } from "expo-router";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -42,8 +44,10 @@ import {
 } from "react-native-gesture-handler";
 import Animated, {
   Easing,
+  Extrapolation,
   FadeIn,
   FadeOut,
+  interpolate,
   LinearTransition,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -55,6 +59,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 // The floating button sits just above the tab bar. On Android the screen runs
 // under the custom bar's rounded top edge; on iOS it runs under the whole bar.
 const ADD_BUTTON_BOTTOM = Platform.OS === "android" ? ANDROID_TAB_BAR_RADIUS + 16 : 90;
+
+// The pet switcher in the top bar: the pet on show, then the others, SWITCHER_GAP apart.
+const SWITCHER_ACTIVE_SIZE = 38;
+const SWITCHER_OTHER_SIZE = 30;
+const SWITCHER_GAP = 4;
 
 function formatTime(time: string, t: Messages): string {
   const [h, m] = time.split(":").map(Number);
@@ -97,24 +106,20 @@ function formatDayHeading(dateStr: string, t: Messages): string {
 const QUICK_ADD_PRESETS: {
   type: CareType;
   label: keyof Messages["home"]["quickAdd"];
-  icon: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { type: "feeding", label: "feeding", icon: "restaurant" },
-  { type: "exercise", label: "walk", icon: "footsteps" },
-  { type: "medication", label: "medication", icon: "medkit" },
-  { type: "appointment", label: "vetVisit", icon: "calendar" },
+  { type: "feeding", label: "feeding" },
+  { type: "exercise", label: "walk" },
+  { type: "medication", label: "medication" },
+  { type: "appointment", label: "vetVisit" },
 ];
 
-const TYPE_FILTER_OPTIONS: {
-  type: CareType;
-  icon: keyof typeof Ionicons.glyphMap;
-}[] = [
-  { type: "feeding", icon: "restaurant-outline" },
-  { type: "medication", icon: "medkit-outline" },
-  { type: "exercise", icon: "footsteps-outline" },
-  { type: "grooming", icon: "brush-outline" },
-  { type: "appointment", icon: "calendar-outline" },
-  { type: "custom", icon: "ellipsis-horizontal" },
+const TYPE_FILTER_OPTIONS: CareType[] = [
+  "feeding",
+  "medication",
+  "exercise",
+  "grooming",
+  "appointment",
+  "custom",
 ];
 
 function toDateStr(d: Date): string {
@@ -199,6 +204,9 @@ export default function HomeScreen() {
 
   const addButtonVisible = useSharedValue(1);
   const lastScrollY = useSharedValue(0);
+  // 1 once the list has left the top: the pet switcher keeps only the pet on show.
+  const headerCompact = useSharedValue(0);
+  const headerCompactTarget = useSharedValue(0);
   const scrollHandler = useAnimatedScrollHandler((e) => {
     const { contentOffset, contentSize, layoutMeasurement } = e;
     const y = contentOffset.y;
@@ -223,6 +231,15 @@ export default function HomeScreen() {
         easing: Easing.out(Easing.cubic),
       });
     }
+
+    // Folds past 24, unfolds back under 8, so it can't flicker at one threshold.
+    const compact = y > 24 ? 1 : y < 8 ? 0 : headerCompactTarget.get();
+    if (compact !== headerCompactTarget.get()) {
+      headerCompactTarget.set(compact);
+      headerCompact.set(
+        withTiming(compact, { duration: 220, easing: Easing.out(Easing.cubic) }),
+      );
+    }
   });
   const addButtonStyle = useAnimatedStyle(() => ({
     opacity: addButtonVisible.value,
@@ -235,6 +252,18 @@ export default function HomeScreen() {
 
   const currentPet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const otherPets = pets.filter((p) => p.id !== currentPet?.id);
+
+  // The other pets fold out of the switcher: their row narrows to nothing as it fades.
+  const otherPetsWidth = otherPets.length * (SWITCHER_OTHER_SIZE + SWITCHER_GAP);
+  const otherPetsStyle = useAnimatedStyle(() => ({
+    width: otherPetsWidth * (1 - headerCompact.get()),
+    opacity: interpolate(headerCompact.get(), [0, 0.6], [1, 0], Extrapolation.CLAMP),
+  }));
+  // Activities slide under the pinned top bar through a short fade, not a hard edge.
+  const topFadeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(lastScrollY.get(), [0, 16], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const {
     overdue,
@@ -534,151 +563,123 @@ export default function HomeScreen() {
     <ScreenBackground>
       <TabTransitionView tabName="index">
       <SafeAreaView className="flex-1" edges={["top"]}>
+        {/* Top Bar: pinned, the list scrolls beneath it */}
+        <View className="flex-row items-center justify-between px-5 pb-[6px] pt-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.home.openMenu}
+            onPress={openMenu}
+            hitSlop={10}
+            className="active:opacity-70"
+          >
+            <Ionicons name="menu" size={28} color={colors.textPrimary} />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.home.switchPet(
+              [currentPet.name, currentPetDetails].filter(Boolean).join(", "),
+            )}
+            onPress={handlePetSwitcherPress}
+            className="mx-3 shrink active:opacity-80"
+          >
+            <GlassView
+              glassEffectStyle="regular"
+              colorScheme={scheme}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingLeft: 6,
+                paddingRight: 10,
+                paddingVertical: 5,
+                borderRadius: 999,
+                gap: SWITCHER_GAP,
+                overflow: "hidden",
+              }}
+            >
+              <SwitcherAvatar pet={currentPet} size={SWITCHER_ACTIVE_SIZE} active />
+              <View className="ml-1 mr-1.5 max-w-[124px] shrink">
+                <Text
+                  numberOfLines={1}
+                  className="text-[14px] font-semibold leading-[18px] text-text-primary"
+                >
+                  {currentPet.name}
+                </Text>
+                {!!currentPetDetails && (
+                  <Text
+                    numberOfLines={1}
+                    className="text-[11px] leading-[14px] text-text-secondary"
+                  >
+                    {currentPetDetails}
+                  </Text>
+                )}
+              </View>
+              {otherPets.length > 0 && (
+                // Folds away once the list scrolls. The negative margin cancels the
+                // pill's gap before it, so folded it takes no room at all.
+                <Animated.View
+                  className="flex-row items-center overflow-hidden"
+                  style={[{ marginStart: -SWITCHER_GAP }, otherPetsStyle]}
+                >
+                  {otherPets.map((pet) => (
+                    <View key={pet.id} style={{ marginStart: SWITCHER_GAP }}>
+                      <SwitcherAvatar pet={pet} size={SWITCHER_OTHER_SIZE} />
+                    </View>
+                  ))}
+                </Animated.View>
+              )}
+              <Ionicons
+                name="chevron-down"
+                size={16}
+                color={colors.textSecondary}
+                style={{ marginLeft: 2 }}
+              />
+            </GlassView>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              hasUnreadNotifications ? t.home.notificationsUnread : t.home.notifications
+            }
+            onPress={() => router.push("/notifications")}
+            hitSlop={10}
+            className="active:opacity-70"
+          >
+            <View>
+              <Ionicons
+                name="notifications-outline"
+                size={26}
+                color={colors.textPrimary}
+              />
+              {hasUnreadNotifications && (
+                <Animated.View
+                  entering={FadeIn.duration(200)}
+                  exiting={FadeOut.duration(150)}
+                  className="absolute rounded-full"
+                  style={{
+                    top: 0,
+                    right: 1,
+                    width: 11,
+                    height: 11,
+                    backgroundColor: colors.error,
+                    borderWidth: 1.5,
+                    borderColor: colors.card,
+                  }}
+                />
+              )}
+            </View>
+          </Pressable>
+        </View>
+
+        <View className="flex-1">
         <Animated.ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: ADD_BUTTON_BOTTOM + 90 }}
+          contentContainerStyle={{ paddingTop: 8, paddingBottom: ADD_BUTTON_BOTTOM + 90 }}
           showsVerticalScrollIndicator={false}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
         >
-          {/* Top Bar */}
-          <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.home.openMenu}
-              onPress={openMenu}
-              hitSlop={10}
-              className="active:opacity-70"
-            >
-              <Ionicons name="menu" size={28} color={colors.textPrimary} />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.home.switchPet(
-                [currentPet.name, currentPetDetails].filter(Boolean).join(", "),
-              )}
-              onPress={handlePetSwitcherPress}
-              className="mx-3 shrink active:opacity-80"
-            >
-              <GlassView
-                glassEffectStyle="regular"
-                colorScheme={scheme}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingLeft: 6,
-                  paddingRight: 10,
-                  paddingVertical: 5,
-                  borderRadius: 999,
-                  gap: 4,
-                  overflow: "hidden",
-                }}
-              >
-                {[
-                  currentPet,
-                  ...pets.filter((p) => p.id !== currentPet.id),
-                ].map((pet) => {
-                  const isActive = pet.id === currentPet.id;
-                  const size = isActive ? 38 : 30;
-                  return (
-                    <Fragment key={pet.id}>
-                    <View
-                      className="items-center justify-center overflow-hidden rounded-full"
-                      style={{
-                        width: size,
-                        height: size,
-                        backgroundColor: colors.primaryLight,
-                        borderWidth: isActive ? 2 : 0,
-                        borderColor: isActive ? colors.primary : undefined,
-                        opacity: isActive ? 1 : 0.75,
-                      }}
-                    >
-                      {pet.photoUrl ? (
-                        <ImageWithSkeleton
-                          source={{
-                            uri: getPetImageUrl(pet.photoUrl, "thumbnail")!,
-                          }}
-                          style={{
-                            width: size,
-                            height: size,
-                            borderRadius: size / 2,
-                          }}
-                          contentFit="cover"
-                        />
-                      ) : (
-                        <MaterialCommunityIcons
-                          name={petTypeIcon(pet.species)}
-                          size={Math.round(size * 0.5)}
-                          color={colors.primary}
-                        />
-                      )}
-                    </View>
-                    {isActive && (
-                      <View className="ml-1 mr-1.5 max-w-[124px] shrink">
-                        <Text
-                          numberOfLines={1}
-                          className="text-[14px] font-semibold leading-[18px] text-text-primary"
-                        >
-                          {pet.name}
-                        </Text>
-                        {!!currentPetDetails && (
-                          <Text
-                            numberOfLines={1}
-                            className="text-[11px] leading-[14px] text-text-secondary"
-                          >
-                            {currentPetDetails}
-                          </Text>
-                        )}
-                      </View>
-                    )}
-                    </Fragment>
-                  );
-                })}
-                <Ionicons
-                  name="chevron-down"
-                  size={16}
-                  color={colors.textSecondary}
-                  style={{ marginLeft: 2 }}
-                />
-              </GlassView>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                hasUnreadNotifications ? t.home.notificationsUnread : t.home.notifications
-              }
-              onPress={() => router.push("/notifications")}
-              hitSlop={10}
-              className="active:opacity-70"
-            >
-              <View>
-                <Ionicons
-                  name="notifications-outline"
-                  size={26}
-                  color={colors.textPrimary}
-                />
-                {hasUnreadNotifications && (
-                  <Animated.View
-                    entering={FadeIn.duration(200)}
-                    exiting={FadeOut.duration(150)}
-                    className="absolute rounded-full"
-                    style={{
-                      top: 0,
-                      right: 1,
-                      width: 11,
-                      height: 11,
-                      backgroundColor: colors.error,
-                      borderWidth: 1.5,
-                      borderColor: colors.card,
-                    }}
-                  />
-                )}
-              </View>
-            </Pressable>
-          </View>
-
           {/* Date Timeline */}
           {!careLoading && !hasNoCarePlans && (
             <View className="mb-3 mt-1 px-4" style={{ height: 60, position: "relative" }}>
@@ -853,30 +854,27 @@ export default function HomeScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
               >
-                {TYPE_FILTER_OPTIONS.map((opt) => {
-                  const selected = typeFilters.has(opt.type);
-                  const label = t.care.types[opt.type];
+                {TYPE_FILTER_OPTIONS.map((type) => {
+                  const selected = typeFilters.has(type);
+                  const label = t.care.types[type];
                   return (
                     <Pressable
-                      key={opt.type}
+                      key={type}
                       accessibilityRole="button"
                       accessibilityLabel={t.home.filterBy(label)}
                       accessibilityState={{ selected }}
-                      onPress={() => toggleTypeFilter(opt.type)}
+                      onPress={() => toggleTypeFilter(type)}
                       className="flex-row items-center gap-1.5 rounded-full active:opacity-80"
                       style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 8,
+                        paddingStart: 4,
+                        paddingEnd: 14,
+                        paddingVertical: 4,
                         backgroundColor: selected ? colors.primary : colors.background,
                         borderWidth: 1,
                         borderColor: selected ? colors.primary : colors.track,
                       }}
                     >
-                      <Ionicons
-                        name={opt.icon}
-                        size={14}
-                        color={selected ? colors.onPrimary : colors.primary}
-                      />
+                      <CareTypeTile type={type} size={26} shape="circle" />
                       <Text
                         className="text-caption"
                         style={{
@@ -959,9 +957,9 @@ export default function HomeScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={t.home.addPreset(t.home.quickAdd[preset.label])}
                     onPress={() => handleQuickAdd(preset.type)}
-                    className="flex-row items-center gap-1.5 rounded-full border border-primary-light bg-card px-4 py-2.5 active:opacity-80"
+                    className="flex-row items-center gap-1.5 rounded-full border border-primary-light bg-card py-1 pe-4 ps-1.5 active:opacity-80"
                   >
-                    <Ionicons name={preset.icon} size={16} color={colors.primary} />
+                    <CareTypeTile type={preset.type} size={26} shape="circle" />
                     <Text className="text-caption font-semibold text-primary">
                       {t.home.quickAdd[preset.label]}
                     </Text>
@@ -1165,6 +1163,18 @@ export default function HomeScreen() {
         </Animated.ScrollView>
 
         <Animated.View
+          pointerEvents="none"
+          className="absolute inset-x-0 top-0 h-[16px]"
+          style={[
+            topFadeStyle,
+            {
+              experimental_backgroundImage: `linear-gradient(to bottom, ${colors.backgroundWarm}, ${withAlpha(colors.backgroundWarm, 0)})`,
+            },
+          ]}
+        />
+        </View>
+
+        <Animated.View
           pointerEvents="box-none"
           style={[
             addButtonStyle,
@@ -1245,11 +1255,7 @@ export default function HomeScreen() {
                         contentFit="cover"
                       />
                     ) : (
-                      <MaterialCommunityIcons
-                        name={petTypeIcon(pet.species)}
-                        size={20}
-                        color={isActive ? colors.primary : colors.textMuted}
-                      />
+                      <PetTypeAvatar species={pet.species} size={40} />
                     )}
                   </View>
                 }
@@ -1366,6 +1372,34 @@ export default function HomeScreen() {
       />
       </TabTransitionView>
     </ScreenBackground>
+  );
+}
+
+/** A pet's photo or avatar in the top bar's switcher; `active` rings the pet on show. */
+function SwitcherAvatar({ pet, size, active }: { pet: Pet; size: number; active?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      className="items-center justify-center overflow-hidden rounded-full"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: colors.primaryLight,
+        borderWidth: active ? 2 : 0,
+        borderColor: active ? colors.primary : undefined,
+        opacity: active ? 1 : 0.75,
+      }}
+    >
+      {pet.photoUrl ? (
+        <ImageWithSkeleton
+          source={{ uri: getPetImageUrl(pet.photoUrl, "thumbnail")! }}
+          style={{ width: size, height: size, borderRadius: size / 2 }}
+          contentFit="cover"
+        />
+      ) : (
+        <PetTypeAvatar species={pet.species} size={size} />
+      )}
+    </View>
   );
 }
 

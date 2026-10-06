@@ -49,9 +49,10 @@ function SkeletonRow({
   variant: "done" | "home";
 }) {
   const { colors } = useTheme();
-  const iconSize = variant === "done" ? 48 : 40;
-  const checkSize = variant === "done" ? 32 : 28;
-  const py = variant === "done" ? 8 : 14;
+  // Pet done's routine rows have no check circle; Home's activity cards do.
+  const iconSize = variant === "done" ? 44 : 40;
+  const checkSize = variant === "done" ? 0 : 28;
+  const py = variant === "done" ? 10 : 14;
   const px = variant === "done" ? 0 : 16;
 
   return (
@@ -74,7 +75,7 @@ function SkeletonRow({
           : {}),
       }}
     >
-      <View style={{ marginRight: variant === "done" ? 16 : 12 }}>
+      <View style={{ marginRight: 12 }}>
         <ShimmerBlock
           width={iconSize}
           height={iconSize}
@@ -86,12 +87,14 @@ function SkeletonRow({
         <ShimmerBlock width={120} height={14} borderRadius={7} progress={progress} />
         <ShimmerBlock width={72} height={12} borderRadius={6} progress={progress} />
       </View>
-      <ShimmerBlock
-        width={checkSize}
-        height={checkSize}
-        borderRadius={checkSize / 2}
-        progress={progress}
-      />
+      {checkSize > 0 && (
+        <ShimmerBlock
+          width={checkSize}
+          height={checkSize}
+          borderRadius={checkSize / 2}
+          progress={progress}
+        />
+      )}
     </View>
   );
 }
@@ -117,9 +120,7 @@ export function CareActivitySkeleton({
     <View>
       {Array.from({ length: count }, (_, i) => (
         <View key={i}>
-          {variant === "done" && i > 0 && (
-            <View className="my-[12px] h-px bg-card-line" />
-          )}
+          {variant === "done" && i > 0 && <View className="ml-[56px] h-px bg-card-line" />}
           <SkeletonRow progress={progress} variant={variant} />
         </View>
       ))}

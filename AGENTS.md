@@ -10,7 +10,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - **Clerk** (`@clerk/expo`) is the committed auth provider. Skills for Clerk (`clerk-expo`, `clerk-custom-ui`, `clerk-cli`) are pre-installed under `.claude/skills/` — use them when wiring up auth instead of implementing flows from memory.
 - **Neon (Postgres)** is the database — see Data & Backend section.
 - **Inngest** for background jobs and scheduled tasks — see Data & Backend section.
-- **ImageKit** for image optimization and delivery — use ImageKit URLs/transformations for remote images instead of serving raw uploads or hand-rolled resizing.
+- **ImageKit** for image optimization and delivery — use ImageKit URLs/transformations for remote images instead of serving raw uploads or hand-rolled resizing. The app's own pictures go through it too — see App Images section.
 - **Sentry** (`@sentry/react-native`) for error tracking and monitoring, initialized in `src/app/_layout.tsx`.
 - **CodeRabbit** auto-reviews pull requests — treat its comments like a reviewer's, but it is not a substitute for running lint/typecheck yourself before considering a task done.
 
@@ -38,6 +38,7 @@ npx expo lint               # lint
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
+npm run images:upload       # push new/changed pictures in assets/app-images to ImageKit
 ```
 
 Run lint and typecheck before declaring any task done.
@@ -60,6 +61,34 @@ Run lint and typecheck before declaring any task done.
 - **Bottom sheets** use the sheet design system in `src/components/sheet` (`SheetHeader`, `SheetCard`, `ChoiceTile`/`ChoicePill`, `SheetTextField`, `SelectRow`, `TipCard`, `ActionRow`, `SheetFooter`) and its color tokens (`card-line`, `line`, `field`, `well`, `tint`, `tip`), with `surface="cream"` on short sheets. The New Activity sheet (`src/components/AddCareSheet.tsx`) is the reference. The Add a pet flow keeps its own design by the owner's choice.
 - Match the visual language in `design/` (`app-design-system.png`, `auth-ui-screen.png`, etc.) when building new screens.
 
+## App Images — always served from ImageKit
+
+Every picture the app shows (backgrounds, illustrations, the logo, pet portraits) is served from ImageKit, never bundled. Big PNGs bundled with `require()` made screens appear first and their images a moment later.
+
+- **Never `require()` a picture in app code.** To add one:
+  1. Put the original in `assets/app-images/`, named in kebab-case (`pet-done-decoration.png`). The file name, without its extension, becomes the image's name in code.
+  2. Run `npm run images:upload`. It uploads new and changed pictures to ImageKit's `/app-images` folder and updates `src/utils/app-images.json`, which records each picture's address, size and blurred preview. Don't edit that file by hand.
+  3. Add the picture's display width to `SHOWN_WIDTH` in `src/utils/app-images.ts`: the widest it's ever shown, in points, or `"screen"` for full-screen backgrounds. The typecheck fails until you do.
+  4. Render it with `<AppImage name="…" />` from `@/components/AppImage`. It takes `className`, `contentFit`, `style` and the other expo-image props.
+  5. Commit the picture together with the updated `app-images.json`.
+- **To change a picture**, replace the file in `assets/app-images/` (same name) and run the upload again. The upload names each version after its content, so the change gets a fresh URL and nobody sees an old cached copy. Never delete files from ImageKit's `/app-images`: builds people already have still point at the old versions.
+- **If a screen's picture must be ready on its very first frame** (a screen that can open at launch), add it to `FIRST_SCREEN` in `src/utils/app-images.ts`. The splash then waits briefly for it.
+- **What stays bundled:** native build-time assets set in `app.json` (app icon, splash, notification icon, adaptive icons), and tiny icons inside controls, like the 8 KB Google logo on its button. Icons otherwise come from the icon libraries.
+- **Pet avatars and care illustrations** are the exceptions to the folder above. Each lives in its own ImageKit folder, managed there directly.
+- **Pet avatars** are managed directly in ImageKit's `/pets-avatar` folder, one per pet type, named after the type in kebab-case (`dog.png`, `guinea-pig.png`). They show wherever a pet has no photo, and in the pet type pickers.
+  - **To add or replace one,** upload it there under the type's name, then run `npm run images:upload`, which lists the folder into `app-images.json`.
+  - **Give a new avatar its card colours** in `WASH` in `src/theme/pet-art.ts`; the typecheck asks for them.
+  - **Render a type's avatar** with `<PetTypeAvatar species={…} size={…} />` from `@/components/PetPhoto`. Use `<PetAvatarImage type={…} />` when you already have the avatar from `petAvatarFor()`.
+  - **A type with no avatar** (one the owner typed in, one the AI didn't recognise, or no type at all) gets `unknown-pet.png`, the pet with a question mark; `petAvatarFor()` returns it. Don't fall back to an icon.
+  - **Avatars are served trimmed to their medallion**, so one drawn with a margin or a soft shadow around it still fills its circle like the rest.
+  - **Never save an avatar URL to a pet.** `photoUrl` stays null until the owner adds a photo; the avatar follows the pet's species.
+  - **New pet types** belong in `ALL_PET_TYPES` in `src/utils/pet-details.ts`. The AI that reads a pet's description takes its species list from there too.
+- **Care illustrations** are managed directly in ImageKit's `/care-activities-illustrations` folder, one per care type, named after the type (`feeding.png`, `appointment.png`). They're the picture of a care type everywhere in the app: activity cards, the New Activity type grid, Home's filters, notifications, the routine screens. Never use an icon for a care type.
+  - **To add or replace one,** upload it there under the type's name (a transparent PNG; it's served trimmed to the drawing), then run `npm run images:upload`. A new care type fails the typecheck until its illustration is listed.
+  - **Give a new one its wash** in `WASH` in `src/theme/care-types.ts`: a pastel that fits the owner's palette there, and a deep version of the same hue for dark mode.
+  - **Render it** with `<CareTypeTile type={…} size={…} />` from `@/components/CareTypeTile` (the illustration on its wash; `shape="circle"` in lists and chips). Use `<CareIllustration type={…} />` from `@/components/AppImage` only where there's no tile.
+- **User photos** (pets, profiles) go through ImageKit separately: the upload in `src/hooks/use-image-picker.ts`, and size them with `getPetImageUrl` / `getUserImageUrl` from `@/utils/imagekit`.
+
 ## Light & Dark Mode — required for every feature
 
 PETTO supports Light, Dark and System appearance (picked in `src/app/settings.tsx`). **Every new or changed screen, sheet and component must work in both light and dark mode, even when the task doesn't mention it.** A feature that only looks right in light mode is not done.
@@ -69,7 +98,7 @@ PETTO supports Light, Dark and System appearance (picked in `src/app/settings.ts
 - **Use `useTheme()` from `@/theme` where a class can't reach**: icon `color`, `placeholderTextColor`, `ActivityIndicator`, `RefreshControl`, animated colours, and inline styles with runtime values. It returns `colors`, `shadows` (`card`, `raised`, `floating`, `bottomBar`), `backdrop`, `scheme` and `isDark`. Use `withAlpha(colors.x, 0.12)` for translucent tints.
 - **Surfaces stack from back to front**: `background-warm` (screens), `background` (sheets), `card` (cards and raised controls), `field` (inputs). White on a coloured fill is `on-primary`.
 - **Shadows**: use `shadows.*`. Warm-brown shadows vanish in dark mode.
-- **Care-type colours**: use `useCareTypeIcons()` from `@/theme/care-types`, never `CARE_TYPE_ICONS` directly.
+- **Care types**: show them with `<CareTypeTile />` (see App Images); its washes switch with the theme by themselves.
 - **Native pieces**: pass `themeVariant={scheme}` to iOS `DateTimePicker` and `colorScheme={scheme}` to `GlassView`. Don't add a per-screen `<StatusBar>`; the root layout sets it from the theme.
 - **Photos and illustrations** stay the same in both modes. If text or controls sit on a bright image, add a dark-mode scrim (`experimental_backgroundImage` gradient) so they stay readable.
 - The `design/` files show light mode only. Build dark mode from the tokens rather than inventing new colours.

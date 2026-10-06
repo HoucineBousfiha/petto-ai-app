@@ -96,6 +96,15 @@ const YEAR_OF_AGE: Noun = {
   many: "سنة",
 };
 
+/** A care activity: "3 أنشطة", "12 نشاطًا". */
+const ACTIVITY: Noun = {
+  one: "نشاط واحد",
+  single: "نشاط",
+  dual: { nominative: "نشاطان", oblique: "نشاطين" },
+  plural: "أنشطة",
+  many: "نشاطًا",
+};
+
 /** `n` of a noun: "5 دقائق", "15 دقيقة", "ساعتان". */
 function count(n: number, noun: Noun, grammaticalCase: GrammaticalCase): string {
   return arabicCount(n, {
@@ -452,7 +461,7 @@ export const ar: Messages = {
     sections: {
       petCare: "رعاية الحيوانات",
       app: "التطبيق",
-      support: "الدعم",
+      getHelp: "الحصول على المساعدة",
     },
     myPets: "حيواناتي الأليفة",
     healthRecords: "السجلات الصحية",
@@ -460,9 +469,12 @@ export const ar: Messages = {
     notifications: "الإشعارات",
     settings: "الإعدادات",
     settingsHint: "المظهر والوحدات واللغة",
-    help: "المساعدة والدعم",
-    helpHint: "الأسئلة الشائعة والتواصل ومعلومات التطبيق",
+    reportIssue: "الإبلاغ عن مشكلة في التطبيق",
+    helpCenter: "مركز المساعدة",
+    privacyCenter: "مركز الخصوصية",
     rate: "قيّم Petto",
+    about: "حول التطبيق",
+    aboutHint: "الشروط والخصوصية وإصدار التطبيق",
     unreadLabel: (label: string, count: string) => `${label}، ${count} غير مقروءة`,
     signOut: "تسجيل الخروج",
     signOutConfirm: "هل تريد بالتأكيد تسجيل الخروج؟",
@@ -471,6 +483,45 @@ export const ar: Messages = {
     showOtherPets: "يعرض حيواناتك الأليفة الأخرى للتبديل إليها",
     switch: "تبديل",
     switchTo: (name: string) => `التبديل إلى ${name}`,
+  },
+
+  reportIssue: {
+    title: "الإبلاغ عن مشكلة",
+    subtitle: "ساعدنا على تحسين Petto",
+    kind: "ما نوع البلاغ؟",
+    kinds: {
+      bug: "خلل",
+      display: "العرض",
+      idea: "اقتراح",
+      other: "أخرى",
+    },
+    whatHappened: "ماذا حدث؟",
+    whatHappenedHint: "ما الذي كنت تفعله، وما الذي لم يعمل كما ينبغي",
+    placeholder: "مثل: لم يصلني تذكير النزهة هذا الصباح…",
+    screenshot: "لقطة شاشة",
+    screenshotHint: "اختيارية، لكنها تساعدنا كثيرًا",
+    addScreenshot: "إرفاق لقطة شاشة",
+    addScreenshotHint: "اخترها من صورك",
+    removeScreenshot: "إزالة لقطة الشاشة",
+    screenshotFailed: "تعذّر إرفاق هذه الصورة",
+    privacyTip:
+      "نُرسل مع بلاغك إصدار التطبيق ونوع جهازك وآخر خطواتك في التطبيق، لنتمكّن من تحديد المشكلة.",
+    send: "إرسال",
+    messageRequired: "أخبرنا بما حدث",
+    messageRequiredBody: "اكتب بضع كلمات عن المشكلة قبل الإرسال.",
+    sentTitle: "شكرًا على إبلاغنا",
+    sentBody: "أُرسل بلاغك، وسنعمل على معالجته.",
+  },
+
+  about: {
+    title: "حول التطبيق",
+    termsOfUse: "شروط الاستخدام",
+    privacyPolicy: "سياسة الخصوصية",
+    // Opens with an Arabic word, so the line reads right to left despite the Latin names.
+    appFor: (app: string, platform: string) => `تطبيق ${app} لنظام ${platform}`,
+    version: (version: string, build: string | null) => (build ? `${version} (${build})` : version),
+    versionLabel: (version: string, build: string | null) =>
+      build ? `الإصدار ${version}، رقم البناء ${build}` : `الإصدار ${version}`,
   },
 
   pets: {
@@ -683,19 +734,28 @@ export const ar: Messages = {
 
   petDone: {
     allSet: "كل شيء جاهز",
-    readyToHelp: (name: string) => `PETTO جاهز لمساعدتك في رعاية\n${name} كل يوم.`,
-    routineFromPreferences: (name: string) =>
-      `أعددنا روتين ${name} وفق تفضيلاتك. يمكنك تعديله في أي وقت.`,
-    routineFromDescription: (name: string) =>
-      `أعددنا روتين ${name} بناءً على ما أخبرتنا به. يمكنك تعديله في أي وقت.`,
-    todaysCare: "رعاية اليوم",
-    showLess: "عرض أقل",
-    viewAll: "عرض الكل",
-    settingUp: "جارٍ إعداد أنشطة الرعاية...",
-    noActivities: "لا توجد أنشطة رعاية بعد. يمكنك إضافتها من الصفحة الرئيسية.",
-    askAiLabel: (name: string) => `اسأل PETTO AI عن روتين ${name}`,
-    petto: "PETTO AI",
-    askAi: (name: string) => `اسأل PETTO أي شيء عن روتين ${name}.`,
+    // Addressed to the pet: "بك" reads for a male or a female pet alike.
+    welcome: (name: string) => `أهلًا بك في العائلة يا ${name}!`,
+    routineTitle: (name: string) => `روتين رعاية ${name}`,
+    activityCount: (n: number) => count(n, ACTIVITY, "nominative"),
+    fromDescription: "بناءً على ما أخبرتنا به · يمكنك تعديله في أي وقت",
+    fromPreferences: "بناءً على إجاباتك · يمكنك تعديله في أي وقت",
+    routineWhen: (times: string[], repeat: string) => `${times.join("، ")} · ${repeat}`,
+    upNext: "التالي",
+    /** "ونشاط آخر", "ونشاطان آخران", "و3 أنشطة أخرى", "و12 نشاطًا آخر". */
+    moreActivities: (n: number) =>
+      arabicCount(n, {
+        zero: "",
+        one: "ونشاط آخر",
+        two: "ونشاطان آخران",
+        few: "و# أنشطة أخرى",
+        many: "و# نشاطًا آخر",
+        other: "و# نشاط آخر",
+      }),
+    settingUp: (name: string) => `جارٍ إعداد روتين ${name}…`,
+    noRoutineTitle: "لا توجد أنشطة بعد",
+    noRoutineBody: (name: string) =>
+      `أضف أنشطة رعاية ${name} من الصفحة الرئيسية متى شئت، كالوجبات والنزهات والأدوية.`,
     goHome: (name: string) => `الانتقال إلى صفحة ${name}`,
   },
 
@@ -746,6 +806,8 @@ export const ar: Messages = {
     reminder: "التذكير",
     reminderHint: "احصل على إشعار عندما يحين الوقت",
     headsUp: "تنبيه مبكر",
+    optional: "اختياري",
+    headsUpExplain: "إشعار إضافي قبل حلول الموعد",
     noRemindersTitle: "لا تذكيرات لهذا النشاط",
     noRemindersBody: "لن تتلقى إشعارًا عند حلول موعده.",
     selectDays: "اختر الأيام",
@@ -799,11 +861,11 @@ export const ar: Messages = {
     dayHintPicker: "يفتح أداة لاختيار اليوم",
     remindMe: "ذكّرني",
     noHeadsUp: "بدون تنبيه مبكر",
-    off: "بدون",
-    headsUpLabel: (label: string) => `التنبيه المبكر: ${label}`,
-    headsUpHint: "يعرض خيارات التنبيه المبكر",
+    none: "بدون",
     suggested: "مقترح",
     leadSuggested: (lead: string) => `${lead}، مقترح`,
+    leadAt: (lead: string, time: string) => `${lead}، الساعة ${time}`,
+    remindMeAt: (time: string) => `ذكّرني الساعة ${time}`,
     // Each phrase carries its own "لـ", so the sentences below read "يمنحك وقتًا كافيًا لتجهيز الطعام".
     prep: (type: CareType, minutes: number): string => {
       switch (type) {
@@ -823,8 +885,8 @@ export const ar: Messages = {
           return "للاستعداد";
       }
     },
-    oneReminder: "تذكير واحد عند حلول الموعد",
-    oneReminderAt: (time: string) => `تذكير واحد الساعة ${time}`,
+    remindedWhenDue: "سنذكّرك عندما يحين الموعد",
+    remindedAt: (time: string) => `سنذكّرك الساعة ${time}`,
     headsUpTip: (lead: number, prep: string) =>
       `نصيحة: تنبيه مبكر ${before(lead)} يمنحك وقتًا كافيًا ${prep}.`,
     headsUpThenReminder: (lead: number) => `تنبيه مبكر ${before(lead)}، ثم تذكيرك في الموعد`,

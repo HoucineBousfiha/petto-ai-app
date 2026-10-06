@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import {
   Dimensions,
-  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -12,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, offsetFromStart } from "@/i18n/direction";
@@ -21,31 +21,24 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import type { AppImageName } from "@/utils/app-images";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-
-const appLogo = require("../../design/app-logo-text.png");
-const welcomeBg = require("../../design/onboarding/onboarding-screen1-ui.png");
-const dailyCareBg = require("../../design/onboarding/onboarding-image-step2.png");
-const remindersBg = require("../../design/onboarding/onboarding-image-step4.png");
-const aiHistoryBg = require("../../design/onboarding/onboarding-image-step5.png");
-const readyBg = require("../../design/onboarding/onboarding-image-step6.png");
-
 
 type Step = {
   id: keyof Messages["onboarding"]["steps"];
   showLogo: boolean;
-  image?: ReturnType<typeof require>;
+  image: AppImageName;
   imageOffset?: number;
 };
 
 // The words for each step are in the messages, under onboarding.steps.
 const STEPS: Step[] = [
-  { id: "welcome", showLogo: true },
-  { id: "dailyCare", showLogo: false, image: dailyCareBg },
-  { id: "reminders", showLogo: false, image: remindersBg, imageOffset: -40 },
-  { id: "aiHistory", showLogo: false, image: aiHistoryBg },
-  { id: "ready", showLogo: false, image: readyBg },
+  { id: "welcome", showLogo: true, image: "onboarding-welcome" },
+  { id: "dailyCare", showLogo: false, image: "onboarding-daily-care" },
+  { id: "reminders", showLogo: false, image: "onboarding-reminders", imageOffset: -40 },
+  { id: "aiHistory", showLogo: false, image: "onboarding-ai-history" },
+  { id: "ready", showLogo: false, image: "onboarding-ready" },
 ];
 
 /** The pager's full width, for measuring its offset from the first page. */
@@ -86,15 +79,10 @@ function OnboardingPage({
   const copy = t.onboarding.steps[step.id];
   return (
     <View style={{ width: SCREEN_WIDTH, height: pageHeight }}>
-      <Image
-        source={step.image ?? welcomeBg}
-        style={{
-          position: "absolute",
-          width: "100%",
-          height: "100%",
-          top: step.imageOffset ?? 0,
-        }}
-        resizeMode="cover"
+      <AppImage
+        name={step.image}
+        className="absolute h-full w-full"
+        style={{ top: step.imageOffset ?? 0 }}
       />
       {/* The photos fade to white where the text sits. Dark mode dims them and
           fades them into the screen instead, so the light text stays readable. */}
@@ -121,11 +109,12 @@ function OnboardingPage({
             elevation: 4,
           }}
         >
-          <Image
-            source={appLogo}
+          <AppImage
+            name="app-logo-text"
+            accessible
             accessibilityLabel={t.auth.logo}
             className="h-32 w-32"
-            resizeMode="contain"
+            contentFit="contain"
           />
         </View>
       )}

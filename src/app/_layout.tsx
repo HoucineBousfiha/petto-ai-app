@@ -1,6 +1,6 @@
 import "../../global.css";
 
-import { ClerkProvider, useAuth } from "@clerk/expo";
+import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { ErrorBoundary, Redirect, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,6 +16,7 @@ import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { restoreLanguagePreference } from "@/i18n";
 import { useTheme } from "@/theme";
 import { restoreAppearancePreference } from "@/theme/appearance";
+import { prefetchAppImages } from "@/utils/app-images";
 import { showNotificationsInForeground } from "@/utils/push-notifications";
 
 showNotificationsInForeground();
@@ -23,17 +24,34 @@ showNotificationsInForeground();
 // The splash stays up until the saved appearance and language are applied, so
 // a dark-mode user never sees the app flash light first, nor a French speaker
 // English. It stays up through a restart that flips the layout direction.
+// It also waits, briefly, for the first screen's pictures, so they're there on
+// its first frame instead of popping in after it.
 void SplashScreen.preventAutoHideAsync();
-void Promise.all([restoreAppearancePreference(), restoreLanguagePreference()]).then(
-  ([, restarting]) => {
-    if (!restarting) SplashScreen.hide();
-  },
-);
+void Promise.all([
+  restoreAppearancePreference(),
+  restoreLanguagePreference(),
+  prefetchAppImages(1500),
+]).then(([, restarting]) => {
+  if (!restarting) SplashScreen.hide();
+});
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
   sendDefaultPii: true,
   tracesSampleRate: 1.0,
+  // Session Replay: every session in development, to test it; a tenth of them
+  // in store builds. Any session with an error sends its last minute anyway.
+  replaysSessionSampleRate: __DEV__ ? 1.0 : 0.1,
+  replaysOnErrorSampleRate: 1.0,
+  integrations: [
+    // Recordings hide all text, images and drawings: owners' names, emails
+    // and pet photos never leave the device.
+    Sentry.mobileReplayIntegration({
+      maskAllText: true,
+      maskAllImages: true,
+      maskAllVectors: true,
+    }),
+  ],
 });
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
@@ -56,6 +74,20 @@ function AuthGuard() {
   if (!isSignedIn && isProtectedRoute) {
     return <Redirect href="/" />;
   }
+
+  return null;
+}
+
+/** Errors, reports and replays in Sentry show who was signed in, not just the device. */
+function SentryUser() {
+  const { user } = useUser();
+  const id = user?.id;
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const name = user?.fullName ?? undefined;
+
+  useEffect(() => {
+    Sentry.setUser(id ? { id, email, username: name } : null);
+  }, [id, email, name]);
 
   return null;
 }
@@ -92,6 +124,7 @@ function RootNavigation() {
   return (
     <>
       <AuthGuard />
+      <SentryUser />
       {isSignedIn && <PushNotifications />}
       <Stack
         screenOptions={{
@@ -112,6 +145,7 @@ function RootNavigation() {
         <Stack.Screen name="pets" redirect={!isSignedIn} />
         <Stack.Screen name="notifications" redirect={!isSignedIn} />
         <Stack.Screen name="settings" redirect={!isSignedIn} />
+        <Stack.Screen name="about" redirect={!isSignedIn} />
       </Stack>
     </>
   );

@@ -1,8 +1,12 @@
 import { BottomSheet } from "@/components/BottomSheet";
+import { FormScrollView } from "@/components/FormScrollView";
+import { AppImage, PetAvatarImage } from "@/components/AppImage";
 import { ImageSourceSheet } from "@/components/ImageSourceSheet";
+import { PetTypeAvatar } from "@/components/PetPhoto";
 import { TabSwitcher } from "@/components/TabSwitcher";
 import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
+import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Image } from "expo-image";
@@ -26,12 +30,15 @@ import Animated, {
   SlideInRight,
   SlideOutLeft,
   SlideOutRight,
+  useAnimatedStyle,
+  withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
+import { petAvatarFor } from "@/utils/app-images";
 import {
   ACTIVITY_OPTIONS,
   ALL_PET_TYPES,
@@ -126,6 +133,11 @@ export default function NewPetScreen() {
   const [fields, setFields] = useState<PetFields>(EMPTY_FIELDS);
   const [routineFields, setRoutineFields] = useState<RoutineFields>(EMPTY_ROUTINE);
   const imagePicker = useImagePicker();
+  // While the owner types, the description box moves up over where the picture was.
+  const keyboardShown = useKeyboardShown();
+  const heroStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(keyboardShown ? 0 : 1, { duration: 200 }),
+  }));
 
   const handleAiSubmit = useCallback(() => {
     if (!description.trim() || description.trim().length < 5) {
@@ -186,13 +198,12 @@ export default function NewPetScreen() {
 
       {/* Hero image — absolutely positioned behind header + tabs, only on describe */}
       {activeTab === "describe" && (
-        <View className="absolute left-0 right-0 top-0" style={{ zIndex: 0 }}>
-          <Image
-            source={require("../../../assets/images/add-pet-bg-img.png")}
-            style={{ width: "100%", height: 480 }}
-            contentFit="cover"
-            contentPosition="center"
-          />
+        <Animated.View
+          pointerEvents="none"
+          className="absolute left-0 right-0 top-0"
+          style={[{ zIndex: 0 }, heroStyle]}
+        >
+          <AppImage name="add-pet-bg" style={{ width: "100%", height: 480 }} />
           {/* Dark mode dims the bright sky, most under the title and tabs. */}
           {isDark && (
             <View
@@ -211,7 +222,7 @@ export default function NewPetScreen() {
               experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.backgroundWarm, 0)}, ${colors.backgroundWarm})`,
             }}
           />
-        </View>
+        </Animated.View>
       )}
 
       <SafeAreaView className="flex-1" edges={["top"]} style={{ zIndex: 1 }}>
@@ -264,6 +275,7 @@ export default function NewPetScreen() {
                   onDescriptionChange={setDescription}
                   onSubmit={handleAiSubmit}
                   imagePicker={imagePicker}
+                  keyboardShown={keyboardShown}
                 />
               </Animated.View>
             ) : (
@@ -301,11 +313,13 @@ function DescribeTab({
   onDescriptionChange,
   onSubmit,
   imagePicker,
+  keyboardShown,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
   onSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
+  keyboardShown: boolean;
 }) {
   const { colors } = useTheme();
   const t = useT();
@@ -317,9 +331,13 @@ function DescribeTab({
 
   return (
     <View className="flex-1">
-    <View
+    {/* Scrolls once the keyboard leaves too little room above the button. */}
+    <ScrollView
       className="flex-1"
-      style={{ paddingBottom: 24, paddingTop: 210 }}
+      contentContainerStyle={{ paddingBottom: 24, paddingTop: keyboardShown ? 16 : 210 }}
+      showsVerticalScrollIndicator={false}
+      alwaysBounceVertical={false}
+      keyboardShouldPersistTaps="handled"
     >
       {/* Text input area */}
       <View
@@ -479,7 +497,7 @@ function DescribeTab({
           </Animated.View>
         )}
       </View>
-    </View>
+    </ScrollView>
 
       {/* Continue button */}
       <View className="px-5 pb-10">
@@ -633,6 +651,8 @@ function PetTypeCircleSelector({
         const isOther = value === "Other";
         const active = isOther ? isCustom : selected === value;
         const label = translateValue(t.petFacts.species, isOther && isCustom ? selected : value);
+        // "Other" shows the type picked from its list, once there is one.
+        const avatar = isOther && !isCustom ? null : petAvatarFor(isOther ? selected : value);
 
         return (
           <Pressable
@@ -644,24 +664,30 @@ function PetTypeCircleSelector({
             accessibilityState={{ selected: active }}
           >
             <View>
+              {/* The ring around the picked one sits outside the circle. */}
               <View
-                className="items-center justify-center rounded-full"
-                style={[
-                  { width: 72, height: 72 },
-                  active
-                    ? {
-                        backgroundColor: withAlpha(colors.primary, 0.08),
-                        borderWidth: 2.5,
-                        borderColor: colors.primaryLight,
-                      }
-                    : { backgroundColor: colors.neutralTint },
-                ]}
+                className={`h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-full bg-card ${
+                  active ? "border-[2.5px] border-primary" : ""
+                }`}
               >
-                <MaterialCommunityIcons
-                  name={icon}
-                  size={32}
-                  color={active ? colors.primary : colors.textMuted}
-                />
+                {avatar ? (
+                  <PetAvatarImage type={avatar} style={{ width: 62, height: 62 }} />
+                ) : (
+                  <View
+                    className="items-center justify-center rounded-full"
+                    style={{
+                      width: 62,
+                      height: 62,
+                      backgroundColor: active ? withAlpha(colors.primary, 0.08) : colors.neutralTint,
+                    }}
+                  >
+                    <MaterialCommunityIcons
+                      name={icon}
+                      size={28}
+                      color={active ? colors.primary : colors.textMuted}
+                    />
+                  </View>
+                )}
               </View>
               {active && (
                 <View
@@ -770,11 +796,10 @@ function FormTab({
     <View className="flex-1">
       <StepIndicator currentStep={currentStep} onStepPress={setCurrentStep} />
 
-      <ScrollView
+      <FormScrollView
         className="flex-1 px-5"
         contentContainerStyle={{ paddingBottom: 24, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
         {/* ─── Step 1: Basic Info ─── */}
         {currentStep === 1 && (
@@ -1345,7 +1370,7 @@ function FormTab({
             </View>
           </View>
         )}
-      </ScrollView>
+      </FormScrollView>
 
       {/* Bottom buttons — row-reverse keeps Next pinned to the right edge */}
       <Animated.View
@@ -1693,20 +1718,16 @@ function FormTab({
                 }
               >
                 <View
-                  className="mr-3 items-center justify-center rounded-full"
+                  className="mr-3 items-center justify-center overflow-hidden rounded-full"
                   style={{
-                    width: 40,
-                    height: 40,
+                    width: 44,
+                    height: 44,
                     backgroundColor: isSelected
                       ? withAlpha(colors.primary, 0.12)
                       : colors.neutralTint,
                   }}
                 >
-                  <MaterialCommunityIcons
-                    name={icon}
-                    size={22}
-                    color={isSelected ? colors.primary : colors.textMuted}
-                  />
+                  <PetTypeAvatar species={value} size={44} />
                 </View>
                 <Text
                   className="flex-1 font-medium"

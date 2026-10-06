@@ -1,17 +1,31 @@
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
+import { PetTypeAvatar } from "@/components/PetPhoto";
+import { ReportIssueSheet } from "@/components/ReportIssueSheet";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getT, useT, type Messages } from "@/i18n";
-import { FORWARD_CHEVRON, READING_DIRECTION } from "@/i18n/direction";
+import { FORWARD_CHEVRON, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
 import { getPetImageUrl, getUserImageUrl } from "@/utils/imagekit";
-import { formatPetDetails, petTypeIcon } from "@/utils/pet-details";
+import { formatPetDetails } from "@/utils/pet-details";
 import { useTheme, type ThemeColors } from "@/theme";
 import { useAuth, useUser } from "@clerk/expo";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
+import type { Icon } from "phosphor-react-native";
+// One file per icon, so the bundle carries only these and not the whole set.
+import { BellIcon } from "phosphor-react-native/src/icons/Bell";
+import { FlagIcon } from "phosphor-react-native/src/icons/Flag";
+import { GearSixIcon } from "phosphor-react-native/src/icons/GearSix";
+import { HeartbeatIcon } from "phosphor-react-native/src/icons/Heartbeat";
+import { InfoIcon } from "phosphor-react-native/src/icons/Info";
+import { PawPrintIcon } from "phosphor-react-native/src/icons/PawPrint";
+import { QuestionIcon } from "phosphor-react-native/src/icons/Question";
+import { ShieldCheckIcon } from "phosphor-react-native/src/icons/ShieldCheck";
+import { SignOutIcon } from "phosphor-react-native/src/icons/SignOut";
+import { StarIcon } from "phosphor-react-native/src/icons/Star";
 import { router, type Href } from "expo-router";
 import {
   createContext,
@@ -71,13 +85,15 @@ type MenuText = Messages["menu"];
 type MenuTextKey = { [K in keyof MenuText]: MenuText[K] extends string ? K : never }[keyof MenuText];
 
 type MenuItem = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: Icon;
   label: MenuTextKey;
   /** Names what a merged entry now holds, e.g. Settings' appearance and units. */
   description?: MenuTextKey;
   tone: IconTone;
-  /** Rows without one are placeholders until their screen exists. */
+  /** Rows without one (or a sheet) are placeholders until their screen exists. */
   href?: Href;
+  /** Opens a sheet over the app instead of a screen. */
+  sheet?: "reportIssue";
   showsUnreadCount?: boolean;
   /** Dimmed with a "Coming soon" badge, and can't be tapped. */
   comingSoon?: boolean;
@@ -93,13 +109,13 @@ const SECTIONS: MenuSection[] = [
     title: "petCare",
     items: [
       {
-        icon: "heart-outline",
+        icon: PawPrintIcon,
         label: "myPets",
         tone: "primary",
         href: "/pets",
       },
       {
-        icon: "medkit-outline",
+        icon: HeartbeatIcon,
         label: "healthRecords",
         description: "healthRecordsHint",
         tone: "success",
@@ -111,14 +127,14 @@ const SECTIONS: MenuSection[] = [
     title: "app",
     items: [
       {
-        icon: "notifications-outline",
+        icon: BellIcon,
         label: "notifications",
         tone: "accent",
         href: "/notifications",
         showsUnreadCount: true,
       },
       {
-        icon: "settings-outline",
+        icon: GearSixIcon,
         label: "settings",
         description: "settingsHint",
         tone: "neutral",
@@ -127,18 +143,35 @@ const SECTIONS: MenuSection[] = [
     ],
   },
   {
-    title: "support",
+    title: "getHelp",
     items: [
       {
-        icon: "help-circle-outline",
-        label: "help",
-        description: "helpHint",
+        icon: FlagIcon,
+        label: "reportIssue",
+        tone: "neutral",
+        sheet: "reportIssue",
+      },
+      {
+        icon: QuestionIcon,
+        label: "helpCenter",
         tone: "neutral",
       },
       {
-        icon: "star-outline",
+        icon: ShieldCheckIcon,
+        label: "privacyCenter",
+        tone: "neutral",
+      },
+      {
+        icon: StarIcon,
         label: "rate",
-        tone: "accent",
+        tone: "neutral",
+      },
+      {
+        icon: InfoIcon,
+        label: "about",
+        description: "aboutHint",
+        tone: "neutral",
+        href: "/about",
       },
     ],
   },
@@ -163,6 +196,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
   const [visible, setVisible] = useState(false);
   // Bumped on every open so the drawer can start fresh, e.g. with the pet list collapsed.
   const [openCount, setOpenCount] = useState(0);
+  const [reportIssueVisible, setReportIssueVisible] = useState(false);
   const progress = useSharedValue(0);
   const { colors } = useTheme();
   const t = useT();
@@ -231,7 +265,11 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
             },
           ]}
         >
-          <DrawerBody onClose={closeMenu} openCount={openCount} />
+          <DrawerBody
+            onClose={closeMenu}
+            openCount={openCount}
+            onReportIssue={() => setReportIssueVisible(true)}
+          />
         </Animated.View>
 
         <Animated.View style={[{ flex: 1 }, contentStyle]}>
@@ -255,6 +293,10 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
           />
         </Animated.View>
       </View>
+      <ReportIssueSheet
+        visible={reportIssueVisible}
+        onClose={() => setReportIssueVisible(false)}
+      />
     </MenuContext.Provider>
   );
 }
@@ -262,9 +304,11 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
 function DrawerBody({
   onClose,
   openCount,
+  onReportIssue,
 }: {
   onClose: () => void;
   openCount: number;
+  onReportIssue: () => void;
 }) {
   const { user } = useUser();
   const { signOut } = useAuth();
@@ -292,6 +336,12 @@ function DrawerBody({
   const handleItemPress = (href: Href) => {
     onClose();
     setTimeout(() => router.push(href), ANIM_DURATION);
+  };
+
+  // The sheet rises once the menu has slid away, over the screen behind it.
+  const handleSheetPress = () => {
+    onClose();
+    setTimeout(onReportIssue, ANIM_DURATION);
   };
 
   const handleSignOut = useCallback(() => {
@@ -401,7 +451,7 @@ function DrawerBody({
                       ? "99+"
                       : String(unreadCount)
                     : undefined;
-                const { href, comingSoon } = item;
+                const { href, sheet, comingSoon, icon: ItemIcon } = item;
                 const tone = iconToneColors(item.tone, colors);
                 const label = t.menu[item.label];
                 return (
@@ -418,7 +468,13 @@ function DrawerBody({
                       }
                       accessibilityState={{ disabled: !!comingSoon }}
                       disabled={comingSoon}
-                      onPress={href ? () => handleItemPress(href) : undefined}
+                      onPress={
+                        href
+                          ? () => handleItemPress(href)
+                          : sheet
+                            ? handleSheetPress
+                            : undefined
+                      }
                       className="flex-row items-center px-4 py-3.5 active:opacity-80"
                     >
                       <View
@@ -427,7 +483,7 @@ function DrawerBody({
                         }`}
                         style={{ backgroundColor: tone.bg }}
                       >
-                        <Ionicons name={item.icon} size={18} color={tone.fg} />
+                        <ItemIcon size={20} color={tone.fg} />
                       </View>
                       <View className={`ml-3 flex-1 ${comingSoon ? "opacity-50" : ""}`}>
                         <Text className="text-body font-medium text-text-primary">{label}</Text>
@@ -474,7 +530,8 @@ function DrawerBody({
           onPress={handleSignOut}
           className="mt-1 flex-row items-center justify-center rounded-card border border-card-line bg-card px-4 py-3.5 active:opacity-80"
         >
-          <Ionicons name="log-out-outline" size={20} color={colors.danger} />
+          {/* The arrow leaves along the reading direction. */}
+          <SignOutIcon size={20} color={colors.danger} mirrored={IS_RTL} />
           <Text className="ml-2 text-body font-semibold text-danger">{t.menu.signOut}</Text>
         </Pressable>
 
@@ -495,7 +552,6 @@ function PetAvatar({
   size: number;
   active?: boolean;
 }) {
-  const { colors } = useTheme();
   return (
     <View
       className={`items-center justify-center overflow-hidden rounded-full bg-primary-light ${
@@ -510,11 +566,7 @@ function PetAvatar({
           contentFit="cover"
         />
       ) : (
-        <MaterialCommunityIcons
-          name={petTypeIcon(pet.species)}
-          size={Math.round(size / 2)}
-          color={colors.primary}
-        />
+        <PetTypeAvatar species={pet.species} size={size} />
       )}
     </View>
   );

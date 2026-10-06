@@ -71,18 +71,3 @@ export type ComputedOccurrence = {
   snoozedUntil: string | null;
   notes: string | null;
 };
-
-export type CareIconConfig = {
-  icon: string;
-  iconBg: string;
-  iconColor: string;
-};
-
-export const CARE_TYPE_ICONS: Record<CareType, CareIconConfig> = {
-  feeding: { icon: "restaurant", iconBg: "#D6EAD9", iconColor: "#6B8F71" },
-  medication: { icon: "medkit", iconBg: "#FCDCD7", iconColor: "#E36A5A" },
-  exercise: { icon: "footsteps", iconBg: "#FAE3D0", iconColor: "#af674d" },
-  grooming: { icon: "brush", iconBg: "#E8E0F0", iconColor: "#7B6B8A" },
-  appointment: { icon: "calendar", iconBg: "#FCDCD7", iconColor: "#E36A5A" },
-  custom: { icon: "ellipsis-horizontal", iconBg: "#F6F4EE", iconColor: "#6B7280" },
-};

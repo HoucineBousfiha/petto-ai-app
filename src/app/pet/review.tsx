@@ -1,5 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { AppImage } from "@/components/AppImage";
+import { FormScrollView } from "@/components/FormScrollView";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
+import { PetTypeAvatar } from "@/components/PetPhoto";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -7,11 +10,9 @@ import {
   Alert,
   Animated,
   Easing,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -28,9 +29,8 @@ import { getLanguage, getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_ARROW, FORWARD_CHEVRON } from "@/i18n/direction";
 import { LANGUAGE_HEADER } from "@/server/language";
 import { useTheme, withAlpha } from "@/theme";
-import { petTypeIcon, translateValue } from "@/utils/pet-details";
+import { translateValue } from "@/utils/pet-details";
 
-const aiIllustration = require("../../../design/loading-screen-illustration.png");
 
 type PetFields = {
   name: string;
@@ -92,9 +92,10 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
     <ScreenBackground>
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View className="flex-1 items-center justify-center px-8">
-          <Image
-            source={aiIllustration}
-            resizeMode="contain"
+          <AppImage
+            name="ai-loading-illustration"
+            contentFit="contain"
+            accessible
             accessibilityLabel={t.addPet.aiIllustration}
             style={{ width: 390, height: 390, marginRight: 20 }}
           />
@@ -543,6 +544,7 @@ export default function ReviewScreen() {
           params: {
             petId,
             name: fields.name.trim(),
+            species: fields.species || undefined,
             ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
           },
         });
@@ -552,6 +554,7 @@ export default function ReviewScreen() {
           params: {
             petId,
             name: fields.name.trim(),
+            species: fields.species || undefined,
             fromAi: fromAi ? "true" : "form-routine",
             ...(params.photoUrl ? { photoUrl: params.photoUrl } : {}),
           },
@@ -696,11 +699,10 @@ export default function ReviewScreen() {
             )}
           </View>
 
-          <ScrollView
+          <FormScrollView
             className="flex-1"
             contentContainerStyle={{ paddingBottom: 24 }}
             showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
           >
             {/* Pet Photo */}
             <View className="items-center pt-4 pb-5">
@@ -722,7 +724,7 @@ export default function ReviewScreen() {
                     style={{ width: 134, height: 134, borderRadius: 67 }}
                   />
                 ) : (
-                  <MaterialCommunityIcons name={petTypeIcon(fields.species)} size={56} color={colors.primary} />
+                  <PetTypeAvatar species={fields.species} size={134} />
                 )}
               </View>
               {editing && (
@@ -846,7 +848,7 @@ export default function ReviewScreen() {
               )}
             </View>
 
-          </ScrollView>
+          </FormScrollView>
 
           {/* Bottom area */}
           <View className="px-5 pb-10 pt-2">

@@ -1,59 +1,204 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { BackHandler, Image, Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { ScreenBackground } from "@/components/ScreenBackground";
+import { useEffect, useMemo, useState } from "react";
+import { BackHandler, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import Animated, { Easing, FadeIn, FadeInDown, Keyframe } from "react-native-reanimated";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
-import { getPetImageUrl, getBlurPlaceholder } from "@/utils/imagekit";
-import { useOccurrences } from "@/hooks/use-care";
+import { CareTypeTile } from "@/components/CareTypeTile";
+import { Confetti } from "@/components/Confetti";
+import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
+import { PetTypeAvatar } from "@/components/PetPhoto";
+import { ScreenBackground } from "@/components/ScreenBackground";
+import { useCarePlans, useOccurrences, type CarePlanData } from "@/hooks/use-care";
+import { usePets } from "@/hooks/use-pets";
 import { useReminderPrompt } from "@/hooks/use-push-notifications";
 import { useT, type Messages } from "@/i18n";
-import { FORWARD_CHEVRON } from "@/i18n/direction";
-import type { CareIconConfig, CareType } from "@/server/care/types";
 import { useTheme, withAlpha } from "@/theme";
-import { useCareTypeIcons } from "@/theme/care-types";
+import { usePetArt } from "@/theme/pet-art";
+import { describeRepeat } from "@/utils/care-repeat";
+import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
+import { formatPetAge, formatPetDetails, translateValue } from "@/utils/pet-details";
 
-const decorationImg = require("../../../design/pet-profile-empty-state-decoration.png");
-const petPlaceholderImg = require("../../../design/pet-placehoder-test.png");
+/** The portrait, and the two soft rings of the pet's colour around it. */
+const PORTRAIT = 132;
+const HALO = 208;
+/** Space above the portrait's halo, inside the safe area. */
+const TOP_GAP = 20;
+
+/** The routine card lists this many activities; past that, its last row counts the rest. */
+const MAX_ROWS = 5;
+
+/** The care types the empty routine shows, as a hint of what to add. */
+const EMPTY_HINT = ["feeding", "exercise", "grooming"] as const;
+
+/** The portrait settles in once: a soft fade and a slight grow, no bounce. */
+const portraitIn = new Keyframe({
+  0: { opacity: 0, transform: [{ scale: 0.92 }] },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.out(Easing.cubic) },
+}).duration(450);
 
 function formatTime(time: string, t: Messages): string {
   const [h, m] = time.split(":").map(Number);
   return t.dates.time(h, m);
 }
 
-function getOccurrenceIcon(type: CareType, careTypeIcons: Record<CareType, CareIconConfig>) {
-  const config = careTypeIcons[type] ?? careTypeIcons.custom;
-  const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
-    restaurant: "restaurant",
-    medkit: "medkit",
-    footsteps: "footsteps",
-    brush: "brush",
-    calendar: "calendar",
-    "ellipsis-horizontal": "ellipsis-horizontal",
-  };
-  return {
-    iconName: iconMap[config.icon] ?? "ellipsis-horizontal",
-    iconColor: config.iconColor,
-  };
+function firstTime(plan: CarePlanData): string {
+  return [...plan.timesOfDay].sort()[0] ?? "24:00";
+}
+
+/** Between polls for the routine: quick at first, since it usually lands within seconds. */
+function pollDelay(attempt: number): number {
+  if (attempt < 3) return 800;
+  if (attempt < 6) return 1500;
+  if (attempt < 10) return 2500;
+  return 4000;
+}
+const MAX_POLLS = 20;
+
+/** How long the portrait waits for the pet's profile before it shows what it has. */
+const PORTRAIT_WAIT_MS = 1500;
+
+/**
+ * The pet's photo, else its type's avatar, in a halo of the pet's colour.
+ * Until `ready` it only holds its space, so no stand-in shows and then swaps.
+ */
+function PetPortrait({
+  photoUrl,
+  species,
+  ready,
+}: {
+  photoUrl?: string | null;
+  species?: string | null;
+  ready: boolean;
+}) {
+  const { shadows } = useTheme();
+  const { wash } = usePetArt(species);
+  const uri = getPetImageUrl(photoUrl, "avatar");
+  const inner = PORTRAIT - 12;
+
+  if (!ready) return <View style={{ width: HALO, height: HALO }} />;
+
+  return (
+    <Animated.View
+      entering={FadeIn.duration(300)}
+      className="items-center justify-center"
+      style={{ width: HALO, height: HALO }}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    >
+      <View
+        className="absolute rounded-full"
+        style={{ width: HALO, height: HALO, backgroundColor: withAlpha(wash, 0.3) }}
+      />
+      <View
+        className="absolute rounded-full"
+        style={{ width: HALO - 40, height: HALO - 40, backgroundColor: withAlpha(wash, 0.6) }}
+      />
+      <Animated.View
+        entering={portraitIn}
+        className="items-center justify-center rounded-full bg-card"
+        style={[{ width: PORTRAIT, height: PORTRAIT }, shadows.raised]}
+      >
+        <View
+          className="items-center justify-center overflow-hidden rounded-full"
+          style={{ width: inner, height: inner, backgroundColor: wash }}
+        >
+          {uri ? (
+            <ImageWithSkeleton
+              source={{ uri }}
+              placeholder={getBlurPlaceholder(photoUrl)}
+              contentFit="cover"
+              style={{ width: inner, height: inner, borderRadius: inner / 2 }}
+            />
+          ) : (
+            <PetTypeAvatar species={species} size={inner} />
+          )}
+        </View>
+      </Animated.View>
+    </Animated.View>
+  );
 }
 
 export default function PetCreatedDoneScreen() {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const t = useT();
-  const careTypeIcons = useCareTypeIcons();
-  const { petId, name, photoUrl, fromAi } = useLocalSearchParams<{
+  const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
+  const { petId, name, species, photoUrl, fromAi } = useLocalSearchParams<{
     petId?: string;
     name: string;
+    species?: string;
     photoUrl?: string;
     fromAi?: string;
   }>();
   const petName = name || t.common.yourPet;
-  const petImageUrl = getPetImageUrl(photoUrl, "avatar");
-  const { overdue, today, upcoming, loading: careLoading, refetch } = useOccurrences(petId ?? null);
-  const todayAll = [...overdue, ...today];
-  const totalOccurrences = overdue.length + today.length + upcoming.length;
+
+  // The params carry the name, and the species and photo when the flow knew
+  // them; the rest of the profile arrives with the pets list.
+  const { pets } = usePets();
+  const pet = pets.find((p) => p.id === petId);
+  // With neither in the params, the portrait waits for the profile, or a moment at most.
+  const [waitedForPet, setWaitedForPet] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaitedForPet(true), PORTRAIT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const portraitReady = !!photoUrl || !!species || !!pet || waitedForPet;
+  const facts = [
+    pet ? formatPetDetails(pet, t) : translateValue(t.petFacts.species, species),
+    formatPetAge(pet?.birthdate, t),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const { plans, loading: plansLoading, refetch: refetchPlans } = useCarePlans(petId ?? null);
+  const routine = useMemo(
+    () => plans.filter((p) => p.isActive).sort((a, b) => firstTime(a).localeCompare(firstTime(b))),
+    [plans],
+  );
+  const hasRoutine = routine.length > 0;
+
+  // A routine made from the owner's description or answers is written in the
+  // background a few seconds after the pet, so keep looking until it lands.
+  const routineIsGenerated = fromAi === "true" || fromAi === "form-routine";
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (!petId || hasRoutine || !routineIsGenerated) return;
+    let attempts = 0;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    function poll() {
+      if (cancelled) return;
+      if (attempts >= MAX_POLLS) {
+        setGaveUp(true);
+        return;
+      }
+      timer = setTimeout(() => {
+        attempts++;
+        void refetchPlans().then(poll);
+      }, pollDelay(attempts));
+    }
+    poll();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [petId, hasRoutine, routineIsGenerated, refetchPlans]);
+
+  // The activity that comes round first gets an "Up next" tag. Occurrences
+  // fetched before a generated routine landed are empty: fetch them again.
+  const { today, upcoming, refetch: refetchOccurrences } = useOccurrences(petId ?? null);
+  useEffect(() => {
+    if (hasRoutine && routineIsGenerated) void refetchOccurrences();
+  }, [hasRoutine, routineIsGenerated, refetchOccurrences]);
+  const upNextPlanId = useMemo(() => {
+    const open = [...today, ...upcoming].filter(
+      (o) => o.status === "pending" || o.status === "rescheduled",
+    );
+    open.sort((a, b) => `${a.dueDate} ${a.dueTime}`.localeCompare(`${b.dueDate} ${b.dueTime}`));
+    return open[0]?.planId ?? null;
+  }, [today, upcoming]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => true);
@@ -68,34 +213,15 @@ export default function PetCreatedDoneScreen() {
     return () => clearTimeout(timer);
   }, [promptForReminders, petName]);
 
-  const shouldPollRoutine = fromAi === "true" || fromAi === "form-routine";
-
-  useEffect(() => {
-    if (!petId || totalOccurrences > 0 || !shouldPollRoutine) return;
-    let attempts = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const maxAttempts = 20;
-    function getDelay(attempt: number): number {
-      if (attempt < 3) return 800;
-      if (attempt < 6) return 1500;
-      if (attempt < 10) return 2500;
-      return 4000;
-    }
-    function poll() {
-      if (attempts >= maxAttempts) return;
-      timer = setTimeout(() => {
-        attempts++;
-        void refetch().then(() => poll());
-      }, getDelay(attempts));
-    }
-    poll();
-    return () => clearTimeout(timer);
-  }, [petId, totalOccurrences, shouldPollRoutine, refetch]);
-
-  const isAi = fromAi === "true" || fromAi === "form-routine";
-  const hasTasks = todayAll.length > 0;
-  const [showAll, setShowAll] = useState(false);
-  const visibleTasks = showAll ? todayAll : todayAll.slice(0, 2);
+  const settingUp = !!petId && !hasRoutine && (plansLoading || (routineIsGenerated && !gaveUp));
+  const shown = routine.length > MAX_ROWS ? routine.slice(0, MAX_ROWS - 1) : routine;
+  const hiddenCount = routine.length - shown.length;
+  const note =
+    fromAi === "true"
+      ? t.petDone.fromDescription
+      : fromAi === "form-routine"
+        ? t.petDone.fromPreferences
+        : null;
 
   return (
     <ScreenBackground>
@@ -103,246 +229,186 @@ export default function PetCreatedDoneScreen() {
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingTop: TOP_GAP, paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
-          <Text
-            className="mt-8 text-center font-semibold"
-            style={{ fontSize: 28, lineHeight: 36, color: colors.inkNavy }}
-          >
-            {t.petDone.allSet}
-          </Text>
-
-          {/* Pet avatar with decoration */}
-          <View className="mt-1 items-center">
-            <View
-              className="items-center justify-center"
-              style={{ width: 300, height: 230 }}
-            >
-              <View
-                className="items-center justify-center overflow-hidden rounded-full"
-                style={{
-                  width: 160,
-                  height: 160,
-                  backgroundColor: colors.primaryLight,
-                  marginBottom: 32,
-                  marginRight: 6,
-                }}
-              >
-                {petImageUrl ? (
-                  <ImageWithSkeleton
-                    source={{ uri: petImageUrl }}
-                    placeholder={getBlurPlaceholder(photoUrl)}
-                    contentFit="cover"
-                    style={{ width: 156, height: 156, borderRadius: 78 }}
-                  />
-                ) : (
-                  <Image
-                    source={petPlaceholderImg}
-                    resizeMode="cover"
-                    style={{ width: 170, height: 170 }}
-                  />
-                )}
-              </View>
-              <View
-                pointerEvents="none"
-                style={{
-                  width: 300,
-                  height: 225,
-                  position: "absolute",
-                  top: -10,
-                  zIndex: 1,
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.25,
-                  shadowRadius: 3,
-                  elevation: 6,
-                }}
-              >
-                <Image
-                  source={decorationImg}
-                  resizeMode="contain"
-                  style={{ width: 300, height: 225 }}
-                />
-              </View>
-            </View>
+          <View className="items-center">
+            <PetPortrait
+              photoUrl={pet?.photoUrl ?? photoUrl}
+              species={pet?.species ?? species}
+              ready={portraitReady}
+            />
           </View>
 
-          <Text
-            className="mt-1 px-10 text-center font-medium"
-            style={{ fontSize: 17, lineHeight: 24, color: colors.inkNavy }}
+          <Animated.View
+            entering={FadeInDown.delay(120).duration(450)}
+            className="mt-2 items-center px-6"
           >
-            {t.petDone.readyToHelp(petName)}
-          </Text>
-
-          {/* AI-generated banner */}
-          {isAi && hasTasks && (
-            <View className="mx-5 mt-5">
-              <View
-                className="flex-row items-center rounded-card px-4 py-3"
-                style={{ backgroundColor: colors.primaryWash }}
-              >
-                <Ionicons name="sparkles" size={18} color={colors.primary} />
-                <Text className="ml-2 flex-1 text-caption font-medium" style={{ color: colors.primary }}>
-                  {fromAi === "form-routine"
-                    ? t.petDone.routineFromPreferences(petName)
-                    : t.petDone.routineFromDescription(petName)}
-                </Text>
-              </View>
+            <View className="flex-row items-center gap-[6px] rounded-full bg-success-light px-[12px] py-[6px]">
+              <Ionicons name="checkmark-circle" size={16} color={colors.successText} />
+              <Text className="text-caption font-semibold text-success-text">
+                {t.petDone.allSet}
+              </Text>
             </View>
-          )}
-
-          {/* Today's care card */}
-          <View className="mx-5 mt-5">
-            <View
-              className="rounded-card bg-card px-5 py-5"
-              style={{
-                borderWidth: 1,
-                borderColor: colors.cardLine,
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.04,
-                shadowRadius: 8,
-                elevation: 2,
-              }}
+            <Text
+              accessibilityRole="header"
+              // Keeps the name from dropping to a line of its own.
+              lineBreakStrategyIOS="push-out"
+              textBreakStrategy="balanced"
+              className="mt-[12px] text-center text-h1 text-ink-navy"
             >
-              <View className="mb-4 flex-row items-center justify-between">
-                <Text
-                  className="font-bold"
-                  style={{ fontSize: 20, color: colors.inkNavy }}
-                >
-                  {t.petDone.todaysCare}
-                </Text>
-                {hasTasks && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setShowAll((v) => !v)}
-                    hitSlop={8}
-                    className="flex-row items-center gap-1"
-                  >
-                    <Text className="text-caption font-semibold" style={{ color: colors.primary }}>
-                      {showAll ? t.petDone.showLess : t.petDone.viewAll}
-                    </Text>
-                    <Ionicons
-                      name={showAll ? "chevron-up" : FORWARD_CHEVRON}
-                      size={14}
-                      color={colors.primary}
-                    />
-                  </Pressable>
-                )}
-              </View>
+              {t.petDone.welcome(petName)}
+            </Text>
+            {/* Holds its line while the profile loads, so the card below doesn't jump. */}
+            {facts || !portraitReady ? (
+              <Text className="mt-[6px] text-center text-body text-text-secondary">
+                {facts || "\u00A0"}
+              </Text>
+            ) : null}
+          </Animated.View>
 
-              {careLoading && !hasTasks ? (
-                <View>
-                  <CareActivitySkeleton count={3} variant="done" />
-                  {shouldPollRoutine && (
-                    <Text className="mt-4 text-center text-caption text-text-secondary">
-                      {t.petDone.settingUp}
-                    </Text>
-                  )}
-                </View>
-              ) : hasTasks ? (
-                visibleTasks.map((occ, index) => {
-                  const { iconName, iconColor } = getOccurrenceIcon(occ.type, careTypeIcons);
-                  return (
-                    <View key={`${occ.planId}-${occ.time}`}>
-                      {index > 0 && (
-                        <View
-                          className="my-3"
-                          style={{ height: 1, backgroundColor: colors.cardLine }}
-                        />
-                      )}
-                      <View className="flex-row items-center py-1">
-                        <View
-                          className="mr-4 h-12 w-12 items-center justify-center rounded-full"
-                          style={{ backgroundColor: colors.tint }}
-                        >
-                          <Ionicons name={iconName} size={22} color={iconColor} />
-                        </View>
-                        <View className="flex-1">
-                          <Text
-                            className="font-semibold"
-                            style={{ fontSize: 16, color: colors.inkNavy }}
-                          >
-                            {occ.title}
-                          </Text>
-                          <Text
-                            className="mt-0.5"
-                            style={{ fontSize: 14, color: colors.textMuted }}
-                          >
-                            {formatTime(occ.time, t)}
-                          </Text>
-                        </View>
-                        <View
-                          className="h-8 w-8 rounded-full"
-                          style={{ borderWidth: 2, borderColor: colors.outline }}
-                        />
-                      </View>
-                    </View>
-                  );
-                })
-              ) : (
-                <View className="items-center py-4">
-                  <Text className="text-body text-text-secondary">
-                    {t.petDone.noActivities}
+          <Animated.View
+            entering={FadeInDown.delay(220).duration(450)}
+            className="mx-5 mt-[28px] rounded-[20px] border border-card-line bg-card px-[16px] pt-[16px]"
+            style={shadows.card}
+          >
+            <View className="flex-row items-center gap-[12px]">
+              <Text accessibilityRole="header" className="flex-1 text-h3 text-text-primary">
+                {t.petDone.routineTitle(petName)}
+              </Text>
+              {hasRoutine && (
+                <View className="rounded-full bg-tint px-[10px] py-[4px]">
+                  <Text className="text-caption font-semibold text-primary">
+                    {t.petDone.activityCount(routine.length)}
                   </Text>
                 </View>
               )}
             </View>
-          </View>
+            {note && hasRoutine && (
+              <View className="mt-[6px] flex-row items-center gap-[6px]">
+                <Ionicons name="sparkles" size={13} color={colors.primary} />
+                <Text className="flex-1 text-caption text-primary">{note}</Text>
+              </View>
+            )}
 
-          {/* PETTO AI banner */}
-          <View className="mx-5 mt-4">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.petDone.askAiLabel(petName)}
-              className="flex-row items-center rounded-card px-5 py-4 active:opacity-90"
-              style={{ backgroundColor: colors.primaryWash }}
-            >
-              <View
-                className="mr-3 h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: withAlpha(colors.primary, 0.15) }}
-              >
-                <Ionicons name="sparkles" size={22} color={colors.primary} />
+            {settingUp ? (
+              <View className="mt-[8px] pb-[12px]">
+                <CareActivitySkeleton count={3} variant="done" />
+                {routineIsGenerated && (
+                  <Text className="mt-[8px] text-center text-caption text-text-secondary">
+                    {t.petDone.settingUp(petName)}
+                  </Text>
+                )}
               </View>
-              <View className="flex-1">
-                <Text
-                  className="font-bold"
-                  style={{ fontSize: 15, color: colors.primary }}
-                >
-                  {t.petDone.petto}
+            ) : hasRoutine ? (
+              <Animated.View entering={FadeIn.duration(300)} className="mt-[6px] pb-[4px]">
+                {shown.map((plan, index) => {
+                  const when = t.petDone.routineWhen(
+                    [...plan.timesOfDay].sort().map((time) => formatTime(time, t)),
+                    describeRepeat(plan.repeatRule, t),
+                  );
+                  const isNext = plan.id === upNextPlanId;
+                  const label = t.common.labelValue(plan.title, when);
+                  return (
+                    <View key={plan.id}>
+                      {index > 0 && <View className="ml-[56px] h-px bg-card-line" />}
+                      <View
+                        accessible
+                        accessibilityLabel={isNext ? t.common.labelValue(label, t.petDone.upNext) : label}
+                        className="flex-row items-center py-[12px]"
+                      >
+                        <CareTypeTile type={plan.type} size={44} shape="circle" />
+                        <View className="ml-[12px] flex-1">
+                          <Text
+                            numberOfLines={1}
+                            className="text-body font-semibold text-text-primary"
+                          >
+                            {plan.title}
+                          </Text>
+                          <Text
+                            numberOfLines={2}
+                            className="mt-[2px] text-caption text-text-secondary"
+                          >
+                            {when}
+                          </Text>
+                        </View>
+                        {isNext && (
+                          <View className="ml-[8px] rounded-full bg-primary-soft px-[10px] py-[4px]">
+                            <Text className="text-[12px] font-semibold text-primary">
+                              {t.petDone.upNext}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })}
+                {hiddenCount > 0 && (
+                  <>
+                    <View className="ml-[56px] h-px bg-card-line" />
+                    <Text className="py-[12px] pl-[56px] text-caption font-medium text-text-secondary">
+                      {t.petDone.moreActivities(hiddenCount)}
+                    </Text>
+                  </>
+                )}
+              </Animated.View>
+            ) : (
+              <Animated.View entering={FadeIn.duration(300)} className="items-center pb-[20px] pt-[14px]">
+                <View className="flex-row">
+                  {EMPTY_HINT.map((type, index) => (
+                    <CareTypeTile
+                      key={type}
+                      type={type}
+                      size={44}
+                      shape="circle"
+                      className={`border-[3px] border-card ${index > 0 ? "-ml-[10px]" : ""}`}
+                    />
+                  ))}
+                </View>
+                <Text className="mt-[12px] text-center text-body font-semibold text-text-primary">
+                  {t.petDone.noRoutineTitle}
                 </Text>
-                <Text
-                  className="mt-0.5"
-                  style={{ fontSize: 13, lineHeight: 18, color: colors.primary }}
-                >
-                  {t.petDone.askAi(petName)}
+                <Text className="mt-[4px] px-[8px] text-center text-caption text-text-secondary">
+                  {t.petDone.noRoutineBody(petName)}
                 </Text>
-              </View>
-              <Ionicons name={FORWARD_CHEVRON} size={20} color={colors.primary} />
-            </Pressable>
-          </View>
+              </Animated.View>
+            )}
+          </Animated.View>
         </ScrollView>
 
-        {/* Bottom CTA */}
-        <View className="px-5 pb-6">
+        {/* Pulled up over the list's end, so the routine fades out under the button. */}
+        <Animated.View
+          entering={FadeIn.delay(320).duration(400)}
+          className="-mt-[24px] px-5 pb-[16px] pt-[24px]"
+          style={{
+            experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.backgroundWarm, 0)} 0%, ${colors.backgroundWarm} 45%)`,
+          }}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.petDone.goHome(petName)}
             onPress={() => {
-              router.dismissAll();
+              // The Done screen can be the only one in its stack, with nothing to dismiss.
+              if (router.canDismiss()) router.dismissAll();
               router.replace("/(tabs)");
             }}
-            className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-            style={{ height: 56 }}
+            className="h-[56px] flex-row items-center justify-center gap-[8px] rounded-full bg-primary active:opacity-80"
           >
             <Ionicons name="home-outline" size={20} color={colors.onPrimary} />
-            <Text className="text-button font-medium text-white">
-              {t.petDone.goHome(petName)}
-            </Text>
+            <Text className="text-button text-on-primary">{t.petDone.goHome(petName)}</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       </SafeAreaView>
+
+      {/* Bursts from behind the portrait as it appears. */}
+      {portraitReady && (
+        <Confetti
+          originX={screenWidth / 2}
+          originY={insets.top + TOP_GAP + HALO / 2}
+          radius={PORTRAIT / 2}
+          delay={150}
+        />
+      )}
     </ScreenBackground>
   );
 }

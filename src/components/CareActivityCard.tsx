@@ -1,7 +1,5 @@
 import { useT, type Messages } from "@/i18n";
-import type { CareType } from "@/server/care/types";
 import { hexToRgb, useTheme, type ThemeColors } from "@/theme";
-import { useCareTypeIcons } from "@/theme/care-types";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -12,6 +10,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { CareTypeTile } from "./CareTypeTile";
 
 export type CareActivityStatus =
   | "upcoming"
@@ -93,8 +92,6 @@ export function CareActivityCard({
 }) {
   const { colors, scheme } = useTheme();
   const t = useT();
-  const careTypeIcons = useCareTypeIcons();
-  const iconConfig = careTypeIcons[type as CareType] ?? careTypeIcons.custom;
   const dim = dimFinished && isFinished(status);
   const isOverdue = status === "overdue";
 
@@ -125,14 +122,7 @@ export function CareActivityCard({
         onPress={onPress}
         className="flex-1 flex-row items-center"
       >
-        <View
-          className={`h-[44px] w-[44px] items-center justify-center rounded-[13px] ${
-            dim ? "opacity-50" : ""
-          }`}
-          style={{ backgroundColor: iconConfig.iconBg }}
-        >
-          <Ionicons name={iconConfig.icon as IconName} size={21} color={iconConfig.iconColor} />
-        </View>
+        <CareTypeTile type={type} size={44} className={dim ? "opacity-50" : ""} />
 
         <View className="ml-3 flex-1">
           <Text

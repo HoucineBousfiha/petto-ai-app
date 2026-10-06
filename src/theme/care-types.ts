@@ -1,26 +1,41 @@
-import { CARE_TYPE_ICONS, type CareIconConfig, type CareType } from "@/server/care/types";
+import type { CareType } from "@/server/care/types";
 import { useTheme } from "./index";
 
-// Each care type's icon chip. CARE_TYPE_ICONS holds the icons and their light
-// colours; dark mode keeps each type's hue on a deep tint of itself.
+// Each care type's illustration (ImageKit's /care-activities-illustrations, see
+// `@/utils/app-images`) sits on a pastel wash of its own. Show them with
+// <CareTypeTile />, or <CareIllustration /> where there's no tile.
 
-const DARK_COLORS: Record<CareType, Omit<CareIconConfig, "icon">> = {
-  feeding: { iconBg: "#233429", iconColor: "#8DBB95" },
-  medication: { iconBg: "#3F2421", iconColor: "#F08B7D" },
-  exercise: { iconBg: "#3D2A20", iconColor: "#D99172" },
-  grooming: { iconBg: "#2F2937", iconColor: "#B8A6CC" },
-  appointment: { iconBg: "#3F2421", iconColor: "#F08B7D" },
-  custom: { iconBg: "#2D2723", iconColor: "#ADA39A" },
+/**
+ * Each type's wash. Light is the owner's palette for the illustrations; dark
+ * keeps each hue, deep but light enough that dark parts of a drawing
+ * (grooming's scissors) show.
+ */
+const WASH: Record<CareType, { light: string; dark: string }> = {
+  feeding: { light: "#F8DBD2", dark: "#513126" },
+  medication: { light: "#CAE2FA", dark: "#263C51" },
+  exercise: { light: "#D8ECCE", dark: "#355126" },
+  grooming: { light: "#DDD0FA", dark: "#342651" },
+  appointment: { light: "#FAE8B0", dark: "#514726" },
+  custom: { light: "#F8D7CA", dark: "#513326" },
 };
 
-const DARK_CARE_TYPE_ICONS = Object.fromEntries(
-  Object.entries(CARE_TYPE_ICONS).map(([type, config]) => [
-    type,
-    { ...config, ...DARK_COLORS[type as CareType] },
-  ]),
-) as Record<CareType, CareIconConfig>;
+/** A stored or received type, or "custom" for one the app doesn't know. */
+export function toCareType(type: string | null | undefined): CareType {
+  return type && Object.hasOwn(WASH, type) ? (type as CareType) : "custom";
+}
 
-export function useCareTypeIcons(): Record<CareType, CareIconConfig> {
+const WASHES = {
+  light: Object.fromEntries(Object.entries(WASH).map(([type, wash]) => [type, wash.light])),
+  dark: Object.fromEntries(Object.entries(WASH).map(([type, wash]) => [type, wash.dark])),
+} as Record<"light" | "dark", Record<CareType, string>>;
+
+/** Every care type's wash, e.g. for the New Activity type grid's tiles. */
+export function useCareTypeWashes(): Record<CareType, string> {
   const { isDark } = useTheme();
-  return isDark ? DARK_CARE_TYPE_ICONS : CARE_TYPE_ICONS;
+  return isDark ? WASHES.dark : WASHES.light;
+}
+
+/** The wash a care type's illustration sits on. */
+export function useCareTypeWash(type: CareType): string {
+  return useCareTypeWashes()[type];
 }
