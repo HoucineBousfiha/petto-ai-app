@@ -1,6 +1,6 @@
 import "../../global.css";
 
-import { ClerkProvider, useAuth } from "@clerk/expo";
+import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { ErrorBoundary, Redirect, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -78,6 +78,20 @@ function AuthGuard() {
   return null;
 }
 
+/** Errors, reports and replays in Sentry show who was signed in, not just the device. */
+function SentryUser() {
+  const { user } = useUser();
+  const id = user?.id;
+  const email = user?.primaryEmailAddress?.emailAddress;
+  const name = user?.fullName ?? undefined;
+
+  useEffect(() => {
+    Sentry.setUser(id ? { id, email, username: name } : null);
+  }, [id, email, name]);
+
+  return null;
+}
+
 function PushNotifications() {
   usePushNotifications();
   return null;
@@ -110,6 +124,7 @@ function RootNavigation() {
   return (
     <>
       <AuthGuard />
+      <SentryUser />
       {isSignedIn && <PushNotifications />}
       <Stack
         screenOptions={{
