@@ -164,6 +164,7 @@ export const ar: Messages = {
     delete: "حذف",
     back: "رجوع",
     goBack: "العودة",
+    moreOptions: "خيارات إضافية",
     next: "التالي",
     close: "إغلاق",
     continue: "متابعة",
@@ -354,9 +355,17 @@ export const ar: Messages = {
   },
 
   assistant: {
-    title: "المساعد",
-    heading: "المساعد الذكي للحيوانات الأليفة",
-    body: "اطرح أسئلتك حول صحة حيوانك الأليف\nوسلوكه وروتين رعايته.",
+    title: (name: string) => `اسأل عن ${name}`,
+    messagePlaceholder: "اكتب رسالة…",
+    send: "إرسال",
+    disclaimer: "PETTO ليس طبيبًا بيطريًا.",
+    addReminder: "إضافة تذكير",
+    everyDayAt: (time: string) => `كل يوم الساعة ${time}`,
+    addToCare: (name: string) => `إضافة إلى رعاية ${name}`,
+    dismiss: "تجاهل",
+    sampleQuestion: (name: string) => `ذكّرني بحبة دواء ${name} الساعة 9 مساءً`,
+    sampleAnswer: (name: string, time: string) =>
+      `حسنًا! سأضبط تذكيرًا بدواء ${name} كل يوم الساعة ${time}.`,
   },
 
   notifications: {
@@ -631,6 +640,7 @@ export const ar: Messages = {
       "مثال: ماكس، كلب غولدن ريتريفر عمره 4 سنوات، يأكل مرتين يوميًا ويتنزّه بعد العمل",
     describePlaceholderShort: "مثال: ماكس، كلب غولدن ريتريفر عمره 4 سنوات، يأكل مرتين يوميًا",
     describeLabel: "صِف حيوانك الأليف",
+    voiceInput: "الإدخال الصوتي",
     changePhoto: "تغيير الصورة",
     removePhoto: "إزالة الصورة",
     addPhoto: "إضافة صورة",
@@ -989,7 +999,6 @@ export const ar: Messages = {
     },
     ageMonths: (n: number) => count(n, MONTH, "nominative"),
     ageYears: (n: number) => count(n, YEAR_OF_AGE, "nominative"),
-    humanYears: (n: number) => `≈ ${count(n, YEAR_OF_AGE, "nominative")} بعمر الإنسان`,
   },
 
   reminders: {

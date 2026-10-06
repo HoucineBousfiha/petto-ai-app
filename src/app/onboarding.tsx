@@ -113,7 +113,7 @@ function OnboardingPage({
             name="app-logo-text"
             accessible
             accessibilityLabel={t.auth.logo}
-            className="h-32 w-32"
+            className="h-[84px] w-[84px]"
             contentFit="contain"
           />
         </View>

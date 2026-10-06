@@ -1,27 +1,50 @@
 import { View, type ViewProps } from "react-native";
 import { AppImage } from "@/components/AppImage";
+import type { AppImageName } from "@/utils/app-images";
 import { useTheme } from "@/theme";
+
+// Pastel art glares on a dark screen, so each picture fades much further there;
+// a trace of it keeps the warmth.
+const PATTERNS = {
+  /** Soft shapes, behind most screens. */
+  shapes: {
+    image: "screen-bg-shapes",
+    opacity: { light: 0.2, dark: 0.07 },
+    // On every screen and its blur is all but the same at this opacity, so no fade.
+    transition: 0,
+  },
+  /** Line doodles of pets and their things, behind the assistant chat. */
+  doodles: {
+    image: "assistant-chat-bg",
+    opacity: { light: 0.45, dark: 0.14 },
+    transition: 200,
+  },
+} satisfies Record<
+  string,
+  { image: AppImageName; opacity: { light: number; dark: number }; transition: number }
+>;
 
 type ScreenBackgroundProps = ViewProps & {
   children: React.ReactNode;
+  pattern?: keyof typeof PATTERNS;
 };
 
 export function ScreenBackground({
   children,
   className,
+  pattern = "shapes",
   ...props
 }: ScreenBackgroundProps) {
-  const { isDark } = useTheme();
+  const { scheme } = useTheme();
+  const { image, opacity, transition } = PATTERNS[pattern];
   return (
     <View className={`flex-1 bg-background-warm ${className ?? ""}`} {...props}>
       <View className="absolute inset-0" pointerEvents="none">
-        {/* The pastel shapes would glare on a dark screen; a trace of them keeps the warmth. */}
-        {/* On every screen and its blur is all but the same at this opacity, so no fade. */}
         <AppImage
-          name="screen-bg-shapes"
+          name={image}
           className="h-full w-full"
-          transition={0}
-          style={{ opacity: isDark ? 0.07 : 0.2 }}
+          transition={transition}
+          style={{ opacity: opacity[scheme] }}
         />
       </View>
       {children}

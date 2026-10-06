@@ -6,12 +6,7 @@ import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import type { Pet } from "@/hooks/use-pets";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
-import {
-  formatHumanYears,
-  formatPetAge,
-  formatWeight,
-  translateValue,
-} from "@/utils/pet-details";
+import { formatPetAge, formatWeight, translateValue } from "@/utils/pet-details";
 
 /**
  * The centred pet's key facts, and what you can do with them. Each action has
@@ -47,7 +42,6 @@ export function PetSpotlight({
             icon="cake-variant-outline"
             label={t.pets.age}
             value={formatPetAge(pet.birthdate, t)}
-            hint={formatHumanYears(pet.species, pet.birthdate, t)}
           />
           <View className="w-px bg-card-line" />
           <Fact
@@ -107,20 +101,17 @@ function Fact({
   icon,
   label,
   value,
-  hint,
 }: {
   icon: SheetIconName;
   label: string;
   value: string;
-  /** A line under the value, e.g. the age in human years. */
-  hint?: string;
 }) {
   const { colors } = useTheme();
   const t = useT();
   return (
     <View
       accessible
-      accessibilityLabel={[label, value || t.common.notSet, hint].filter(Boolean).join(", ")}
+      accessibilityLabel={`${label}, ${value || t.common.notSet}`}
       className="flex-1 items-center px-1"
     >
       <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
@@ -133,11 +124,6 @@ function Fact({
         {value || t.common.notSet}
       </Text>
       <Text className="text-[12px] leading-4 text-text-secondary">{label}</Text>
-      {hint ? (
-        <Text numberOfLines={1} className="mt-0.5 text-[11px] font-medium leading-[14px] text-primary">
-          {hint}
-        </Text>
-      ) : null}
     </View>
   );
 }

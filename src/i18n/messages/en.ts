@@ -65,6 +65,7 @@ export const en = {
     delete: "Delete",
     back: "Back",
     goBack: "Go back",
+    moreOptions: "More options",
     next: "Next",
     close: "Close",
     continue: "Continue",
@@ -260,9 +261,20 @@ export const en = {
   },
 
   assistant: {
-    title: "Assistant",
-    heading: "Pet AI Assistant",
-    body: "Ask questions about your pet's health,\nbehavior, and care routines.",
+    title: (name: string) => `Ask about ${name}`,
+    messagePlaceholder: "Type a message…",
+    send: "Send",
+    disclaimer: "PETTO isn't a veterinarian.",
+    /** A reminder the assistant offers to add to the pet's routine. */
+    addReminder: "Add reminder",
+    /** "Every day at 9:00 PM". */
+    everyDayAt: (time: string) => `Every day at ${time}`,
+    addToCare: (name: string) => `Add to ${name}'s care`,
+    dismiss: "Dismiss",
+    // A sample conversation, shown until the assistant is wired up.
+    sampleQuestion: (name: string) => `Remind me about ${name}'s pill at 9pm`,
+    sampleAnswer: (name: string, time: string) =>
+      `Got it! I'll set a reminder for ${name}'s medication at ${time} every day.`,
   },
 
   notifications: {
@@ -515,6 +527,7 @@ export const en = {
     describePlaceholder: "e.g. Max, 4 year old golden retriever, eats twice a day, walks after work",
     describePlaceholderShort: "e.g. Max, 4 year old golden retriever, eats twice a day",
     describeLabel: "Describe your pet",
+    voiceInput: "Voice input",
     changePhoto: "Change photo",
     removePhoto: "Remove photo",
     addPhoto: "Add a photo",
@@ -852,7 +865,6 @@ export const en = {
     } as Record<string, string>,
     ageMonths: (n: number) => englishCount(n, "1 month", "# months"),
     ageYears: (n: number) => englishCount(n, "1 year", "# years"),
-    humanYears: (n: number) => `≈ ${n} human years`,
   },
 
   reminders: {

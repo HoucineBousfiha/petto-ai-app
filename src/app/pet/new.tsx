@@ -373,9 +373,20 @@ function DescribeTab({
             maxHeight: 200,
           }}
         />
-        <Text className="mt-3 self-end text-caption font-medium" style={{ color: colors.textMuted }}>
-          {description.length}/500
-        </Text>
+        <View className="mt-3 flex-row items-center justify-between">
+          {/* Voice input isn't wired up yet: the button is only shown. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.addPet.voiceInput}
+            hitSlop={8}
+            className="h-[36px] w-[36px] items-center justify-center rounded-full bg-primary/10"
+          >
+            <Ionicons name="mic-outline" size={20} color={colors.primary} />
+          </Pressable>
+          <Text className="text-caption font-medium" style={{ color: colors.textMuted }}>
+            {description.length}/500
+          </Text>
+        </View>
       </View>
 
       {/* Photo picker */}

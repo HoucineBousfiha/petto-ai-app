@@ -69,6 +69,7 @@ export const fr: Messages = {
     delete: "Supprimer",
     back: "Retour",
     goBack: "Revenir en arrière",
+    moreOptions: "Plus d'options",
     next: "Suivant",
     close: "Fermer",
     continue: "Continuer",
@@ -252,9 +253,18 @@ export const fr: Messages = {
   },
 
   assistant: {
-    title: "Assistant",
-    heading: "Assistant IA pour animaux",
-    body: "Posez vos questions sur la santé,\nle comportement et les soins de votre animal.",
+    title: (name: string) => `Une question sur ${name} ?`,
+    messagePlaceholder: "Écrivez un message…",
+    send: "Envoyer",
+    disclaimer: "PETTO n'est pas vétérinaire.",
+    addReminder: "Ajouter un rappel",
+    everyDayAt: (time: string) => `Tous les jours à ${time}`,
+    addToCare: (name: string) => `Ajouter aux soins ${de(name)}`,
+    dismiss: "Ignorer",
+    // The owner writes to the assistant as they would to a friend, so "tu" here.
+    sampleQuestion: (name: string) => `Rappelle-moi de donner son comprimé à ${name} à 21 h`,
+    sampleAnswer: (name: string, time: string) =>
+      `C'est noté ! Je programme un rappel pour le médicament ${de(name)}, tous les jours à ${time}.`,
   },
 
   notifications: {
@@ -505,6 +515,7 @@ export const fr: Messages = {
       "ex. Max, golden retriever de 4 ans, mange deux fois par jour, se promène après le travail",
     describePlaceholderShort: "ex. Max, golden retriever de 4 ans, mange deux fois par jour",
     describeLabel: "Décrivez votre animal",
+    voiceInput: "Saisie vocale",
     changePhoto: "Changer la photo",
     removePhoto: "Retirer la photo",
     addPhoto: "Ajouter une photo",
@@ -830,7 +841,6 @@ export const fr: Messages = {
     },
     ageMonths: (n: number) => `${n} mois`,
     ageYears: (n: number) => frenchCount(n, "# an", "# ans"),
-    humanYears: (n: number) => `≈ ${n} ans humains`,
   },
 
   reminders: {

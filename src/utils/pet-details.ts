@@ -132,26 +132,6 @@ export function formatPetAge(birthdate: string | null | undefined, t: Messages):
   return t.petFacts.ageYears(Math.floor(months / 12));
 }
 
-// A pet's first year is about 15 human years and its second about 9 more;
-// after that a dog ages about 5 a year and a cat about 4.
-const HUMAN_YEARS_AFTER_TWO: Record<string, number> = { dog: 5, cat: 4 };
-
-/** "≈ 28 human years" for a dog or cat a year old or more; empty otherwise. */
-export function formatHumanYears(
-  species: string | null | undefined,
-  birthdate: string | null | undefined,
-  t: Messages,
-): string {
-  const perYear = HUMAN_YEARS_AFTER_TWO[species?.trim().toLowerCase() ?? ""];
-  const parsed = parseBirthdate(birthdate);
-  if (!perYear || !parsed) return "";
-  const now = new Date();
-  const years = Math.floor(((now.getFullYear() - parsed.year) * 12 + (now.getMonth() - parsed.month)) / 12);
-  if (years < 1) return "";
-  const human = years === 1 ? 15 : 24 + (years - 2) * perYear;
-  return t.petFacts.humanYears(human);
-}
-
 /** "12.5" from the saved "12.50"; empty when there's no weight. */
 export function formatWeight(weightKg: string | null | undefined): string {
   const kg = weightKg ? Number(weightKg) : NaN;
