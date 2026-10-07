@@ -56,7 +56,10 @@ export function useApi() {
             return apiFetch(path, options, retries + 1);
           }
         }
-        console.error(`[api] ${res.status} error:`, JSON.stringify(data));
+        // The pet limit is an expected refusal the screens explain themselves.
+        if (d.code !== "cap_reached") {
+          console.error(`[api] ${res.status} error:`, JSON.stringify(data));
+        }
         const err = new Error(d.error || "Request failed") as Error & {
           status: number;
           code?: string;

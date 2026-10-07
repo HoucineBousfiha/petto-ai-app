@@ -2,7 +2,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { db } from "./db";
 import { pets } from "./db/schema";
 
-const MAX_PETS = 3;
+import { MAX_PETS } from "@/utils/pet-limit";
 
 export async function checkPetCap(userId: string): Promise<{
   allowed: boolean;

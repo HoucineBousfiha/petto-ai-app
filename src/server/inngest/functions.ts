@@ -1,13 +1,17 @@
 import { eq, and, isNotNull } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import { db } from "../db";
 import { users, pets, petAiJobs } from "../db/schema";
 import { parsePetDescription } from "../ai/parse-pet";
+import { describePetPhoto, fetchPetPhoto } from "../ai/describe-pet-photo";
+import { polishVoiceDescription } from "../ai/polish-voice";
 import { DEFAULT_LANGUAGE, toLanguage } from "../language";
 import {
   deleteFromImageKit,
   uploadToImageKit,
   getOptimizedUrl,
+  isOwnImageKitUrl,
 } from "../imagekit";
 
 type ClerkEmailAddress = {
@@ -342,5 +346,102 @@ export const parsePetDescriptionJob = inngest.createFunction(
 
       throw err;
     }
+  },
+);
+
+/**
+ * The Describe tab's photo: the AI looks at it and writes the start of the
+ * pet's description (or says it isn't a pet). The app polls the job for the
+ * answer; a failed job tells it to let the owner describe the pet themselves.
+ */
+export const describePetPhotoJob = inngest.createFunction(
+  {
+    id: "describe-pet-photo",
+    name: "Describe pet photo",
+    triggers: [{ event: "pet/photo.submitted" }],
+    retries: 2,
+    // Only once every retry has failed, so the app stops waiting.
+    onFailure: async ({ event, error }) => {
+      const { jobId } = event.data.event.data as { jobId: string };
+      console.error(`[inngest:describe-photo] Job ${jobId} failed:`, error.message);
+      await db
+        .update(petAiJobs)
+        .set({ status: "failed", errorMessage: error.message, updatedAt: new Date() })
+        .where(eq(petAiJobs.id, jobId));
+    },
+  },
+  async ({ event, step }) => {
+    const { jobId, photoUrl, description } = event.data as {
+      jobId: string;
+      photoUrl: string;
+      description: string;
+      language?: string;
+    };
+    const language = toLanguage(event.data.language) ?? DEFAULT_LANGUAGE;
+
+    // One step: the photo itself is too big to keep as a step's output.
+    const result = await step.run("read-photo", async () => {
+      if (!isOwnImageKitUrl(photoUrl)) {
+        throw new NonRetriableError("Photo isn't one of ours");
+      }
+      const photo = await fetchPetPhoto(photoUrl);
+      return describePetPhoto(photo, description, language);
+    });
+
+    await step.run("save-description", async () => {
+      await db
+        .update(petAiJobs)
+        .set({ status: "completed", result, updatedAt: new Date() })
+        .where(eq(petAiJobs.id, jobId));
+    });
+
+    console.log(`[inngest:describe-photo] Job ${jobId}: ${result.verdict}`);
+    return { jobId, verdict: result.verdict };
+  },
+);
+
+/**
+ * The Describe tab's voice input: the phone turned speech into text, and the
+ * AI tidies that transcript into the description the owner would have typed,
+ * in the language they spoke. The app polls the job for it.
+ */
+export const polishVoiceDescriptionJob = inngest.createFunction(
+  {
+    id: "polish-voice-description",
+    name: "Polish voice description",
+    triggers: [{ event: "pet/voice.submitted" }],
+    retries: 2,
+    // Only once every retry has failed, so the app stops waiting.
+    onFailure: async ({ event, error }) => {
+      const { jobId } = event.data.event.data as { jobId: string };
+      console.error(`[inngest:polish-voice] Job ${jobId} failed:`, error.message);
+      await db
+        .update(petAiJobs)
+        .set({ status: "failed", errorMessage: error.message, updatedAt: new Date() })
+        .where(eq(petAiJobs.id, jobId));
+    },
+  },
+  async ({ event, step }) => {
+    const { jobId, transcript, description } = event.data as {
+      jobId: string;
+      transcript: string;
+      description: string;
+      spokenLanguage?: string;
+    };
+    const spoken = toLanguage(event.data.spokenLanguage) ?? DEFAULT_LANGUAGE;
+
+    const result = await step.run("polish-transcript", () =>
+      polishVoiceDescription(transcript, spoken, description),
+    );
+
+    await step.run("save-description", async () => {
+      await db
+        .update(petAiJobs)
+        .set({ status: "completed", result, updatedAt: new Date() })
+        .where(eq(petAiJobs.id, jobId));
+    });
+
+    console.log(`[inngest:polish-voice] Job ${jobId}: usable=${result.usable}`);
+    return { jobId, usable: result.usable };
   },
 );

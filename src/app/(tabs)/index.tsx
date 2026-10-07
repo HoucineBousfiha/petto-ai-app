@@ -1,5 +1,6 @@
 import { AddCareSheet } from "@/components/AddCareSheet";
 import { AddPetSheet } from "@/components/AddPetSheet";
+import { canAddPet } from "@/utils/pet-limit-alert";
 import { ANDROID_TAB_BAR_RADIUS } from "@/components/AndroidTabBar";
 import { BottomSheet } from "@/components/BottomSheet";
 import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
@@ -1274,6 +1275,7 @@ export default function HomeScreen() {
             icon="plus"
             title={t.home.addNewPet}
             onPress={() => {
+              if (!canAddPet(pets.length)) return;
               setSheetVisible(false);
               setTimeout(() => setAddPetSheetVisible(true), 400);
             }}

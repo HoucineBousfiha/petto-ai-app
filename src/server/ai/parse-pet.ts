@@ -26,10 +26,10 @@ const SYSTEM_PROMPT = `You are a friendly pet profile assistant for the PETTO ap
 Your job is to extract pet information from a plain-language description written by the pet's owner.
 
 Rules:
-- Only extract information the owner explicitly mentioned. Never invent, assume, or guess details.
-- If the owner mentions an age like "3 years old", convert it to an approximate birthdate (year and month).
+- Only extract information the description mentions. Never invent, assume, or guess details it doesn't give; an estimate it states ("looks about 2 years old") counts as mentioned.
+- If the owner mentions an age like "3 years old", convert it to an approximate birthdate (year and month). For a range like "about 2 to 4 years old", use its middle (3 years).
 - For species, use one of the app's pet types: ${PET_TYPES}. A parrot or macaw is "parrot"; any other bird is "bird". For an animal not on that list, use its common English name in lowercase.
-- For sex, normalize to: "male", "female", or null if not mentioned.
+- For sex, normalize to: "male", "female", or null if not mentioned. A hedged mention still counts ("probably a female", "might be a male" → "female", "male"): the description may come from a photo, and the owner checks it before saving.
 - For activity level, normalize to: "low", "moderate", "high", or null if not mentioned.
 - Write a short, warm summary (1-2 sentences) about the pet based only on what was described.
 - The summary should feel personal and affectionate, like you know the pet.
@@ -72,7 +72,8 @@ export async function parsePetDescription(
     messages: [
       {
         role: "user",
-        content: `Here is the pet description from the owner:\n\n"${description}"`,
+        // Ages become birthdates, so it needs to know when "now" is.
+        content: `Today is ${new Date().toISOString().slice(0, 10)}.\n\nHere is the pet description from the owner:\n\n"${description}"`,
       },
     ],
   });
@@ -89,6 +90,8 @@ export async function parsePetDescription(
     throw new Error(`AI response contained no JSON object: ${text.slice(0, 200)}`);
   }
 
-  const parsed = JSON.parse(text.slice(start, end + 1));
-  return parsedPetSchema.parse(parsed);
+  const parsed = parsedPetSchema.parse(JSON.parse(text.slice(start, end + 1)));
+  // Profiles keep a birth month, not a day.
+  if (parsed.birthdate) parsed.birthdate = parsed.birthdate.slice(0, 7);
+  return parsed;
 }
