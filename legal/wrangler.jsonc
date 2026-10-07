@@ -1,0 +1,15 @@
+// PETTO's website (the landing page and the legal pages), served by Cloudflare
+// Workers as static files: there's no Worker script, so it runs on the free plan.
+// Deploy from this folder with `npx wrangler deploy` (see README.md).
+{
+  // Served at https://www.petto.workers.dev ("petto" is the account's workers.dev subdomain).
+  "name": "www",
+  "compatibility_date": "2026-10-06",
+  "assets": {
+    "directory": "./public",
+    // /privacy/ serves public/privacy/index.html; /privacy redirects there.
+    "html_handling": "auto-trailing-slash",
+    // Unknown paths get the nearest 404.html: /fr/… the French one, /ar/… the Arabic one.
+    "not_found_handling": "404-page"
+  }
+}

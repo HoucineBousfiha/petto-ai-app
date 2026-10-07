@@ -7,6 +7,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import type { SheetIconName } from "@/components/sheet";
+import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
@@ -23,6 +24,7 @@ export default function AboutScreen() {
   const insets = useSafeAreaInsets();
   const { colors, shadows } = useTheme();
   const t = useT();
+  const openWebsitePage = useOpenWebsitePage();
 
   return (
     <ScreenBackground>
@@ -52,9 +54,17 @@ export default function AboutScreen() {
             className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
             style={shadows.card}
           >
-            <LinkRow icon="file-document-outline" label={t.about.termsOfUse} />
+            <LinkRow
+              icon="file-document-outline"
+              label={t.about.termsOfUse}
+              onPress={() => openWebsitePage("terms")}
+            />
             <Divider />
-            <LinkRow icon="lock-outline" label={t.about.privacyPolicy} />
+            <LinkRow
+              icon="lock-outline"
+              label={t.about.privacyPolicy}
+              onPress={() => openWebsitePage("privacy")}
+            />
             <Divider />
             <AppVersionRow />
           </View>
@@ -69,13 +79,22 @@ function Divider() {
   return <View className="ml-12 h-px bg-card-line" />;
 }
 
-/** One of PETTO's documents; a placeholder until its page exists. */
-function LinkRow({ icon, label }: { icon: SheetIconName; label: string }) {
+/** One of PETTO's documents, opened from the website. */
+function LinkRow({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: SheetIconName;
+  label: string;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="link"
       accessibilityLabel={label}
+      onPress={onPress}
       className="flex-row items-center py-3 active:opacity-70"
     >
       <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Terms of Service · PETTO</title>
+    <meta name="description" content="The terms for using PETTO, the pet care app." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Terms of Service · PETTO" />
+    <meta property="og:description" content="The terms for using PETTO, the pet care app." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="PETTO home">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="Main">
+          <a href="/#features">Features</a>
+          <a href="/help/">Help</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/" aria-current="page">Terms</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="Language: English">
+            <img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="en">English</span>
+            <span class="lang-short" lang="en">EN</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/terms/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/terms/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/terms/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <header class="doc-head">
+        <h1>Terms of Service</h1>
+        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 6, 2026</p>
+        <p class="doc-note">Draft. This text may still change before PETTO launches.</p>
+      </header>
+      <div class="doc-grid">
+        <details class="toc-mobile">
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#about">1. About these Terms</a></li>
+            <li><a href="#service">2. What PETTO does</a></li>
+            <li><a href="#not-a-vet">3. PETTO is not a veterinarian</a></li>
+            <li><a href="#eligibility">4. Who can use PETTO</a></li>
+            <li><a href="#account">5. Your account</a></li>
+            <li><a href="#price">6. Price and limits</a></li>
+            <li><a href="#content">7. Your content</a></li>
+            <li><a href="#ai">8. AI features</a></li>
+            <li><a href="#reminders">9. Reminders</a></li>
+            <li><a href="#third-parties">10. Other companies' services</a></li>
+            <li><a href="#rules">11. Rules for using PETTO</a></li>
+            <li><a href="#ip">12. Our intellectual property</a></li>
+            <li><a href="#termination">13. Deleting your account, and ending the Service</a></li>
+            <li><a href="#changes">14. Changes to PETTO and to these Terms</a></li>
+            <li><a href="#warranties">15. No warranties</a></li>
+            <li><a href="#liability">16. Limits on our liability</a></li>
+            <li><a href="#disputes">17. Governing law and disputes</a></li>
+            <li><a href="#app-stores">18. App store terms</a></li>
+            <li><a href="#languages">19. Languages</a></li>
+            <li><a href="#general">20. General</a></li>
+            <li><a href="#contact">21. Contact us</a></li>
+          </ol>
+        </details>
+        <nav class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title">On this page</h2>
+          <ol>
+            <li><a href="#about">1. About these Terms</a></li>
+            <li><a href="#service">2. What PETTO does</a></li>
+            <li><a href="#not-a-vet">3. PETTO is not a veterinarian</a></li>
+            <li><a href="#eligibility">4. Who can use PETTO</a></li>
+            <li><a href="#account">5. Your account</a></li>
+            <li><a href="#price">6. Price and limits</a></li>
+            <li><a href="#content">7. Your content</a></li>
+            <li><a href="#ai">8. AI features</a></li>
+            <li><a href="#reminders">9. Reminders</a></li>
+            <li><a href="#third-parties">10. Other companies' services</a></li>
+            <li><a href="#rules">11. Rules for using PETTO</a></li>
+            <li><a href="#ip">12. Our intellectual property</a></li>
+            <li><a href="#termination">13. Deleting your account, and ending the Service</a></li>
+            <li><a href="#changes">14. Changes to PETTO and to these Terms</a></li>
+            <li><a href="#warranties">15. No warranties</a></li>
+            <li><a href="#liability">16. Limits on our liability</a></li>
+            <li><a href="#disputes">17. Governing law and disputes</a></li>
+            <li><a href="#app-stores">18. App store terms</a></li>
+            <li><a href="#languages">19. Languages</a></li>
+            <li><a href="#general">20. General</a></li>
+            <li><a href="#contact">21. Contact us</a></li>
+          </ol>
+        </nav>
+        <article class="doc">
+<section id="about">
+<h2>1. About these Terms</h2>
+<p>These Terms of Service ("Terms") are an agreement between you and Houcine Bousfiha (an individual developer based in Morocco, "we", "us"). They govern your use of the PETTO mobile app for iPhone and Android and the services we provide through it (together, the "Service").</p>
+<p>By creating an account or using the Service, you agree to these Terms. If you don't agree, please don't use the Service.</p>
+<p>Our <a href="/privacy/">Privacy Policy</a> explains how we collect and use personal information. Please read it alongside these Terms.</p>
+</section>
+<section id="service">
+<h2>2. What PETTO does</h2>
+<p>PETTO helps you organize the everyday care of your pets. With the Service you can:</p>
+<ul>
+<li>create a profile for each pet, by filling in a form or by describing your pet in your own words for PETTO's AI features to turn into a profile (see Section 8);</li>
+<li>plan care activities, such as feeding, medication, exercise, grooming and appointments, as one-time or repeating activities;</li>
+<li>receive reminders for those activities on your device, including optional early reminders before an activity;</li>
+<li>mark activities as done or skipped, snooze or reschedule them, and look back at your pets' care history; and</li>
+<li>add photos of your pets.</li>
+</ul>
+<p>The Service is available in English, French and Arabic.</p>
+<p>Features shown in the app as previews, samples or "coming soon" are not part of the Service until we make them available, and these Terms do not promise that we will.</p>
+</section>
+<section id="not-a-vet">
+<h2>3. PETTO is not a veterinarian</h2>
+<p>PETTO does not provide veterinary, medical or other professional advice, diagnosis or treatment. Nothing in the Service, including pet profiles and summaries, suggested routines, care activities and reminders, replaces the advice of a qualified veterinarian.</p>
+<ul>
+<li>Always follow your veterinarian's instructions about your pet's diet, medication, doses and treatment.</li>
+<li>If your pet may be unwell, injured or in danger, contact a veterinarian or an emergency animal service straight away. Don't wait for, or rely on, the Service.</li>
+<li>You remain responsible for the care and wellbeing of your pets.</li>
+</ul>
+</section>
+<section id="eligibility">
+<h2>4. Who can use PETTO</h2>
+<p>You must be at least 13 years old, and able to form a binding contract where you live, to use the Service. If you are under the age of majority where you live, you may use the Service only with the permission of a parent or legal guardian who agrees to these Terms on your behalf.</p>
+<p>You may not use the Service if the law prohibits you from doing so, or if we have previously ended your account for breaking these Terms.</p>
+</section>
+<section id="account">
+<h2>5. Your account</h2>
+<ul>
+<li><strong>Signing in.</strong> You sign in to PETTO with your Apple account or your Google account. We use an authentication provider to manage sign-in, and we never receive your Apple or Google password. When you sign in, we receive basic details from that account, such as your name, email address and profile picture, as described in our Privacy Policy.</li>
+<li><strong>One person, one account.</strong> Your account is for you. Don't share it with anyone or let them use it, and don't transfer it.</li>
+<li><strong>Security.</strong> You are responsible for what happens under your account, and for keeping your device and your Apple or Google account secure. Tell us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a> as soon as you can if you think someone has used your account without your permission.</li>
+<li><strong>Apple and Google accounts.</strong> Your Apple or Google account is governed by Apple's or Google's own terms, not ours.</li>
+</ul>
+</section>
+<section id="price">
+<h2>6. Price and limits</h2>
+<ul>
+<li><strong>The Service is currently free.</strong> We don't currently offer paid plans or in-app purchases, and we will never charge you without your express agreement. If we introduce paid features, we will show you the price and any additional terms before you buy, and the choice to buy will be yours.</li>
+<li><strong>Limits.</strong> To keep the Service reliable, we set limits on how it can be used. Currently you can keep up to three pet profiles at a time, and descriptions, notes and other fields have the maximum lengths shown in the app. We may change these limits over time. If we lower a limit in a way that affects information you have already added, we will tell you before the change takes effect.</li>
+</ul>
+</section>
+<section id="content">
+<h2>7. Your content</h2>
+<p>"Your Content" is the information you add to the Service: your pets' profiles and details, the descriptions and notes you write, your photos, your care activities and their history, and anything you send us in an issue report, including screenshots.</p>
+<ul>
+<li><strong>You own Your Content.</strong> These Terms don't transfer ownership of it to us.</li>
+<li><strong>Permission you give us.</strong> You give us a worldwide, non-exclusive, royalty-free licence to host, store, copy, process, transmit, adapt (for example, resize a photo) and display Your Content, only as needed to provide the Service to you, help you when you ask, keep the Service secure and comply with the law. This includes sharing Your Content with the service providers who run parts of the Service for us (Section 10). The licence ends when Your Content is deleted from the Service, except for copies we may keep as described in Section 13 and in our Privacy Policy.</li>
+<li><strong>Your responsibility.</strong> You must have the right to share everything you add, including photos, and Your Content must not be unlawful or infringe anyone else's rights. PETTO is about your pets, so please don't put sensitive information about yourself or other people in descriptions or notes.</li>
+<li><strong>Feedback.</strong> If you send us ideas, suggestions or reports (for example, through "Report App Issue" in the app), we may use them to improve PETTO without any obligation to you.</li>
+</ul>
+</section>
+<section id="ai">
+<h2>8. AI features</h2>
+<ul>
+<li><strong>What they do.</strong> When you describe your pet in your own words, PETTO sends your description to our AI provider, which pulls out profile details (such as species, breed, age and diet) and writes a short summary. When you add a pet, PETTO also sends your pet's details, plus your description or your answers about its routine if you gave them, to the AI provider to suggest a starting care routine.</li>
+<li><strong>Suggested routines can start right away.</strong> If you add a pet by describing it, or answer the routine questions while adding it, the suggested activities are added to your pet's care plan straight away, with reminders on. Please review them, and change or delete anything that isn't right for your pet. You can edit any activity at any time.</li>
+<li><strong>AI can be wrong.</strong> AI output is generated automatically. It can be inaccurate, incomplete or not right for your pet. For example, it can misread a detail, pick times you didn't intend or suggest an activity your pet doesn't need. We instruct our AI provider's model not to invent medical details, but we can't guarantee the result. AI output is not veterinary advice (Section 3). Never rely on it for medication, doses or treatment timing: use your veterinarian's instructions.</li>
+<li><strong>Fair use of AI features.</strong> Use the AI features only to describe and care for your pets. Don't try to make them produce content that is harmful, unlawful or unrelated to your pet's care. When you use them, you also agree to follow the <a href="https://www.anthropic.com/legal/aup">usage policy of our AI provider, Anthropic</a>.</li>
+<li><strong>AI output is yours to use.</strong> Profile details, summaries and activities the AI adds to your pet's profile are treated as Your Content.</li>
+</ul>
+</section>
+<section id="reminders">
+<h2>9. Reminders</h2>
+<ul>
+<li><strong>How they work.</strong> Our servers send reminders through a push notification service, which passes them to Apple's or Google's notification systems for delivery to your device.</li>
+<li><strong>They can fail.</strong> Reminders depend on things outside our control: your notification permissions and device settings (including Focus, Do Not Disturb and battery-saving modes), your internet connection, your device, and Apple's, Google's and other providers' services. A reminder can be late, or may not arrive at all.</li>
+<li><strong>Don't rely on them alone.</strong> Reminders are a convenience, not a guarantee. For time-sensitive care, especially medication and appointments, don't rely on PETTO as your only way of remembering.</li>
+<li><strong>Time zones.</strong> Activities are scheduled in the time zone recorded when you set them up and don't adjust automatically when you travel. Check your pet's schedule if you change time zone.</li>
+<li><strong>Your control.</strong> You can turn reminders off for any activity in the app, or for PETTO entirely in your device settings. Signing out of PETTO on a device normally stops reminders to that device.</li>
+</ul>
+</section>
+<section id="third-parties">
+<h2>10. Other companies' services</h2>
+<p>The Service relies on other companies:</p>
+<ul>
+<li><strong>Apple and Google</strong> provide sign-in, distribute the app through the App Store and Google Play, and deliver notifications. Your use of your Apple or Google account, and of their app stores, is governed by their terms.</li>
+<li><strong>Service providers</strong> run parts of the Service on our behalf: account sign-in, data storage, background processing, photo storage and delivery, notification delivery, AI processing, and error reporting and diagnostics. Our Privacy Policy lists them and explains what information they receive.</li>
+</ul>
+<p>We are not responsible for services we don't control, and their availability can affect the Service.</p>
+</section>
+<section id="rules">
+<h2>11. Rules for using PETTO</h2>
+<p>When using the Service, you agree not to:</p>
+<ul>
+<li>use it for anything unlawful, or for anything other than the personal, non-commercial care of your pets;</li>
+<li>add content you don't have the right to share, or content that is unlawful or infringes anyone's rights;</li>
+<li>access the Service other than through the PETTO app, or use bots, scripts or other automated means to access our servers or AI features;</li>
+<li>try to get around limits we set, or to access information or accounts that aren't yours;</li>
+<li>interfere with or disrupt the Service, test or probe its security without our written permission, or introduce viruses or other harmful code;</li>
+<li>copy, modify, reverse engineer or decompile the app, except where the law or an open-source licence that applies to part of the app allows it;</li>
+<li>misuse the AI features (Section 8), or send spam or abusive reports through "Report App Issue"; or</li>
+<li>give false information about yourself or pretend to be someone else.</li>
+</ul>
+</section>
+<section id="ip">
+<h2>12. Our intellectual property</h2>
+<ul>
+<li>The Service, including the app, its design, the PETTO name and logo, its illustrations and pet avatars, and its text, belongs to us or our licensors and is protected by intellectual-property laws. Apart from Your Content, these Terms don't give you any rights in it other than the licence below.</li>
+<li>We give you a personal, limited, non-exclusive, non-transferable and revocable licence to download and use the PETTO app on devices you own or control, for your personal, non-commercial use, in line with these Terms and the rules of the app store you got it from.</li>
+<li>The app includes open-source software components, each licensed under its own terms. Nothing in these Terms limits your rights under those licences.</li>
+<li>Please don't use the PETTO name or logo without our permission.</li>
+</ul>
+</section>
+<section id="termination">
+<h2>13. Deleting your account, and ending the Service</h2>
+<ul>
+<li><strong>You can leave at any time.</strong> You can stop using the Service whenever you like. To delete your account, go to Account, then Delete account, in the app.</li>
+<li><strong>What deletion removes.</strong> Deleting your account deletes your sign-in account and, with it, your account record and your pets' data in our database: profiles, care plans, care history, suggestions, notifications and device registrations. Deletion is permanent and can't be undone. Some information may remain for a limited time in backups, logs and our service providers' systems, and photo files kept by our photo-storage provider aren't yet deleted automatically, as described in our Privacy Policy.</li>
+<li><strong>Deleting a pet</strong> removes its profile, care plans and care history.</li>
+<li><strong>When we may suspend or end your access.</strong> We may suspend or end your access to the Service, or delete your account, if you seriously or repeatedly break these Terms, if we must do so to comply with the law, or if your use creates a risk of harm to others, to the Service or to us. Where appropriate and allowed by law, we will tell you why and give you a chance to fix the problem first.</li>
+<li><strong>If we stop offering PETTO.</strong> We may stop offering the Service. If we do, we will give you at least 30 days' notice in the app where reasonably possible.</li>
+<li><strong>What continues after the end.</strong> Sections 3, 7 (Feedback), 8 (AI can be wrong), 9 (They can fail), 12, 15, 16, 17 and 20 continue to apply after your account ends.</li>
+</ul>
+</section>
+<section id="changes">
+<h2>14. Changes to PETTO and to these Terms</h2>
+<ul>
+<li><strong>The Service.</strong> We are actively developing PETTO, and we may add, change or remove features and limits.</li>
+<li><strong>These Terms.</strong> We may update these Terms from time to time. If a change materially affects you, we will tell you in the app or by email to the address on your account at least 30 days before it takes effect. Changes needed for legal reasons, or that only concern new features, may take effect sooner. The "Last updated" date shows the current version. If you don't agree with a change, stop using the Service and delete your account before it takes effect. If you keep using the Service after a change takes effect, you accept the updated Terms.</li>
+</ul>
+</section>
+<section id="warranties">
+<h2>15. No warranties</h2>
+<p>To the fullest extent permitted by law, the Service is provided "as is" and "as available", without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose and non-infringement. In particular, we do not promise that:</p>
+<ul>
+<li>reminders will be delivered on time, or at all;</li>
+<li>AI output will be accurate, complete or right for your pet; or</li>
+<li>the Service will be uninterrupted, error-free or secure, or that your information will never be lost.</li>
+</ul>
+<p>Some places don't allow these exclusions. Nothing in these Terms limits rights you have as a consumer that the law doesn't allow to be waived.</p>
+</section>
+<section id="liability">
+<h2>16. Limits on our liability</h2>
+<p>To the fullest extent permitted by law:</p>
+<ul>
+<li>we are not liable for any indirect, incidental, special, consequential or punitive damages, or for loss of data, profits, revenue or goodwill;</li>
+<li>we are not liable for losses arising from a late or missed reminder, from AI output, or from your reliance on the Service instead of the advice of a veterinarian; and</li>
+<li>our total liability for all claims relating to the Service is limited to the greater of (a) the amount you paid us for the Service in the 12 months before the claim and (b) USD 100.</li>
+</ul>
+<p>Nothing in these Terms excludes or limits liability that cannot be excluded or limited by law, such as liability for fraud, or for death or personal injury caused by negligence.</p>
+</section>
+<section id="disputes">
+<h2>17. Governing law and disputes</h2>
+<ul>
+<li><strong>Talk to us first.</strong> If you have a problem with the Service, please contact us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Most issues can be resolved quickly. We will both try in good faith to resolve a dispute informally for 30 days before going to court.</li>
+<li><strong>Governing law.</strong> These Terms are governed by the laws of Morocco, without regard to its conflict-of-law rules.</li>
+<li><strong>Courts.</strong> The competent courts of Morocco have jurisdiction over disputes about these Terms or the Service.</li>
+<li><strong>Your rights as a consumer.</strong> If you use the Service as a consumer, you keep any protection the mandatory laws of your country of residence give you, and, where those laws allow, you may bring a claim in the courts where you live.</li>
+</ul>
+</section>
+<section id="app-stores">
+<h2>18. App store terms</h2>
+<p><strong>Apple.</strong> If you downloaded PETTO from Apple's App Store:</p>
+<ul>
+<li>these Terms are between you and us, not Apple, and we, not Apple, are responsible for the app and its content;</li>
+<li>Apple has no obligation to provide maintenance or support for the app;</li>
+<li>if the app fails to meet any applicable warranty, you may notify Apple, and Apple may refund the price you paid for it (if any); to the extent permitted by law, Apple has no other warranty obligation for the app;</li>
+<li>we, not Apple, are responsible for any claims relating to the app or your use of it, including product-liability claims, claims that the app fails to meet legal or regulatory requirements, and consumer-protection claims;</li>
+<li>if anyone claims that the app or your use of it infringes their intellectual property, we, not Apple, are responsible for dealing with that claim;</li>
+<li>you confirm that you are not located in a country subject to a U.S. government embargo or designated as "terrorist supporting", and that you are not on any U.S. government list of prohibited or restricted parties;</li>
+<li>you must also comply with any third-party terms that apply when you use the app (for example, your mobile carrier's); and</li>
+<li>Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you.</li>
+</ul>
+<p><strong>Google.</strong> If you downloaded PETTO from Google Play, your use is also subject to Google Play's terms.</p>
+</section>
+<section id="languages">
+<h2>19. Languages</h2>
+<p>These Terms are available in English, French and Arabic. If the versions differ, the English version applies, except where the law of your country requires otherwise.</p>
+</section>
+<section id="general">
+<h2>20. General</h2>
+<ul>
+<li><strong>Entire agreement.</strong> These Terms and our Privacy Policy are the whole agreement between you and us about the Service.</li>
+<li><strong>Severability.</strong> If any part of these Terms is found unenforceable, the rest stays in effect.</li>
+<li><strong>No waiver.</strong> If we don't enforce a right, that doesn't mean we've given it up.</li>
+<li><strong>Transfer.</strong> You may not transfer your rights under these Terms. We may transfer ours in connection with a merger, acquisition or sale of the Service, as long as your rights under these Terms are not reduced; we will tell you if this happens.</li>
+<li><strong>Events beyond our control.</strong> We are not responsible for delays or failures caused by events beyond our reasonable control, including failures of internet, notification or cloud services.</li>
+<li><strong>Third-party beneficiaries.</strong> Apart from Apple (Section 18), no one else has rights under these Terms.</li>
+</ul>
+</section>
+<section id="contact">
+<h2>21. Contact us</h2>
+<p>Houcine Bousfiha, Casablanca 20000, Morocco. Email: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>To report a problem with the app, you can also use Menu, then Report App Issue, in PETTO.</p>
+</section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/" aria-label="PETTO home">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>Know what your pet needs today.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/help/">Help and contact</a></li>
+            <li><a href="/privacy/">Privacy policy</a></li>
+            <li><a href="/terms/" aria-current="page">Terms of service</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="Language">
+            <li><a href="/terms/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/terms/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/terms/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO isn't a veterinarian. For health concerns, talk to your vet.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

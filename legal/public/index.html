@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>PETTO · Know what your pet needs today</title>
+    <meta name="description" content="PETTO keeps your pets&#x27; meals, walks, medicine and vet visits in one calm list, and reminds you when it&#x27;s time." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="PETTO · Know what your pet needs today" />
+    <meta property="og:description" content="PETTO keeps your pets&#x27; meals, walks, medicine and vet visits in one calm list, and reminds you when it&#x27;s time." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="PETTO home">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="/help/">Help</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="Language: English">
+            <img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="en">English</span>
+            <span class="lang-short" lang="en">EN</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="container hero">
+        <div>
+          <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#paw" /></svg></span>Your pet's everyday care companion</span>
+          <h1>Know what your pet needs today</h1>
+          <p class="lead">PETTO keeps your pets' meals, walks, medicine and vet visits in one calm list, and reminds you when it's time.</p>
+          <div class="badges">
+              <!-- TODO: link to the App Store listing -->
+              <a href="#"><img src="/badges/app-store-en.svg" width="120" height="40" alt="Download on the App Store" /></a>
+              <!-- TODO: link to the Google Play listing -->
+              <a href="#"><img src="/badges/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
+            </div>
+          <div class="pet-row">
+            <div class="pet-avatars" aria-hidden="true">
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-90:w-96,q-80,f-auto/pets-avatar/dog.png?updatedAt=1791217645901" width="40" height="40" alt="" />
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-90:w-96,q-80,f-auto/pets-avatar/cat.png?updatedAt=1791217651393" width="40" height="40" alt="" />
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-90:w-96,q-80,f-auto/pets-avatar/rabbit.png?updatedAt=1791217637651" width="40" height="40" alt="" />
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-90:w-96,q-80,f-auto/pets-avatar/parrot.png?updatedAt=1791217666823" width="40" height="40" alt="" />
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-90:w-96,q-80,f-auto/pets-avatar/turtle.png?updatedAt=1791217663886" width="40" height="40" alt="" />
+            </div>
+            <span>For dogs, cats, rabbits, birds and many more</span>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <img class="shadow-fade" style="--fade-from: 91%"
+              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-380,y-100,w-1160,h-1340:w-840,f-auto,q-85/screens-app/27shots_so.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-380,y-100,w-1160,h-1340:w-560,f-auto,q-85/screens-app/27shots_so.png 560w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-380,y-100,w-1160,h-1340:w-840,f-auto,q-85/screens-app/27shots_so.png 840w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-380,y-100,w-1160,h-1340:w-1120,f-auto,q-85/screens-app/27shots_so.png 1120w"
+              sizes="(min-width: 960px) 560px, 92vw" width="1160" height="1340" alt="PETTO&#x27;s sign-in screen and Home screen, showing today&#x27;s care for Milo the golden retriever" fetchpriority="high" />
+          <div class="float-card float-card--done" aria-hidden="true">
+            <span class="care-tile care-tile--feeding"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-64,q-80,f-auto/care-activities-illustrations/feeding.png?updatedAt=1791229362606" width="29" height="29" alt="" /></span>
+            <span><strong>Breakfast</strong><small>7:30 AM</small></span>
+            <span class="chip"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check" /></svg>Done</span>
+          </div>
+          <div class="float-card float-card--reminder" aria-hidden="true">
+            <span class="care-tile care-tile--appointment"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-64,q-80,f-auto/care-activities-illustrations/appointment.png?updatedAt=1791229374470" width="29" height="29" alt="" /></span>
+            <span><strong>Vet checkup</strong><small>Tomorrow at 10:00 AM</small></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="container section" id="features" aria-labelledby="everyday-care">
+        <div class="section-intro">
+          <h2 id="everyday-care">Everyday care, off your mind</h2>
+        </div>
+        <ul class="trio">
+          <li>
+            <div class="trio-photo">
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-170,w-941,h-941:w-600,f-auto,q-80/app-images/onboarding-daily-care_33cb851e95.png"
+                srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-170,w-941,h-941:w-400,f-auto,q-80/app-images/onboarding-daily-care_33cb851e95.png 400w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-170,w-941,h-941:w-600,f-auto,q-80/app-images/onboarding-daily-care_33cb851e95.png 600w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-170,w-941,h-941:w-900,f-auto,q-80/app-images/onboarding-daily-care_33cb851e95.png 900w"
+                sizes="(min-width: 720px) 360px, 92vw" width="941" height="941" alt="A woman feeding her golden retriever at home" loading="lazy" />
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#list" /></svg></span>
+            </div>
+            <h3>Today, at a glance</h3>
+            <p>See what each pet needs today, from breakfast to the evening walk, and tick things off as you go.</p>
+          </li>
+          <li>
+            <div class="trio-photo">
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-120,w-942,h-942:w-600,f-auto,q-80/app-images/onboarding-reminders_54adfeb051.png"
+                srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-120,w-942,h-942:w-400,f-auto,q-80/app-images/onboarding-reminders_54adfeb051.png 400w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-120,w-942,h-942:w-600,f-auto,q-80/app-images/onboarding-reminders_54adfeb051.png 600w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-120,w-942,h-942:w-900,f-auto,q-80/app-images/onboarding-reminders_54adfeb051.png 900w"
+                sizes="(min-width: 720px) 360px, 92vw" width="941" height="941" alt="A hand holding a phone that shows a PETTO feeding reminder" loading="lazy" />
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#bell" /></svg></span>
+            </div>
+            <h3>Reminders on time</h3>
+            <p>Get a notification when something is due, plus an optional heads-up so you have time to get ready.</p>
+          </li>
+          <li>
+            <div class="trio-photo">
+              <img src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-600,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png"
+                srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-400,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png 400w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-600,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png 600w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-900,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png 900w"
+                sizes="(min-width: 720px) 360px, 92vw" width="941" height="941" alt="A woman hugging her dog" loading="lazy" />
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#clock" /></svg></span>
+            </div>
+            <h3>Every day remembered</h3>
+            <p>Done and skipped care is saved to each pet's history, so you can look back at any day.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="container section" aria-labelledby="care-title">
+        <div class="section-intro">
+          <h2 id="care-title">Every kind of care, in one place</h2>
+          <p>From breakfast to the yearly vaccine, each activity gets its own reminder, routine and history.</p>
+        </div>
+        <ul class="care-grid">
+          <li><span class="care-tile care-tile--feeding"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-120,q-80,f-auto/care-activities-illustrations/feeding.png?updatedAt=1791229362606" width="52" height="52" alt="" loading="lazy" /></span>Feeding</li>
+          <li><span class="care-tile care-tile--medication"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-120,q-80,f-auto/care-activities-illustrations/medication.png?updatedAt=1791229365971" width="52" height="52" alt="" loading="lazy" /></span>Medication</li>
+          <li><span class="care-tile care-tile--exercise"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-120,q-80,f-auto/care-activities-illustrations/exercise.png?updatedAt=1791229368778" width="52" height="52" alt="" loading="lazy" /></span>Exercise</li>
+          <li><span class="care-tile care-tile--grooming"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-120,q-80,f-auto/care-activities-illustrations/grooming.png?updatedAt=1791229371556" width="52" height="52" alt="" loading="lazy" /></span>Grooming</li>
+          <li><span class="care-tile care-tile--appointment"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-120,q-80,f-auto/care-activities-illustrations/appointment.png?updatedAt=1791229374470" width="52" height="52" alt="" loading="lazy" /></span>Appointment</li>
+          <li><span class="care-tile care-tile--custom"><img src="https://ik.imagekit.io/4vgfiyqwk/tr:t-true:w-120,q-80,f-auto/care-activities-illustrations/custom.png?updatedAt=1791229377305" width="52" height="52" alt="" loading="lazy" /></span>Custom</li>
+        </ul>
+      </section>
+
+      <section class="container section" aria-label="PETTO AI">
+        <div class="split">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sparkle" /></svg></span>PETTO AI</span>
+            <h2>Describe your pet. PETTO fills in the rest.</h2>
+            <p>Write a few lines about your pet in your own words, or fill in the form step by step. PETTO's AI turns your words into a profile and suggests a routine to start from. You can change anything, at any time.</p>
+            <p class="note">PETTO isn't a veterinarian. For anything about your pet's health, ask your vet.</p>
+          </div>
+          <div class="panel panel--pet">
+            <img class="shadow-fade" style="--fade-from: 89%"
+              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-520,f-auto,q-85/screens-app/936shots_so.png 520w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png 780w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-1040,f-auto,q-85/screens-app/936shots_so.png 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1260" height="1350" alt="Adding a pet: a written description of Milo on the left, the step-by-step form on the right" loading="lazy" />
+          </div>
+        </div>
+
+        <div class="split split--reverse">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar" /></svg></span>Care routine</span>
+            <h2>Plan care your way</h2>
+            <p>Add meals, medicine, walks, grooming or appointments. Choose the time, repeat it every day, on weekdays or just once, and decide when you want to be reminded.</p>
+          </div>
+          <div class="panel panel--routine">
+            <img class="shadow-fade" style="--fade-from: 90%"
+              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-370,y-70,w-1230,h-1370:w-780,f-auto,q-85/screens-app/887shots_so.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-370,y-70,w-1230,h-1370:w-520,f-auto,q-85/screens-app/887shots_so.png 520w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-370,y-70,w-1230,h-1370:w-780,f-auto,q-85/screens-app/887shots_so.png 780w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-370,y-70,w-1230,h-1370:w-1040,f-auto,q-85/screens-app/887shots_so.png 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1230" height="1370" alt="The New Activity sheet: choosing a care type, a time, how often it repeats and an early heads-up" loading="lazy" />
+          </div>
+        </div>
+
+        <div class="bento">
+          <article class="bento-card bento-card--reminders">
+            <div class="bento-copy">
+              <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#bell" /></svg></span>Reminders</span>
+              <h3>Never miss the important moments</h3>
+              <p>Reminders reach your phone even when PETTO is closed, with an optional heads-up before.</p>
+            </div>
+            <img 
+              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-240,w-1490,h-1200:w-870,f-auto,q-85/screens-app/743shots_so.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-240,w-1490,h-1200:w-580,f-auto,q-85/screens-app/743shots_so.png 580w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-240,w-1490,h-1200:w-870,f-auto,q-85/screens-app/743shots_so.png 870w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-240,w-1490,h-1200:w-1160,f-auto,q-85/screens-app/743shots_so.png 1160w"
+              sizes="(min-width: 960px) 580px, 92vw" width="1490" height="1200" alt="A PETTO notification on a lock screen: Feeding, evening vegetables, at 6:00 PM" loading="lazy" />
+          </article>
+          <article class="bento-card bento-card--pets">
+            <img class="shadow-fade" style="--fade-from: 89%"
+              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-0,w-1490,h-1300:w-870,f-auto,q-85/screens-app/183shots_so.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-0,w-1490,h-1300:w-580,f-auto,q-85/screens-app/183shots_so.png 580w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-0,w-1490,h-1300:w-870,f-auto,q-85/screens-app/183shots_so.png 870w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-215,y-0,w-1490,h-1300:w-1160,f-auto,q-85/screens-app/183shots_so.png 1160w"
+              sizes="(min-width: 960px) 580px, 92vw" width="1490" height="1300" alt="The Your pets sheet, switching between Milo, Luna and Coco" loading="lazy" />
+            <div class="bento-copy">
+              <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart" /></svg></span>All your pets</span>
+              <h3>One app for the whole family</h3>
+              <p>Switch between your pets in a tap. Each one has its own profile, routine and history.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="container section" aria-labelledby="everyday">
+        <div class="everyday">
+          <div class="everyday-art">
+            <img src="https://ik.imagekit.io/4vgfiyqwk/tr:w-880,f-auto,q-82/app-images/ai-loading-illustration_aad9a1f77a.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:w-440,f-auto,q-82/app-images/ai-loading-illustration_aad9a1f77a.png 440w, https://ik.imagekit.io/4vgfiyqwk/tr:w-880,f-auto,q-82/app-images/ai-loading-illustration_aad9a1f77a.png 880w"
+              sizes="(min-width: 960px) 440px, 80vw" width="1295" height="1215" alt="PETTO&#x27;s robot holding a checklist, surrounded by pets" loading="lazy" />
+          </div>
+          <div>
+            <div class="section-intro">
+              <h2 id="everyday">Made for your everyday</h2>
+              <p>The small things that make PETTO easy to live with.</p>
+            </div>
+            <ul class="features">
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#globe" /></svg></span>
+              <h3>English, French and Arabic</h3>
+              <p>PETTO speaks your language everywhere: screens, reminders and suggestions.</p>
+              <div class="flags"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="English" loading="lazy" /><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="Français" loading="lazy" /><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="العربية" loading="lazy" /></div>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#contrast" /></svg></span>
+              <h3>Light and dark</h3>
+              <p>Easy on the eyes, morning or night. Follow your phone, or pick the look you like.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#calendar" /></svg></span>
+              <h3>History and calendar</h3>
+              <p>See what was done or skipped on any day, and what's coming next.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#paw" /></svg></span>
+              <h3>Every kind of pet</h3>
+              <p>Dogs, cats, rabbits, birds, turtles, fish and many more.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield" /></svg></span>
+              <h3>Your privacy</h3>
+              <p>Your pets' details are yours. <a href="/privacy/">Read our privacy policy</a>.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart" /></svg></span>
+              <h3>Free, with no ads</h3>
+              <p>PETTO is currently free to use, and shows no ads.</p>
+            </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="container section" aria-labelledby="get-petto">
+        <div class="cta-card">
+          <div class="cta-copy">
+            <img class="cta-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-160,f-auto/app-images/app-logo_fa755bf5b8.png" width="64" height="64" alt="" loading="lazy" />
+            <h2 id="get-petto">Care. Share. Connect.</h2>
+            <p>Make PETTO part of your pet's everyday routine.</p>
+            <div class="badges">
+              <!-- TODO: link to the App Store listing -->
+              <a href="#"><img src="/badges/app-store-en.svg" width="120" height="40" alt="Download on the App Store" /></a>
+              <!-- TODO: link to the Google Play listing -->
+              <a href="#"><img src="/badges/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
+            </div>
+            <svg class="cta-paw" aria-hidden="true"><use href="/icons.svg#paw" /></svg>
+          </div>
+          <img src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-800,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png"
+            srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-560,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png 560w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-800,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png 800w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-1100,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png 1100w"
+            sizes="(min-width: 960px) 540px, 92vw" width="941" height="706" alt="A golden retriever and a tabby cat resting together on a dog bed" loading="lazy" />
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/" aria-label="PETTO home">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>Know what your pet needs today.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/help/">Help and contact</a></li>
+            <li><a href="/privacy/">Privacy policy</a></li>
+            <li><a href="/terms/">Terms of service</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="Language">
+            <li><a href="/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO isn't a veterinarian. For health concerns, talk to your vet.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

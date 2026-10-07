@@ -1,0 +1,3 @@
+# Wrangler's local state
+.wrangler/
+node_modules/

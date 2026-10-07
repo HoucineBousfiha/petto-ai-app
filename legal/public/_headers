@@ -1,0 +1,6 @@
+# Cloudflare reads this file and adds these headers to every page; it isn't served itself.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

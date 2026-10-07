@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Privacy Policy · PETTO</title>
+    <meta name="description" content="How PETTO collects, uses and protects your information, and your pets&#x27;." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Privacy Policy · PETTO" />
+    <meta property="og:description" content="How PETTO collects, uses and protects your information, and your pets&#x27;." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="PETTO home">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="Main">
+          <a href="/#features">Features</a>
+          <a href="/help/">Help</a>
+          <a href="/privacy/" aria-current="page">Privacy</a>
+          <a href="/terms/">Terms</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="Language: English">
+            <img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="en">English</span>
+            <span class="lang-short" lang="en">EN</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/privacy/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/privacy/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/privacy/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <header class="doc-head">
+        <h1>Privacy Policy</h1>
+        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 6, 2026</p>
+        <p class="doc-note">Draft. This text may still change before PETTO launches.</p>
+      </header>
+      <div class="doc-grid">
+        <details class="toc-mobile">
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#about">1. About this policy</a></li>
+            <li><a href="#summary">2. The short version</a></li>
+            <li><a href="#collect">3. Information we collect</a></li>
+            <li><a href="#use">4. How we use your information</a></li>
+            <li><a href="#legal-bases">5. Our legal bases</a></li>
+            <li><a href="#ai">6. PETTO AI and your data</a></li>
+            <li><a href="#notifications">7. Reminders and notifications</a></li>
+            <li><a href="#photos">8. Photos</a></li>
+            <li><a href="#sharing">9. Who we share information with</a></li>
+            <li><a href="#transfers">10. Where your information is stored</a></li>
+            <li><a href="#retention">11. How long we keep information</a></li>
+            <li><a href="#rights">12. Your choices and rights</a></li>
+            <li><a href="#children">13. Children</a></li>
+            <li><a href="#website">14. Our website</a></li>
+            <li><a href="#security">15. How we protect your information</a></li>
+            <li><a href="#changes">16. Changes to this policy</a></li>
+            <li><a href="#contact">17. Contact us</a></li>
+          </ol>
+        </details>
+        <nav class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title">On this page</h2>
+          <ol>
+            <li><a href="#about">1. About this policy</a></li>
+            <li><a href="#summary">2. The short version</a></li>
+            <li><a href="#collect">3. Information we collect</a></li>
+            <li><a href="#use">4. How we use your information</a></li>
+            <li><a href="#legal-bases">5. Our legal bases</a></li>
+            <li><a href="#ai">6. PETTO AI and your data</a></li>
+            <li><a href="#notifications">7. Reminders and notifications</a></li>
+            <li><a href="#photos">8. Photos</a></li>
+            <li><a href="#sharing">9. Who we share information with</a></li>
+            <li><a href="#transfers">10. Where your information is stored</a></li>
+            <li><a href="#retention">11. How long we keep information</a></li>
+            <li><a href="#rights">12. Your choices and rights</a></li>
+            <li><a href="#children">13. Children</a></li>
+            <li><a href="#website">14. Our website</a></li>
+            <li><a href="#security">15. How we protect your information</a></li>
+            <li><a href="#changes">16. Changes to this policy</a></li>
+            <li><a href="#contact">17. Contact us</a></li>
+          </ol>
+        </nav>
+        <article class="doc">
+<section id="about">
+<h2>1. About this policy</h2>
+<p>This policy explains how Houcine Bousfiha, an individual developer based in Morocco ("PETTO", "we", "us"), collects, uses and shares personal information when you use the PETTO app for iPhone and Android and our website at www.petto.workers.dev.</p>
+<p>We are responsible for this information as its data controller. You can reach us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Please read this policy together with our <a href="/terms/">Terms of Service</a>.</p>
+</section>
+<section id="summary">
+<h2>2. The short version</h2>
+<ul>
+<li>We collect what you give us (your account details from Apple or Google, and your pets' profiles, photos and care routines) and some device and diagnostic information.</li>
+<li>We use it to run PETTO: to schedule your pets' care, send reminders, power the AI features and fix problems.</li>
+<li>Some of it is handled by service providers who run parts of PETTO for us, including an AI provider. Most of them are based in the United States.</li>
+<li>We don't sell your information and don't use it for advertising.</li>
+<li>You can edit or delete your pets' information, and delete your account, in the app.</li>
+</ul>
+</section>
+<section id="collect">
+<h2>3. Information we collect</h2>
+<h3>Your account</h3>
+<p>PETTO has no passwords: you sign in with your <strong>Apple</strong> or <strong>Google</strong> account. When you do, we receive your <strong>name, email address and profile picture</strong> from that account. If you used Apple's "Hide My Email", we receive the relay address instead. We also keep an account identifier and the dates your account was created and updated. If you change your name in the app, we store the new one.</p>
+<h3>Your pets</h3>
+<ul>
+<li><strong>Profiles:</strong> whatever you add about each pet, such as its name, species, breed, birth date, sex, weight, activity level, diet, allergies and notes, plus a short summary PETTO writes for you.</li>
+<li><strong>Descriptions:</strong> if you add a pet by describing it, the text you write (up to 500 characters). If you use the form, your answers to the routine questions, such as meal times or a medication name.</li>
+<li><strong>Photos:</strong> pet photos you take or choose from your library.</li>
+</ul>
+<h3>Your pets' care</h3>
+<p>The care activities you or PETTO set up (titles, times, how often they repeat, reminder settings) and what happens to them: done, skipped, snoozed, rescheduled or missed, with any notes.</p>
+<h3>Your device and settings</h3>
+<ul>
+<li><strong>For reminders:</strong> a notification token for your device, your device type and model (for example "iPhone 15 Pro"), your time zone, the app's language, and when the device was last used with PETTO.</li>
+<li><strong>Reminder records:</strong> a record of each reminder we send (its text, timing and whether it was delivered), and the notifications shown in the app's notification list.</li>
+</ul>
+<h3>Issue reports</h3>
+<p>When you use <strong>Report App Issue</strong>, we receive your message and the type of issue you picked, your name, email address and the app's language, the screenshot if you attach one, and a link to the most recent error and session recording (see below), if there is one.</p>
+<h3>Diagnostics</h3>
+<p>To find and fix problems, the app automatically sends technical information to our error-monitoring provider: error and crash reports, performance measurements, your device and operating system details, the app version, your IP address, a record of your recent steps in the app, and your account identifier, name and email address so we can tell which account a problem affected.</p>
+<p>The app also records a <strong>session replay</strong> for about 1 in 10 sessions, and for the last minute before any error. A replay is a video-like reconstruction of the screens you used, in which all text, images and drawings are hidden, so your name, your pets' details and your photos are not visible in it.</p>
+<h3>What we don't collect</h3>
+<p>PETTO doesn't access your location (we only use the name of your time zone, such as "Europe/Paris"), your contacts or your microphone, and doesn't collect advertising identifiers or payment information.</p>
+</section>
+<section id="use">
+<h2>4. How we use your information</h2>
+<p>We use your information to:</p>
+<ul>
+<li><strong>provide PETTO:</strong> run your account; store and show your pets' profiles, photos, routines and history; schedule activities in your time zone; and word reminders and AI results in your language;</li>
+<li><strong>send reminders</strong> for your pets' activities, including early reminders you've set;</li>
+<li><strong>power the AI features</strong> described in Section 6;</li>
+<li><strong>support you and fix problems</strong>, using issue reports and diagnostics;</li>
+<li><strong>keep PETTO secure</strong>, for example by checking that each request comes from a signed-in user and only reaches that user's own information, and to prevent misuse; and</li>
+<li><strong>meet legal obligations</strong> and enforce our Terms where needed.</li>
+</ul>
+<p>We <strong>don't sell</strong> your personal information, and we <strong>don't use it for advertising</strong> or share it with advertisers. We don't currently send marketing emails.</p>
+</section>
+<section id="legal-bases">
+<h2>5. Our legal bases</h2>
+<p>If data-protection laws such as the GDPR apply to you, we rely on: <strong>performance of our contract with you</strong> to provide PETTO (account, pets, care, reminders, AI features); <strong>our legitimate interests</strong> in keeping PETTO working and secure, through diagnostics, session replays and issue reports, which you can object to (Section 12); and <strong>legal obligation</strong> where the law requires us to process or keep information.</p>
+</section>
+<section id="ai">
+<h2>6. PETTO AI and your data</h2>
+<p>PETTO uses an AI service provider, <strong>Anthropic</strong> (the maker of Claude), for two features:</p>
+<ul>
+<li><strong>Turning a description into a profile.</strong> When you describe your pet, we send your description and the app's language to the AI provider, which returns profile details and a short summary.</li>
+<li><strong>Suggesting a starting routine.</strong> When you add a pet, we send your pet's profile details, plus your description or your routine answers if you gave them, to suggest care activities. If you described your pet or answered the routine questions, the suggested activities are added to your pet's care plan straight away. You can edit or delete them at any time.</li>
+</ul>
+<p>We keep your description and the AI's result with your account, along with any profile details and activities you keep. We don't use your information to train AI models. The AI provider processes it to deliver these features under its agreement with us. Under Anthropic's <a href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a>, it may not train its models on the information we send it.</p>
+<p>Please don't include sensitive information about yourself or other people in descriptions. PETTO only needs to know about your pet.</p>
+</section>
+<section id="notifications">
+<h2>7. Reminders and notifications</h2>
+<ul>
+<li>To send reminders, we send the notification text and your device's notification token to <strong>Expo's push notification service</strong>, which passes them to <strong>Apple's</strong> or <strong>Google's</strong> notification service for delivery.</li>
+<li>A reminder's text includes your <strong>pet's name, the activity and its time</strong> (for example "Time to feed Luna" and "Breakfast · 8:00 AM"). It may appear on your lock screen, depending on your device settings.</li>
+<li>We keep the notifications we've sent you in the app's notification list until you clear them.</li>
+<li>You can turn reminders off for any activity in the app, or for PETTO in your device settings. Signing out of PETTO on a device removes that device from reminders.</li>
+</ul>
+</section>
+<section id="photos">
+<h2>8. Photos</h2>
+<p>Pet photos are stored with our image-hosting provider, <strong>ImageKit</strong>, and shown in the app through a web address. These addresses are long and hard to guess, but they are not secret: <strong>anyone who has a photo's address can open it.</strong> Your profile picture from Apple or Google is copied to the same provider.</p>
+<p>When you replace or remove a pet's photo, the old file is deleted. When you delete a pet or your account, its photos disappear from the app, but the photo files kept by our image-hosting provider aren't yet deleted automatically. To have them removed, write to us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Screenshots you attach to issue reports go to our error-monitoring provider (Section 3).</p>
+</section>
+<section id="sharing">
+<h2>9. Who we share information with</h2>
+<p>We share personal information only with service providers who help us run PETTO. They process it on our behalf and only for that purpose:</p>
+<ul>
+<li><strong>Clerk</strong> (sign-in and accounts): account details and sign-in sessions.</li>
+<li><strong>Neon</strong> (database): account, pet, care, device and notification data.</li>
+<li><strong>Inngest</strong> (background processing for account sync, AI tasks and reminders): account details, pet descriptions and routine answers.</li>
+<li><strong>Anthropic</strong> (AI features, through its Claude models): pet descriptions, details and routine answers.</li>
+<li><strong>ImageKit</strong> (photo storage and delivery): pet photos and profile pictures.</li>
+<li><strong>Expo</strong> (push notification relay, and hosting our app's servers through EAS Hosting): notification tokens, reminder text, and all information the app sends to our servers.</li>
+<li><strong>Apple and Google</strong> (sign-in and notification delivery): as described in Sections 3 and 7.</li>
+<li><strong>Sentry</strong> (error monitoring and diagnostics): diagnostics, session replays, issue reports, account identifier, name, email and IP address.</li>
+<li><strong>Cloudflare</strong> (hosting our website): website requests (Section 14).</li>
+</ul>
+<p>We may also disclose information if the law requires it, or to protect the rights, safety or property of our users, the public or us; and, if PETTO is sold or merged, to its successor, in which case this policy continues to apply to your information.</p>
+</section>
+<section id="transfers">
+<h2>10. Where your information is stored</h2>
+<p>Our providers store and process information in the <strong>United States</strong>, including our database (AWS, US East) and our error-monitoring provider. Our other providers may process it in the United States and in other countries where they or their subcontractors operate. If you live elsewhere, your information is transferred to these countries, which may not have the same data-protection laws as yours. Where the law requires it, we rely on safeguards such as the standard contractual clauses in our providers' data-processing terms.</p>
+</section>
+<section id="retention">
+<h2>11. How long we keep information</h2>
+<ul>
+<li><strong>Account, pets, photos, care routines, history, descriptions and AI results:</strong> for as long as you have an account, unless you delete them sooner.</li>
+<li><strong>Notifications:</strong> until you clear them or delete your account.</li>
+<li><strong>Device notification tokens:</strong> until you sign out on that device, it stops accepting notifications, or you delete your account.</li>
+<li><strong>When you delete your account:</strong> your account, and the pet, care, device and notification data in our database, are deleted automatically. Photo files kept by our image-hosting provider aren't yet deleted automatically; write to us to have them removed (Section 8). Copies may stay in backups for up to 30 days, in server logs for up to 30 days, and in our background-processing provider's records for up to 30 days.</li>
+<li><strong>Diagnostics, session replays and issue reports:</strong> kept by our error-monitoring provider for up to 90 days.</li>
+</ul>
+</section>
+<section id="rights">
+<h2>12. Your choices and rights</h2>
+<p><strong>In the app, you can:</strong></p>
+<ul>
+<li>edit your pets' details and your name;</li>
+<li>replace or remove a pet's photo;</li>
+<li>delete a pet and its information;</li>
+<li><strong>delete your account</strong> (Account, then Delete account), which deletes your information as described in Section 11;</li>
+<li>clear notifications, and turn reminders off for any activity;</li>
+<li>change notification, camera and photo permissions in your device settings; and</li>
+<li>sign out.</li>
+</ul>
+<p><strong>By contacting us</strong> at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>, you can ask us to give you a copy of your information, correct it, delete it, or object to or restrict how we use it. We'll reply within 30 days, and may need to confirm that the request comes from you. PETTO doesn't have an in-app download feature, so we'll send copies by email, in a common format such as PDF or JSON.</p>
+<p>Depending on where you live, you may also have the right to data portability, and to complain to your local data-protection authority.</p>
+</section>
+<section id="children">
+<h2>13. Children</h2>
+<p>PETTO is not directed at children under 13, and we don't knowingly collect their personal information. The app doesn't ask for your age. If you believe a child under 13 has given us personal information, contact us and we will delete the account and its information.</p>
+</section>
+<section id="website">
+<h2>14. Our website</h2>
+<p>Our website shows information about PETTO and our legal pages. It uses <strong>no cookies, analytics or advertising</strong>. It is hosted by <strong>Cloudflare</strong>, which processes the standard technical information any website receives (such as your IP address and browser type) to deliver pages and protect against attacks, and it loads images from <strong>ImageKit</strong>, which receives the same kind of information. If you use the light or dark button, your choice is remembered <strong>in your own browser</strong> (local storage) and never sent to us.</p>
+</section>
+<section id="security">
+<h2>15. How we protect your information</h2>
+<p>Every request from the app to our servers must carry a valid sign-in session, and each request can only reach the signed-in user's own information. Our secret keys stay on our servers and are never included in the app. Your sign-in session is kept in your device's secure storage, photo uploads use short-lived, single-purpose permissions, information between the app and our servers is encrypted in transit (HTTPS), and session replays hide all text and images.</p>
+<p>No system is completely secure. If we learn of a security incident affecting your information, we will notify you and the authorities as the law requires.</p>
+</section>
+<section id="changes">
+<h2>16. Changes to this policy</h2>
+<p>We'll update this policy when our practices change. If a change materially affects how we use your information, we'll tell you in the app or by email before it takes effect. The "Last updated" date shows the current version.</p>
+</section>
+<section id="contact">
+<h2>17. Contact us</h2>
+<p>Houcine Bousfiha, Casablanca 20000, Morocco. Email: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>You can also reach us in the app: Menu, then Report App Issue.</p>
+</section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/" aria-label="PETTO home">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>Know what your pet needs today.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/help/">Help and contact</a></li>
+            <li><a href="/privacy/" aria-current="page">Privacy policy</a></li>
+            <li><a href="/terms/">Terms of service</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="Language">
+            <li><a href="/privacy/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/privacy/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/privacy/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO isn't a veterinarian. For health concerns, talk to your vet.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

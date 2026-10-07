@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>المساعدة والتواصل · PETTO</title>
+    <meta name="description" content="إجابات عن الأسئلة الشائعة حول PETTO، وطرق التواصل معنا." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:title" content="المساعدة والتواصل · PETTO" />
+    <meta property="og:description" content="إجابات عن الأسئلة الشائعة حول PETTO، وطرق التواصل معنا." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/ar/" aria-label="الصفحة الرئيسية لـPETTO">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="القائمة الرئيسية">
+          <a href="/ar/#features">المزايا</a>
+          <a href="/ar/help/" aria-current="page">المساعدة</a>
+          <a href="/ar/privacy/">الخصوصية</a>
+          <a href="/ar/terms/">الشروط</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="اللغة: العربية">
+            <img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="ar">العربية</span>
+            <span class="lang-short" lang="ar">عربي</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/help/" hreflang="en" lang="en"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/help/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/help/" hreflang="ar" lang="ar" aria-current="true"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="التبديل بين الوضع الفاتح والوضع الداكن">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <header class="doc-head">
+        <h1>المساعدة والتواصل</h1>
+        <p class="doc-lead">إجابات عن الأسئلة الشائعة حول PETTO، وطرق التواصل معنا.</p>
+      </header>
+      <div class="help-grid">
+        <section aria-labelledby="faq-title">
+          <h2 id="faq-title" class="help-h2">الأسئلة الشائعة</h2>
+          <div class="faq">
+          <details class="faq-item">
+            <summary>ما هو PETTO؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>PETTO تطبيق لأجهزة iPhone وAndroid يجمع الرعاية اليومية لحيواناتك الأليفة في مكان واحد: الوجبات والأدوية والنزهات والنظافة وزيارات الطبيب البيطري، مع تذكيرات في مواعيدها وسجلّ بكل ما أُنجز.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>هل PETTO مجاني؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>نعم. استخدام PETTO مجاني حاليًا، ولا يعرض أي إعلانات.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>ما الحيوانات الأليفة التي يمكنني إضافتها؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>الكلاب والقطط والطيور والأسماك والأرانب والهامستر وخنازير غينيا والسلاحف والثعابين والسحالي والضفادع والببغاوات والنموس والشنشيلة والقنافذ والخيول والخنازير والماعز والدجاج والبط، ويمكنك أيضًا كتابة أي نوع آخر. ويمكنك الاحتفاظ بثلاثة حيوانات أليفة كحدّ أقصى في الوقت نفسه.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>كيف أضيف حيوانًا أليفًا؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>صِف حيوانك ببضع كلمات، فيملأ الذكاء الاصطناعي في PETTO ملفه التعريفي ويقترح روتينًا تبدأ به. أو املأ الاستمارة خطوة بخطوة. ويمكنك تعديل كل شيء لاحقًا.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>كيف تعمل التذكيرات؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>يمكن لكل نشاط أن يذكّرك في موعده، مع تنبيه مبكر اختياري قبله. ويمكنك إيقاف التذكيرات لأي نشاط. ويجب السماح بإشعارات PETTO من إعدادات هاتفك لتصلك.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>لم يصلني تذكير. ما الذي يمكنني التحقق منه؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>تأكّد من السماح بإشعارات PETTO، ومن أن أوضاع التركيز أو عدم الإزعاج أو توفير الطاقة لا تمنعها، ومن اتصال هاتفك بالإنترنت، ومن أنك مسجّل الدخول. وتحتفظ الأنشطة بالمنطقة الزمنية التي أُعدّت فيها، فراجع جدولك إن كنت قد سافرت. ولا يمكن ضمان وصول التذكيرات، فلا تعتمد عليها وحدها في مواعيد الأدوية.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>هل PETTO طبيب بيطري؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>لا. يساعدك PETTO على تنظيم رعاية حيوانك، لكنه لا يقدّم استشارات طبية. ولكل ما يتعلق بصحة حيوانك، استشر طبيبك البيطري.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>كيف يستخدم PETTO الذكاء الاصطناعي؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>عندما تصف حيوانك، يرسل PETTO وصفك إلى مزوّد الذكاء الاصطناعي الذي يتعامل معه، Anthropic (نماذج Claude)، لملء الملف التعريفي واقتراح روتين. ولا يحق لشركة Anthropic تدريب نماذجها على ما يرسله إليها PETTO. لمعرفة المزيد، اقرأ <a href="/ar/privacy/">سياسة الخصوصية</a>.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>كيف أسجّل الدخول؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>بحسابك على Apple أو Google. لا يستخدم PETTO كلمات مرور.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>هل يمكنني تغيير اللغة أو استخدام الوضع الداكن؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>نعم. من الإعدادات، اختر English أو Français أو العربية، واختر المظهر الفاتح أو الداكن أو مظهر النظام.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>كيف أحذف حسابي؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>في التطبيق، افتح «الحساب» واضغط على <strong>«حذف الحساب»</strong>. يؤدي ذلك إلى حذف حسابك ومعلومات حيواناتك نهائيًا. وتوضّح <a href="/ar/privacy/">سياسة الخصوصية</a> ما قد يبقى من بيانات ولأي مدة.</p></div>
+          </details>
+          </div>
+        </section>
+        <aside class="contact-card" id="contact" aria-labelledby="contact-title">
+          <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
+          <h2 id="contact-title">هل ما زلت بحاجة إلى مساعدة؟</h2>
+          <p>راسلنا وسنردّ عليك في أقرب وقت ممكن.</p>
+          <a class="button" href="mailto:bousfihahoucine9@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>راسلنا</a>
+          <p class="contact-email">bousfihahoucine9@gmail.com</p>
+          <div class="contact-inapp">
+            <h3>من داخل التطبيق</h3>
+            <p>افتح القائمة واضغط على <strong>«الإبلاغ عن مشكلة في التطبيق»</strong> لترسل إلينا رسالة، مع لقطة شاشة إن أردت.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/ar/" aria-label="الصفحة الرئيسية لـPETTO">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>اعرف ما يحتاجه حيوانك الأليف اليوم.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/ar/help/" aria-current="page">المساعدة والتواصل</a></li>
+            <li><a href="/ar/privacy/">سياسة الخصوصية</a></li>
+            <li><a href="/ar/terms/">شروط الخدمة</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="اللغة">
+            <li><a href="/help/" hreflang="en" lang="en"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/help/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/help/" hreflang="ar" lang="ar" aria-current="true"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO ليس طبيبًا بيطريًا. لأي مخاوف صحية، استشر طبيبك البيطري.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
