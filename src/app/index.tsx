@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { useT } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
 
@@ -22,6 +23,7 @@ export default function Index() {
   const { startSSOFlow } = useSSO();
   const { colors, isDark } = useTheme();
   const t = useT();
+  const openWebsitePage = useOpenWebsitePage();
   const [loadingStrategy, setLoadingStrategy] = useState<SSOStrategy | null>(
     null,
   );
@@ -171,7 +173,7 @@ export default function Index() {
             {t.auth.termsPrefix}
             <Text
               accessibilityRole="link"
-              onPress={() => {}}
+              onPress={() => openWebsitePage("terms")}
               className="font-semibold text-white underline"
             >
               {t.auth.terms}
@@ -179,7 +181,7 @@ export default function Index() {
             {t.auth.and}
             <Text
               accessibilityRole="link"
-              onPress={() => {}}
+              onPress={() => openWebsitePage("privacy")}
               className="font-semibold text-white underline"
             >
               {t.auth.privacy}

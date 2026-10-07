@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Aide et contact · PETTO</title>
+    <meta name="description" content="Les réponses aux questions fréquentes sur PETTO, et comment nous joindre." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Aide et contact · PETTO" />
+    <meta property="og:description" content="Les réponses aux questions fréquentes sur PETTO, et comment nous joindre." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/fr/" aria-label="Accueil PETTO">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="Principal">
+          <a href="/fr/#features">Fonctionnalités</a>
+          <a href="/fr/help/" aria-current="page">Aide</a>
+          <a href="/fr/privacy/">Confidentialité</a>
+          <a href="/fr/terms/">Conditions</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="Langue: Français">
+            <img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="fr">Français</span>
+            <span class="lang-short" lang="fr">FR</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/help/" hreflang="en" lang="en"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/help/" hreflang="fr" lang="fr" aria-current="true"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/help/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Basculer entre le mode clair et le mode sombre">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <header class="doc-head">
+        <h1>Aide et contact</h1>
+        <p class="doc-lead">Les réponses aux questions fréquentes sur PETTO, et comment nous joindre.</p>
+      </header>
+      <div class="help-grid">
+        <section aria-labelledby="faq-title">
+          <h2 id="faq-title" class="help-h2">Questions fréquentes</h2>
+          <div class="faq">
+          <details class="faq-item">
+            <summary>Qu'est-ce que PETTO ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>PETTO est une application pour iPhone et Android qui réunit les soins quotidiens de vos animaux : repas, médicaments, promenades, toilettage et visites chez le vétérinaire, avec des rappels à l'heure prévue et l'historique de ce qui a été fait.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>PETTO est-il gratuit ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Oui. PETTO est actuellement gratuit et n'affiche aucune publicité.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Quels animaux puis-je ajouter ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Chiens, chats, oiseaux, poissons, lapins, hamsters, cochons d'Inde, tortues, serpents, lézards, grenouilles, perroquets, furets, chinchillas, hérissons, chevaux, cochons, chèvres, poules et canards, et vous pouvez saisir tout autre type d'animal. Vous pouvez avoir jusqu'à trois animaux à la fois.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Comment ajouter un animal ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Décrivez votre animal en quelques mots : l'IA de PETTO remplit son profil et propose une routine pour commencer. Ou remplissez le formulaire étape par étape. Vous pourrez tout modifier ensuite.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Comment fonctionnent les rappels ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Chaque activité peut vous prévenir à l'heure prévue, avec un rappel anticipé facultatif. Vous pouvez désactiver les rappels de n'importe quelle activité. Ils nécessitent que les notifications soient autorisées pour PETTO dans les réglages de votre téléphone.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Je n'ai pas reçu de rappel. Que vérifier ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Vérifiez que les notifications sont autorisées pour PETTO, que les modes Concentration, Ne pas déranger ou économie d'énergie ne les bloquent pas, que votre téléphone est connecté à Internet et que vous êtes connecté à votre compte. Les activités gardent le fuseau horaire de leur création : vérifiez votre programme si vous avez voyagé. Les rappels ne peuvent pas être garantis : ne comptez pas uniquement sur eux pour les médicaments.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>PETTO est-il vétérinaire ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Non. PETTO vous aide à organiser les soins de votre animal, mais ne donne aucun avis médical. Pour toute question sur la santé de votre animal, parlez-en à votre vétérinaire.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Comment PETTO utilise-t-il l'IA ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Lorsque vous décrivez votre animal, PETTO envoie votre description à son prestataire d'IA, Anthropic (Claude), pour remplir le profil et proposer une routine. Anthropic ne peut pas entraîner ses modèles sur ce que PETTO lui envoie. Pour en savoir plus, lisez notre <a href="/fr/privacy/">politique de confidentialité</a>.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Comment me connecter ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Avec votre compte Apple ou Google. PETTO n'utilise pas de mot de passe.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Puis-je changer de langue ou passer en mode sombre ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Oui. Dans les Réglages, choisissez English, Français ou العربية, et une apparence Clair, Sombre ou Système.</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Comment supprimer mon compte ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <div class="faq-answer"><p>Dans l'application, ouvrez votre Compte et touchez <strong>Supprimer le compte</strong>. Votre compte et les informations de vos animaux sont alors définitivement supprimés. Notre <a href="/fr/privacy/">politique de confidentialité</a> explique ce qui peut subsister et pendant combien de temps.</p></div>
+          </details>
+          </div>
+        </section>
+        <aside class="contact-card" id="contact" aria-labelledby="contact-title">
+          <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
+          <h2 id="contact-title">Besoin d'aide ?</h2>
+          <p>Écrivez-nous, nous vous répondrons dès que possible.</p>
+          <a class="button" href="mailto:bousfihahoucine9@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Nous écrire</a>
+          <p class="contact-email">bousfihahoucine9@gmail.com</p>
+          <div class="contact-inapp">
+            <h3>Depuis l'application</h3>
+            <p>Ouvrez le menu et touchez <strong>Signaler un problème</strong> pour nous envoyer un message, avec une capture d'écran si besoin.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/fr/" aria-label="Accueil PETTO">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>Sachez ce dont votre animal a besoin aujourd'hui.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/fr/help/" aria-current="page">Aide et contact</a></li>
+            <li><a href="/fr/privacy/">Politique de confidentialité</a></li>
+            <li><a href="/fr/terms/">Conditions d'utilisation</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="Langue">
+            <li><a href="/help/" hreflang="en" lang="en"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/help/" hreflang="fr" lang="fr" aria-current="true"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/help/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO n'est pas vétérinaire. Pour toute question de santé, parlez-en à votre vétérinaire.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>شروط الخدمة · PETTO</title>
+    <meta name="description" content="شروط استخدام PETTO، تطبيق رعاية الحيوانات الأليفة." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:title" content="شروط الخدمة · PETTO" />
+    <meta property="og:description" content="شروط استخدام PETTO، تطبيق رعاية الحيوانات الأليفة." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">انتقل إلى المحتوى</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/ar/" aria-label="الصفحة الرئيسية لـPETTO">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="القائمة الرئيسية">
+          <a href="/ar/#features">المزايا</a>
+          <a href="/ar/help/">المساعدة</a>
+          <a href="/ar/privacy/">الخصوصية</a>
+          <a href="/ar/terms/" aria-current="page">الشروط</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="اللغة: العربية">
+            <img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="ar">العربية</span>
+            <span class="lang-short" lang="ar">عربي</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/terms/" hreflang="en" lang="en"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/terms/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/terms/" hreflang="ar" lang="ar" aria-current="true"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="التبديل بين الوضع الفاتح والوضع الداكن">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <header class="doc-head">
+        <h1>شروط الخدمة</h1>
+        <p class="doc-meta">تاريخ السريان: 6 أكتوبر 2026 · آخر تحديث: 6 أكتوبر 2026</p>
+        <p class="doc-note">مسودة. قد يتغيّر هذا النص قبل إطلاق PETTO.</p>
+      </header>
+      <div class="doc-grid">
+        <details class="toc-mobile">
+          <summary>في هذه الصفحة</summary>
+          <ol>
+            <li><a href="#about">1. عن هذه الشروط</a></li>
+            <li><a href="#service">2. ما الذي يقدّمه PETTO</a></li>
+            <li><a href="#not-a-vet">3. PETTO ليس طبيبًا بيطريًا</a></li>
+            <li><a href="#eligibility">4. من يحق له استخدام PETTO</a></li>
+            <li><a href="#account">5. حسابك</a></li>
+            <li><a href="#price">6. السعر والحدود</a></li>
+            <li><a href="#content">7. محتواك</a></li>
+            <li><a href="#ai">8. ميزات الذكاء الاصطناعي</a></li>
+            <li><a href="#reminders">9. التذكيرات</a></li>
+            <li><a href="#third-parties">10. خدمات الشركات الأخرى</a></li>
+            <li><a href="#rules">11. قواعد استخدام PETTO</a></li>
+            <li><a href="#ip">12. ملكيتنا الفكرية</a></li>
+            <li><a href="#termination">13. حذف حسابك وإنهاء الخدمة</a></li>
+            <li><a href="#changes">14. التغييرات على PETTO وعلى هذه الشروط</a></li>
+            <li><a href="#warranties">15. إخلاء المسؤولية عن الضمانات</a></li>
+            <li><a href="#liability">16. حدود مسؤوليتنا</a></li>
+            <li><a href="#disputes">17. القانون الواجب التطبيق والنزاعات</a></li>
+            <li><a href="#app-stores">18. شروط متاجر التطبيقات</a></li>
+            <li><a href="#languages">19. اللغات</a></li>
+            <li><a href="#general">20. أحكام عامة</a></li>
+            <li><a href="#contact">21. تواصل معنا</a></li>
+          </ol>
+        </details>
+        <nav class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title">في هذه الصفحة</h2>
+          <ol>
+            <li><a href="#about">1. عن هذه الشروط</a></li>
+            <li><a href="#service">2. ما الذي يقدّمه PETTO</a></li>
+            <li><a href="#not-a-vet">3. PETTO ليس طبيبًا بيطريًا</a></li>
+            <li><a href="#eligibility">4. من يحق له استخدام PETTO</a></li>
+            <li><a href="#account">5. حسابك</a></li>
+            <li><a href="#price">6. السعر والحدود</a></li>
+            <li><a href="#content">7. محتواك</a></li>
+            <li><a href="#ai">8. ميزات الذكاء الاصطناعي</a></li>
+            <li><a href="#reminders">9. التذكيرات</a></li>
+            <li><a href="#third-parties">10. خدمات الشركات الأخرى</a></li>
+            <li><a href="#rules">11. قواعد استخدام PETTO</a></li>
+            <li><a href="#ip">12. ملكيتنا الفكرية</a></li>
+            <li><a href="#termination">13. حذف حسابك وإنهاء الخدمة</a></li>
+            <li><a href="#changes">14. التغييرات على PETTO وعلى هذه الشروط</a></li>
+            <li><a href="#warranties">15. إخلاء المسؤولية عن الضمانات</a></li>
+            <li><a href="#liability">16. حدود مسؤوليتنا</a></li>
+            <li><a href="#disputes">17. القانون الواجب التطبيق والنزاعات</a></li>
+            <li><a href="#app-stores">18. شروط متاجر التطبيقات</a></li>
+            <li><a href="#languages">19. اللغات</a></li>
+            <li><a href="#general">20. أحكام عامة</a></li>
+            <li><a href="#contact">21. تواصل معنا</a></li>
+          </ol>
+        </nav>
+        <article class="doc">
+<section id="about">
+<h2>1. عن هذه الشروط</h2>
+<p>تُعدّ شروط الخدمة هذه («الشروط») اتفاقًا بينك وبين Houcine Bousfiha (مطوّر مستقل مقيم في المغرب، ويُشار إليه بـ«نحن»). وهي تنظّم استخدامك لتطبيق PETTO على أجهزة iPhone وAndroid والخدمات التي نقدّمها من خلاله (ويُشار إليها مجتمعةً بـ«الخدمة»).</p>
+<p>بإنشائك حسابًا أو استخدامك الخدمة، فإنك توافق على هذه الشروط. وإن لم توافق عليها، فيُرجى عدم استخدام الخدمة.</p>
+<p>توضّح <a href="/ar/privacy/">سياسة الخصوصية</a> الخاصة بنا كيف نجمع البيانات الشخصية ونستخدمها، فيُرجى قراءتها إلى جانب هذه الشروط.</p>
+</section>
+<section id="service">
+<h2>2. ما الذي يقدّمه PETTO</h2>
+<p>يساعدك PETTO على تنظيم الرعاية اليومية لحيواناتك الأليفة. ومن خلال الخدمة يمكنك:</p>
+<ul>
+<li>إنشاء ملف تعريفي لكل حيوان أليف، إما بملء استمارة أو بوصف حيوانك بكلماتك لتحوّله ميزات الذكاء الاصطناعي في PETTO إلى ملف تعريفي (انظر البند 8)؛</li>
+<li>التخطيط لأنشطة الرعاية، كالإطعام والأدوية والتمارين والنظافة والمواعيد، لمرة واحدة أو بشكل متكرر؛</li>
+<li>تلقّي تذكيرات بهذه الأنشطة على جهازك، بما في ذلك تنبيهات مبكرة اختيارية قبل موعد النشاط؛</li>
+<li>تحديد الأنشطة بأنها أُنجزت أو تُخطّيت، وتأجيلها أو إعادة جدولتها، والرجوع إلى سجل رعاية حيواناتك؛</li>
+<li>إضافة صور لحيواناتك الأليفة.</li>
+</ul>
+<p>تتوفّر الخدمة باللغات العربية والفرنسية والإنجليزية.</p>
+<p>لا تُعدّ الميزات المعروضة في التطبيق بوصفها معاينات أو أمثلة أو «قريبًا» جزءًا من الخدمة إلى أن نتيحها فعليًا، ولا تتضمّن هذه الشروط أي التزام بإتاحتها.</p>
+</section>
+<section id="not-a-vet">
+<h2>3. PETTO ليس طبيبًا بيطريًا</h2>
+<p>لا يقدّم PETTO أي استشارة أو تشخيص أو علاج بيطري أو طبي أو مهني. ولا يُغني أي شيء في الخدمة، بما في ذلك الملفات التعريفية والملخّصات والروتينات المقترحة وأنشطة الرعاية والتذكيرات، عن رأي طبيب بيطري مؤهّل.</p>
+<ul>
+<li>اتّبع دائمًا تعليمات طبيبك البيطري بشأن غذاء حيوانك وأدويته وجرعاته وعلاجه.</li>
+<li>إذا بدا أن حيوانك مريض أو مصاب أو في خطر، فتواصل فورًا مع طبيب بيطري أو مع خدمة طوارئ للحيوانات، ولا تنتظر الخدمة ولا تعتمد عليها.</li>
+<li>تبقى أنت المسؤول عن رعاية حيواناتك الأليفة وسلامتها.</li>
+</ul>
+</section>
+<section id="eligibility">
+<h2>4. من يحق له استخدام PETTO</h2>
+<p>يجب ألّا يقلّ عمرك عن 13 عامًا، وأن تكون أهلًا لإبرام العقود في بلدك، لاستخدام الخدمة. وإن لم تبلغ سنّ الرشد في بلدك، فلا يجوز لك استخدام الخدمة إلا بإذن أحد الوالدين أو الوصي القانوني الذي يوافق على هذه الشروط نيابةً عنك.</p>
+<p>ولا يجوز لك استخدام الخدمة إذا كان القانون يمنعك من ذلك، أو إذا سبق لنا إغلاق حسابك بسبب مخالفة هذه الشروط.</p>
+</section>
+<section id="account">
+<h2>5. حسابك</h2>
+<ul>
+<li><strong>تسجيل الدخول.</strong> تسجّل الدخول إلى PETTO بحسابك على Apple أو Google. ونستعين بمزوّد خدمة مصادقة لإدارة تسجيل الدخول، ولا نتلقّى أبدًا كلمة مرور حسابك على Apple أو Google. وعند تسجيل الدخول نتلقّى معلومات أساسية من ذلك الحساب، مثل اسمك وبريدك الإلكتروني وصورة ملفك الشخصي، على النحو الموضّح في سياسة الخصوصية.</li>
+<li><strong>حساب واحد لكل شخص.</strong> حسابك خاص بك، فلا تشاركه مع أحد، ولا تسمح لغيرك باستخدامه، ولا تنقله إلى غيرك.</li>
+<li><strong>الأمان.</strong> أنت مسؤول عمّا يجري من خلال حسابك، وعن الحفاظ على أمان جهازك وحسابك على Apple أو Google. وأبلغنا في أقرب وقت على <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a> إذا اعتقدت أن أحدًا استخدم حسابك دون إذنك.</li>
+<li><strong>حسابات Apple وGoogle.</strong> يخضع حسابك على Apple أو Google لشروط Apple أو Google، لا لشروطنا.</li>
+</ul>
+</section>
+<section id="price">
+<h2>6. السعر والحدود</h2>
+<ul>
+<li><strong>الخدمة مجانية حاليًا.</strong> لا نقدّم حاليًا اشتراكات مدفوعة ولا مشتريات داخل التطبيق، ولن نفرض عليك أي رسوم دون موافقتك الصريحة. وإذا أضفنا ميزات مدفوعة، فسنعرض عليك سعرها وأي شروط إضافية قبل الشراء، ويبقى قرار الشراء لك.</li>
+<li><strong>الحدود.</strong> حفاظًا على موثوقية الخدمة، نضع حدودًا لاستخدامها. ويمكنك حاليًا الاحتفاظ بثلاثة ملفات تعريفية للحيوانات الأليفة كحدّ أقصى في الوقت نفسه، ولكلٍّ من الأوصاف والملاحظات والحقول الأخرى حدّ أقصى للطول يظهر في التطبيق. وقد نغيّر هذه الحدود مع الوقت. وإذا خفّضنا حدًّا بطريقة تمسّ معلومات سبق أن أضفتها، فسنبلغك قبل سريان التغيير.</li>
+</ul>
+</section>
+<section id="content">
+<h2>7. محتواك</h2>
+<p>يُقصد بـ«محتواك» المعلومات التي تضيفها إلى الخدمة: الملفات التعريفية لحيواناتك وتفاصيلها، والأوصاف والملاحظات التي تكتبها، وصورك، وأنشطة الرعاية وسجلّها، وكل ما ترسله إلينا في بلاغ عن مشكلة، بما في ذلك لقطات الشاشة.</p>
+<ul>
+<li><strong>محتواك ملكك.</strong> لا تنقل هذه الشروط ملكيته إلينا.</li>
+<li><strong>الإذن الذي تمنحنا إياه.</strong> تمنحنا ترخيصًا عالميًا وغير حصري ودون مقابل لاستضافة محتواك وتخزينه ونسخه ومعالجته ونقله وتكييفه (كتغيير حجم صورة مثلًا) وعرضه، وذلك فقط بالقدر اللازم لتقديم الخدمة لك، ومساعدتك عند طلبك، والحفاظ على أمان الخدمة، والامتثال للقانون. ويشمل ذلك مشاركة محتواك مع مزوّدي الخدمات الذين يشغّلون أجزاءً من الخدمة نيابةً عنا (البند 10). وينتهي هذا الترخيص عند حذف محتواك من الخدمة، باستثناء النسخ التي قد نحتفظ بها على النحو الموضّح في البند 13 وفي سياسة الخصوصية.</li>
+<li><strong>مسؤوليتك.</strong> يجب أن يكون لك الحق في مشاركة كل ما تضيفه، بما في ذلك الصور، وألّا يكون محتواك مخالفًا للقانون أو منتهكًا لحقوق أي شخص. ولأن PETTO يتعلّق بحيواناتك الأليفة، فيُرجى عدم إدراج معلومات حساسة عنك أو عن غيرك في الأوصاف أو الملاحظات.</li>
+<li><strong>الملاحظات والاقتراحات.</strong> إذا أرسلت إلينا أفكارًا أو اقتراحات أو بلاغات (من خلال «الإبلاغ عن مشكلة في التطبيق» مثلًا)، فيجوز لنا استخدامها لتحسين PETTO دون أي التزام تجاهك.</li>
+</ul>
+</section>
+<section id="ai">
+<h2>8. ميزات الذكاء الاصطناعي</h2>
+<ul>
+<li><strong>ما الذي تفعله.</strong> عندما تصف حيوانك الأليف بكلماتك، يرسل PETTO وصفك إلى مزوّد الذكاء الاصطناعي الذي نتعامل معه، فيستخرج منه تفاصيل الملف التعريفي (كالنوع والسلالة والعمر والنظام الغذائي) ويكتب ملخّصًا قصيرًا. وعند إضافة حيوان أليف، يرسل PETTO أيضًا تفاصيل حيوانك، إلى جانب وصفك أو إجاباتك عن روتينه إن قدّمتها، إلى مزوّد الذكاء الاصطناعي لاقتراح روتين رعاية تبدأ به.</li>
+<li><strong>قد يبدأ الروتين المقترح فورًا.</strong> إذا أضفت حيوانًا أليفًا بوصفه، أو أجبت عن أسئلة الروتين أثناء إضافته، تُضاف الأنشطة المقترحة إلى خطة رعايته فورًا مع تفعيل التذكيرات. فيُرجى مراجعتها، وتعديل أو حذف ما لا يناسب حيوانك. ويمكنك تعديل أي نشاط في أي وقت.</li>
+<li><strong>قد يخطئ الذكاء الاصطناعي.</strong> تُنشأ مخرجات الذكاء الاصطناعي تلقائيًا، وقد تكون غير دقيقة أو ناقصة أو غير مناسبة لحيوانك؛ فقد يُسيء فهم تفصيل ما، أو يختار أوقاتًا لم تقصدها، أو يقترح نشاطًا لا يحتاج إليه حيوانك. ونحن نوجّه نموذج مزوّد الذكاء الاصطناعي إلى عدم اختلاق أي تفاصيل طبية، لكننا لا نضمن النتيجة. ولا تُعدّ مخرجات الذكاء الاصطناعي استشارة بيطرية (البند 3)، فلا تعتمد عليها أبدًا في الأدوية أو الجرعات أو مواعيد العلاج، واتّبع تعليمات طبيبك البيطري.</li>
+<li><strong>الاستخدام المسؤول لميزات الذكاء الاصطناعي.</strong> استخدم ميزات الذكاء الاصطناعي فقط لوصف حيواناتك الأليفة ورعايتها، ولا تحاول دفعها إلى إنتاج محتوى ضار أو مخالف للقانون أو لا صلة له برعاية حيوانك. وباستخدامها فإنك توافق أيضًا على الالتزام <a href="https://www.anthropic.com/legal/aup">بسياسة الاستخدام الخاصة بمزوّد الذكاء الاصطناعي Anthropic</a>.</li>
+<li><strong>مخرجات الذكاء الاصطناعي لك.</strong> تُعامَل تفاصيل الملف التعريفي والملخّصات والأنشطة التي يضيفها الذكاء الاصطناعي إلى ملف حيوانك على أنها جزء من محتواك.</li>
+</ul>
+</section>
+<section id="reminders">
+<h2>9. التذكيرات</h2>
+<ul>
+<li><strong>كيف تعمل.</strong> ترسل خوادمنا التذكيرات عبر خدمة للإشعارات الفورية، تنقلها بدورها إلى أنظمة الإشعارات لدى Apple أو Google لتصل إلى جهازك.</li>
+<li><strong>قد تتعثّر.</strong> تعتمد التذكيرات على أمور خارجة عن سيطرتنا: أذونات الإشعارات وإعدادات جهازك (بما فيها أوضاع التركيز وعدم الإزعاج وتوفير الطاقة)، واتصالك بالإنترنت، وجهازك، وخدمات Apple وGoogle وغيرهما من المزوّدين. وقد يتأخّر التذكير أو لا يصل أبدًا.</li>
+<li><strong>لا تعتمد عليها وحدها.</strong> التذكيرات وسيلة مساعدة لا ضمان. وفي الرعاية المرتبطة بمواعيد دقيقة، ولا سيما الأدوية والمواعيد البيطرية، لا تجعل PETTO وسيلتك الوحيدة للتذكّر.</li>
+<li><strong>المناطق الزمنية.</strong> تُجدول الأنشطة وفق المنطقة الزمنية المسجّلة عند إعدادها، ولا تتغيّر تلقائيًا عند سفرك. فراجع جدول حيوانك إذا تغيّرت منطقتك الزمنية.</li>
+<li><strong>التحكم بيدك.</strong> يمكنك إيقاف التذكيرات لأي نشاط داخل التطبيق، أو إيقاف إشعارات PETTO كليًا من إعدادات جهازك. ويؤدي تسجيل الخروج من PETTO على جهاز ما عادةً إلى إيقاف التذكيرات على ذلك الجهاز.</li>
+</ul>
+</section>
+<section id="third-parties">
+<h2>10. خدمات الشركات الأخرى</h2>
+<p>تعتمد الخدمة على شركات أخرى:</p>
+<ul>
+<li><strong>Apple وGoogle</strong> توفّران تسجيل الدخول، وتوزّعان التطبيق عبر App Store وGoogle Play، وتوصلان الإشعارات. ويخضع استخدامك لحسابك على Apple أو Google ولمتجرَي التطبيقات لشروطهما.</li>
+<li><strong>مزوّدو الخدمات</strong> يشغّلون أجزاءً من الخدمة نيابةً عنا: تسجيل الدخول إلى الحسابات، وتخزين البيانات، والمعالجة في الخلفية، وتخزين الصور وعرضها، وإيصال الإشعارات، والمعالجة بالذكاء الاصطناعي، والإبلاغ عن الأخطاء وتشخيصها. وتسرد سياسة الخصوصية هؤلاء المزوّدين وتوضّح المعلومات التي يتلقّونها.</li>
+</ul>
+<p>لسنا مسؤولين عن الخدمات التي لا نتحكّم فيها، وقد يؤثّر مدى توفّرها في الخدمة.</p>
+</section>
+<section id="rules">
+<h2>11. قواعد استخدام PETTO</h2>
+<p>عند استخدام الخدمة، فإنك توافق على ألّا:</p>
+<ul>
+<li>تستخدمها في أي غرض مخالف للقانون، أو في غير رعاية حيواناتك الأليفة رعايةً شخصية وغير تجارية؛</li>
+<li>تضيف محتوى لا يحق لك مشاركته، أو محتوى مخالفًا للقانون أو منتهكًا لحقوق أي شخص؛</li>
+<li>تصل إلى الخدمة بغير تطبيق PETTO، أو تستخدم برامج آلية أو نصوصًا برمجية أو أي وسائل آلية أخرى للوصول إلى خوادمنا أو إلى ميزات الذكاء الاصطناعي؛</li>
+<li>تحاول التحايل على الحدود التي نضعها، أو الوصول إلى معلومات أو حسابات لا تخصّك؛</li>
+<li>تعطّل الخدمة أو تتدخّل في عملها، أو تختبر أمانها أو تفحصه دون إذن كتابي منا، أو تُدخل فيروسات أو أي شيفرة ضارة أخرى؛</li>
+<li>تنسخ التطبيق أو تعدّله أو تُجري عليه هندسة عكسية أو تفكّ شيفرته، إلا في الحدود التي يسمح بها القانون أو ترخيص مفتوح المصدر يسري على جزء من التطبيق؛</li>
+<li>تسيء استخدام ميزات الذكاء الاصطناعي (البند 8)، أو ترسل رسائل مزعجة أو مسيئة عبر «الإبلاغ عن مشكلة في التطبيق»؛</li>
+<li>تقدّم معلومات كاذبة عن نفسك أو تنتحل شخصية غيرك.</li>
+</ul>
+</section>
+<section id="ip">
+<h2>12. ملكيتنا الفكرية</h2>
+<ul>
+<li>الخدمة، بما فيها التطبيق وتصميمه واسم PETTO وشعاره ورسومه التوضيحية وصور الحيوانات الرمزية ونصوصه، مملوكة لنا أو للجهات المرخِّصة لنا، ومحميّة بقوانين الملكية الفكرية. وباستثناء محتواك، لا تمنحك هذه الشروط أي حقوق فيها سوى الترخيص الوارد أدناه.</li>
+<li>نمنحك ترخيصًا شخصيًا ومحدودًا وغير حصري وغير قابل للنقل وقابلًا للإلغاء لتنزيل تطبيق PETTO واستخدامه على الأجهزة التي تملكها أو تتحكّم فيها، لاستخدامك الشخصي وغير التجاري، وفقًا لهذه الشروط ولقواعد متجر التطبيقات الذي حصلت منه على التطبيق.</li>
+<li>يتضمّن التطبيق مكوّنات برمجية مفتوحة المصدر، يخضع كلٌّ منها لترخيصه الخاص، ولا يحدّ أي شيء في هذه الشروط من حقوقك بموجب تلك التراخيص.</li>
+<li>يُرجى عدم استخدام اسم PETTO أو شعاره دون إذن منا.</li>
+</ul>
+</section>
+<section id="termination">
+<h2>13. حذف حسابك وإنهاء الخدمة</h2>
+<ul>
+<li><strong>يمكنك المغادرة في أي وقت.</strong> يمكنك التوقّف عن استخدام الخدمة متى شئت. ولحذف حسابك، انتقل في التطبيق إلى «الحساب» ثم «حذف الحساب».</li>
+<li><strong>ما الذي يزيله الحذف.</strong> يؤدي حذف حسابك إلى حذف حساب تسجيل الدخول، ومعه سجلّ حسابك وبيانات حيواناتك في قاعدة بياناتنا: الملفات التعريفية، وخطط الرعاية، وسجل الرعاية، والاقتراحات، والإشعارات، والأجهزة المسجّلة. والحذف نهائي ولا يمكن التراجع عنه. وقد تبقى بعض المعلومات لمدة محدودة في النسخ الاحتياطية والسجلات وأنظمة مزوّدي الخدمات، كما أن ملفات الصور المحفوظة لدى مزوّد تخزين الصور لا تُحذف تلقائيًا حتى الآن، على النحو الموضّح في سياسة الخصوصية.</li>
+<li><strong>حذف حيوان أليف</strong> يزيل ملفه التعريفي وخطط رعايته وسجلّه.</li>
+<li><strong>متى يجوز لنا تعليق وصولك أو إنهاؤه.</strong> يجوز لنا تعليق وصولك إلى الخدمة أو إنهاؤه، أو حذف حسابك، إذا خالفت هذه الشروط مخالفة جسيمة أو متكرّرة، أو إذا ألزمنا القانون بذلك، أو إذا شكّل استخدامك خطرًا على الآخرين أو على الخدمة أو علينا. وسنُعلمك بالسبب متى كان ذلك مناسبًا ومسموحًا به قانونًا ونمنحك أولًا فرصة لتصحيح المشكلة.</li>
+<li><strong>إذا توقّفنا عن تقديم PETTO.</strong> يجوز لنا التوقّف عن تقديم الخدمة، وفي هذه الحالة سنُخطرك داخل التطبيق قبل 30 يومًا على الأقل متى كان ذلك ممكنًا بصورة معقولة.</li>
+<li><strong>ما يبقى ساريًا بعد الإنهاء.</strong> تظلّ البنود 3 و7 (الملاحظات والاقتراحات) و8 (قد يخطئ الذكاء الاصطناعي) و9 (قد تتعثّر) و12 و15 و16 و17 و20 سارية بعد انتهاء حسابك.</li>
+</ul>
+</section>
+<section id="changes">
+<h2>14. التغييرات على PETTO وعلى هذه الشروط</h2>
+<ul>
+<li><strong>الخدمة.</strong> نعمل على تطوير PETTO باستمرار، وقد نضيف ميزات وحدودًا أو نغيّرها أو نزيلها.</li>
+<li><strong>هذه الشروط.</strong> قد نحدّث هذه الشروط من وقت لآخر. وإذا مسّك تغيير ما مسًّا جوهريًا، فسنُعلمك به داخل التطبيق أو عبر البريد الإلكتروني المسجّل في حسابك قبل 30 يومًا على الأقل من سريانه. وقد تسري التغييرات التي تقتضيها أسباب قانونية، أو التي تقتصر على ميزات جديدة، في وقت أبكر. ويشير تاريخ «آخر تحديث» إلى النسخة السارية. وإن لم توافق على أي تغيير، فتوقّف عن استخدام الخدمة واحذف حسابك قبل سريانه. أما إذا واصلت استخدام الخدمة بعد سريان التغيير، فإنك توافق على الشروط المحدّثة.</li>
+</ul>
+</section>
+<section id="warranties">
+<h2>15. إخلاء المسؤولية عن الضمانات</h2>
+<p>إلى أقصى حدّ يسمح به القانون، تُقدَّم الخدمة «كما هي» و«حسب توفّرها»، دون أي ضمانات من أي نوع، صريحة كانت أو ضمنية، بما في ذلك ضمانات الصلاحية للتسويق والملاءمة لغرض معيّن وعدم الانتهاك. وعلى وجه الخصوص، لا نضمن:</p>
+<ul>
+<li>وصول التذكيرات في موعدها، أو وصولها أصلًا؛</li>
+<li>دقة مخرجات الذكاء الاصطناعي أو اكتمالها أو ملاءمتها لحيوانك؛</li>
+<li>عمل الخدمة دون انقطاع أو أخطاء أو بصورة آمنة، ولا عدم فقدان معلوماتك أبدًا.</li>
+</ul>
+<p>لا تسمح بعض الدول بهذه الاستثناءات. ولا يحدّ أي شيء في هذه الشروط من حقوقك بصفتك مستهلكًا التي لا يجيز القانون التنازل عنها.</p>
+</section>
+<section id="liability">
+<h2>16. حدود مسؤوليتنا</h2>
+<p>إلى أقصى حدّ يسمح به القانون:</p>
+<ul>
+<li>لا نتحمّل المسؤولية عن أي أضرار غير مباشرة أو عرضية أو خاصة أو تبعية أو عقابية، ولا عن فقدان البيانات أو الأرباح أو الإيرادات أو السمعة التجارية؛</li>
+<li>لا نتحمّل المسؤولية عن الخسائر الناتجة عن تأخّر تذكير أو عدم وصوله، أو عن مخرجات الذكاء الاصطناعي، أو عن اعتمادك على الخدمة بدلًا من رأي طبيب بيطري؛</li>
+<li>تقتصر مسؤوليتنا الإجمالية عن جميع المطالبات المتعلقة بالخدمة على المبلغ الأعلى من بين: (أ) المبلغ الذي دفعته لنا مقابل الخدمة خلال الأشهر الاثني عشر السابقة للمطالبة، و(ب) 100 دولار أمريكي.</li>
+</ul>
+<p>لا يستبعد أي شيء في هذه الشروط أو يحدّ من مسؤولية لا يجيز القانون استبعادها أو تحديدها، كالمسؤولية عن الاحتيال، أو عن الوفاة أو الإصابة الجسدية الناتجة عن الإهمال.</p>
+</section>
+<section id="disputes">
+<h2>17. القانون الواجب التطبيق والنزاعات</h2>
+<ul>
+<li><strong>تحدّث إلينا أولًا.</strong> إذا واجهتك مشكلة في الخدمة، فتواصل معنا على <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>، فمعظم المشكلات تُحلّ سريعًا. وسيسعى كلانا بحسن نية إلى حلّ أي نزاع وديًا خلال 30 يومًا قبل اللجوء إلى القضاء.</li>
+<li><strong>القانون الواجب التطبيق.</strong> تخضع هذه الشروط لقوانين المملكة المغربية، بصرف النظر عن قواعد تنازع القوانين فيها.</li>
+<li><strong>المحاكم.</strong> تختص المحاكم المغربية المختصة بالنظر في النزاعات المتعلقة بهذه الشروط أو بالخدمة.</li>
+<li><strong>حقوقك بصفتك مستهلكًا.</strong> إذا كنت تستخدم الخدمة بصفتك مستهلكًا، فإنك تحتفظ بالحماية التي تكفلها لك القوانين الإلزامية في بلد إقامتك، ويجوز لك، متى سمحت تلك القوانين، رفع دعواك أمام محاكم مكان إقامتك.</li>
+</ul>
+</section>
+<section id="app-stores">
+<h2>18. شروط متاجر التطبيقات</h2>
+<p><strong>Apple.</strong> إذا نزّلت PETTO من متجر App Store التابع لـApple:</p>
+<ul>
+<li>فإن هذه الشروط مبرمة بينك وبيننا، لا مع Apple، ونحن، لا Apple، المسؤولون عن التطبيق ومحتواه؛</li>
+<li>لا تتحمّل Apple أي التزام بتقديم الصيانة أو الدعم للتطبيق؛</li>
+<li>إذا لم يستوفِ التطبيق أي ضمان واجب التطبيق، يجوز لك إخطار Apple، وقد تردّ إليك Apple الثمن الذي دفعته مقابله (إن وُجد)؛ وإلى الحدّ الذي يسمح به القانون، لا تتحمّل Apple أي التزام آخر بالضمان تجاه التطبيق؛</li>
+<li>نحن، لا Apple، المسؤولون عن أي مطالبات تتعلّق بالتطبيق أو باستخدامك له، بما في ذلك مطالبات المسؤولية عن المنتجات، والمطالبات بعدم استيفاء التطبيق للمتطلبات القانونية أو التنظيمية، ومطالبات حماية المستهلك؛</li>
+<li>إذا ادّعى أي شخص أن التطبيق أو استخدامك له ينتهك ملكيته الفكرية، فنحن، لا Apple، المسؤولون عن معالجة هذا الادعاء؛</li>
+<li>تؤكّد أنك لا تقيم في بلد خاضع لحظر من حكومة الولايات المتحدة أو مصنّف لديها بلدًا «داعمًا للإرهاب»، وأنك غير مدرج في أي قائمة لحكومة الولايات المتحدة للأطراف المحظورة أو المقيّدة؛</li>
+<li>يجب عليك أيضًا الالتزام بأي شروط لأطراف أخرى تسري عند استخدامك للتطبيق (كشروط مشغّل شبكة الهاتف المحمول)؛</li>
+<li>تُعدّ Apple والشركات التابعة لها أطرافًا مستفيدة من هذه الشروط، ويحق لها إنفاذها في مواجهتك.</li>
+</ul>
+<p><strong>Google.</strong> إذا نزّلت PETTO من Google Play، فإن استخدامك يخضع أيضًا لشروط Google Play.</p>
+</section>
+<section id="languages">
+<h2>19. اللغات</h2>
+<p>تتوفّر هذه الشروط باللغات العربية والفرنسية والإنجليزية. وفي حال وجود اختلاف بين النسخ، تسري النسخة الإنجليزية، ما لم يقتضِ قانون بلدك خلاف ذلك.</p>
+</section>
+<section id="general">
+<h2>20. أحكام عامة</h2>
+<ul>
+<li><strong>الاتفاق الكامل.</strong> تشكّل هذه الشروط وسياسة الخصوصية الاتفاق الكامل بينك وبيننا بشأن الخدمة.</li>
+<li><strong>استقلالية الأحكام.</strong> إذا تبيّن أن أي جزء من هذه الشروط غير قابل للتنفيذ، يظلّ الباقي ساريًا.</li>
+<li><strong>عدم التنازل.</strong> لا يعني عدم ممارستنا لأي حق تنازلنا عنه.</li>
+<li><strong>النقل.</strong> لا يجوز لك نقل حقوقك بموجب هذه الشروط. ويجوز لنا نقل حقوقنا في إطار اندماج أو استحواذ أو بيع للخدمة، شريطة ألّا تنتقص من حقوقك بموجب هذه الشروط، وسنُعلمك إن حدث ذلك.</li>
+<li><strong>الظروف الخارجة عن إرادتنا.</strong> لسنا مسؤولين عن أي تأخير أو إخفاق ناتج عن ظروف خارجة عن سيطرتنا المعقولة، بما في ذلك أعطال الإنترنت أو خدمات الإشعارات أو الخدمات السحابية.</li>
+<li><strong>الأطراف المستفيدة.</strong> باستثناء Apple (البند 18)، لا يكتسب أي طرف آخر حقوقًا بموجب هذه الشروط.</li>
+</ul>
+</section>
+<section id="contact">
+<h2>21. تواصل معنا</h2>
+<p>Houcine Bousfiha، الدار البيضاء 20000، المغرب. البريد الإلكتروني: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>وللإبلاغ عن مشكلة في التطبيق، يمكنك أيضًا الانتقال في PETTO إلى «القائمة» ثم «الإبلاغ عن مشكلة في التطبيق».</p>
+</section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/ar/" aria-label="الصفحة الرئيسية لـPETTO">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>اعرف ما يحتاجه حيوانك الأليف اليوم.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/ar/help/">المساعدة والتواصل</a></li>
+            <li><a href="/ar/privacy/">سياسة الخصوصية</a></li>
+            <li><a href="/ar/terms/" aria-current="page">شروط الخدمة</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="اللغة">
+            <li><a href="/terms/" hreflang="en" lang="en"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/terms/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/terms/" hreflang="ar" lang="ar" aria-current="true"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO ليس طبيبًا بيطريًا. لأي مخاوف صحية، استشر طبيبك البيطري.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
