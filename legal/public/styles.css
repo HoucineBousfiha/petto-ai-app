@@ -1514,6 +1514,115 @@ mark.fill mark.fill {
   }
 }
 
+/* ---------- Contact ---------- */
+
+.contact-page {
+  display: grid;
+  gap: 40px;
+  align-items: start;
+  padding-bottom: 64px;
+}
+
+.contact-main {
+  display: grid;
+  gap: 48px;
+}
+
+.contact-ways {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.contact-ways li {
+  display: flex;
+  gap: 16px;
+  padding: 22px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.contact-ways .label-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--primary);
+}
+
+.contact-ways .label-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.contact-ways h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+.contact-ways p,
+.contact-tips > p:not(.doc-note) {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+:lang(ar) .contact-ways p,
+:lang(ar) .contact-tips > p:not(.doc-note) {
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+.contact-ways strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
+.contact-links a {
+  color: var(--primary);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+/* The robot on a soft wash, as on the landing page. */
+.contact-art {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 320px;
+  margin-inline: auto;
+}
+
+.contact-art::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--wash-grooming), transparent);
+}
+
+@media (min-width: 960px) {
+  .contact-page {
+    grid-template-columns: 1fr 400px;
+    gap: 64px;
+  }
+
+  .contact-art {
+    position: sticky;
+    top: 92px;
+    max-width: none;
+  }
+}
+
 /* ---------- 404 ---------- */
 
 .not-found {

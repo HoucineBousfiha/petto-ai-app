@@ -481,6 +481,7 @@ export const ar: Messages = {
     reportIssue: "الإبلاغ عن مشكلة في التطبيق",
     helpCenter: "مركز المساعدة",
     privacyCenter: "مركز الخصوصية",
+    contactUs: "تواصل معنا",
     rate: "قيّم Petto",
     about: "حول التطبيق",
     aboutHint: "الشروط والخصوصية وإصدار التطبيق",
@@ -531,6 +532,51 @@ export const ar: Messages = {
     version: (version: string, build: string | null) => (build ? `${version} (${build})` : version),
     versionLabel: (version: string, build: string | null) =>
       build ? `الإصدار ${version}، رقم البناء ${build}` : `الإصدار ${version}`,
+  },
+
+  privacyCenter: {
+    title: "مركز الخصوصية",
+    introTitle: "خصوصيتك في PETTO",
+    introBody:
+      "ما يحتفظ به PETTO عنك وعن حيواناتك الأليفة، وكيف تتحكم فيه. نحن لا نبيع معلوماتك ولا نستخدمها في الإعلانات.",
+    whatWeKeep: "ما نحتفظ به",
+    keepAccount: "حسابك",
+    keepAccountBody:
+      "اسمك وبريدك الإلكتروني وصورتك من حساب Apple أو Google. لا يستخدم PETTO كلمات مرور.",
+    keepPets: "حيواناتك الأليفة",
+    keepPetsBody: "ملفاتها الشخصية وصورها، وما كتبته عند وصفها.",
+    keepCare: "رعايتها",
+    keepCareBody: "الأنشطة والتذكيرات، وما أنجزته منها أو تخطّيته أو فاتك.",
+    keepDevice: "هاتفك",
+    keepDeviceBody:
+      "رمز خاص بالإشعارات، وطراز هاتفك، ومنطقتك الزمنية ولغتك، لتصلك التذكيرات في موعدها.",
+    keepDiagnostics: "بيانات التشخيص",
+    keepDiagnosticsBody:
+      "تقارير الأخطاء، لإصلاح المشكلات. وتُسجَّل بعض الجلسات مع إخفاء كل النصوص والصور.",
+    aiSection: "الذكاء الاصطناعي في PETTO",
+    aiTitle: "كيف يستخدم الذكاء الاصطناعي كلماتك",
+    aiBody:
+      "عندما تصف حيوانًا أليفًا، يُرسَل وصفك إلى Anthropic ‏(Claude) لملء ملفه واقتراح روتين له. ولا يحق لـAnthropic تدريب نماذجها عليه.",
+    aiTip: "اكتب عن حيوانك الأليف فقط، فلا حاجة إلى ذكر أي معلومات شخصية.",
+    controls: "أدوات التحكم",
+    controlName: "اسمك",
+    controlNameHint: "غيّره من صفحة حسابك",
+    controlPets: "الحيوانات والصور",
+    controlPetsHint: "عدّل حيوانًا أليفًا أو احذفه، أو غيّر صورته",
+    controlNotifications: "سجل الإشعارات",
+    controlNotificationsHint: "امسح الإشعارات التي وصلتك",
+    controlPermissions: "أذونات الهاتف",
+    controlPermissionsHint: "الوصول إلى الإشعارات والكاميرا والصور",
+    controlDelete: "حذف الحساب",
+    controlDeleteHint: "يحذف حسابك ومعلومات حيواناتك الأليفة",
+    requests: "راسلنا",
+    requestsBody:
+      "راسلنا للحصول على نسخة من معلوماتك، أو لتصحيحها أو حذفها (بما فيها الصور)، أو للاعتراض على طريقة استخدامنا لها. نردّ خلال 30 يومًا.",
+    sendRequest: "أرسل طلب خصوصية",
+    requestSubject: "PETTO: طلب خصوصية",
+    noMailTitle: "لا يوجد تطبيق بريد",
+    noMailBody: (email: string) => `راسلنا على ${email}.`,
+    readMore: "اقرأ المزيد",
   },
 
   pets: {

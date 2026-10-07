@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
+    "@bacons/apple-targets": "^5.0.0",
     "@clerk/backend": "^3.20.1",
     "@clerk/expo": "^4.7.1",
     "@expo-google-fonts/fredoka": "^0.4.1",

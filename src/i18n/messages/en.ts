@@ -374,6 +374,7 @@ export const en = {
     reportIssue: "Report App Issue",
     helpCenter: "Help Center",
     privacyCenter: "Privacy Center",
+    contactUs: "Contact Us",
     rate: "Rate Petto",
     about: "About",
     aboutHint: "Terms, privacy and app version",
@@ -426,6 +427,52 @@ export const en = {
     version: (version: string, build: string | null) => (build ? `${version} (${build})` : version),
     versionLabel: (version: string, build: string | null) =>
       build ? `Version ${version}, build ${build}` : `Version ${version}`,
+  },
+
+  /** The menu's Privacy Center: what PETTO keeps, in plain words, and where to control it. */
+  privacyCenter: {
+    title: "Privacy Center",
+    introTitle: "Your privacy at PETTO",
+    introBody:
+      "What PETTO keeps about you and your pets, and how to control it. We don't sell your information or use it for advertising.",
+    whatWeKeep: "What we keep",
+    keepAccount: "Your account",
+    keepAccountBody: "Your name, email and picture from Apple or Google. PETTO has no passwords.",
+    keepPets: "Your pets",
+    keepPetsBody: "Their profiles and photos, and what you wrote when you described them.",
+    keepCare: "Their care",
+    keepCareBody: "Activities, reminders, and what was done, skipped or missed.",
+    keepDevice: "Your phone",
+    keepDeviceBody:
+      "A notification token, the phone's model, your time zone and language, so reminders arrive on time.",
+    keepDiagnostics: "Diagnostics",
+    keepDiagnosticsBody:
+      "Error reports, to fix problems. Some sessions are recorded with all text and pictures hidden.",
+    aiSection: "PETTO AI",
+    aiTitle: "How the AI uses your words",
+    aiBody:
+      "When you describe a pet, your description goes to Anthropic (Claude) to fill in the profile and suggest a routine. Anthropic may not train its models on it.",
+    aiTip: "Only write about your pet. There's no need to include anything personal.",
+    controls: "Your controls",
+    controlName: "Your name",
+    controlNameHint: "Change it in your Account",
+    controlPets: "Pets and photos",
+    controlPetsHint: "Edit or delete a pet, or change its photo",
+    controlNotifications: "Notification history",
+    controlNotificationsHint: "Clear the notifications you've received",
+    controlPermissions: "Phone permissions",
+    controlPermissionsHint: "Notifications, camera and photo access",
+    controlDelete: "Delete account",
+    controlDeleteHint: "Deletes your account and your pets' information",
+    requests: "Ask us",
+    requestsBody:
+      "Write to us for a copy of your information, to correct or delete it (photos included), or to object to how we use it. We reply within 30 days.",
+    sendRequest: "Send a privacy request",
+    /** The subject of the email it opens. */
+    requestSubject: "PETTO: privacy request",
+    noMailTitle: "No mail app",
+    noMailBody: (email: string) => `Write to us at ${email}.`,
+    readMore: "Read more",
   },
 
   pets: {

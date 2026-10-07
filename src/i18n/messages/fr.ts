@@ -365,6 +365,7 @@ export const fr: Messages = {
     reportIssue: "Signaler un problème",
     helpCenter: "Centre d'aide",
     privacyCenter: "Centre de confidentialité",
+    contactUs: "Nous contacter",
     rate: "Noter Petto",
     about: "À propos",
     aboutHint: "Conditions, confidentialité et version",
@@ -414,6 +415,51 @@ export const fr: Messages = {
     version: (version: string, build: string | null) => (build ? `${version} (${build})` : version),
     versionLabel: (version: string, build: string | null) =>
       build ? `Version ${version}, build ${build}` : `Version ${version}`,
+  },
+
+  privacyCenter: {
+    title: "Confidentialité",
+    introTitle: "Votre vie privée sur PETTO",
+    introBody:
+      "Ce que PETTO conserve sur vous et vos animaux, et comment le contrôler. Nous ne vendons pas vos informations et ne les utilisons pas pour de la publicité.",
+    whatWeKeep: "Ce que nous conservons",
+    keepAccount: "Votre compte",
+    keepAccountBody:
+      "Votre nom, votre e-mail et votre photo, issus d'Apple ou de Google. PETTO n'utilise pas de mot de passe.",
+    keepPets: "Vos animaux",
+    keepPetsBody: "Leurs profils et leurs photos, et ce que vous avez écrit pour les décrire.",
+    keepCare: "Leurs soins",
+    keepCareBody: "Les activités, les rappels, et ce qui a été fait, ignoré ou manqué.",
+    keepDevice: "Votre téléphone",
+    keepDeviceBody:
+      "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure.",
+    keepDiagnostics: "Diagnostics",
+    keepDiagnosticsBody:
+      "Des rapports d'erreur, pour corriger les problèmes. Certaines sessions sont enregistrées, avec tous les textes et images masqués.",
+    aiSection: "IA de PETTO",
+    aiTitle: "Ce que l'IA fait de vos mots",
+    aiBody:
+      "Lorsque vous décrivez un animal, votre description est envoyée à Anthropic (Claude) pour remplir son profil et proposer une routine. Anthropic ne peut pas entraîner ses modèles dessus.",
+    aiTip: "Parlez uniquement de votre animal : inutile d'ajouter des informations personnelles.",
+    controls: "Vos contrôles",
+    controlName: "Votre nom",
+    controlNameHint: "Modifiez-le dans votre Compte",
+    controlPets: "Animaux et photos",
+    controlPetsHint: "Modifiez ou supprimez un animal, ou changez sa photo",
+    controlNotifications: "Historique des notifications",
+    controlNotificationsHint: "Effacez les notifications reçues",
+    controlPermissions: "Autorisations du téléphone",
+    controlPermissionsHint: "Accès aux notifications, à l'appareil photo et aux photos",
+    controlDelete: "Supprimer le compte",
+    controlDeleteHint: "Supprime votre compte et les informations de vos animaux",
+    requests: "Nous écrire",
+    requestsBody:
+      "Écrivez-nous pour obtenir une copie de vos informations, les corriger ou les supprimer (photos comprises), ou vous opposer à leur utilisation. Nous répondons sous 30 jours.",
+    sendRequest: "Envoyer une demande",
+    requestSubject: "PETTO : demande de confidentialité",
+    noMailTitle: "Aucune application de messagerie",
+    noMailBody: (email: string) => `Écrivez-nous à ${email}.`,
+    readMore: "En savoir plus",
   },
 
   pets: {

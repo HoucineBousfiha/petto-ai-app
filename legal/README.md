@@ -8,6 +8,7 @@ public/
   privacy/index.html    English privacy policy        /privacy/
   terms/index.html      English terms of service      /terms/
   help/index.html       English help and contact (FAQ) /help/
+  contact/index.html    English contact page          /contact/
   fr/…, ar/…            the same pages in French and Arabic (right to left)
   404.html              not-found page (fr/ and ar/ have their own)
   styles.css            every style, with the app's light and dark colours
@@ -43,6 +44,6 @@ It goes live at <https://www.petto.workers.dev> (the Worker is named `www`; `pet
 - **Pictures come from ImageKit**: the mockups from `/screens-app`, the photos, robot and logo from `/app-images`, avatars from `/pets-avatar`, care illustrations from `/care-activities-illustrations`. The only bundled pictures are the official store badges in `public/badges` (keep them unaltered) and the language flags in `public/flags`.
 - **The logo changes with the screen**, using a `<picture>` in each page's header and footer: the horizontal logo on desktop (960px and wider), the icon alone on tablets (600–959px), and the icon above the PETTO wordmark on phones. The horizontal one is `/website/petto-logo-horizontal.png` on ImageKit: a transparent cut-out of the uploaded `PETTO Embossed Pet Logo (1).png`, which has a black background.
 - **Light and dark** follow the visitor's system. The moon/sun button pins a choice, saved in the browser by a few lines of inline script in each page's `<head>`. The app opens pages with `?theme=light` or `?theme=dark` (`src/hooks/use-open-website.ts`) so they match its own appearance. Without JavaScript the page still follows the system.
-- **The app links here**: About and the sign-in screen open `/terms/` and `/privacy/` in the app's language. Keep those paths stable, or update `use-open-website.ts`.
+- **The app links here**: About and the sign-in screen open `/terms/` and `/privacy/`, and the menu's Contact Us row opens `/contact/`, in the app's language. Keep those paths stable, or update `use-open-website.ts`.
 - **Legal pages** carry the text from `drafts/`, with the owner's answers filled in (listed in each draft's Part B). Remove the "Draft" note at the top once a lawyer has reviewed it. Any `[BRACKETS]` added later show highlighted (`<mark class="fill">`).
 - **To do:** the App Store and Google Play links (marked `TODO`, the badges point to `#`), and a lawyer's review of the Terms and Privacy Policy.

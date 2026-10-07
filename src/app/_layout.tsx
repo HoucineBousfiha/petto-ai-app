@@ -146,6 +146,7 @@ function RootNavigation() {
         <Stack.Screen name="notifications" redirect={!isSignedIn} />
         <Stack.Screen name="settings" redirect={!isSignedIn} />
         <Stack.Screen name="about" redirect={!isSignedIn} />
+        <Stack.Screen name="privacy-center" redirect={!isSignedIn} />
       </Stack>
     </>
   );

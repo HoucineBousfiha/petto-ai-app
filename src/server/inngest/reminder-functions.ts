@@ -30,6 +30,7 @@ import {
   sendExpoPushMessages,
   type ExpoPushMessage,
 } from "../notifications/expo-push";
+import { reminderPictureUrl } from "../notifications/pet-picture";
 import {
   buildReminderCopy,
   buildReminderHeadline,
@@ -272,6 +273,8 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     .select({
       plan: carePlans,
       petName: pets.name,
+      petPhotoUrl: pets.photoUrl,
+      petSpecies: pets.species,
       petArchivedAt: pets.archivedAt,
       language: users.language,
     })
@@ -359,6 +362,8 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
   );
   // iOS: a heads-up ranks below the reminders that are due now.
   const relevance = (REMINDER_RELEVANCE[plan.type] ?? 0.5) * (kind === "heads-up" ? 0.5 : 1);
+  // The pet's photo, or its avatar, so the owner sees at a glance which pet it's for.
+  const picture = reminderPictureUrl({ photoUrl: row.petPhotoUrl, species: row.petSpecies });
   const messages: ExpoPushMessage[] = devices.map(({ token }) => ({
     to: token,
     title: copy.title,
@@ -372,6 +377,8 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     collapseId: slotId,
     threadId: plan.petId,
     relevanceScore: relevance,
+    mutableContent: true,
+    richContent: { image: picture },
   }));
 
   let tickets;

@@ -1,4 +1,4 @@
-import { useAuth, useClerk, useUser } from "@clerk/expo";
+import { useAuth, useUser } from "@clerk/expo";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
@@ -16,6 +16,7 @@ import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, SheetCard, type SheetIconName } from "@/components/sheet";
 import { useApi } from "@/hooks/use-api";
+import { useDeleteAccount } from "@/hooks/use-delete-account";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
@@ -37,12 +38,11 @@ const SIGN_IN_METHODS: Partial<Record<string, { label: string; icon: SheetIconNa
 export default function ProfileScreen() {
   const { user } = useUser();
   const { signOut } = useAuth();
-  const { setActive } = useClerk();
   const { apiFetch } = useApi();
   const insets = useSafeAreaInsets();
   const { colors, shadows } = useTheme();
   const t = useT();
-  const [deletingAccount, setDeletingAccount] = useState(false);
+  const { deleteAccount, deleting: deletingAccount } = useDeleteAccount();
   const [editNameVisible, setEditNameVisible] = useState(false);
 
   const handleSignOut = useCallback(() => {
@@ -57,49 +57,6 @@ export default function ProfileScreen() {
     ]);
   }, [signOut, apiFetch]);
 
-  const handleDeleteAccount = useCallback(() => {
-    const t = getT();
-    Alert.alert(
-      t.profile.deleteTitle,
-      t.profile.deleteBody,
-      [
-        { text: t.common.cancel, style: "cancel" },
-        {
-          text: t.profile.deleteConfirm,
-          style: "destructive",
-          onPress: () => {
-            Alert.alert(
-              t.profile.sureTitle,
-              t.profile.sureBody,
-              [
-                { text: t.common.cancel, style: "cancel" },
-                {
-                  text: t.profile.sureConfirm,
-                  style: "destructive",
-                  onPress: async () => {
-                    setDeletingAccount(true);
-                    try {
-                      await user?.delete();
-                    } catch (err) {
-                      Alert.alert(t.common.error, t.common.pleaseTryAgain);
-                      console.warn("[profile] Deleting the account failed:", (err as Error).message);
-                      setDeletingAccount(false);
-                      return;
-                    }
-                    try {
-                      await setActive({ session: null });
-                    } catch {
-                      // Session may already be invalid after user deletion
-                    }
-                  },
-                },
-              ],
-            );
-          },
-        },
-      ],
-    );
-  }, [user, setActive]);
 
   if (deletingAccount) {
     return (
@@ -242,7 +199,7 @@ export default function ProfileScreen() {
               label={t.profile.deleteAccount}
               icon="trash-outline"
               tone="danger"
-              onPress={handleDeleteAccount}
+              onPress={deleteAccount}
             />
           </View>
         </ScrollView>

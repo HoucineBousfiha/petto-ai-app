@@ -2,6 +2,9 @@ import { Image } from "expo-image";
 import { Dimensions, PixelRatio } from "react-native";
 import type { CareType } from "@/server/care/types";
 import manifest from "./app-images.json";
+import { AVATAR_TYPES, type PetAvatarType } from "./pet-avatar";
+
+export { petAvatarFor, type PetAvatarType } from "./pet-avatar";
 
 // The app's own pictures (backgrounds, illustrations, the logo) live on
 // ImageKit, pushed from assets/app-images by `npm run images:upload`, which
@@ -15,7 +18,6 @@ import manifest from "./app-images.json";
 // type has no avatar gets /pets-avatar's "unknown-pet".
 
 export type AppImageName = keyof typeof manifest.images;
-export type PetAvatarType = keyof typeof manifest.petAvatars;
 
 /** How wide each picture is shown, in points; "screen" covers the whole screen. */
 const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
@@ -37,9 +39,6 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
 /** Pet avatars are shown at most this wide, in points: on My Pets' cards. */
 const AVATAR_SHOWN_WIDTH = 240;
 
-/** The avatar of a pet whose type has none: one the owner typed in, or one the AI didn't place. */
-const UNKNOWN_PET: PetAvatarType = "unknown-pet";
-
 /** Care illustrations are shown at most this wide, in points: on Pet done's rows. */
 const CARE_SHOWN_WIDTH = 44;
 
@@ -52,7 +51,6 @@ const CARE_ILLUSTRATIONS: Record<CareType, ListedImage> = manifest.careIllustrat
 const FIRST_SCREEN: AppImageName[] = ["screen-bg-shapes", "auth-screen-bg", "app-logo-text"];
 
 const NAMES = Object.keys(manifest.images) as AppImageName[];
-const AVATAR_TYPES = Object.keys(manifest.petAvatars) as PetAvatarType[];
 const SCREEN = Dimensions.get("screen");
 const SCALE = PixelRatio.get();
 
@@ -111,15 +109,6 @@ export function appImageUrl(name: AppImageName): string {
 /** A blurred 32px copy, as a data URI. */
 export function appImagePlaceholder(name: AppImageName): string {
   return manifest.images[name].placeholder;
-}
-
-/**
- * The avatar for a pet's type ("Guinea Pig" → "guinea-pig"); the unknown pet's
- * for a type without one, or no type at all.
- */
-export function petAvatarFor(species: string | null | undefined): PetAvatarType {
-  const type = species?.trim().toLowerCase().replace(/\s+/g, "-") ?? "";
-  return AVATAR_TYPES.includes(type as PetAvatarType) ? (type as PetAvatarType) : UNKNOWN_PET;
 }
 
 export function petAvatarUrl(type: PetAvatarType): string {

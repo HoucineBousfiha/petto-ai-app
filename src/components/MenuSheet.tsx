@@ -3,6 +3,7 @@ import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ReportIssueSheet } from "@/components/ReportIssueSheet";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
+import { useOpenWebsitePage, type WebsitePage } from "@/hooks/use-open-website";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
@@ -17,6 +18,7 @@ import Constants from "expo-constants";
 import type { Icon } from "phosphor-react-native";
 // One file per icon, so the bundle carries only these and not the whole set.
 import { BellIcon } from "phosphor-react-native/src/icons/Bell";
+import { EnvelopeSimpleIcon } from "phosphor-react-native/src/icons/EnvelopeSimple";
 import { FlagIcon } from "phosphor-react-native/src/icons/Flag";
 import { GearSixIcon } from "phosphor-react-native/src/icons/GearSix";
 import { HeartbeatIcon } from "phosphor-react-native/src/icons/Heartbeat";
@@ -94,6 +96,8 @@ type MenuItem = {
   href?: Href;
   /** Opens a sheet over the app instead of a screen. */
   sheet?: "reportIssue";
+  /** Opens a page of PETTO's website in the in-app browser. */
+  website?: WebsitePage;
   showsUnreadCount?: boolean;
   /** Dimmed with a "Coming soon" badge, and can't be tapped. */
   comingSoon?: boolean;
@@ -155,11 +159,19 @@ const SECTIONS: MenuSection[] = [
         icon: QuestionIcon,
         label: "helpCenter",
         tone: "neutral",
+        website: "help",
+      },
+      {
+        icon: EnvelopeSimpleIcon,
+        label: "contactUs",
+        tone: "neutral",
+        website: "contact",
       },
       {
         icon: ShieldCheckIcon,
         label: "privacyCenter",
         tone: "neutral",
+        href: "/privacy-center",
       },
       {
         icon: StarIcon,
@@ -318,6 +330,7 @@ function DrawerBody({
   const { activePetId, setActivePetId } = useActivePet();
   const { colors } = useTheme();
   const t = useT();
+  const openWebsitePage = useOpenWebsitePage();
   // The same pet Home shows.
   const activePet =
     pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
@@ -336,6 +349,12 @@ function DrawerBody({
   const handleItemPress = (href: Href) => {
     onClose();
     setTimeout(() => router.push(href), ANIM_DURATION);
+  };
+
+  // The page opens once the menu has slid away, so it isn't hidden behind it.
+  const handleWebsitePress = (page: WebsitePage) => {
+    onClose();
+    setTimeout(() => openWebsitePage(page), ANIM_DURATION);
   };
 
   // The sheet rises once the menu has slid away, over the screen behind it.
@@ -451,7 +470,7 @@ function DrawerBody({
                       ? "99+"
                       : String(unreadCount)
                     : undefined;
-                const { href, sheet, comingSoon, icon: ItemIcon } = item;
+                const { href, sheet, website, comingSoon, icon: ItemIcon } = item;
                 const tone = iconToneColors(item.tone, colors);
                 const label = t.menu[item.label];
                 return (
@@ -473,7 +492,9 @@ function DrawerBody({
                           ? () => handleItemPress(href)
                           : sheet
                             ? handleSheetPress
-                            : undefined
+                            : website
+                              ? () => handleWebsitePress(website)
+                              : undefined
                       }
                       className="flex-row items-center px-4 py-3.5 active:opacity-80"
                     >

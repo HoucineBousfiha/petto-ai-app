@@ -1,0 +1,61 @@
+import { useClerk, useUser } from "@clerk/expo";
+import { useCallback, useState } from "react";
+import { Alert } from "react-native";
+import { getT } from "@/i18n";
+
+/**
+ * Deletes the signed-in account after asking twice. Account and the Privacy
+ * Center both offer it; `deleting` is true while it runs, so the screen can
+ * show a spinner instead of an account that's going away.
+ */
+export function useDeleteAccount(): { deleteAccount: () => void; deleting: boolean } {
+  const { user } = useUser();
+  const { setActive } = useClerk();
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteAccount = useCallback(() => {
+    const t = getT();
+    Alert.alert(
+      t.profile.deleteTitle,
+      t.profile.deleteBody,
+      [
+        { text: t.common.cancel, style: "cancel" },
+        {
+          text: t.profile.deleteConfirm,
+          style: "destructive",
+          onPress: () => {
+            Alert.alert(
+              t.profile.sureTitle,
+              t.profile.sureBody,
+              [
+                { text: t.common.cancel, style: "cancel" },
+                {
+                  text: t.profile.sureConfirm,
+                  style: "destructive",
+                  onPress: async () => {
+                    setDeleting(true);
+                    try {
+                      await user?.delete();
+                    } catch (err) {
+                      Alert.alert(t.common.error, t.common.pleaseTryAgain);
+                      console.warn("[account] Deleting the account failed:", (err as Error).message);
+                      setDeleting(false);
+                      return;
+                    }
+                    try {
+                      await setActive({ session: null });
+                    } catch {
+                      // Session may already be invalid after user deletion
+                    }
+                  },
+                },
+              ],
+            );
+          },
+        },
+      ],
+    );
+  }, [user, setActive]);
+
+  return { deleteAccount, deleting };
+}

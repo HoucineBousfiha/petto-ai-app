@@ -148,7 +148,7 @@ function getTimelineDays() {
 
 export default function HomeScreen() {
   const { pets, loading, error, refetch, hasPets } = usePets();
-  const { isCompleted: onboardingCompleted } = useOnboarding();
+  const { isCompleted: onboardingCompleted, complete: completeOnboarding } = useOnboarding();
   const { activePetId, setActivePetId } = useActivePet();
   const [sheetVisible, setSheetVisible] = useState(false);
   const { openMenu } = useMenu();
@@ -422,7 +422,14 @@ export default function HomeScreen() {
     };
   }, [careFocus, loading, pets, currentPet?.id, setActivePetId, refetchCare, setSelectedDate]);
 
-  if (onboardingCompleted === null) {
+  // The onboarding flag is kept on the device, so an owner signing in on a new
+  // phone with pets already on their account skips it, here and from now on.
+  useEffect(() => {
+    if (onboardingCompleted === false && hasPets) void completeOnboarding();
+  }, [onboardingCompleted, hasPets, completeOnboarding]);
+
+  // Until the pets arrive we can't tell a new owner from one on a new device.
+  if (onboardingCompleted === null || (!onboardingCompleted && loading)) {
     return (
       <ScreenBackground className="items-center justify-center">
         <ActivityIndicator size="large" color={colors.primary} />
@@ -430,7 +437,7 @@ export default function HomeScreen() {
     );
   }
 
-  if (!onboardingCompleted) {
+  if (!onboardingCompleted && !hasPets && !error) {
     return <Redirect href="/onboarding" />;
   }
 

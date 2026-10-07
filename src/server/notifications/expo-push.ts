@@ -25,6 +25,13 @@ export type ExpoPushMessage = {
   threadId?: string;
   /** iOS: 0–1, how prominently the notification summary features it. */
   relevanceScore?: number;
+  /** iOS: lets the app's notification service extension change it before it shows, e.g. to attach `richContent.image`. */
+  mutableContent?: boolean;
+  /**
+   * A picture (JPEG or PNG URL) shown with the notification. Android shows it by itself;
+   * iOS through the app's notification service extension (targets/notification-service).
+   */
+  richContent?: { image: string };
 };
 
 type ExpoPushErrorDetails = { error?: string; [key: string]: unknown };
