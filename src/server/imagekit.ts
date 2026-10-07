@@ -80,3 +80,10 @@ export function getOptimizedUrl(
 export function getUrlEndpoint(): string {
   return URL_ENDPOINT;
 }
+
+/** Whether `url` is a file in our own ImageKit, the only pictures the server fetches. */
+export function isOwnImageKitUrl(url: string): boolean {
+  if (!URL_ENDPOINT) return false;
+  const endpoint = URL_ENDPOINT.endsWith("/") ? URL_ENDPOINT : `${URL_ENDPOINT}/`;
+  return url.startsWith(endpoint) && !url.includes("..");
+}

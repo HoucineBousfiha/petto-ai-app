@@ -4,7 +4,6 @@ import { Image } from "expo-image";
 import * as Crypto from "expo-crypto";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Animated as RNAnimated,
   Alert,
   Easing,
@@ -30,13 +29,24 @@ import { BottomSheet } from "./BottomSheet";
 import { FormScrollView } from "./FormScrollView";
 import { AppImage, PetAvatarImage } from "./AppImage";
 import { ImageSourceSheet } from "./ImageSourceSheet";
+import { PetProfileReview } from "./PetProfileReview";
 import { PetTypeAvatar } from "./PetPhoto";
 import { HeaderIconButton } from "./sheet";
 import { TabSwitcher } from "./TabSwitcher";
+import { AiPhotoScan } from "./AiPhotoScan";
+import { DescriptionBox } from "./DescriptionBox";
+import { DescriptionEditorSheet } from "./DescriptionEditorSheet";
+import { PhotoDescriptionHint } from "./PhotoDescriptionHint";
+import { VoiceInputSheet } from "./VoiceInputSheet";
+import { useVoiceDescription, type VoiceDescription } from "@/hooks/use-voice-description";
 import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import { useApi } from "@/hooks/use-api";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
+import {
+  usePetPhotoDescription,
+  type PetPhotoDescription,
+} from "@/hooks/use-pet-photo-description";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
@@ -51,6 +61,7 @@ import {
 } from "@/utils/pet-details";
 import { useTheme, withAlpha } from "@/theme";
 import { petAvatarFor } from "@/utils/app-images";
+import { alertPetLimit } from "@/utils/pet-limit-alert";
 
 type PetFields = {
   name: string;
@@ -156,44 +167,6 @@ function mapAiResult(r: Record<string, unknown>): PetFields {
   };
 }
 
-function computeAge(birthdate: string, t: Messages): string {
-  if (!birthdate) return "";
-  const parts = birthdate.split("-");
-  const year = Number(parts[0]);
-  const month = parts.length >= 2 ? Number(parts[1]) - 1 : 0;
-  if (!year || isNaN(year)) return "";
-  const born = new Date(year, month);
-  const now = new Date();
-  let years = now.getFullYear() - born.getFullYear();
-  if (
-    now.getMonth() < born.getMonth() ||
-    (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())
-  ) {
-    years--;
-  }
-  if (years < 1) {
-    const months =
-      (now.getFullYear() - born.getFullYear()) * 12 +
-      (now.getMonth() - born.getMonth());
-    return t.petFacts.ageMonths(Math.max(1, months));
-  }
-  return t.petFacts.ageYears(years);
-}
-
-function formatActivityLevel(level: string, t: Messages): string {
-  return translateValue(t.petFacts.activityDescribed, level);
-}
-
-function formatDietShort(diet: string, t: Messages): string {
-  if (!diet) return "";
-  const match = diet.match(/(\d+)\s*(?:times?|meals?|x|fois|repas|مرات|وجبات)/i);
-  if (match) return t.addPet.mealsPerDayShort(Number(match[1]));
-  if (/twice|deux fois|مرتين/i.test(diet)) return t.addPet.mealsPerDayShort(2);
-  if (/once|one|une fois|مرة واحدة/i.test(diet)) return t.addPet.mealsPerDayShort(1);
-  if (/three|trois fois|ثلاث/i.test(diet)) return t.addPet.mealsPerDayShort(3);
-  return diet.length > 20 ? diet.slice(0, 18) + "..." : diet;
-}
-
 type AddPetSheetProps = {
   visible: boolean;
   onClose: () => void;
@@ -208,6 +181,12 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
   const [routineFields, setRoutineFields] = useState<RoutineFields>(EMPTY_ROUTINE);
   const [saving, setSaving] = useState(false);
   const imagePicker = useImagePicker();
+  const photoAi = usePetPhotoDescription({
+    description,
+    onDescriptionChange: setDescription,
+    imagePicker,
+  });
+  const voice = useVoiceDescription({ description, onDescriptionChange: setDescription });
   const { apiFetch } = useApi();
   const pollTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const aiCancelledRef = useRef(false);
@@ -375,7 +354,7 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
       const e = err as Error & { code?: string };
       const t = getT();
       if (e.code === "cap_reached") {
-        Alert.alert(t.common.petLimitTitle, t.common.petLimitBody(3));
+        alertPetLimit();
       } else {
         console.warn("[add-pet] Creating the pet failed:", e.message);
         Alert.alert(t.common.couldntSave, t.addPet.saveFailed);
@@ -418,17 +397,20 @@ export function AddPetSheet({ visible, onClose, onPetCreated }: AddPetSheetProps
             onRoutineFieldsChange={setRoutineFields}
             onFormSubmit={handleFormSubmit}
             imagePicker={imagePicker}
+            photoAi={photoAi}
+            voice={voice}
           />
         )}
         {step === "ai-loading" && <AiLoadingStep onCancel={cancelAi} />}
         {step === "review" && (
-          <ReviewStep
+          <PetProfileReview
             fields={fields}
             updateField={updateField}
             photoUri={imagePicker.uri}
+            fromAi={activeTab === "describe"}
             saving={saving}
             onConfirm={handleCreatePet}
-            onBack={() => setStep("input")}
+            onClose={handleClose}
           />
         )}
         {/* Done step removed — navigates to full Done screen */}
@@ -459,6 +441,8 @@ function InputStep({
   onRoutineFieldsChange,
   onFormSubmit,
   imagePicker,
+  photoAi,
+  voice,
 }: {
   onClose: () => void;
   activeTab: string;
@@ -472,6 +456,8 @@ function InputStep({
   onRoutineFieldsChange: React.Dispatch<React.SetStateAction<RoutineFields>>;
   onFormSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
+  photoAi: PetPhotoDescription;
+  voice: VoiceDescription;
 }) {
   const { colors, isDark } = useTheme();
   const t = useT();
@@ -545,6 +531,8 @@ function InputStep({
               onDescriptionChange={onDescriptionChange}
               onSubmit={onAiSubmit}
               imagePicker={imagePicker}
+              photoAi={photoAi}
+              voice={voice}
               keyboardShown={keyboardShown}
             />
           </Animated.View>
@@ -579,74 +567,57 @@ function CompactDescribeTab({
   onDescriptionChange,
   onSubmit,
   imagePicker,
+  photoAi,
+  voice,
   keyboardShown,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
   onSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
+  photoAi: PetPhotoDescription;
+  voice: VoiceDescription;
   keyboardShown: boolean;
 }) {
   const { colors } = useTheme();
   const t = useT();
-  const handlePhotoPick = useCallback(() => {
-    imagePicker.showImageSourcePicker(async (source) => {
-      await imagePicker.pickAndUpload(source, "/pets");
-    });
-  }, [imagePicker]);
+  // Picking a photo here also has the AI describe the pet in it.
+  const handlePhotoPick = photoAi.pickPhoto;
+  const busy = imagePicker.uploading || photoAi.busy || voice.writing;
+  const [editorOpen, setEditorOpen] = useState(false);
+  // Once the AI's card shows under the photo, the tab scrolls up just enough
+  // to show all of it, carrying the box and photo with it.
+  const scrollRef = useRef<ScrollView>(null);
+  const aiCardShown = !!imagePicker.uri && (photoAi.busy || !!photoAi.hint);
+  const revealAiCard = () => {
+    if (aiCardShown && !keyboardShown) scrollRef.current?.scrollToEnd({ animated: true });
+  };
 
   return (
     <View className="flex-1">
       {/* Scrolls once the keyboard leaves too little room above the button. */}
       <ScrollView
+        ref={scrollRef}
+        onContentSizeChange={revealAiCard}
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: 12, paddingTop: keyboardShown ? 16 : 230 }}
+        contentContainerStyle={{ paddingBottom: 20, paddingTop: keyboardShown ? 16 : 230 }}
         showsVerticalScrollIndicator={false}
         alwaysBounceVertical={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View
-          className="mx-4 rounded-2xl px-4 pb-2.5 pt-1.5"
-          style={{
-            backgroundColor: colors.field,
-            borderWidth: 1,
-            borderColor: colors.border,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: 0.08,
-            shadowRadius: 8,
-            elevation: 3,
-          }}
-        >
-          <TextInput
-            multiline
-            maxLength={500}
-            placeholder={t.addPet.describePlaceholderShort}
-            placeholderTextColor={colors.textMuted}
-            value={description}
-            onChangeText={onDescriptionChange}
-            accessibilityLabel={t.addPet.describeLabel}
-            scrollEnabled
-            className="min-h-[110px]"
-            style={{
-              textAlignVertical: "top",
-              fontSize: 19,
-              lineHeight: 30,
-              letterSpacing: 0.3,
-              color: colors.textSoft,
-              fontWeight: "500",
-              maxHeight: 180,
-            }}
-          />
-          <Text
-            className="mt-1 self-end text-caption font-medium"
-            style={{ color: colors.textMuted }}
-          >
-            {description.length}/500
-          </Text>
-        </View>
+        <DescriptionBox
+          description={description}
+          onDescriptionChange={onDescriptionChange}
+          placeholder={t.addPet.describePlaceholderShort}
+          photoAi={photoAi}
+          height={152}
+          onExpand={() => setEditorOpen(true)}
+          onVoice={voice.open}
+          working={voice.writing}
+          compact
+        />
 
-        <View className="mt-8 self-center items-center justify-center">
+        <View className="mt-6 self-center items-center justify-center">
           {imagePicker.uri ? (
             <Animated.View
               key={imagePicker.uri}
@@ -657,7 +628,7 @@ function CompactDescribeTab({
                 accessibilityRole="button"
                 accessibilityLabel={t.addPet.changePhoto}
                 onPress={handlePhotoPick}
-                disabled={imagePicker.uploading}
+                disabled={busy}
                 className="items-center justify-center overflow-hidden"
                 style={{
                   width: 140,
@@ -677,12 +648,14 @@ function CompactDescribeTab({
                   style={{ width: 136, height: 136, borderRadius: 68 }}
                   contentFit="cover"
                 />
+                {/* The scan takes over from the upload's tick as soon as the AI starts. */}
                 <UploadProgressOverlay
-                  stage={imagePicker.uploadStage}
+                  stage={photoAi.reading ? "idle" : imagePicker.uploadStage}
                   size={136}
                 />
               </Pressable>
-              {!imagePicker.uploading && (
+              {photoAi.reading && <AiPhotoScan size={140} />}
+              {!busy && (
                 <>
                   <Pressable
                     accessibilityRole="button"
@@ -757,9 +730,9 @@ function CompactDescribeTab({
               </Pressable>
               <View className="mt-2.5 flex-row items-center justify-center gap-1">
                 <Ionicons
-                  name="information-circle-outline"
+                  name="sparkles-outline"
                   size={14}
-                  color={colors.textSecondary}
+                  color={colors.primary}
                 />
                 <Text style={{ fontSize: 12, color: colors.textSecondary }}>
                   {t.addPet.recognizeHint}
@@ -768,26 +741,36 @@ function CompactDescribeTab({
             </Animated.View>
           )}
         </View>
+        {/* What the AI is doing, then what to add: under the photo it's reading. */}
+        <PhotoDescriptionHint photoAi={photoAi} placement="below-photo" />
       </ScrollView>
 
-      <View className="px-4 pb-8">
+      <View className="px-4 pb-8 pt-2">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.common.continue}
           onPress={onSubmit}
-          disabled={!description.trim() || imagePicker.uploading}
+          disabled={!description.trim() || busy}
           className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
           style={[
             { height: 48 },
-            !description.trim() || imagePicker.uploading
-              ? { opacity: 0.5 }
-              : undefined,
+            !description.trim() || busy ? { opacity: 0.5 } : undefined,
           ]}
         >
           <Text className="text-body font-medium text-white">{t.common.continue}</Text>
           <Ionicons name={FORWARD_ARROW} size={18} color={colors.onPrimary} />
         </Pressable>
       </View>
+
+      <VoiceInputSheet {...voice.sheet} />
+      <DescriptionEditorSheet
+        visible={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        description={description}
+        onDescriptionChange={onDescriptionChange}
+        placeholder={t.addPet.describePlaceholderShort}
+        photoAi={photoAi}
+      />
     </View>
   );
 }
@@ -2112,473 +2095,3 @@ function AiLoadingStep({ onCancel }: { onCancel: () => void }) {
     </View>
   );
 }
-
-/* ──────────────────────────────────────────────────────────────
-   Review Step
-   ────────────────────────────────────────────────────────────── */
-
-type QuickInfoItem = {
-  label: string;
-  value: string;
-  icon: keyof typeof Ionicons.glyphMap;
-};
-
-function CompactQuickInfoCard({
-  item,
-  editing,
-  editValue,
-  onChangeText,
-}: {
-  item: QuickInfoItem;
-  editing: boolean;
-  editValue: string;
-  onChangeText: (text: string) => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View
-      className="flex-1 flex-row items-center rounded-card border-card-line bg-card px-2.5 py-3"
-      style={CARD_STYLE}
-    >
-      <View
-        className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-        style={{ backgroundColor: colors.surface }}
-      >
-        <Ionicons name={item.icon} size={16} color={colors.textSecondary} />
-      </View>
-      <View className="flex-1">
-        {editing ? (
-          <TextInput
-            value={editValue}
-            onChangeText={onChangeText}
-            placeholder={item.label}
-            placeholderTextColor={colors.textFaint}
-            className="text-caption font-bold text-text-primary"
-            style={{
-              lineHeight: undefined,
-              paddingVertical: 0,
-              minHeight: 18,
-            }}
-          />
-        ) : (
-          <Text
-            className="text-caption font-bold text-text-primary"
-            numberOfLines={1}
-          >
-            {item.value || "—"}
-          </Text>
-        )}
-        <Text style={{ fontSize: 11, color: colors.textSecondary }}>{item.label}</Text>
-      </View>
-    </View>
-  );
-}
-
-function ReviewStep({
-  fields,
-  updateField,
-  photoUri,
-  saving,
-  onConfirm,
-  onBack,
-}: {
-  fields: PetFields;
-  updateField: (key: keyof PetFields, value: string) => void;
-  photoUri: string | null;
-  saving: boolean;
-  onConfirm: () => void;
-  onBack: () => void;
-}) {
-  const { colors } = useTheme();
-  const t = useT();
-  const [editing, setEditing] = useState(false);
-  const age = useMemo(() => computeAge(fields.birthdate, t), [fields.birthdate, t]);
-
-  const quickInfoItems: QuickInfoItem[] = useMemo(
-    () => [
-      {
-        label: t.addPet.age,
-        value: age || (fields.birthdate ? fields.birthdate : "—"),
-        icon: "time-outline" as const,
-      },
-      {
-        label: t.addPet.breed,
-        value: fields.breed || "—",
-        icon: "ribbon-outline" as const,
-      },
-      {
-        label: t.addPet.activity,
-        value: formatActivityLevel(fields.activityLevel, t) || "—",
-        icon: "flash-outline" as const,
-      },
-      {
-        label: t.addPet.diet,
-        value: formatDietShort(fields.diet, t) || "—",
-        icon: "restaurant-outline" as const,
-      },
-    ],
-    [age, fields.breed, fields.activityLevel, fields.diet, fields.birthdate, t],
-  );
-
-  const petName = fields.name || t.common.yourPet;
-
-  return (
-    <View className="flex-1">
-      <View className="flex-row items-center px-4 pb-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.common.goBack}
-          onPress={onBack}
-          className="h-9 w-9 items-center justify-center"
-        >
-          <Ionicons name={BACK_CHEVRON} size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text className="flex-1 text-center text-h3 font-bold text-text-primary">
-          {editing ? t.addPet.editDetails : t.addPet.meet(petName)}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={editing ? t.addPet.doneEditing : t.addPet.editDetails}
-          onPress={() => setEditing((prev) => !prev)}
-          className="h-9 w-9 items-center justify-center"
-        >
-          {editing ? (
-            <Ionicons name="checkmark" size={20} color={colors.success} />
-          ) : (
-            <Ionicons name="create-outline" size={20} color={colors.primary} />
-          )}
-        </Pressable>
-      </View>
-
-      <FormScrollView
-        className="flex-1"
-        contentContainerStyle={{ paddingBottom: 16 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="items-center pb-4 pt-2">
-          <View
-            className="items-center justify-center overflow-hidden rounded-full"
-            style={{
-              width: 120,
-              height: 120,
-              borderWidth: 2.5,
-              borderColor: photoUri ? colors.primaryLight : colors.border,
-              backgroundColor: colors.surface,
-            }}
-          >
-            {photoUri ? (
-              <Image
-                source={{ uri: photoUri }}
-                style={{ width: 115, height: 115, borderRadius: 57.5 }}
-                contentFit="cover"
-              />
-            ) : (
-              <PetTypeAvatar species={fields.species} size={115} />
-            )}
-          </View>
-        </View>
-
-        <View className="gap-2.5 px-4">
-          <View className="flex-row gap-2.5">
-            <CompactQuickInfoCard
-              item={quickInfoItems[0]}
-              editing={editing}
-              editValue={fields.birthdate}
-              onChangeText={(v) => updateField("birthdate", v)}
-            />
-            <CompactQuickInfoCard
-              item={quickInfoItems[1]}
-              editing={editing}
-              editValue={fields.breed}
-              onChangeText={(v) => updateField("breed", v)}
-            />
-          </View>
-          <View className="flex-row gap-2.5">
-            <CompactQuickInfoCard
-              item={quickInfoItems[2]}
-              editing={editing}
-              editValue={fields.activityLevel}
-              onChangeText={(v) => updateField("activityLevel", v)}
-            />
-            <CompactQuickInfoCard
-              item={quickInfoItems[3]}
-              editing={editing}
-              editValue={fields.diet}
-              onChangeText={(v) => updateField("diet", v)}
-            />
-          </View>
-        </View>
-
-        <View className="mt-3 gap-2.5 px-4">
-          <View
-            className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-            style={CARD_STYLE}
-          >
-            <View
-              className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-              style={{ backgroundColor: colors.surface }}
-            >
-              <MaterialCommunityIcons
-                name="silverware-fork-knife"
-                size={16}
-                color={colors.textSecondary}
-              />
-            </View>
-            <View className="flex-1">
-              <Text className="text-caption font-bold text-text-primary">
-                {t.addPet.diet}
-              </Text>
-              {editing ? (
-                <TextInput
-                  value={fields.diet}
-                  onChangeText={(v) => updateField("diet", v)}
-                  placeholder={t.addPet.addDiet}
-                  placeholderTextColor={colors.textFaint}
-                  multiline
-                  style={{
-                    fontSize: 12,
-                    lineHeight: 16,
-                    color: colors.textSecondary,
-                    paddingVertical: 0,
-                    minHeight: 16,
-                  }}
-                />
-              ) : (
-                <Text
-                  style={{ fontSize: 12, color: colors.textSecondary }}
-                  numberOfLines={2}
-                >
-                  {fields.diet || t.common.notSet}
-                </Text>
-              )}
-            </View>
-          </View>
-
-          <View
-            className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-            style={CARD_STYLE}
-          >
-            <View
-              className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-              style={{ backgroundColor: colors.surface }}
-            >
-              <Ionicons name="document-text-outline" size={16} color={colors.textSecondary} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-caption font-bold text-text-primary">
-                {t.addPet.notes}
-              </Text>
-              {editing ? (
-                <TextInput
-                  value={fields.notes}
-                  onChangeText={(v) => updateField("notes", v)}
-                  placeholder={t.addPet.addNotes}
-                  placeholderTextColor={colors.textFaint}
-                  multiline
-                  style={{
-                    fontSize: 12,
-                    lineHeight: 16,
-                    color: colors.textSecondary,
-                    paddingVertical: 0,
-                    minHeight: 16,
-                  }}
-                />
-              ) : (
-                <Text
-                  style={{ fontSize: 12, color: colors.textSecondary }}
-                  numberOfLines={2}
-                >
-                  {fields.notes || t.common.notSet}
-                </Text>
-              )}
-            </View>
-          </View>
-
-          {editing && (
-            <>
-              <View
-                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-                style={CARD_STYLE}
-              >
-                <View
-                  className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.surface }}
-                >
-                  <Ionicons name="pricetag-outline" size={16} color={colors.textSecondary} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-caption font-bold text-text-primary">
-                    {t.addPet.name}
-                  </Text>
-                  <TextInput
-                    value={fields.name}
-                    onChangeText={(v) => updateField("name", v)}
-                    placeholder={t.addPet.petNameShort}
-                    placeholderTextColor={colors.textFaint}
-                    style={{
-                      fontSize: 12,
-                      lineHeight: 16,
-                      color: colors.textSecondary,
-                      paddingVertical: 0,
-                      minHeight: 16,
-                    }}
-                  />
-                </View>
-              </View>
-              <View
-                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-                style={CARD_STYLE}
-              >
-                <View
-                  className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.surface }}
-                >
-                  <Ionicons name="happy-outline" size={16} color={colors.textSecondary} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-caption font-bold text-text-primary">
-                    {t.addPet.species}
-                  </Text>
-                  <TextInput
-                    value={fields.species}
-                    onChangeText={(v) => updateField("species", v)}
-                    placeholder={t.addPet.species}
-                    placeholderTextColor={colors.textFaint}
-                    style={{
-                      fontSize: 12,
-                      lineHeight: 16,
-                      color: colors.textSecondary,
-                      paddingVertical: 0,
-                      minHeight: 16,
-                    }}
-                  />
-                </View>
-              </View>
-              <View
-                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-                style={CARD_STYLE}
-              >
-                <View
-                  className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.surface }}
-                >
-                  <Ionicons
-                    name="male-female-outline"
-                    size={16}
-                    color={colors.textSecondary}
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-caption font-bold text-text-primary">
-                    {t.addPet.sex}
-                  </Text>
-                  <TextInput
-                    value={fields.sex}
-                    onChangeText={(v) => updateField("sex", v)}
-                    placeholder={t.addPet.sex}
-                    placeholderTextColor={colors.textFaint}
-                    style={{
-                      fontSize: 12,
-                      lineHeight: 16,
-                      color: colors.textSecondary,
-                      paddingVertical: 0,
-                      minHeight: 16,
-                    }}
-                  />
-                </View>
-              </View>
-              <View
-                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-                style={CARD_STYLE}
-              >
-                <View
-                  className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.surface }}
-                >
-                  <Ionicons name="scale-outline" size={16} color={colors.textSecondary} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-caption font-bold text-text-primary">
-                    {t.addPet.weightKg}
-                  </Text>
-                  <TextInput
-                    value={fields.weightKg}
-                    onChangeText={(v) => {
-                      const weight = cleanWeight(v);
-                      if (weight !== null) updateField("weightKg", weight);
-                    }}
-                    placeholder={t.addPet.weight}
-                    placeholderTextColor={colors.textFaint}
-                    keyboardType="decimal-pad"
-                    style={{
-                      fontSize: 12,
-                      lineHeight: 16,
-                      color: colors.textSecondary,
-                      paddingVertical: 0,
-                      minHeight: 16,
-                    }}
-                  />
-                </View>
-              </View>
-              <View
-                className="flex-row items-center rounded-card border-card-line bg-card px-3 py-3"
-                style={CARD_STYLE}
-              >
-                <View
-                  className="mr-2.5 h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: colors.surface }}
-                >
-                  <Ionicons name="warning-outline" size={16} color={colors.textSecondary} />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-caption font-bold text-text-primary">
-                    {t.addPet.allergies}
-                  </Text>
-                  <TextInput
-                    value={fields.allergies}
-                    onChangeText={(v) => updateField("allergies", v)}
-                    placeholder={t.addPet.allergies}
-                    placeholderTextColor={colors.textFaint}
-                    style={{
-                      fontSize: 12,
-                      lineHeight: 16,
-                      color: colors.textSecondary,
-                      paddingVertical: 0,
-                      minHeight: 16,
-                    }}
-                  />
-                </View>
-              </View>
-            </>
-          )}
-        </View>
-      </FormScrollView>
-
-      <View className="px-4 pb-6 pt-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.addPet.createNamedProfile(petName)}
-          onPress={onConfirm}
-          disabled={saving}
-          className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-          style={[{ height: 48 }, saving ? { opacity: 0.5 } : undefined]}
-        >
-          {saving ? (
-            <ActivityIndicator size="small" color={colors.onPrimary} />
-          ) : (
-            <>
-              <Text className="text-body font-medium text-white">
-                {t.addPet.createNamedProfile(petName)}
-              </Text>
-              <Ionicons name={FORWARD_ARROW} size={18} color={colors.onPrimary} />
-            </>
-          )}
-        </Pressable>
-        <Text className="mt-2 text-center" style={{ fontSize: 12, color: colors.textSecondary }}>
-          {t.addPet.reviewHint}
-        </Text>
-      </View>
-    </View>
-  );
-}
-

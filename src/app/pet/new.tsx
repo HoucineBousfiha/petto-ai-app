@@ -4,14 +4,24 @@ import { AppImage, PetAvatarImage } from "@/components/AppImage";
 import { ImageSourceSheet } from "@/components/ImageSourceSheet";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { TabSwitcher } from "@/components/TabSwitcher";
+import { AiPhotoScan } from "@/components/AiPhotoScan";
+import { DescriptionBox } from "@/components/DescriptionBox";
+import { DescriptionEditorSheet } from "@/components/DescriptionEditorSheet";
+import { PhotoDescriptionHint } from "@/components/PhotoDescriptionHint";
+import { VoiceInputSheet } from "@/components/VoiceInputSheet";
+import { useVoiceDescription, type VoiceDescription } from "@/hooks/use-voice-description";
 import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
+import {
+  usePetPhotoDescription,
+  type PetPhotoDescription,
+} from "@/hooks/use-pet-photo-description";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -133,6 +143,12 @@ export default function NewPetScreen() {
   const [fields, setFields] = useState<PetFields>(EMPTY_FIELDS);
   const [routineFields, setRoutineFields] = useState<RoutineFields>(EMPTY_ROUTINE);
   const imagePicker = useImagePicker();
+  const photoAi = usePetPhotoDescription({
+    description,
+    onDescriptionChange: setDescription,
+    imagePicker,
+  });
+  const voice = useVoiceDescription({ description, onDescriptionChange: setDescription });
   // While the owner types, the description box moves up over where the picture was.
   const keyboardShown = useKeyboardShown();
   const heroStyle = useAnimatedStyle(() => ({
@@ -275,6 +291,8 @@ export default function NewPetScreen() {
                   onDescriptionChange={setDescription}
                   onSubmit={handleAiSubmit}
                   imagePicker={imagePicker}
+                  photoAi={photoAi}
+                  voice={voice}
                   keyboardShown={keyboardShown}
                 />
               </Animated.View>
@@ -313,84 +331,57 @@ function DescribeTab({
   onDescriptionChange,
   onSubmit,
   imagePicker,
+  photoAi,
+  voice,
   keyboardShown,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
   onSubmit: () => void;
   imagePicker: ReturnType<typeof useImagePicker>;
+  photoAi: PetPhotoDescription;
+  voice: VoiceDescription;
   keyboardShown: boolean;
 }) {
   const { colors } = useTheme();
   const t = useT();
-  const handlePhotoPick = useCallback(() => {
-    imagePicker.showImageSourcePicker(async (source) => {
-      await imagePicker.pickAndUpload(source, "/pets");
-    });
-  }, [imagePicker]);
+  // Picking a photo here also has the AI describe the pet in it.
+  const handlePhotoPick = photoAi.pickPhoto;
+  const busy = imagePicker.uploading || photoAi.busy || voice.writing;
+  const [editorOpen, setEditorOpen] = useState(false);
+  // Once the AI's card shows under the photo, the tab scrolls up just enough
+  // to show all of it, carrying the box and photo with it.
+  const scrollRef = useRef<ScrollView>(null);
+  const aiCardShown = !!imagePicker.uri && (photoAi.busy || !!photoAi.hint);
+  const revealAiCard = () => {
+    if (aiCardShown && !keyboardShown) scrollRef.current?.scrollToEnd({ animated: true });
+  };
 
   return (
     <View className="flex-1">
     {/* Scrolls once the keyboard leaves too little room above the button. */}
     <ScrollView
+      ref={scrollRef}
+      onContentSizeChange={revealAiCard}
       className="flex-1"
       contentContainerStyle={{ paddingBottom: 24, paddingTop: keyboardShown ? 16 : 210 }}
       showsVerticalScrollIndicator={false}
       alwaysBounceVertical={false}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Text input area */}
-      <View
-        className="mx-5 rounded-3xl px-4 pb-3 pt-1"
-        style={{
-          backgroundColor: colors.field,
-          borderWidth: 1,
-          borderColor: colors.border,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.1,
-          shadowRadius: 12,
-          elevation: 4,
-        }}
-      >
-        <TextInput
-          multiline
-          maxLength={500}
-          placeholder={t.addPet.describePlaceholder}
-          placeholderTextColor={colors.textMuted}
-          value={description}
-          onChangeText={onDescriptionChange}
-          accessibilityLabel={t.addPet.describeLabel}
-          scrollEnabled
-          className="min-h-[130px]"
-          style={{
-            textAlignVertical: "top",
-            fontSize: 19,
-            lineHeight: 30,
-            letterSpacing: 0.3,
-            color: colors.textSoft,
-            fontWeight: "500",
-            maxHeight: 200,
-          }}
-        />
-        <View className="mt-3 flex-row items-center justify-between">
-          {/* Voice input isn't wired up yet: the button is only shown. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.addPet.voiceInput}
-            hitSlop={8}
-            className="h-[36px] w-[36px] items-center justify-center rounded-full bg-primary/10"
-          >
-            <Ionicons name="mic-outline" size={20} color={colors.primary} />
-          </Pressable>
-          <Text className="text-caption font-medium" style={{ color: colors.textMuted }}>
-            {description.length}/500
-          </Text>
-        </View>
-      </View>
+      <DescriptionBox
+        description={description}
+        onDescriptionChange={onDescriptionChange}
+        placeholder={t.addPet.describePlaceholder}
+        photoAi={photoAi}
+        height={200}
+        onExpand={() => setEditorOpen(true)}
+        onVoice={voice.open}
+        working={voice.writing}
+      />
 
       {/* Photo picker */}
-      <View className="mt-8 self-center items-center justify-center">
+      <View className="mt-6 self-center items-center justify-center">
         {imagePicker.uri ? (
           <Animated.View
             key={imagePicker.uri}
@@ -401,7 +392,7 @@ function DescribeTab({
               accessibilityRole="button"
               accessibilityLabel={t.addPet.changePhoto}
               onPress={handlePhotoPick}
-              disabled={imagePicker.uploading}
+              disabled={busy}
               className="items-center justify-center overflow-hidden"
               style={{
                 width: 140,
@@ -422,11 +413,16 @@ function DescribeTab({
                 style={{ width: 136, height: 136, borderRadius: 68 }}
                 contentFit="cover"
               />
-              <UploadProgressOverlay stage={imagePicker.uploadStage} size={136} />
+              {/* The scan takes over from the upload's tick as soon as the AI starts. */}
+              <UploadProgressOverlay
+                stage={photoAi.reading ? "idle" : imagePicker.uploadStage}
+                size={136}
+              />
             </Pressable>
+            {photoAi.reading && <AiPhotoScan size={140} />}
 
             {/* Floating action buttons */}
-            {!imagePicker.uploading && (
+            {!busy && (
               <>
                 <Pressable
                   accessibilityRole="button"
@@ -500,7 +496,7 @@ function DescribeTab({
               </Text>
             </Pressable>
             <View className="mt-3 flex-row items-center justify-center gap-1.5">
-              <Ionicons name="information-circle-outline" size={16} color={colors.textSecondary} />
+              <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
               <Text className="text-caption text-text-secondary">
                 {t.addPet.recognizeHint}
               </Text>
@@ -508,6 +504,8 @@ function DescribeTab({
           </Animated.View>
         )}
       </View>
+      {/* What the AI is doing, then what to add: under the photo it's reading. */}
+      <PhotoDescriptionHint photoAi={photoAi} placement="below-photo" />
     </ScrollView>
 
       {/* Continue button */}
@@ -516,11 +514,11 @@ function DescribeTab({
           accessibilityRole="button"
           accessibilityLabel={t.common.continue}
           onPress={onSubmit}
-          disabled={!description.trim() || imagePicker.uploading}
+          disabled={!description.trim() || busy}
           className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
           style={[
             { height: 56 },
-            !description.trim() || imagePicker.uploading ? { opacity: 0.5 } : undefined,
+            !description.trim() || busy ? { opacity: 0.5 } : undefined,
           ]}
         >
           <Text className="text-button font-medium text-white">
@@ -529,6 +527,16 @@ function DescribeTab({
           <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
         </Pressable>
       </View>
+
+      <VoiceInputSheet {...voice.sheet} />
+      <DescriptionEditorSheet
+        visible={editorOpen}
+        onClose={() => setEditorOpen(false)}
+        description={description}
+        onDescriptionChange={onDescriptionChange}
+        placeholder={t.addPet.describePlaceholder}
+        photoAi={photoAi}
+      />
     </View>
   );
 }
