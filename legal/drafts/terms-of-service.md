@@ -213,9 +213,9 @@ You must be at least [MINIMUM AGE] years old, and able to form a binding contrac
 
 ## 5. Your account
 
-- **Signing in.** You sign in to PETTO with your Apple account or your Google account. We use an authentication provider to manage sign-in, and we never receive your Apple or Google password. When you sign in, we receive basic details from that account, such as your name, email address and profile picture, as described in our Privacy Policy.
+- **Signing in.** You can create a PETTO account with your email address, a username and a password, or sign in with your Apple account or your Google account. We use an authentication provider to manage sign-in. If you use email, we send one-time codes to your email address to confirm it and to protect your account, for example when you reset your password. If you use Apple or Google, we never receive your Apple or Google password, and we receive basic details from that account, such as your name, email address and profile picture, as described in our Privacy Policy.
 - **One person, one account.** Your account is for you. Don't share it with anyone or let them use it, and don't transfer it.
-- **Security.** You are responsible for what happens under your account, and for keeping your device and your Apple or Google account secure. Tell us at [CONTACT EMAIL] as soon as you can if you think someone has used your account without your permission.
+- **Security.** You are responsible for what happens under your account, and for keeping your device, your password and your email account secure (or your Apple or Google account, if you sign in with one). Choose a strong password you don't use anywhere else, and don't share it. Tell us at [CONTACT EMAIL] as soon as you can if you think someone has used your account without your permission.
 - **Apple and Google accounts.** Your Apple or Google account is governed by Apple's or Google's own terms, not ours.
 
 ## 6. Price and limits

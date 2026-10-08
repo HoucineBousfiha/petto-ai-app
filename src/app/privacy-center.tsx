@@ -1,7 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, type Href } from "expo-router";
 import {
-  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -12,6 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useDeleteAccount } from "@/hooks/use-delete-account";
 import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { getT, useT } from "@/i18n";
@@ -43,11 +43,7 @@ export default function PrivacyCenterScreen() {
   const p = t.privacyCenter;
 
   if (deleting) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   return (

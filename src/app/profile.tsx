@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { useCallback, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -13,9 +12,11 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AssistantUsageCard } from "@/components/assistant/AssistantUsageCard";
+import { ChangePasswordSheet } from "@/components/auth/ChangePasswordSheet";
 import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useApi } from "@/hooks/use-api";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
 import { useDeleteAccount } from "@/hooks/use-delete-account";
@@ -24,6 +25,7 @@ import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { getUserImageUrl } from "@/utils/imagekit";
+import { displayNameOf } from "@/utils/user-name";
 
 const AVATAR_SIZE = 84;
 
@@ -43,6 +45,7 @@ export default function ProfileScreen() {
   const { deleteAccount, deleting: deletingAccount } = useDeleteAccount();
   const { usage } = useAssistantUsage();
   const [editNameVisible, setEditNameVisible] = useState(false);
+  const [changePasswordVisible, setChangePasswordVisible] = useState(false);
 
   const handleSignOut = useCallback(() => {
     const t = getT();
@@ -58,14 +61,11 @@ export default function ProfileScreen() {
 
 
   if (deletingAccount) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   const fullName = user?.fullName ?? "";
+  const displayName = displayNameOf(user);
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const signInAccount = user?.externalAccounts[0];
   const signInMethod = signInAccount
@@ -127,7 +127,7 @@ export default function ProfileScreen() {
               )}
             </View>
             <Text numberOfLines={1} className="mt-3 text-h2 font-bold text-text-primary">
-              {fullName || t.profile.petParent}
+              {displayName ?? t.profile.petParent}
             </Text>
             {email ? (
               <Text numberOfLines={1} className="mt-0.5 text-caption text-text-secondary">
@@ -170,12 +170,30 @@ export default function ProfileScreen() {
               value={fullName || t.profile.addName}
               onPress={() => setEditNameVisible(true)}
             />
+            {user?.username ? (
+              <>
+                <RowDivider />
+                <DetailRow icon="at" label={t.profile.username} value={user.username} />
+              </>
+            ) : null}
             <RowDivider />
             <DetailRow
               icon={signInMethod.icon}
               label={t.profile.signedInWith}
               value={signInMethod.label}
             />
+            {/* Only accounts made with an email and password have one to change. */}
+            {user?.passwordEnabled ? (
+              <>
+                <RowDivider />
+                <DetailRow
+                  icon="lock-outline"
+                  label={t.changePassword.row}
+                  value={t.changePassword.change}
+                  onPress={() => setChangePasswordVisible(true)}
+                />
+              </>
+            ) : null}
             {memberSince ? (
               <>
                 <RowDivider />
@@ -205,6 +223,10 @@ export default function ProfileScreen() {
       </SafeAreaView>
 
       <EditNameSheet visible={editNameVisible} onClose={() => setEditNameVisible(false)} />
+      <ChangePasswordSheet
+        visible={changePasswordVisible}
+        onClose={() => setChangePasswordVisible(false)}
+      />
     </ScreenBackground>
   );
 }

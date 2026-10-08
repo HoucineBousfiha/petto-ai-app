@@ -8,15 +8,15 @@ import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import * as Sentry from "@sentry/react-native";
 import { useEffect } from "react";
-import { ActivityIndicator } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { ScreenBackground } from "@/components/ScreenBackground";
+import { PettoLoader } from "@/components/PettoLoader";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { restoreLanguagePreference } from "@/i18n";
 import { useTheme } from "@/theme";
 import { restoreAppearancePreference } from "@/theme/appearance";
 import { prefetchAppImages } from "@/utils/app-images";
+import { displayNameOf } from "@/utils/user-name";
 import { showNotificationsInForeground } from "@/utils/push-notifications";
 
 showNotificationsInForeground();
@@ -83,7 +83,7 @@ function SentryUser() {
   const { user } = useUser();
   const id = user?.id;
   const email = user?.primaryEmailAddress?.emailAddress;
-  const name = user?.fullName ?? undefined;
+  const name = displayNameOf(user) ?? undefined;
 
   useEffect(() => {
     Sentry.setUser(id ? { id, email, username: name } : null);
@@ -111,14 +111,9 @@ function SystemChrome() {
 
 function RootNavigation() {
   const { isLoaded, isSignedIn } = useAuth();
-  const { colors } = useTheme();
 
   if (!isLoaded) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   return (
@@ -134,6 +129,11 @@ function RootNavigation() {
         }}
       >
         <Stack.Screen name="index" />
+        {/* The email screens can be swiped back, to the welcome screen or sign-in. */}
+        <Stack.Screen name="auth/sign-in" options={{ gestureEnabled: true }} />
+        <Stack.Screen name="auth/sign-up" options={{ gestureEnabled: true }} />
+        <Stack.Screen name="auth/verify" />
+        <Stack.Screen name="auth/forgot-password" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(tabs)" redirect={!isSignedIn} />
         <Stack.Screen name="pet/new" redirect={!isSignedIn} />

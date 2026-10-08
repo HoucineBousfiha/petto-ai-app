@@ -24,6 +24,7 @@ import { ScrollToTopButton } from "@/components/assistant/ScrollToTopButton";
 import { TypingIndicator } from "@/components/assistant/TypingIndicator";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useAssistantChat, type OwnerMessageDraft } from "@/hooks/use-assistant-chat";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
@@ -201,11 +202,7 @@ export default function AssistantScreen() {
   };
 
   if (!currentPet) {
-    return (
-      <ScreenBackground pattern="doodles" className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   const name = currentPet.name;

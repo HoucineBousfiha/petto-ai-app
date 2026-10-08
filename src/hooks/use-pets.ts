@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useApi } from "./use-api";
 
 export type Pet = {
@@ -88,4 +88,39 @@ export function usePets(): UsePetsReturn {
     updatePets,
     hasPets: pets.length > 0,
   };
+}
+
+/**
+ * Fetches the pets once, before the tabs show, so Home opens on them instead
+ * of a spinner, and the tabs know whether a new owner needs onboarding.
+ * `ready` once they're in, or once the fetch failed: Home then shows the
+ * error and retries.
+ */
+export function usePetsReady(): { ready: boolean; hasPets: boolean; failed: boolean } {
+  const { apiFetch } = useApi();
+  const { userId } = useAuth();
+  const cached = petsCache && petsCache.userId === userId ? petsCache.pets : null;
+  const [result, setResult] = useState<{ userId: string; hasPets: boolean; failed: boolean } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!userId || cached) return;
+    let cancelled = false;
+    apiFetch("/api/pets")
+      .then((data: { pets: Pet[] }) => {
+        petsCache = { userId, pets: data.pets };
+        if (!cancelled) setResult({ userId, hasPets: data.pets.length > 0, failed: false });
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ userId, hasPets: false, failed: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apiFetch, userId, cached]);
+
+  if (cached) return { ready: true, hasPets: cached.length > 0, failed: false };
+  if (result && result.userId === userId) return { ready: true, ...result };
+  return { ready: false, hasPets: false, failed: false };
 }

@@ -2,7 +2,6 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   RefreshControl,
@@ -27,6 +26,7 @@ import { PetSpotlight } from "@/components/pets/PetSpotlight";
 import type { SheetIconName } from "@/components/sheet";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { usePets, type Pet } from "@/hooks/use-pets";
@@ -182,9 +182,7 @@ export default function MyPetsScreen() {
         </View>
 
         {loading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={colors.primary} />
-          </View>
+          <PettoLoader inline />
         ) : error && count === 0 ? (
           <View className="flex-1 items-center justify-center px-8">
             <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
