@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Open the menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/help/" aria-current="page">Help</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -196,8 +213,8 @@
           <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
           <h2 id="contact-title">Still need help?</h2>
           <p>Write to us and we'll reply as soon as we can.</p>
-          <a class="button" href="mailto:bousfihahoucine9@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Email us</a>
-          <p class="contact-email">bousfihahoucine9@gmail.com</p>
+          <a class="button" href="mailto:petto.ai.contact@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Email us</a>
+          <p class="contact-email">petto.ai.contact@gmail.com</p>
           <div class="contact-inapp">
             <h3>From the app</h3>
             <p>Open the menu and tap <strong>Report App Issue</strong> to send us a message, with a screenshot if it helps.</p>

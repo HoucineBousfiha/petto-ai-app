@@ -127,7 +127,7 @@ Permissions requested: camera and photo library (when adding a photo), notificat
 The owner answered the gaps below and asked Claude to decide the rest; the website text (`public/terms/`, `public/privacy/`, and `fr/`, `ar/`) carries these. **Have counsel confirm every item marked (decided).**
 
 - **Operator:** Houcine Bousfiha, an individual developer based in Morocco. Address shown: Casablanca 20000, Morocco (owner gave the postal code 20000; the city is inferred from it).
-- **Contact and privacy email:** bousfihahoucine9@gmail.com (owner's personal email, for now).
+- **Contact and privacy email:** petto.ai.contact@gmail.com (PETTO's own address).
 - **Effective / last updated:** 6 October 2026. **Minimum age:** 13. **Countries:** everywhere (the "intended for use in" sentence was removed).
 - **(decided) Governing law:** Morocco; **courts:** the competent courts of Morocco, with the consumer-protection carve-out kept. **Liability cap:** USD 100. **Notice periods:** 30 days throughout. **Prevailing language:** English.
 - **(decided) Indemnity section removed** (often unenforceable against consumers); later Terms sections renumbered 17–21.

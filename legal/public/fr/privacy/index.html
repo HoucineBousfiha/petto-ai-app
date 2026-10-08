@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Ouvrir le menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/fr/#features">Fonctionnalités</a></li>
+            <li><a href="/fr/about/">À propos</a></li>
+            <li><a href="/fr/help/">Aide</a></li>
+            <li><a href="/fr/contact/">Contact</a></li>
+            <li><a href="/fr/privacy/" aria-current="page">Confidentialité</a></li>
+            <li><a href="/fr/terms/">Conditions</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -150,7 +167,7 @@
 <section id="about">
 <h2>1. À propos de cette politique</h2>
 <p>Cette politique explique comment Houcine Bousfiha, développeur indépendant basé au Maroc (« PETTO », « nous »), collecte, utilise et partage vos données personnelles lorsque vous utilisez l'application PETTO pour iPhone et Android et notre site www.petto.workers.dev.</p>
-<p>Nous sommes responsables de ces données en tant que responsable du traitement. Vous pouvez nous joindre à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Nous vous invitons à lire cette politique avec nos <a href="/fr/terms/">Conditions d'utilisation</a>.</p>
+<p>Nous sommes responsables de ces données en tant que responsable du traitement. Vous pouvez nous joindre à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Nous vous invitons à lire cette politique avec nos <a href="/fr/terms/">Conditions d'utilisation</a>.</p>
 </section>
 <section id="summary">
 <h2>2. En bref</h2>
@@ -232,7 +249,7 @@
 <section id="photos">
 <h2>8. Photos</h2>
 <p>Les photos de vos animaux sont stockées chez notre prestataire d'hébergement d'images, <strong>ImageKit</strong>, et affichées dans l'application via une adresse web. Ces adresses sont longues et difficiles à deviner, mais elles ne sont pas secrètes : <strong>toute personne qui connaît l'adresse d'une photo peut l'ouvrir.</strong> Votre photo de profil Apple ou Google est copiée chez le même prestataire, tout comme les photos que vous joignez à vos messages à l'assistant ou que vous ajoutez pour que PETTO décrive votre animal.</p>
-<p>Lorsque vous remplacez ou retirez la photo d'un animal, l'ancien fichier est supprimé. Lorsque vous supprimez un animal ou votre compte, ou effacez une conversation, les photos concernées disparaissent de l'application, mais les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement. Pour les faire supprimer, écrivez-nous à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Les captures d'écran jointes aux signalements sont envoyées à notre prestataire de suivi des erreurs (article 3).</p>
+<p>Lorsque vous remplacez ou retirez la photo d'un animal, l'ancien fichier est supprimé. Lorsque vous supprimez un animal ou votre compte, ou effacez une conversation, les photos concernées disparaissent de l'application, mais les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement. Pour les faire supprimer, écrivez-nous à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Les captures d'écran jointes aux signalements sont envoyées à notre prestataire de suivi des erreurs (article 3).</p>
 </section>
 <section id="sharing">
 <h2>9. Avec qui nous partageons vos données</h2>
@@ -280,7 +297,7 @@
 <li>consulter un résumé clair de ce que PETTO conserve, et accéder à ces réglages, dans le <strong>Centre de confidentialité</strong> (dans le menu) ;</li>
 <li>vous déconnecter.</li>
 </ul>
-<p><strong>En nous écrivant</strong> à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>, vous pouvez nous demander une copie de vos données, leur rectification ou leur suppression, ou vous opposer à leur utilisation ou en demander la limitation. Vous pouvez aussi envoyer cette demande depuis le Centre de confidentialité de l'application. Nous vous répondrons sous 30 jours et pourrons avoir besoin de vérifier que la demande vient bien de vous. PETTO ne propose pas de téléchargement des données dans l'application : nous vous enverrons les copies par e-mail, dans un format courant comme PDF ou JSON.</p>
+<p><strong>En nous écrivant</strong> à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>, vous pouvez nous demander une copie de vos données, leur rectification ou leur suppression, ou vous opposer à leur utilisation ou en demander la limitation. Vous pouvez aussi envoyer cette demande depuis le Centre de confidentialité de l'application. Nous vous répondrons sous 30 jours et pourrons avoir besoin de vérifier que la demande vient bien de vous. PETTO ne propose pas de téléchargement des données dans l'application : nous vous enverrons les copies par e-mail, dans un format courant comme PDF ou JSON.</p>
 <p>Selon votre lieu de résidence, vous pouvez aussi disposer d'un droit à la portabilité de vos données et du droit d'introduire une réclamation auprès de votre autorité de protection des données.</p>
 </section>
 <section id="children">
@@ -302,7 +319,7 @@
 </section>
 <section id="contact">
 <h2>17. Nous contacter</h2>
-<p>Houcine Bousfiha, Casablanca 20000, Maroc. E-mail : <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha, Casablanca 20000, Maroc. E-mail : <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>Vous pouvez aussi nous écrire depuis l'application : Menu, puis Signaler un problème.</p>
 </section>
         </article>

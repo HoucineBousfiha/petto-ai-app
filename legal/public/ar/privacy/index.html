@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="فتح القائمة">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="القائمة">
+            <ul>
+            <li><a href="/ar/#features">المزايا</a></li>
+            <li><a href="/ar/about/">من نحن</a></li>
+            <li><a href="/ar/help/">المساعدة</a></li>
+            <li><a href="/ar/contact/">تواصل معنا</a></li>
+            <li><a href="/ar/privacy/" aria-current="page">الخصوصية</a></li>
+            <li><a href="/ar/terms/">الشروط</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -150,7 +167,7 @@
 <section id="about">
 <h2>1. عن هذه السياسة</h2>
 <p>توضّح هذه السياسة كيف يجمع Houcine Bousfiha، وهو مطوّر مستقل مقيم في المغرب («PETTO» أو «نحن»)، بياناتك الشخصية ويستخدمها ويشاركها عند استخدامك تطبيق PETTO على أجهزة iPhone وAndroid وموقعنا الإلكتروني www.petto.workers.dev.</p>
-<p>نحن المسؤولون عن هذه البيانات بصفتنا المتحكّم في البيانات. ويمكنك التواصل معنا عبر <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. ويُرجى قراءة هذه السياسة إلى جانب <a href="/ar/terms/">شروط الخدمة</a>.</p>
+<p>نحن المسؤولون عن هذه البيانات بصفتنا المتحكّم في البيانات. ويمكنك التواصل معنا عبر <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. ويُرجى قراءة هذه السياسة إلى جانب <a href="/ar/terms/">شروط الخدمة</a>.</p>
 </section>
 <section id="summary">
 <h2>2. باختصار</h2>
@@ -232,7 +249,7 @@
 <section id="photos">
 <h2>8. الصور</h2>
 <p>تُخزَّن صور حيواناتك لدى مزوّد استضافة الصور <strong>ImageKit</strong>، وتُعرض في التطبيق عبر عنوان ويب. وهذه العناوين طويلة ويصعب تخمينها، لكنها ليست سرّية: <strong>فبإمكان أي شخص يعرف عنوان صورة ما أن يفتحها.</strong> وتُنسخ صورة ملفك الشخصي من Apple أو Google لدى المزوّد نفسه، وكذلك الصور التي ترفقها برسائلك إلى المساعد أو تضيفها ليصف PETTO حيوانك.</p>
-<p>عند استبدال صورة حيوان أو إزالتها، يُحذف الملف القديم. وعند حذف حيوان أو حذف حسابك أو مسح محادثة، تختفي الصور المعنية من التطبيق، لكن ملفات الصور المحفوظة لدى مزوّد استضافة الصور لا تُحذف تلقائيًا حتى الآن. ولحذفها، راسلنا على <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. أما لقطات الشاشة التي ترفقها بالبلاغات فتُرسل إلى مزوّد خدمة رصد الأخطاء (البند 3).</p>
+<p>عند استبدال صورة حيوان أو إزالتها، يُحذف الملف القديم. وعند حذف حيوان أو حذف حسابك أو مسح محادثة، تختفي الصور المعنية من التطبيق، لكن ملفات الصور المحفوظة لدى مزوّد استضافة الصور لا تُحذف تلقائيًا حتى الآن. ولحذفها، راسلنا على <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. أما لقطات الشاشة التي ترفقها بالبلاغات فتُرسل إلى مزوّد خدمة رصد الأخطاء (البند 3).</p>
 </section>
 <section id="sharing">
 <h2>9. الجهات التي نشارك معها بياناتك</h2>
@@ -280,7 +297,7 @@
 <li>الاطلاع على ملخّص مبسّط لما يحتفظ به PETTO، والوصول إلى هذه الخيارات، في <strong>«مركز الخصوصية»</strong> (من القائمة)؛</li>
 <li>تسجيل الخروج.</li>
 </ul>
-<p><strong>بمراسلتنا</strong> على <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>، يمكنك أن تطلب منا نسخة من بياناتك، أو تصحيحها، أو حذفها، أو الاعتراض على استخدامها أو تقييده. ويمكنك أيضًا إرسال هذا الطلب من «مركز الخصوصية» في التطبيق. وسنردّ خلال 30 يومًا، وقد نحتاج إلى التحقّق من أن الطلب صادر عنك. ولا يوفّر PETTO ميزة لتنزيل البيانات من داخل التطبيق، لذا سنرسل إليك النسخ عبر البريد الإلكتروني، بصيغة شائعة مثل PDF أو JSON.</p>
+<p><strong>بمراسلتنا</strong> على <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>، يمكنك أن تطلب منا نسخة من بياناتك، أو تصحيحها، أو حذفها، أو الاعتراض على استخدامها أو تقييده. ويمكنك أيضًا إرسال هذا الطلب من «مركز الخصوصية» في التطبيق. وسنردّ خلال 30 يومًا، وقد نحتاج إلى التحقّق من أن الطلب صادر عنك. ولا يوفّر PETTO ميزة لتنزيل البيانات من داخل التطبيق، لذا سنرسل إليك النسخ عبر البريد الإلكتروني، بصيغة شائعة مثل PDF أو JSON.</p>
 <p>وبحسب مكان إقامتك، قد يكون لك أيضًا الحق في نقل بياناتك، وفي تقديم شكوى إلى سلطة حماية البيانات في بلدك.</p>
 </section>
 <section id="children">
@@ -302,7 +319,7 @@
 </section>
 <section id="contact">
 <h2>17. تواصل معنا</h2>
-<p>Houcine Bousfiha، الدار البيضاء 20000، المغرب. البريد الإلكتروني: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha، الدار البيضاء 20000، المغرب. البريد الإلكتروني: <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>ويمكنك أيضًا مراسلتنا من داخل التطبيق: «القائمة» ثم «الإبلاغ عن مشكلة في التطبيق».</p>
 </section>
         </article>

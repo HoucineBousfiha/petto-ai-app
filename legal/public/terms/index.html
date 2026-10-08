@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Open the menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/help/">Help</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/" aria-current="page">Terms</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -194,7 +211,7 @@
 <ul>
 <li><strong>Signing in.</strong> You sign in to PETTO with your Apple account or your Google account. We use an authentication provider to manage sign-in, and we never receive your Apple or Google password. When you sign in, we receive basic details from that account, such as your name, email address and profile picture, as described in our Privacy Policy.</li>
 <li><strong>One person, one account.</strong> Your account is for you. Don't share it with anyone or let them use it, and don't transfer it.</li>
-<li><strong>Security.</strong> You are responsible for what happens under your account, and for keeping your device and your Apple or Google account secure. Tell us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a> as soon as you can if you think someone has used your account without your permission.</li>
+<li><strong>Security.</strong> You are responsible for what happens under your account, and for keeping your device and your Apple or Google account secure. Tell us at <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a> as soon as you can if you think someone has used your account without your permission.</li>
 <li><strong>Apple and Google accounts.</strong> Your Apple or Google account is governed by Apple's or Google's own terms, not ours.</li>
 </ul>
 </section>
@@ -309,7 +326,7 @@
 <section id="disputes">
 <h2>17. Governing law and disputes</h2>
 <ul>
-<li><strong>Talk to us first.</strong> If you have a problem with the Service, please contact us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Most issues can be resolved quickly. We will both try in good faith to resolve a dispute informally for 30 days before going to court.</li>
+<li><strong>Talk to us first.</strong> If you have a problem with the Service, please contact us at <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Most issues can be resolved quickly. We will both try in good faith to resolve a dispute informally for 30 days before going to court.</li>
 <li><strong>Governing law.</strong> These Terms are governed by the laws of Morocco, without regard to its conflict-of-law rules.</li>
 <li><strong>Courts.</strong> The competent courts of Morocco have jurisdiction over disputes about these Terms or the Service.</li>
 <li><strong>Your rights as a consumer.</strong> If you use the Service as a consumer, you keep any protection the mandatory laws of your country of residence give you, and, where those laws allow, you may bring a claim in the courts where you live.</li>
@@ -347,7 +364,7 @@
 </section>
 <section id="contact">
 <h2>21. Contact us</h2>
-<p>Houcine Bousfiha, Casablanca 20000, Morocco. Email: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha, Casablanca 20000, Morocco. Email: <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>To report a problem with the app, you can also use Menu, then Report App Issue, in PETTO.</p>
 </section>
         </article>

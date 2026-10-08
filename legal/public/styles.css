@@ -316,6 +316,95 @@ p {
   color: var(--text-primary);
 }
 
+/* On phones the header links move into a menu: a native <details>, like the
+   language menu, so it works without JavaScript. */
+.nav-menu {
+  position: relative;
+  margin-inline-start: -10px;
+}
+
+.nav-menu summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-primary);
+  list-style: none;
+  cursor: pointer;
+}
+
+.nav-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-menu .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.nav-menu .icon-close,
+.nav-menu[open] .icon-menu {
+  display: none;
+}
+
+.nav-menu[open] .icon-close {
+  display: block;
+}
+
+.nav-menu ul {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  width: min(260px, calc(100vw - 2 * var(--gutter)));
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-floating);
+}
+
+.nav-menu ul a {
+  display: flex;
+  align-items: center;
+  padding: 12px 12px;
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav-menu ul a:hover {
+  background: var(--tint);
+}
+
+/* A dot marks the page you're on. */
+.nav-menu ul a[aria-current="page"] {
+  color: var(--primary);
+  font-weight: 650;
+}
+
+.nav-menu ul a[aria-current="page"]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+@media (min-width: 720px) {
+  .nav-menu {
+    display: none;
+  }
+}
+
 /* Six links don't fit on tablets; Terms stays in the footer there. */
 @media (max-width: 959px) {
   .header-links .header-link--wide {

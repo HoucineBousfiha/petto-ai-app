@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Open the menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/help/">Help</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/privacy/" aria-current="page">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -150,7 +167,7 @@
 <section id="about">
 <h2>1. About this policy</h2>
 <p>This policy explains how Houcine Bousfiha, an individual developer based in Morocco ("PETTO", "we", "us"), collects, uses and shares personal information when you use the PETTO app for iPhone and Android and our website at www.petto.workers.dev.</p>
-<p>We are responsible for this information as its data controller. You can reach us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Please read this policy together with our <a href="/terms/">Terms of Service</a>.</p>
+<p>We are responsible for this information as its data controller. You can reach us at <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Please read this policy together with our <a href="/terms/">Terms of Service</a>.</p>
 </section>
 <section id="summary">
 <h2>2. The short version</h2>
@@ -232,7 +249,7 @@
 <section id="photos">
 <h2>8. Photos</h2>
 <p>Pet photos are stored with our image-hosting provider, <strong>ImageKit</strong>, and shown in the app through a web address. These addresses are long and hard to guess, but they are not secret: <strong>anyone who has a photo's address can open it.</strong> Your profile picture from Apple or Google is copied to the same provider, and so are the photos you attach to assistant messages or add so PETTO can describe your pet.</p>
-<p>When you replace or remove a pet's photo, the old file is deleted. When you delete a pet or your account, or clear a conversation, the photos concerned disappear from the app, but the photo files kept by our image-hosting provider aren't yet deleted automatically. To have them removed, write to us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Screenshots you attach to issue reports go to our error-monitoring provider (Section 3).</p>
+<p>When you replace or remove a pet's photo, the old file is deleted. When you delete a pet or your account, or clear a conversation, the photos concerned disappear from the app, but the photo files kept by our image-hosting provider aren't yet deleted automatically. To have them removed, write to us at <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Screenshots you attach to issue reports go to our error-monitoring provider (Section 3).</p>
 </section>
 <section id="sharing">
 <h2>9. Who we share information with</h2>
@@ -280,7 +297,7 @@
 <li>see a plain-language summary of what PETTO keeps, and reach these controls, in the <strong>Privacy Center</strong> (in the menu); and</li>
 <li>sign out.</li>
 </ul>
-<p><strong>By contacting us</strong> at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>, you can ask us to give you a copy of your information, correct it, delete it, or object to or restrict how we use it. You can also send this request from the app's Privacy Center. We'll reply within 30 days, and may need to confirm that the request comes from you. PETTO doesn't have an in-app download feature, so we'll send copies by email, in a common format such as PDF or JSON.</p>
+<p><strong>By contacting us</strong> at <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>, you can ask us to give you a copy of your information, correct it, delete it, or object to or restrict how we use it. You can also send this request from the app's Privacy Center. We'll reply within 30 days, and may need to confirm that the request comes from you. PETTO doesn't have an in-app download feature, so we'll send copies by email, in a common format such as PDF or JSON.</p>
 <p>Depending on where you live, you may also have the right to data portability, and to complain to your local data-protection authority.</p>
 </section>
 <section id="children">
@@ -302,7 +319,7 @@
 </section>
 <section id="contact">
 <h2>17. Contact us</h2>
-<p>Houcine Bousfiha, Casablanca 20000, Morocco. Email: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha, Casablanca 20000, Morocco. Email: <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>You can also reach us in the app: Menu, then Report App Issue.</p>
 </section>
         </article>

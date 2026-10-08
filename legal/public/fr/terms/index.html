@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Ouvrir le menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/fr/#features">Fonctionnalités</a></li>
+            <li><a href="/fr/about/">À propos</a></li>
+            <li><a href="/fr/help/">Aide</a></li>
+            <li><a href="/fr/contact/">Contact</a></li>
+            <li><a href="/fr/privacy/">Confidentialité</a></li>
+            <li><a href="/fr/terms/" aria-current="page">Conditions</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -194,7 +211,7 @@
 <ul>
 <li><strong>Connexion.</strong> Vous vous connectez à PETTO avec votre compte Apple ou votre compte Google. Nous faisons appel à un prestataire d'authentification pour gérer la connexion, et nous ne recevons jamais votre mot de passe Apple ou Google. Lors de la connexion, nous recevons des informations de base de ce compte, comme votre nom, votre adresse e-mail et votre photo de profil, comme décrit dans notre Politique de confidentialité.</li>
 <li><strong>Une personne, un compte.</strong> Votre compte est personnel. Ne le partagez pas, ne laissez personne d'autre l'utiliser et ne le cédez pas.</li>
-<li><strong>Sécurité.</strong> Vous êtes responsable de ce qui se passe sur votre compte, ainsi que de la sécurité de votre appareil et de votre compte Apple ou Google. Prévenez-nous dès que possible à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a> si vous pensez que quelqu'un a utilisé votre compte sans votre autorisation.</li>
+<li><strong>Sécurité.</strong> Vous êtes responsable de ce qui se passe sur votre compte, ainsi que de la sécurité de votre appareil et de votre compte Apple ou Google. Prévenez-nous dès que possible à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a> si vous pensez que quelqu'un a utilisé votre compte sans votre autorisation.</li>
 <li><strong>Comptes Apple et Google.</strong> Votre compte Apple ou Google est régi par les conditions d'Apple ou de Google, et non par les nôtres.</li>
 </ul>
 </section>
@@ -309,7 +326,7 @@
 <section id="disputes">
 <h2>17. Droit applicable et litiges</h2>
 <ul>
-<li><strong>Parlez-nous d'abord.</strong> En cas de problème avec le Service, contactez-nous à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. La plupart des questions se règlent rapidement. Nous nous efforcerons tous deux, de bonne foi, de résoudre tout litige à l'amiable pendant 30 jours avant de saisir un tribunal.</li>
+<li><strong>Parlez-nous d'abord.</strong> En cas de problème avec le Service, contactez-nous à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. La plupart des questions se règlent rapidement. Nous nous efforcerons tous deux, de bonne foi, de résoudre tout litige à l'amiable pendant 30 jours avant de saisir un tribunal.</li>
 <li><strong>Droit applicable.</strong> Ces Conditions sont régies par le droit marocain, sans égard à ses règles de conflit de lois.</li>
 <li><strong>Tribunaux.</strong> Les tribunaux compétents du Maroc connaissent des litiges relatifs à ces Conditions ou au Service.</li>
 <li><strong>Vos droits en tant que consommateur.</strong> Si vous utilisez le Service en tant que consommateur, vous conservez la protection que vous accordent les lois impératives de votre pays de résidence et, lorsque ces lois le permettent, vous pouvez saisir les tribunaux de votre lieu de résidence.</li>
@@ -347,7 +364,7 @@
 </section>
 <section id="contact">
 <h2>21. Nous contacter</h2>
-<p>Houcine Bousfiha, Casablanca 20000, Maroc. E-mail : <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha, Casablanca 20000, Maroc. E-mail : <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>Pour signaler un problème avec l'application, vous pouvez aussi utiliser Menu, puis Signaler un problème, dans PETTO.</p>
 </section>
         </article>

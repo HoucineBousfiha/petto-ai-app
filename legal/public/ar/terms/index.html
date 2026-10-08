@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="فتح القائمة">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="القائمة">
+            <ul>
+            <li><a href="/ar/#features">المزايا</a></li>
+            <li><a href="/ar/about/">من نحن</a></li>
+            <li><a href="/ar/help/">المساعدة</a></li>
+            <li><a href="/ar/contact/">تواصل معنا</a></li>
+            <li><a href="/ar/privacy/">الخصوصية</a></li>
+            <li><a href="/ar/terms/" aria-current="page">الشروط</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -194,7 +211,7 @@
 <ul>
 <li><strong>تسجيل الدخول.</strong> تسجّل الدخول إلى PETTO بحسابك على Apple أو Google. ونستعين بمزوّد خدمة مصادقة لإدارة تسجيل الدخول، ولا نتلقّى أبدًا كلمة مرور حسابك على Apple أو Google. وعند تسجيل الدخول نتلقّى معلومات أساسية من ذلك الحساب، مثل اسمك وبريدك الإلكتروني وصورة ملفك الشخصي، على النحو الموضّح في سياسة الخصوصية.</li>
 <li><strong>حساب واحد لكل شخص.</strong> حسابك خاص بك، فلا تشاركه مع أحد، ولا تسمح لغيرك باستخدامه، ولا تنقله إلى غيرك.</li>
-<li><strong>الأمان.</strong> أنت مسؤول عمّا يجري من خلال حسابك، وعن الحفاظ على أمان جهازك وحسابك على Apple أو Google. وأبلغنا في أقرب وقت على <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a> إذا اعتقدت أن أحدًا استخدم حسابك دون إذنك.</li>
+<li><strong>الأمان.</strong> أنت مسؤول عمّا يجري من خلال حسابك، وعن الحفاظ على أمان جهازك وحسابك على Apple أو Google. وأبلغنا في أقرب وقت على <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a> إذا اعتقدت أن أحدًا استخدم حسابك دون إذنك.</li>
 <li><strong>حسابات Apple وGoogle.</strong> يخضع حسابك على Apple أو Google لشروط Apple أو Google، لا لشروطنا.</li>
 </ul>
 </section>
@@ -309,7 +326,7 @@
 <section id="disputes">
 <h2>17. القانون الواجب التطبيق والنزاعات</h2>
 <ul>
-<li><strong>تحدّث إلينا أولًا.</strong> إذا واجهتك مشكلة في الخدمة، فتواصل معنا على <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>، فمعظم المشكلات تُحلّ سريعًا. وسيسعى كلانا بحسن نية إلى حلّ أي نزاع وديًا خلال 30 يومًا قبل اللجوء إلى القضاء.</li>
+<li><strong>تحدّث إلينا أولًا.</strong> إذا واجهتك مشكلة في الخدمة، فتواصل معنا على <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>، فمعظم المشكلات تُحلّ سريعًا. وسيسعى كلانا بحسن نية إلى حلّ أي نزاع وديًا خلال 30 يومًا قبل اللجوء إلى القضاء.</li>
 <li><strong>القانون الواجب التطبيق.</strong> تخضع هذه الشروط لقوانين المملكة المغربية، بصرف النظر عن قواعد تنازع القوانين فيها.</li>
 <li><strong>المحاكم.</strong> تختص المحاكم المغربية المختصة بالنظر في النزاعات المتعلقة بهذه الشروط أو بالخدمة.</li>
 <li><strong>حقوقك بصفتك مستهلكًا.</strong> إذا كنت تستخدم الخدمة بصفتك مستهلكًا، فإنك تحتفظ بالحماية التي تكفلها لك القوانين الإلزامية في بلد إقامتك، ويجوز لك، متى سمحت تلك القوانين، رفع دعواك أمام محاكم مكان إقامتك.</li>
@@ -347,7 +364,7 @@
 </section>
 <section id="contact">
 <h2>21. تواصل معنا</h2>
-<p>Houcine Bousfiha، الدار البيضاء 20000، المغرب. البريد الإلكتروني: <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha، الدار البيضاء 20000، المغرب. البريد الإلكتروني: <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>وللإبلاغ عن مشكلة في التطبيق، يمكنك أيضًا الانتقال في PETTO إلى «القائمة» ثم «الإبلاغ عن مشكلة في التطبيق».</p>
 </section>
         </article>

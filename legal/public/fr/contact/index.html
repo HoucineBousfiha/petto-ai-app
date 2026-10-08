@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -92,6 +93,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Ouvrir le menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/fr/#features">Fonctionnalités</a></li>
+            <li><a href="/fr/about/">À propos</a></li>
+            <li><a href="/fr/help/">Aide</a></li>
+            <li><a href="/fr/contact/" aria-current="page">Contact</a></li>
+            <li><a href="/fr/privacy/">Confidentialité</a></li>
+            <li><a href="/fr/terms/">Conditions</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -106,8 +123,8 @@
             <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
             <h2 id="write-title">Écrivez-nous</h2>
             <p>Envoyez-nous un e-mail et nous vous répondrons dès que possible, en français, en anglais ou en arabe.</p>
-            <a class="button" href="mailto:bousfihahoucine9@gmail.com?subject=PETTO%20%3A%20question"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Nous écrire</a>
-            <p class="contact-email">bousfihahoucine9@gmail.com</p>
+            <a class="button" href="mailto:petto.ai.contact@gmail.com?subject=PETTO%20%3A%20question"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Nous écrire</a>
+            <p class="contact-email">petto.ai.contact@gmail.com</p>
           </section>
 
           <section aria-labelledby="ways-title">
@@ -133,7 +150,7 @@
                 <div>
                   <h3>Confidentialité et données</h3>
                   <p>Pour obtenir une copie de vos données, les corriger ou les supprimer, ou pour toute question de confidentialité, écrivez-nous avec l'objet « Demande de confidentialité ». Dans l'application, le <strong>Centre de confidentialité</strong>, accessible depuis le menu, montre ce que PETTO conserve et où le gérer.</p>
-                  <p class="contact-links"><a href="mailto:bousfihahoucine9@gmail.com?subject=PETTO%20%3A%20demande%20de%20confidentialit%C3%A9">Envoyer une demande</a><a href="/fr/privacy/">Lire la politique de confidentialité</a></p>
+                  <p class="contact-links"><a href="mailto:petto.ai.contact@gmail.com?subject=PETTO%20%3A%20demande%20de%20confidentialit%C3%A9">Envoyer une demande</a><a href="/fr/privacy/">Lire la politique de confidentialité</a></p>
                 </div>
               </li>
               <li>

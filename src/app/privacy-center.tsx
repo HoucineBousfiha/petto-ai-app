@@ -19,7 +19,7 @@ import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 /** Where privacy requests go; the same address as the privacy policy's. */
-const PRIVACY_EMAIL = "bousfihahoucine9@gmail.com";
+const PRIVACY_EMAIL = "petto.ai.contact@gmail.com";
 
 /** Opens the mail app with a privacy request ready to write, or says where to write if there's none. */
 function sendPrivacyRequest() {
