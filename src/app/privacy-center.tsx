@@ -19,7 +19,7 @@ import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
 /** Where privacy requests go; the same address as the privacy policy's. */
-const PRIVACY_EMAIL = "bousfihahoucine9@gmail.com";
+const PRIVACY_EMAIL = "petto.ai.contact@gmail.com";
 
 /** Opens the mail app with a privacy request ready to write, or says where to write if there's none. */
 function sendPrivacyRequest() {
@@ -96,6 +96,8 @@ export default function PrivacyCenterScreen() {
             <RowDivider />
             <InfoRow icon="calendar-check-outline" title={p.keepCare} body={p.keepCareBody} />
             <RowDivider />
+            <InfoRow icon="chat-processing-outline" title={p.keepChats} body={p.keepChatsBody} />
+            <RowDivider />
             <InfoRow icon="cellphone" title={p.keepDevice} body={p.keepDeviceBody} />
             <RowDivider />
             <InfoRow icon="bug-outline" title={p.keepDiagnostics} body={p.keepDiagnosticsBody} />
@@ -104,6 +106,8 @@ export default function PrivacyCenterScreen() {
           <SectionLabel>{p.aiSection}</SectionLabel>
           <Card>
             <InfoRow icon="robot-outline" title={p.aiTitle} body={p.aiBody} />
+            <RowDivider />
+            <InfoRow icon="microphone-outline" title={p.aiVoice} body={p.aiVoiceBody} />
             <View className="mb-3 mt-1 flex-row items-center gap-2 rounded-[14px] bg-tip px-3 py-2.5">
               <MaterialCommunityIcons name="lightbulb-outline" size={18} color={colors.tipIcon} />
               <Text className="flex-1 text-caption text-text-secondary">{p.aiTip}</Text>
@@ -124,6 +128,13 @@ export default function PrivacyCenterScreen() {
               title={p.controlPets}
               hint={p.controlPetsHint}
               href="/pets"
+            />
+            <RowDivider />
+            <ControlRow
+              icon="chat-remove-outline"
+              title={p.controlChats}
+              hint={p.controlChatsHint}
+              onPress={() => router.push("/(tabs)/assistant" as never)}
             />
             <RowDivider />
             <ControlRow

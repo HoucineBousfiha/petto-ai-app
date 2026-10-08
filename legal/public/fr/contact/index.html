@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -69,10 +70,11 @@
         </a>
         <nav class="header-links" aria-label="Principal">
           <a href="/fr/#features">Fonctionnalités</a>
+          <a href="/fr/about/">À propos</a>
           <a href="/fr/help/">Aide</a>
           <a href="/fr/contact/" aria-current="page">Contact</a>
           <a href="/fr/privacy/">Confidentialité</a>
-          <a href="/fr/terms/">Conditions</a>
+          <a class="header-link--wide" href="/fr/terms/">Conditions</a>
         </nav>
         <details class="lang-menu">
           <summary aria-label="Langue: Français">
@@ -91,13 +93,29 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Ouvrir le menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/fr/#features">Fonctionnalités</a></li>
+            <li><a href="/fr/about/">À propos</a></li>
+            <li><a href="/fr/help/">Aide</a></li>
+            <li><a href="/fr/contact/" aria-current="page">Contact</a></li>
+            <li><a href="/fr/privacy/">Confidentialité</a></li>
+            <li><a href="/fr/terms/">Conditions</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Nous contacter</h1>
-        <p class="doc-lead">Une question, une idée ou un problème avec l'application ? Écrivez-nous, nous lisons chaque message.</p>
+        <p class="doc-lead">Une question, une idée ou un problème avec l'application ? Écrivez-nous, nous lisons chaque message.</p>
       </header>
       <div class="contact-page">
         <div class="contact-main">
@@ -105,8 +123,8 @@
             <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
             <h2 id="write-title">Écrivez-nous</h2>
             <p>Envoyez-nous un e-mail et nous vous répondrons dès que possible, en français, en anglais ou en arabe.</p>
-            <a class="button" href="mailto:bousfihahoucine9@gmail.com?subject=PETTO%20%3A%20question"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Nous écrire</a>
-            <p class="contact-email">bousfihahoucine9@gmail.com</p>
+            <a class="button" href="mailto:petto.ai.contact@gmail.com?subject=PETTO%20%3A%20question"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Nous écrire</a>
+            <p class="contact-email">petto.ai.contact@gmail.com</p>
           </section>
 
           <section aria-labelledby="ways-title">
@@ -120,19 +138,35 @@
                 </div>
               </li>
               <li>
+                <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#phone" /></svg></span>
+                <div>
+                  <h3>Par téléphone</h3>
+                  <p>Vous pouvez aussi nous joindre par téléphone. Pour la plupart des questions, l'e-mail reste le plus rapide et permet d'envoyer des captures d'écran.</p>
+                  <p class="contact-links"><a href="tel:+212642061072"><bdi dir="ltr">+212 6 42 06 10 72</bdi></a></p>
+                </div>
+              </li>
+              <li>
                 <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield" /></svg></span>
                 <div>
                   <h3>Confidentialité et données</h3>
-                  <p>Pour obtenir une copie de vos données, les corriger ou les supprimer, ou pour toute question de confidentialité, écrivez-nous avec l'objet « Demande de confidentialité ».</p>
-                  <p class="contact-links"><a href="mailto:bousfihahoucine9@gmail.com?subject=PETTO%20%3A%20demande%20de%20confidentialit%C3%A9">Envoyer une demande</a><a href="/fr/privacy/">Lire la politique de confidentialité</a></p>
+                  <p>Pour obtenir une copie de vos données, les corriger ou les supprimer, ou pour toute question de confidentialité, écrivez-nous avec l'objet « Demande de confidentialité ». Dans l'application, le <strong>Centre de confidentialité</strong>, accessible depuis le menu, montre ce que PETTO conserve et où le gérer.</p>
+                  <p class="contact-links"><a href="mailto:petto.ai.contact@gmail.com?subject=PETTO%20%3A%20demande%20de%20confidentialit%C3%A9">Envoyer une demande</a><a href="/fr/privacy/">Lire la politique de confidentialité</a></p>
                 </div>
               </li>
               <li>
                 <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#list" /></svg></span>
                 <div>
                   <h3>Réponses rapides</h3>
-                  <p>Votre réponse se trouve peut-être dans nos questions fréquentes : rappels, ajout d'un animal, suppression du compte, etc.</p>
-                  <p class="contact-links"><a href="/fr/help/">Voir les questions fréquentes</a></p>
+                  <p>Votre réponse se trouve peut-être dans notre Centre d'aide : ajout d'un animal, rappels, assistant, vos données, etc.</p>
+                  <p class="contact-links"><a href="/fr/help/">Ouvrir le Centre d'aide</a></p>
+                </div>
+              </li>
+              <li>
+                <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart" /></svg></span>
+                <div>
+                  <h3>Qui fait PETTO</h3>
+                  <p>PETTO est créé par Houcine Bousfiha, développeur indépendant basé à Casablanca, au Maroc.</p>
+                  <p class="contact-links"><a href="/fr/about/#team">Découvrir l'équipe</a></p>
                 </div>
               </li>
             </ul>
@@ -166,7 +200,8 @@
             <p>Sachez ce dont votre animal a besoin aujourd'hui.</p>
           </div>
           <ul class="footer-links">
-            <li><a href="/fr/help/">Aide et contact</a></li>
+            <li><a href="/fr/about/">À propos de PETTO</a></li>
+            <li><a href="/fr/help/">Centre d'aide</a></li>
             <li><a href="/fr/contact/" aria-current="page">Nous contacter</a></li>
             <li><a href="/fr/privacy/">Politique de confidentialité</a></li>
             <li><a href="/fr/terms/">Conditions d'utilisation</a></li>

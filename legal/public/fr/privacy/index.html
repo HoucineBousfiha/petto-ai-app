@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -69,10 +70,11 @@
         </a>
         <nav class="header-links" aria-label="Principal">
           <a href="/fr/#features">Fonctionnalités</a>
+          <a href="/fr/about/">À propos</a>
           <a href="/fr/help/">Aide</a>
           <a href="/fr/contact/">Contact</a>
           <a href="/fr/privacy/" aria-current="page">Confidentialité</a>
-          <a href="/fr/terms/">Conditions</a>
+          <a class="header-link--wide" href="/fr/terms/">Conditions</a>
         </nav>
         <details class="lang-menu">
           <summary aria-label="Langue: Français">
@@ -91,13 +93,29 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Ouvrir le menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/fr/#features">Fonctionnalités</a></li>
+            <li><a href="/fr/about/">À propos</a></li>
+            <li><a href="/fr/help/">Aide</a></li>
+            <li><a href="/fr/contact/">Contact</a></li>
+            <li><a href="/fr/privacy/" aria-current="page">Confidentialité</a></li>
+            <li><a href="/fr/terms/">Conditions</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Politique de confidentialité</h1>
-        <p class="doc-meta">Date d'entrée en vigueur : 6 octobre 2026 · Dernière mise à jour : 6 octobre 2026</p>
+        <p class="doc-meta">Date d'entrée en vigueur : 6 octobre 2026 · Dernière mise à jour : 7 octobre 2026</p>
         <p class="doc-note">Brouillon. Ce texte peut encore évoluer avant le lancement de PETTO.</p>
       </header>
       <div class="doc-grid">
@@ -149,16 +167,16 @@
 <section id="about">
 <h2>1. À propos de cette politique</h2>
 <p>Cette politique explique comment Houcine Bousfiha, développeur indépendant basé au Maroc (« PETTO », « nous »), collecte, utilise et partage vos données personnelles lorsque vous utilisez l'application PETTO pour iPhone et Android et notre site www.petto.workers.dev.</p>
-<p>Nous sommes responsables de ces données en tant que responsable du traitement. Vous pouvez nous joindre à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Nous vous invitons à lire cette politique avec nos <a href="/fr/terms/">Conditions d'utilisation</a>.</p>
+<p>Nous sommes responsables de ces données en tant que responsable du traitement. Vous pouvez nous joindre à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Nous vous invitons à lire cette politique avec nos <a href="/fr/terms/">Conditions d'utilisation</a>.</p>
 </section>
 <section id="summary">
 <h2>2. En bref</h2>
 <ul>
-<li>Nous collectons ce que vous nous fournissez (les informations de votre compte Apple ou Google, ainsi que les profils, photos et routines de soins de vos animaux) et certaines informations sur votre appareil et de diagnostic.</li>
-<li>Nous les utilisons pour faire fonctionner PETTO : programmer les soins de vos animaux, envoyer les rappels, faire fonctionner les fonctionnalités d'IA et corriger les problèmes.</li>
+<li>Nous collectons ce que vous nous fournissez (les informations de votre compte Apple ou Google ; les profils, photos et routines de soins de vos animaux ; et vos conversations avec l'assistant PETTO) et certaines informations sur votre appareil et de diagnostic.</li>
+<li>Nous les utilisons pour faire fonctionner PETTO : programmer les soins de vos animaux, envoyer les rappels, faire fonctionner les fonctionnalités d'IA, dont l'assistant, et corriger les problèmes.</li>
 <li>Une partie est traitée par des prestataires qui gèrent certaines parties de PETTO pour notre compte, dont un prestataire d'IA. La plupart sont basés aux États-Unis.</li>
 <li>Nous ne vendons pas vos données et ne les utilisons pas à des fins publicitaires.</li>
-<li>Vous pouvez modifier ou supprimer les informations de vos animaux, et supprimer votre compte, dans l'application.</li>
+<li>Dans l'application, vous pouvez modifier ou supprimer les informations de vos animaux, effacer vos conversations et supprimer votre compte, et retrouver un résumé clair dans le Centre de confidentialité.</li>
 </ul>
 </section>
 <section id="collect">
@@ -168,11 +186,15 @@
 <h3>Vos animaux</h3>
 <ul>
 <li><strong>Profils :</strong> tout ce que vous ajoutez sur chaque animal, comme son nom, son espèce, sa race, sa date de naissance, son sexe, son poids, son niveau d'activité, son alimentation, ses allergies et vos notes, ainsi qu'un court résumé rédigé par PETTO.</li>
-<li><strong>Descriptions :</strong> si vous ajoutez un animal en le décrivant, le texte que vous écrivez (500 caractères maximum). Si vous utilisez le formulaire, vos réponses aux questions sur sa routine, comme les heures de repas ou le nom d'un médicament.</li>
-<li><strong>Photos :</strong> les photos de vos animaux que vous prenez ou choisissez dans votre photothèque.</li>
+<li><strong>Descriptions :</strong> si vous ajoutez un animal en le décrivant, le texte que vous écrivez ou dictez (500 caractères maximum). Si vous utilisez le formulaire, vos réponses aux questions sur sa routine, comme les heures de repas ou le nom d'un médicament.</li>
+<li><strong>Photos :</strong> les photos de vos animaux que vous prenez ou choisissez dans votre photothèque, y compris celle que vous ajoutez pour que PETTO décrive votre animal.</li>
 </ul>
 <h3>Les soins de vos animaux</h3>
 <p>Les activités de soin que vous ou PETTO programmez (titres, horaires, fréquence de répétition, réglages des rappels) et ce qu'il en advient : faites, passées, reportées, reprogrammées ou manquées, avec vos éventuelles notes.</p>
+<h3>Conversations avec l'assistant</h3>
+<p>Lorsque vous discutez d'un animal avec l'assistant PETTO, nous conservons vos messages, les photos que vous y joignez, les réponses de l'assistant et les activités de soin qu'il vous propose. Nous conservons aussi le nombre de messages que vous envoyez chaque jour, pour appliquer la limite quotidienne.</p>
+<h3>Saisie vocale</h3>
+<p>Lorsque vous touchez le micro, pour décrire un animal ou parler à l'assistant, le service de reconnaissance vocale de votre téléphone transforme vos paroles en texte. Selon votre téléphone et ses réglages, cela se fait sur l'appareil ou via le service vocal d'Apple ou de Google, selon leurs propres règles de confidentialité. PETTO ne reçoit que le texte obtenu, jamais l'enregistrement.</p>
 <h3>Votre appareil et vos réglages</h3>
 <ul>
 <li><strong>Pour les rappels :</strong> un jeton de notification pour votre appareil, le type et le modèle de votre appareil (par exemple « iPhone 15 Pro »), votre fuseau horaire, la langue de l'application et la date de dernière utilisation de l'appareil avec PETTO.</li>
@@ -184,7 +206,7 @@
 <p>Pour repérer et corriger les problèmes, l'application envoie automatiquement des informations techniques à notre prestataire de suivi des erreurs : rapports d'erreurs et de plantages, mesures de performance, informations sur votre appareil et son système d'exploitation, version de l'application, adresse IP, historique de vos dernières actions dans l'application, ainsi que votre identifiant de compte, votre nom et votre adresse e-mail, afin de savoir quel compte un problème a concerné.</p>
 <p>L'application enregistre aussi une <strong>relecture de session</strong> pour environ 1 session sur 10, ainsi que pour la dernière minute précédant toute erreur. Une relecture est une reconstitution, sous forme de vidéo, des écrans que vous avez utilisés, dans laquelle tous les textes, images et dessins sont masqués : votre nom, les informations de vos animaux et vos photos n'y sont donc pas visibles.</p>
 <h3>Ce que nous ne collectons pas</h3>
-<p>PETTO n'accède ni à votre position (nous utilisons seulement le nom de votre fuseau horaire, comme « Europe/Paris »), ni à vos contacts, ni à votre micro, et ne collecte ni identifiant publicitaire ni information de paiement.</p>
+<p>PETTO n'accède ni à votre position (nous utilisons seulement le nom de votre fuseau horaire, comme « Europe/Paris »), ni à vos contacts, et ne collecte ni identifiant publicitaire ni information de paiement. Il n'utilise le micro que pendant que vous dictez, et n'enregistre ni ne conserve jamais l'audio.</p>
 </section>
 <section id="use">
 <h2>4. Comment nous utilisons vos données</h2>
@@ -192,7 +214,7 @@
 <ul>
 <li><strong>fournir PETTO :</strong> gérer votre compte ; enregistrer et afficher les profils, photos, routines et historiques de vos animaux ; programmer les activités dans votre fuseau horaire ; et rédiger les rappels et résultats de l'IA dans votre langue ;</li>
 <li><strong>envoyer des rappels</strong> pour les activités de vos animaux, y compris les rappels anticipés que vous avez choisis ;</li>
-<li><strong>faire fonctionner les fonctionnalités d'IA</strong> décrites à l'article 6 ;</li>
+<li><strong>faire fonctionner les fonctionnalités d'IA</strong>, dont l'assistant, décrites à l'article 6 ;</li>
 <li><strong>vous aider et corriger les problèmes</strong>, grâce aux signalements et au diagnostic ;</li>
 <li><strong>assurer la sécurité de PETTO</strong>, par exemple en vérifiant que chaque requête provient d'un utilisateur connecté et n'accède qu'à ses propres données, et pour prévenir les abus ;</li>
 <li><strong>respecter nos obligations légales</strong> et faire appliquer nos Conditions si nécessaire.</li>
@@ -205,13 +227,15 @@
 </section>
 <section id="ai">
 <h2>6. L'IA de PETTO et vos données</h2>
-<p>PETTO fait appel à un prestataire d'IA, <strong>Anthropic</strong> (l'éditeur de Claude), pour deux fonctionnalités :</p>
+<p>PETTO fait appel à un prestataire d'IA, <strong>Anthropic</strong> (l'éditeur de Claude), pour les fonctionnalités suivantes :</p>
 <ul>
-<li><strong>Transformer une description en profil.</strong> Lorsque vous décrivez votre animal, nous envoyons votre description et la langue de l'application au prestataire d'IA, qui renvoie les informations du profil et un court résumé.</li>
+<li><strong>Transformer une description en profil.</strong> Lorsque vous décrivez votre animal, nous envoyons votre description et la langue de l'application au prestataire d'IA, qui renvoie les informations du profil et un court résumé. Si vous avez dicté votre description, nous envoyons le texte produit par votre téléphone, que l'IA remet en forme.</li>
+<li><strong>Décrire un animal à partir d'une photo.</strong> Si vous ajoutez une photo en décrivant votre animal, nous envoyons la photo et ce que vous avez déjà écrit, et l'IA décrit l'animal qu'elle voit (ou vous indique qu'elle n'en voit pas). Vous pouvez modifier le résultat avant de l'utiliser.</li>
 <li><strong>Suggérer une première routine.</strong> Lorsque vous ajoutez un animal, nous envoyons les informations de son profil, ainsi que votre description ou vos réponses sur sa routine si vous les avez fournies, afin de suggérer des activités de soin. Si vous avez décrit votre animal ou répondu aux questions sur sa routine, les activités suggérées sont ajoutées immédiatement à son programme de soins. Vous pouvez les modifier ou les supprimer à tout moment.</li>
+<li><strong>L'assistant PETTO.</strong> Lorsque vous envoyez un message, nous l'envoyons au prestataire d'IA avec votre conversation récente sur cet animal (y compris vos dernières photos), son profil, son programme et son historique de soins récent, votre fuseau horaire et la langue de l'application, afin que la réponse soit adaptée à votre animal. Lorsque l'assistant propose des activités de soin, rien n'est ajouté aux soins de votre animal tant que vous ne touchez pas pour l'ajouter.</li>
 </ul>
-<p>Nous conservons votre description et le résultat de l'IA avec votre compte, ainsi que les informations de profil et les activités que vous gardez. Nous n'utilisons pas vos données pour entraîner des modèles d'IA. Le prestataire d'IA les traite pour fournir ces fonctionnalités, dans le cadre de son contrat avec nous. En vertu des <a href="https://www.anthropic.com/legal/commercial-terms">conditions commerciales d'Anthropic</a>, Anthropic ne peut pas entraîner ses modèles sur les données que nous lui envoyons.</p>
-<p>Merci de ne pas inclure d'informations sensibles sur vous-même ou sur d'autres personnes dans les descriptions : PETTO n'a besoin d'en savoir que sur votre animal.</p>
+<p>Nous conservons vos descriptions, vos conversations avec l'assistant et les résultats de l'IA avec votre compte, ainsi que les informations de profil et les activités que vous gardez. Vous pouvez effacer une conversation à tout moment. Nous n'utilisons pas vos données pour entraîner des modèles d'IA. Le prestataire d'IA les traite pour fournir ces fonctionnalités, dans le cadre de son contrat avec nous. En vertu des <a href="https://www.anthropic.com/legal/commercial-terms">conditions commerciales d'Anthropic</a>, Anthropic ne peut pas entraîner ses modèles sur les données que nous lui envoyons.</p>
+<p>Merci de ne pas inclure d'informations sensibles sur vous-même ou sur d'autres personnes dans les descriptions, les messages ou les photos : PETTO n'a besoin d'en savoir que sur votre animal.</p>
 </section>
 <section id="notifications">
 <h2>7. Rappels et notifications</h2>
@@ -224,20 +248,20 @@
 </section>
 <section id="photos">
 <h2>8. Photos</h2>
-<p>Les photos de vos animaux sont stockées chez notre prestataire d'hébergement d'images, <strong>ImageKit</strong>, et affichées dans l'application via une adresse web. Ces adresses sont longues et difficiles à deviner, mais elles ne sont pas secrètes : <strong>toute personne qui connaît l'adresse d'une photo peut l'ouvrir.</strong> Votre photo de profil Apple ou Google est copiée chez le même prestataire.</p>
-<p>Lorsque vous remplacez ou retirez la photo d'un animal, l'ancien fichier est supprimé. Lorsque vous supprimez un animal ou votre compte, ses photos disparaissent de l'application, mais les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement. Pour les faire supprimer, écrivez-nous à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Les captures d'écran jointes aux signalements sont envoyées à notre prestataire de suivi des erreurs (article 3).</p>
+<p>Les photos de vos animaux sont stockées chez notre prestataire d'hébergement d'images, <strong>ImageKit</strong>, et affichées dans l'application via une adresse web. Ces adresses sont longues et difficiles à deviner, mais elles ne sont pas secrètes : <strong>toute personne qui connaît l'adresse d'une photo peut l'ouvrir.</strong> Votre photo de profil Apple ou Google est copiée chez le même prestataire, tout comme les photos que vous joignez à vos messages à l'assistant ou que vous ajoutez pour que PETTO décrive votre animal.</p>
+<p>Lorsque vous remplacez ou retirez la photo d'un animal, l'ancien fichier est supprimé. Lorsque vous supprimez un animal ou votre compte, ou effacez une conversation, les photos concernées disparaissent de l'application, mais les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement. Pour les faire supprimer, écrivez-nous à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Les captures d'écran jointes aux signalements sont envoyées à notre prestataire de suivi des erreurs (article 3).</p>
 </section>
 <section id="sharing">
 <h2>9. Avec qui nous partageons vos données</h2>
 <p>Nous ne partageons vos données personnelles qu'avec les prestataires qui nous aident à faire fonctionner PETTO. Ils les traitent pour notre compte et uniquement à cette fin :</p>
 <ul>
 <li><strong>Clerk</strong> (connexion et comptes) : informations de compte et sessions de connexion.</li>
-<li><strong>Neon</strong> (base de données) : données de compte, des animaux, des soins, des appareils et des notifications.</li>
-<li><strong>Inngest</strong> (traitements en arrière-plan pour la synchronisation des comptes, les tâches d'IA et les rappels) : informations de compte, descriptions des animaux et réponses sur leur routine.</li>
-<li><strong>Anthropic</strong> (fonctionnalités d'IA, via ses modèles Claude) : descriptions, informations et réponses sur la routine des animaux.</li>
-<li><strong>ImageKit</strong> (stockage et diffusion des photos) : photos des animaux et photos de profil.</li>
+<li><strong>Neon</strong> (base de données) : données de compte, des animaux, des soins, des conversations, des appareils et des notifications.</li>
+<li><strong>Inngest</strong> (traitements en arrière-plan pour la synchronisation des comptes, les tâches d'IA et les rappels) : informations de compte, descriptions des animaux (écrites ou dictées), photos envoyées pour description, réponses sur leur routine et messages à l'assistant.</li>
+<li><strong>Anthropic</strong> (fonctionnalités d'IA, via ses modèles Claude) : descriptions, informations, photos et réponses sur la routine des animaux, ainsi que les messages à l'assistant, avec les photos jointes et le programme et l'historique de soins de votre animal.</li>
+<li><strong>ImageKit</strong> (stockage et diffusion des photos) : photos des animaux, photos de profil et photos jointes aux messages à l'assistant.</li>
 <li><strong>Expo</strong> (relais des notifications push, et hébergement des serveurs de l'application via EAS Hosting) : jetons de notification, texte des rappels et toutes les données que l'application envoie à nos serveurs.</li>
-<li><strong>Apple et Google</strong> (connexion et envoi des notifications) : comme décrit aux articles 3 et 7.</li>
+<li><strong>Apple et Google</strong> (connexion, envoi des notifications et, selon votre téléphone, reconnaissance vocale) : comme décrit aux articles 3 et 7.</li>
 <li><strong>Sentry</strong> (suivi des erreurs et diagnostic) : diagnostic, relectures de session, signalements, identifiant de compte, nom, adresse e-mail et adresse IP.</li>
 <li><strong>Cloudflare</strong> (hébergement de notre site) : les requêtes vers le site (article 14).</li>
 </ul>
@@ -251,9 +275,11 @@
 <h2>11. Durée de conservation</h2>
 <ul>
 <li><strong>Compte, animaux, photos, routines de soins, historique, descriptions et résultats de l'IA :</strong> tant que vous avez un compte, sauf si vous les supprimez avant.</li>
+<li><strong>Conversations avec l'assistant :</strong> jusqu'à ce que vous les effaciez, supprimiez l'animal ou supprimiez votre compte.</li>
+<li><strong>Nombre quotidien de messages à l'assistant :</strong> tant que vous avez un compte.</li>
 <li><strong>Notifications :</strong> jusqu'à ce que vous les effaciez ou supprimiez votre compte.</li>
 <li><strong>Jetons de notification des appareils :</strong> jusqu'à ce que vous vous déconnectiez sur l'appareil, qu'il n'accepte plus les notifications, ou que vous supprimiez votre compte.</li>
-<li><strong>Lorsque vous supprimez votre compte :</strong> votre compte, ainsi que les données des animaux, des soins, des appareils et des notifications dans notre base de données, sont supprimés automatiquement. Les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement ; écrivez-nous pour les faire supprimer (article 8). Des copies peuvent subsister dans les sauvegardes pendant 30 jours au maximum, dans les journaux des serveurs pendant 30 jours au maximum, et dans les enregistrements de notre prestataire de traitements en arrière-plan pendant 30 jours au maximum.</li>
+<li><strong>Lorsque vous supprimez votre compte :</strong> votre compte, ainsi que les données des animaux, des soins, des conversations, des appareils et des notifications dans notre base de données, sont supprimés automatiquement. Les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement ; écrivez-nous pour les faire supprimer (article 8). Des copies peuvent subsister dans les sauvegardes pendant 30 jours au maximum, dans les journaux des serveurs pendant 30 jours au maximum, et dans les enregistrements de notre prestataire de traitements en arrière-plan pendant 30 jours au maximum.</li>
 <li><strong>Diagnostic, relectures de session et signalements :</strong> conservés par notre prestataire de suivi des erreurs pendant 90 jours au maximum.</li>
 </ul>
 </section>
@@ -264,12 +290,14 @@
 <li>modifier les informations de vos animaux et votre nom ;</li>
 <li>remplacer ou retirer la photo d'un animal ;</li>
 <li>supprimer un animal et ses informations ;</li>
+<li>effacer votre conversation avec l'assistant pour n'importe quel animal ;</li>
 <li><strong>supprimer votre compte</strong> (Compte, puis Supprimer le compte), ce qui supprime vos données comme décrit à l'article 11 ;</li>
 <li>effacer les notifications et désactiver les rappels de n'importe quelle activité ;</li>
-<li>modifier les autorisations de notifications, d'appareil photo et de photos dans les réglages de votre appareil ;</li>
+<li>modifier les autorisations de notifications, d'appareil photo, de photos, de micro et de reconnaissance vocale dans les réglages de votre appareil ;</li>
+<li>consulter un résumé clair de ce que PETTO conserve, et accéder à ces réglages, dans le <strong>Centre de confidentialité</strong> (dans le menu) ;</li>
 <li>vous déconnecter.</li>
 </ul>
-<p><strong>En nous écrivant</strong> à <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>, vous pouvez nous demander une copie de vos données, leur rectification ou leur suppression, ou vous opposer à leur utilisation ou en demander la limitation. Nous vous répondrons sous 30 jours et pourrons avoir besoin de vérifier que la demande vient bien de vous. PETTO ne propose pas de téléchargement des données dans l'application : nous vous enverrons les copies par e-mail, dans un format courant comme PDF ou JSON.</p>
+<p><strong>En nous écrivant</strong> à <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>, vous pouvez nous demander une copie de vos données, leur rectification ou leur suppression, ou vous opposer à leur utilisation ou en demander la limitation. Vous pouvez aussi envoyer cette demande depuis le Centre de confidentialité de l'application. Nous vous répondrons sous 30 jours et pourrons avoir besoin de vérifier que la demande vient bien de vous. PETTO ne propose pas de téléchargement des données dans l'application : nous vous enverrons les copies par e-mail, dans un format courant comme PDF ou JSON.</p>
 <p>Selon votre lieu de résidence, vous pouvez aussi disposer d'un droit à la portabilité de vos données et du droit d'introduire une réclamation auprès de votre autorité de protection des données.</p>
 </section>
 <section id="children">
@@ -291,7 +319,7 @@
 </section>
 <section id="contact">
 <h2>17. Nous contacter</h2>
-<p>Houcine Bousfiha, Casablanca 20000, Maroc. E-mail : <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>.</p>
+<p>Houcine Bousfiha, Casablanca 20000, Maroc. E-mail : <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>.</p>
 <p>Vous pouvez aussi nous écrire depuis l'application : Menu, puis Signaler un problème.</p>
 </section>
         </article>
@@ -312,7 +340,8 @@
             <p>Sachez ce dont votre animal a besoin aujourd'hui.</p>
           </div>
           <ul class="footer-links">
-            <li><a href="/fr/help/">Aide et contact</a></li>
+            <li><a href="/fr/about/">À propos de PETTO</a></li>
+            <li><a href="/fr/help/">Centre d'aide</a></li>
             <li><a href="/fr/contact/">Nous contacter</a></li>
             <li><a href="/fr/privacy/" aria-current="page">Politique de confidentialité</a></li>
             <li><a href="/fr/terms/">Conditions d'utilisation</a></li>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>About PETTO · PETTO</title>
+    <meta name="description" content="PETTO is a simple app for your pets&#x27; everyday care. Meet the person who makes it." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-64,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <link rel="apple-touch-icon" href="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-180,f-png/app-images/app-logo_fa755bf5b8.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PETTO" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="About PETTO · PETTO" />
+    <meta property="og:description" content="PETTO is a simple app for your pets&#x27; everyday care. Meet the person who makes it." />
+    <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://ik.imagekit.io" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script>
+      // Keeps a light or dark choice made with the theme button (without one, the page follows the
+      // system), and closes the language menu when you click elsewhere or press Escape.
+      (function () {
+        var root = document.documentElement;
+        try {
+          // The app opens pages with ?theme=light|dark, so they match its appearance.
+          var asked = new URLSearchParams(location.search).get("theme");
+          if (asked === "light" || asked === "dark") localStorage.setItem("petto-theme", asked);
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem("petto-theme");
+          if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+        } catch (e) {}
+        document.addEventListener("click", function (event) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
+          });
+          if (!event.target.closest("[data-theme-toggle]")) return;
+          var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          root.dataset.theme = dark ? "light" : "dark";
+          try {
+            localStorage.setItem("petto-theme", root.dataset.theme);
+          } catch (e) {}
+        });
+        document.addEventListener("keydown", function (event) {
+          if (event.key !== "Escape") return;
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            menu.removeAttribute("open");
+            menu.querySelector("summary").focus();
+          });
+        });
+      })();
+    </script>
+    <noscript><style>.theme-toggle { display: none; }</style></noscript>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/" aria-label="PETTO home">
+          <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-38,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-76,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-114,f-auto/website/petto-logo-horizontal.png 3x" width="111" height="38" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-36,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-72,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-108,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="36" height="36" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-52,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-104,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-156,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="42" height="52" alt="" />
+          </picture>
+        </a>
+        <nav class="header-links" aria-label="Main">
+          <a href="/#features">Features</a>
+          <a href="/about/" aria-current="page">About</a>
+          <a href="/help/">Help</a>
+          <a href="/contact/">Contact</a>
+          <a href="/privacy/">Privacy</a>
+          <a class="header-link--wide" href="/terms/">Terms</a>
+        </nav>
+        <details class="lang-menu">
+          <summary aria-label="Language: English">
+            <img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />
+            <span class="lang-name" lang="en">English</span>
+            <span class="lang-short" lang="en">EN</span>
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg>
+          </summary>
+          <ul>
+            <li><a href="/about/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" />English</a></li>
+            <li><a href="/fr/about/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" />Français</a></li>
+            <li><a href="/ar/about/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" />العربية</a></li>
+          </ul>
+        </details>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode">
+          <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+          <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+        </button>
+        <details class="nav-menu">
+          <summary aria-label="Open the menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/about/" aria-current="page">About</a></li>
+            <li><a href="/help/">Help</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            </ul>
+          </nav>
+        </details>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="container about-hero">
+        <div class="split">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#paw" /></svg></span>About PETTO</span>
+            <h1>Made for the people who care for pets every day</h1>
+            <p class="lead">PETTO is a calm, simple app that keeps each pet's meals, medicine, walks, grooming and vet visits in one place, reminds you when they're due, and answers your questions along the way.</p>
+          </div>
+          <div class="about-photo">
+            <img src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-720,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png"
+              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-480,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png 480w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-720,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png 720w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-190,w-942,h-942:w-1000,f-auto,q-80/app-images/onboarding-ready_33866fcc7e.png 1000w"
+              sizes="(min-width: 960px) 540px, 92vw" width="942" height="942" alt="A woman hugging her dog" fetchpriority="high" />
+          </div>
+        </div>
+      </section>
+
+      <section class="container section" aria-labelledby="why-title">
+        <div class="section-intro">
+          <h2 id="why-title">Why PETTO exists</h2>
+            <p>Caring for a pet is made of small things: the morning meal, a pill at night, the walk before work, the vaccine once a year. They're easy to forget when life gets busy, and they usually end up scattered across notes, alarms and memory.</p>
+            <p>PETTO brings them together. Describe your pet in your own words, by typing, speaking or sharing a photo, and PETTO builds its profile and a routine to start from. Then it reminds you at the right time, keeps a history of what was done, and gives you an assistant to ask about your pet's health, food and behaviour.</p>
+        </div>
+        <ul class="about-facts" aria-label="PETTO in a few facts">
+            <li><strong>3</strong><span>languages: English, French and Arabic</span></li>
+            <li><strong>6</strong><span>kinds of care, from meals to vet visits</span></li>
+            <li><strong>20+</strong><span>kinds of pets, and any other you type in</span></li>
+            <li><strong>0</strong><span>ads. PETTO is free to use</span></li>
+        </ul>
+      </section>
+
+      <section class="container section" aria-labelledby="values-title">
+        <div class="section-intro">
+          <h2 id="values-title">What guides us</h2>
+        </div>
+        <ul class="features">
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart" /></svg></span>
+              <h3>Simple and calm</h3>
+              <p>One clear list for today, without clutter, so caring for your pet takes less effort, not more.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield" /></svg></span>
+              <h3>Private by design</h3>
+              <p>Your pets' details are yours. We don't sell your information or use it for advertising. <a href="/privacy/">Read our privacy policy</a>.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sparkle" /></svg></span>
+              <h3>AI that helps, honestly</h3>
+              <p>PETTO's AI fills in profiles, suggests routines and answers questions, and always says when it's time to see a vet.</p>
+            </li>
+            <li>
+              <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#globe" /></svg></span>
+              <h3>Made for everyone</h3>
+              <p>PETTO speaks English, French and Arabic, reads right to left, and looks right in light and dark.</p>
+            </li>
+        </ul>
+      </section>
+
+      <section class="container section" id="team" aria-labelledby="team-title">
+        <div class="section-intro">
+          <h2 id="team-title">The team behind PETTO</h2>
+          <p>PETTO is designed, built and looked after by an independent developer based in Morocco.</p>
+        </div>
+        <article class="team-card" aria-labelledby="team-name">
+          <img class="team-photo" src="https://ik.imagekit.io/4vgfiyqwk/tr:w-400,h-400,f-auto,q-85/website/Houcine%20BOUSFIHA%20-%20Fullstack%20Developper%20That%20love%20animals" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:w-200,h-200,f-auto,q-85/website/Houcine%20BOUSFIHA%20-%20Fullstack%20Developper%20That%20love%20animals 1x, https://ik.imagekit.io/4vgfiyqwk/tr:w-400,h-400,f-auto,q-85/website/Houcine%20BOUSFIHA%20-%20Fullstack%20Developper%20That%20love%20animals 2x, https://ik.imagekit.io/4vgfiyqwk/tr:w-600,h-600,f-auto,q-85/website/Houcine%20BOUSFIHA%20-%20Fullstack%20Developper%20That%20love%20animals 3x" width="200" height="200" alt="Houcine Bousfiha, smiling, in a black T-shirt" loading="lazy" />
+          <div>
+            <h3 id="team-name">Houcine Bousfiha</h3>
+            <p class="team-role">Founder and full-stack developer</p>
+            <p class="team-place"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin" /></svg>Casablanca, Morocco</p>
+            <p class="team-bio">I'm a full-stack developer who loves animals. I created PETTO to make everyday pet care simpler, and I work on every part of it: the design, the mobile app, the servers and the AI.</p>
+            <p class="team-bio">A question, an idea or a partnership in mind? Feel free to get in touch.</p>
+            <ul class="team-links" aria-label="Ways to reach Houcine Bousfiha">
+              <li><a href="mailto:bousfihahoucine9@gmail.com?subject=PETTO"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span><span><small>Email</small><span>bousfihahoucine9@gmail.com</span></span></a></li>
+              <li><a href="https://github.com/HoucineBousfiha" rel="me noopener"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#github" /></svg></span><span><small>GitHub</small><span>HoucineBousfiha</span></span></a></li>
+              <li><a href="https://www.linkedin.com/in/houcine-bousfiha/" rel="me noopener"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#linkedin" /></svg></span><span><small>LinkedIn</small><span>houcine-bousfiha</span></span></a></li>
+              <li><a href="tel:+212642061072"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#phone" /></svg></span><span><small>Phone</small><span><bdi dir="ltr">+212 6 42 06 10 72</bdi></span></span></a></li>
+            </ul>
+          </div>
+        </article>
+      </section>
+
+      <section class="container section" aria-labelledby="get-petto">
+        <div class="cta-card">
+          <div class="cta-copy">
+            <img class="cta-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:w-160,f-auto/app-images/app-logo_fa755bf5b8.png" width="64" height="64" alt="" loading="lazy" />
+            <h2 id="get-petto">Care. Share. Connect.</h2>
+            <p>Make PETTO part of your pet's everyday routine.</p>
+            <div class="badges">
+              <!-- TODO: link to the App Store listing -->
+              <a href="#"><img src="/badges/app-store-en.svg" width="120" height="40" alt="Download on the App Store" /></a>
+              <!-- TODO: link to the Google Play listing -->
+              <a href="#"><img src="/badges/google-play-en.png" width="134" height="40" alt="Get it on Google Play" /></a>
+            </div>
+            <svg class="cta-paw" aria-hidden="true"><use href="/icons.svg#paw" /></svg>
+          </div>
+          <img src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-800,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png"
+            srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-560,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png 560w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-800,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png 800w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-0,y-360,w-941,h-706:w-1100,f-auto,q-80/app-images/onboarding-welcome_e3b089354d.png 1100w"
+            sizes="(min-width: 960px) 540px, 92vw" width="941" height="706" alt="A golden retriever and a tabby cat resting together on a dog bed" loading="lazy" />
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div>
+            <a class="brand" href="/" aria-label="PETTO home">
+              <picture>
+            <source media="(min-width: 960px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:h-44,f-auto/website/petto-logo-horizontal.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:h-88,f-auto/website/petto-logo-horizontal.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:h-132,f-auto/website/petto-logo-horizontal.png 3x" width="129" height="44" />
+            <source media="(min-width: 600px)" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-44,f-auto/app-images/app-logo_fa755bf5b8.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-88,f-auto/app-images/app-logo_fa755bf5b8.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-128,y-128,w-990,h-990:h-132,f-auto/app-images/app-logo_fa755bf5b8.png 3x" width="44" height="44" />
+            <img class="brand-logo" src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png" srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-76,f-auto/app-images/app-logo-text_19322f27bc.png 1x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-152,f-auto/app-images/app-logo-text_19322f27bc.png 2x, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-229,y-143,w-807,h-997:h-228,f-auto/app-images/app-logo-text_19322f27bc.png 3x" width="62" height="76" alt="" loading="lazy" />
+          </picture>
+            </a>
+            <p>Know what your pet needs today.</p>
+          </div>
+          <ul class="footer-links">
+            <li><a href="/about/" aria-current="page">About PETTO</a></li>
+            <li><a href="/help/">Help Center</a></li>
+            <li><a href="/contact/">Contact us</a></li>
+            <li><a href="/privacy/">Privacy policy</a></li>
+            <li><a href="/terms/">Terms of service</a></li>
+          </ul>
+          <ul class="footer-langs" aria-label="Language">
+            <li><a href="/about/" hreflang="en" lang="en" aria-current="true"><img class="flag" src="/flags/us.svg" width="22" height="16" alt="" loading="lazy" />English</a></li>
+            <li><a href="/fr/about/" hreflang="fr" lang="fr"><img class="flag" src="/flags/fr.svg" width="22" height="16" alt="" loading="lazy" />Français</a></li>
+            <li><a href="/ar/about/" hreflang="ar" lang="ar"><img class="flag" src="/flags/sa.svg" width="22" height="16" alt="" loading="lazy" />العربية</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 PETTO</span>
+          <span>PETTO isn't a veterinarian. For health concerns, talk to your vet.</span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

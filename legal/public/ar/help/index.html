@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>المساعدة والتواصل · PETTO</title>
-    <meta name="description" content="إجابات عن الأسئلة الشائعة حول PETTO، وطرق التواصل معنا." />
+    <title>مركز المساعدة · PETTO</title>
+    <meta name="description" content="إجابات عن الأسئلة الشائعة حول PETTO، من إضافة حيوان أليف إلى إدارة بياناتك، وطرق التواصل معنا." />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
@@ -13,8 +13,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PETTO" />
     <meta property="og:locale" content="ar_AR" />
-    <meta property="og:title" content="المساعدة والتواصل · PETTO" />
-    <meta property="og:description" content="إجابات عن الأسئلة الشائعة حول PETTO، وطرق التواصل معنا." />
+    <meta property="og:title" content="مركز المساعدة · PETTO" />
+    <meta property="og:description" content="إجابات عن الأسئلة الشائعة حول PETTO، من إضافة حيوان أليف إلى إدارة بياناتك، وطرق التواصل معنا." />
     <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://ik.imagekit.io" />
@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -69,10 +70,11 @@
         </a>
         <nav class="header-links" aria-label="القائمة الرئيسية">
           <a href="/ar/#features">المزايا</a>
+          <a href="/ar/about/">من نحن</a>
           <a href="/ar/help/" aria-current="page">المساعدة</a>
           <a href="/ar/contact/">تواصل معنا</a>
           <a href="/ar/privacy/">الخصوصية</a>
-          <a href="/ar/terms/">الشروط</a>
+          <a class="header-link--wide" href="/ar/terms/">الشروط</a>
         </nav>
         <details class="lang-menu">
           <summary aria-label="اللغة: العربية">
@@ -91,70 +93,128 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="فتح القائمة">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="القائمة">
+            <ul>
+            <li><a href="/ar/#features">المزايا</a></li>
+            <li><a href="/ar/about/">من نحن</a></li>
+            <li><a href="/ar/help/" aria-current="page">المساعدة</a></li>
+            <li><a href="/ar/contact/">تواصل معنا</a></li>
+            <li><a href="/ar/privacy/">الخصوصية</a></li>
+            <li><a href="/ar/terms/">الشروط</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
     <main id="main" class="container">
       <header class="doc-head">
-        <h1>المساعدة والتواصل</h1>
-        <p class="doc-lead">إجابات عن الأسئلة الشائعة حول PETTO، وطرق التواصل معنا.</p>
+        <h1>مركز المساعدة</h1>
+        <p class="doc-lead">إجابات عن الأسئلة الشائعة حول PETTO، من إضافة حيوان أليف إلى إدارة بياناتك، وطرق التواصل معنا.</p>
       </header>
       <div class="help-grid">
         <section aria-labelledby="faq-title">
           <h2 id="faq-title" class="help-h2">الأسئلة الشائعة</h2>
+          <h3 class="faq-group" id="topic-1">البداية</h3>
           <div class="faq">
-          <details class="faq-item">
-            <summary>ما هو PETTO؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>PETTO تطبيق لأجهزة iPhone وAndroid يجمع الرعاية اليومية لحيواناتك الأليفة في مكان واحد: الوجبات والأدوية والنزهات والنظافة وزيارات الطبيب البيطري، مع تذكيرات في مواعيدها وسجلّ بكل ما أُنجز.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>هل PETTO مجاني؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>نعم. استخدام PETTO مجاني حاليًا، ولا يعرض أي إعلانات.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>ما الحيوانات الأليفة التي يمكنني إضافتها؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>الكلاب والقطط والطيور والأسماك والأرانب والهامستر وخنازير غينيا والسلاحف والثعابين والسحالي والضفادع والببغاوات والنموس والشنشيلة والقنافذ والخيول والخنازير والماعز والدجاج والبط، ويمكنك أيضًا كتابة أي نوع آخر. ويمكنك الاحتفاظ بثلاثة حيوانات أليفة كحدّ أقصى في الوقت نفسه.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>كيف أضيف حيوانًا أليفًا؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>صِف حيوانك ببضع كلمات، فيملأ الذكاء الاصطناعي في PETTO ملفه التعريفي ويقترح روتينًا تبدأ به. أو املأ الاستمارة خطوة بخطوة. ويمكنك تعديل كل شيء لاحقًا.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>كيف تعمل التذكيرات؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>يمكن لكل نشاط أن يذكّرك في موعده، مع تنبيه مبكر اختياري قبله. ويمكنك إيقاف التذكيرات لأي نشاط. ويجب السماح بإشعارات PETTO من إعدادات هاتفك لتصلك.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>لم يصلني تذكير. ما الذي يمكنني التحقق منه؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>تأكّد من السماح بإشعارات PETTO، ومن أن أوضاع التركيز أو عدم الإزعاج أو توفير الطاقة لا تمنعها، ومن اتصال هاتفك بالإنترنت، ومن أنك مسجّل الدخول. وتحتفظ الأنشطة بالمنطقة الزمنية التي أُعدّت فيها، فراجع جدولك إن كنت قد سافرت. ولا يمكن ضمان وصول التذكيرات، فلا تعتمد عليها وحدها في مواعيد الأدوية.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>هل PETTO طبيب بيطري؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>لا. يساعدك PETTO على تنظيم رعاية حيوانك، لكنه لا يقدّم استشارات طبية. ولكل ما يتعلق بصحة حيوانك، استشر طبيبك البيطري.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>كيف يستخدم PETTO الذكاء الاصطناعي؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>عندما تصف حيوانك، يرسل PETTO وصفك إلى مزوّد الذكاء الاصطناعي الذي يتعامل معه، Anthropic (نماذج Claude)، لملء الملف التعريفي واقتراح روتين. ولا يحق لشركة Anthropic تدريب نماذجها على ما يرسله إليها PETTO. لمعرفة المزيد، اقرأ <a href="/ar/privacy/">سياسة الخصوصية</a>.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>كيف أسجّل الدخول؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>بحسابك على Apple أو Google. لا يستخدم PETTO كلمات مرور.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>هل يمكنني تغيير اللغة أو استخدام الوضع الداكن؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>نعم. من الإعدادات، اختر English أو Français أو العربية، واختر المظهر الفاتح أو الداكن أو مظهر النظام.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>كيف أحذف حسابي؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>في التطبيق، افتح «الحساب» واضغط على <strong>«حذف الحساب»</strong>. يؤدي ذلك إلى حذف حسابك ومعلومات حيواناتك نهائيًا. وتوضّح <a href="/ar/privacy/">سياسة الخصوصية</a> ما قد يبقى من بيانات ولأي مدة.</p></div>
-          </details>
+            <details class="faq-item">
+              <summary>ما هو PETTO؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>PETTO تطبيق لأجهزة iPhone وAndroid يجمع الرعاية اليومية لحيواناتك الأليفة في مكان واحد: الوجبات والأدوية والنزهات والنظافة وزيارات الطبيب البيطري. يذكّرك بكل ما حان موعده، ويحفظ سجلًّا بما أُنجز، ويضع بين يديك مساعدًا تسأله عن حيوانك.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>هل PETTO مجاني؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>نعم. استخدام PETTO مجاني حاليًا، ولا يعرض أي إعلانات. وتشمل الخطة المجانية ثلاثة حيوانات أليفة كحدّ أقصى و25 رسالة إلى المساعد يوميًا.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف أسجّل الدخول؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>بحسابك على Apple أو Google. لا يستخدم PETTO كلمات مرور.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>ما الحيوانات الأليفة التي يمكنني إضافتها؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>الكلاب والقطط والطيور والأسماك والأرانب والهامستر وخنازير غينيا والسلاحف والثعابين والسحالي والضفادع والببغاوات والنموس والشنشيلة والقنافذ والخيول والخنازير والماعز والدجاج والبط، ويمكنك أيضًا كتابة أي نوع آخر. ويمكنك الاحتفاظ بثلاثة حيوانات أليفة كحدّ أقصى في الوقت نفسه.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف أضيف حيوانًا أليفًا؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>صِف حيوانك بكلماتك: اكتب وصفه، أو اضغط على الميكروفون وتحدّث، أو أضف صورة فيصف PETTO الحيوان الذي يراه فيها. ثم يملأ الذكاء الاصطناعي في PETTO ملفه التعريفي ويقترح روتينًا تبدأ به. ويمكنك أيضًا ملء الاستمارة خطوة بخطوة، وتعديل كل شيء لاحقًا.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-2">الرعاية والتذكيرات</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>كيف أضيف نشاطًا أو أعدّله؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>في الشاشة الرئيسية، اضغط على <strong>«إضافة نشاط رعاية»</strong> (أو على أحد الاقتراحات السريعة) لفتح «نشاط جديد». اختر نوع الرعاية والوقت وعدد مرات التكرار وموعد التذكير. واضغط على أي نشاط لتحديده كمنجز أو لتخطّيه أو لتعديله.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف تعمل التذكيرات؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>يمكن لكل نشاط أن يذكّرك في موعده، مع تنبيه مبكر اختياري قبله. ويمكنك إيقاف التذكيرات لأي نشاط. ويجب السماح بإشعارات PETTO من إعدادات هاتفك لتصلك.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>لم يصلني تذكير. ما الذي يمكنني التحقق منه؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>تأكّد من السماح بإشعارات PETTO، ومن أن أوضاع التركيز أو عدم الإزعاج أو توفير الطاقة لا تمنعها، ومن اتصال هاتفك بالإنترنت، ومن أنك مسجّل الدخول. وتحتفظ الأنشطة بالمنطقة الزمنية التي أُعدّت فيها، فراجع جدولك إن كنت قد سافرت. ولا يمكن ضمان وصول التذكيرات، فلا تعتمد عليها وحدها في مواعيد الأدوية.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>أين أرى الرعاية السابقة؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>يعرض تبويب <strong>«السجل»</strong> ما أُنجز أو تُخطّي أو فات في أي يوم، لكل حيوان أليف، مع تقويم للتنقّل بين الأيام.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-3">مساعد PETTO</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>ماذا يستطيع المساعد أن يفعل؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>افتح تبويب <strong>«المساعد»</strong> لتتحدث عن الحيوان الأليف المحدّد: صحته وغذائه وسلوكه وتدريبه ونظافته ورعايته اليومية. وهو يعرف ملف حيوانك وجدوله، فيمكنك أن تسأله مثلًا: «متى النزهة القادمة؟». واطلب منه أن يذكّرك بشيء فيُعدّ لك النشاط، وتضيفه إلى رعاية حيوانك بضغطة واحدة.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>هل يمكنني إرسال صورة أو التحدث إلى المساعد؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>نعم. أرفق صورة (احمرار في الجلد، أو ملصق طعام، أو علبة دواء…) فيطّلع عليها المساعد مع سؤالك. واضغط على الميكروفون لتقول رسالتك بدل كتابتها.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كم رسالة يمكنني إرسالها؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>حتى 25 رسالة إلى المساعد يوميًا في الخطة المجانية. ويتجدّد رصيدك عند منتصف الليل، ويعرض «الحساب» عدد الرسائل المتبقية لك اليوم.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف أمسح محادثة؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>في تبويب «المساعد»، افتح القائمة في الأعلى واختر <strong>«مسح المحادثة»</strong>. تُحذف رسائلك عن ذلك الحيوان، وتبقى الأنشطة التي أضفتها ضمن رعايته.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>هل PETTO طبيب بيطري؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>لا. يساعدك PETTO، بما في ذلك مساعده، على تنظيم رعاية حيوانك ويقدّم إرشادات عامة، لكنه لا يستطيع الفحص أو التشخيص أو وصف العلاج. ولكل ما يتعلق بصحة حيوانك، استشر طبيبك البيطري، وفي الحالات الطارئة تواصل فورًا مع طبيب بيطري أو عيادة طوارئ.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف يستخدم PETTO الذكاء الاصطناعي؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>مزوّد الذكاء الاصطناعي لدى PETTO هو Anthropic (نماذج Claude). ويتلقى أوصاف حيواناتك، والصور التي تطلب وصفها، وأوصافك الصوتية بعد أن يحوّلها هاتفك إلى نص، ورسائلك إلى المساعد مع ملف حيوانك وجدوله. ولا يحق لشركة Anthropic تدريب نماذجها على ما يرسله إليها PETTO. لمعرفة المزيد، اقرأ <a href="/ar/privacy/">سياسة الخصوصية</a>.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-4">الحساب والخصوصية</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>هل يمكنني تغيير اللغة أو استخدام الوضع الداكن؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>نعم. من الإعدادات، اختر English أو Français أو العربية، واختر المظهر الفاتح أو الداكن أو مظهر النظام.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>أين أرى بياناتي وأديرها؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>افتح القائمة واضغط على <strong>«مركز الخصوصية»</strong>. يشرح بكلمات بسيطة ما يحتفظ به PETTO، ويوصلك إلى اسمك وحيواناتك وإشعاراتك وأذونات هاتفك وحذف الحساب. وللحصول على نسخة من بياناتك، أرسل طلبًا من هناك.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف أحذف حسابي؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>في التطبيق، افتح «الحساب» (أو «مركز الخصوصية») واضغط على <strong>«حذف الحساب»</strong>. يؤدي ذلك إلى حذف حسابك ومعلومات حيواناتك ومحادثاتك مع المساعد نهائيًا. وتوضّح <a href="/ar/privacy/">سياسة الخصوصية</a> ما قد يبقى من بيانات ولأي مدة.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>كيف أبلّغ عن مشكلة؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>افتح القائمة واضغط على <strong>«الإبلاغ عن مشكلة في التطبيق»</strong>، مع لقطة شاشة إن أردت، أو راسلنا عبر بيانات التواصل في هذه الصفحة.</p></div>
+            </details>
           </div>
         </section>
         <aside class="contact-card" id="contact" aria-labelledby="contact-title">
           <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
           <h2 id="contact-title">هل ما زلت بحاجة إلى مساعدة؟</h2>
           <p>راسلنا وسنردّ عليك في أقرب وقت ممكن.</p>
-          <a class="button" href="mailto:bousfihahoucine9@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>راسلنا</a>
-          <p class="contact-email">bousfihahoucine9@gmail.com</p>
+          <a class="button" href="mailto:petto.ai.contact@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>راسلنا</a>
+          <p class="contact-email">petto.ai.contact@gmail.com</p>
           <div class="contact-inapp">
             <h3>من داخل التطبيق</h3>
             <p>افتح القائمة واضغط على <strong>«الإبلاغ عن مشكلة في التطبيق»</strong> لترسل إلينا رسالة، مع لقطة شاشة إن أردت.</p>
@@ -177,7 +237,8 @@
             <p>اعرف ما يحتاجه حيوانك الأليف اليوم.</p>
           </div>
           <ul class="footer-links">
-            <li><a href="/ar/help/" aria-current="page">المساعدة والتواصل</a></li>
+            <li><a href="/ar/about/">عن PETTO</a></li>
+            <li><a href="/ar/help/" aria-current="page">مركز المساعدة</a></li>
             <li><a href="/ar/contact/">تواصل معنا</a></li>
             <li><a href="/ar/privacy/">سياسة الخصوصية</a></li>
             <li><a href="/ar/terms/">شروط الخدمة</a></li>

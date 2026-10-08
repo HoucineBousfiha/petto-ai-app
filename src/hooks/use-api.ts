@@ -56,8 +56,9 @@ export function useApi() {
             return apiFetch(path, options, retries + 1);
           }
         }
-        // The pet limit is an expected refusal the screens explain themselves.
-        if (d.code !== "cap_reached") {
+        // The pet limit and the assistant's daily allowance are expected
+        // refusals the screens explain themselves.
+        if (d.code !== "cap_reached" && d.code !== "daily_limit") {
           console.error(`[api] ${res.status} error:`, JSON.stringify(data));
         }
         const err = new Error(d.error || "Request failed") as Error & {

@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Help and contact · PETTO</title>
-    <meta name="description" content="Answers to common questions about PETTO, and how to reach us." />
+    <title>Help Center · PETTO</title>
+    <meta name="description" content="Answers to common questions about PETTO, from adding a pet to managing your data, and how to reach us." />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#fdf5ef" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#13100e" media="(prefers-color-scheme: dark)" />
@@ -13,8 +13,8 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PETTO" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="Help and contact · PETTO" />
-    <meta property="og:description" content="Answers to common questions about PETTO, and how to reach us." />
+    <meta property="og:title" content="Help Center · PETTO" />
+    <meta property="og:description" content="Answers to common questions about PETTO, from adding a pet to managing your data, and how to reach us." />
     <meta property="og:image" content="https://ik.imagekit.io/4vgfiyqwk/tr:w-1200,h-630,cm-pad_resize,bg-FDF5EF,f-jpg,q-85/screens-app/27shots_so.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://ik.imagekit.io" />
@@ -34,8 +34,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -46,7 +47,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -69,10 +70,11 @@
         </a>
         <nav class="header-links" aria-label="Main">
           <a href="/#features">Features</a>
+          <a href="/about/">About</a>
           <a href="/help/" aria-current="page">Help</a>
           <a href="/contact/">Contact</a>
           <a href="/privacy/">Privacy</a>
-          <a href="/terms/">Terms</a>
+          <a class="header-link--wide" href="/terms/">Terms</a>
         </nav>
         <details class="lang-menu">
           <summary aria-label="Language: English">
@@ -91,70 +93,128 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Open the menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/help/" aria-current="page">Help</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
     <main id="main" class="container">
       <header class="doc-head">
-        <h1>Help and contact</h1>
-        <p class="doc-lead">Answers to common questions about PETTO, and how to reach us.</p>
+        <h1>Help Center</h1>
+        <p class="doc-lead">Answers to common questions about PETTO, from adding a pet to managing your data, and how to reach us.</p>
       </header>
       <div class="help-grid">
         <section aria-labelledby="faq-title">
           <h2 id="faq-title" class="help-h2">Frequently asked questions</h2>
+          <h3 class="faq-group" id="topic-1">Getting started</h3>
           <div class="faq">
-          <details class="faq-item">
-            <summary>What is PETTO?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>PETTO is an app for iPhone and Android that keeps your pets' everyday care in one place: meals, medicine, walks, grooming and vet visits, with reminders when they're due and a history of what's been done.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>Is PETTO free?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>Yes. PETTO is currently free to use, and it shows no ads.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>Which pets can I add?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>Dogs, cats, birds, fish, rabbits, hamsters, guinea pigs, turtles, snakes, lizards, frogs, parrots, ferrets, chinchillas, hedgehogs, horses, pigs, goats, chickens and ducks, and you can type in any other kind of pet. You can keep up to three pets at a time.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>How do I add a pet?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>Describe your pet in a few words, and PETTO's AI fills in the profile and suggests a routine to start from. Or fill in the form step by step. You can change everything afterwards.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>How do reminders work?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>Each activity can remind you at its time, with an optional heads-up before it. You can turn reminders off for any activity. They need notifications to be allowed for PETTO in your phone's settings.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>I didn't get a reminder. What can I check?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>Make sure notifications are allowed for PETTO, that Focus, Do Not Disturb or battery saving isn't holding them back, that your phone is online and that you're signed in. Activities keep the time zone they were set up in, so check your schedule if you've travelled. Reminders can't be guaranteed, so don't rely on them alone for medication.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>Is PETTO a veterinarian?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>No. PETTO helps you organise your pet's care, but it doesn't give medical advice. For anything about your pet's health, talk to your vet.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>How does PETTO use AI?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>When you describe your pet, PETTO sends your description to its AI provider, Anthropic (Claude), to fill in the profile and suggest a routine. Anthropic may not train its models on what PETTO sends it. Read more in our <a href="/privacy/">privacy policy</a>.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>How do I sign in?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>With your Apple or Google account. PETTO doesn't use passwords.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>Can I change the language or use dark mode?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>Yes. In Settings, choose English, Français or العربية, and a Light, Dark or System appearance.</p></div>
-          </details>
-          <details class="faq-item">
-            <summary>How do I delete my account?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-            <div class="faq-answer"><p>In the app, open your Account and tap <strong>Delete account</strong>. This permanently deletes your account and your pets' information. Our <a href="/privacy/">privacy policy</a> explains what may remain and for how long.</p></div>
-          </details>
+            <details class="faq-item">
+              <summary>What is PETTO?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>PETTO is an app for iPhone and Android that keeps your pets' everyday care in one place: meals, medicine, walks, grooming and vet visits. It reminds you when something is due, keeps a history of what's been done, and gives you an assistant you can ask about your pet.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Is PETTO free?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Yes. PETTO is currently free to use and shows no ads. The free plan includes up to three pets and 25 assistant messages a day.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do I sign in?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>With your Apple or Google account. PETTO doesn't use passwords.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Which pets can I add?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Dogs, cats, birds, fish, rabbits, hamsters, guinea pigs, turtles, snakes, lizards, frogs, parrots, ferrets, chinchillas, hedgehogs, horses, pigs, goats, chickens and ducks, and you can type in any other kind of pet. You can keep up to three pets at a time.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do I add a pet?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Describe your pet in your own words: type it, tap the microphone and say it, or add a photo and PETTO describes the pet it sees. PETTO's AI then fills in the profile and suggests a routine to start from. You can also fill in the form step by step. You can change everything afterwards.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-2">Care and reminders</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>How do I add or change an activity?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>On Home, tap <strong>Add care activity</strong> (or one of the quick suggestions) to open New Activity. Choose the type of care, the time, how often it repeats and when you'd like to be reminded. Tap an activity to mark it done, skip it or edit it.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do reminders work?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Each activity can remind you at its time, with an optional heads-up before it. You can turn reminders off for any activity. They need notifications to be allowed for PETTO in your phone's settings.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>I didn't get a reminder. What can I check?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Make sure notifications are allowed for PETTO, that Focus, Do Not Disturb or battery saving isn't holding them back, that your phone is online and that you're signed in. Activities keep the time zone they were set up in, so check your schedule if you've travelled. Reminders can't be guaranteed, so don't rely on them alone for medication.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Where can I see past care?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>The <strong>History</strong> tab shows what was done, skipped or missed on any day, for each pet, with a calendar to move between days.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-3">PETTO assistant</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>What can the assistant do?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Open the <strong>Assistant</strong> tab to chat about the pet you've selected: its health, food, behaviour, training, grooming and daily care. It knows your pet's profile and schedule, so you can ask things like “When is the next walk?”. Ask it to remind you of something and it prepares the activity, which you add to your pet's care with a tap.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Can I send a photo or speak to the assistant?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Yes. Attach a photo (a rash, a food label, a medicine box…) and the assistant looks at it along with your question. Tap the microphone to speak your message instead of typing it.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How many messages can I send?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Up to 25 assistant messages a day on the free plan. Your allowance starts again at midnight, and your Account shows how many you have left today.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do I clear a conversation?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>In the Assistant tab, open the menu at the top and choose <strong>Clear conversation</strong>. Your messages about that pet are deleted; activities you added stay in its care.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Is PETTO a veterinarian?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>No. PETTO, including its assistant, helps you organise your pet's care and gives general guidance, but it can't examine, diagnose or prescribe. For anything about your pet's health, talk to your vet, and in an emergency contact a vet or an emergency clinic straight away.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How does PETTO use AI?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>PETTO's AI provider is Anthropic (Claude). It receives your pet descriptions, the photos you ask it to describe, your voice descriptions once your phone has turned them into text, and your assistant messages with your pet's profile and schedule. Anthropic may not train its models on what PETTO sends it. Read more in our <a href="/privacy/">privacy policy</a>.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-4">Account and privacy</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>Can I change the language or use dark mode?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Yes. In Settings, choose English, Français or العربية, and a Light, Dark or System appearance.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Where can I see and manage my data?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Open the menu and tap <strong>Privacy Center</strong>. It explains in plain words what PETTO keeps, and takes you to your name, your pets, your notifications, your phone's permissions and account deletion. To get a copy of your data, send a privacy request from there.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do I delete my account?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>In the app, open your Account (or the Privacy Center) and tap <strong>Delete account</strong>. This permanently deletes your account, your pets' information and your conversations with the assistant. Our <a href="/privacy/">privacy policy</a> explains what may remain and for how long.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>How do I report a problem?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Open the menu and tap <strong>Report App Issue</strong>, with a screenshot if it helps, or write to us using the details on this page.</p></div>
+            </details>
           </div>
         </section>
         <aside class="contact-card" id="contact" aria-labelledby="contact-title">
           <span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
           <h2 id="contact-title">Still need help?</h2>
           <p>Write to us and we'll reply as soon as we can.</p>
-          <a class="button" href="mailto:bousfihahoucine9@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Email us</a>
-          <p class="contact-email">bousfihahoucine9@gmail.com</p>
+          <a class="button" href="mailto:petto.ai.contact@gmail.com"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Email us</a>
+          <p class="contact-email">petto.ai.contact@gmail.com</p>
           <div class="contact-inapp">
             <h3>From the app</h3>
             <p>Open the menu and tap <strong>Report App Issue</strong> to send us a message, with a screenshot if it helps.</p>
@@ -177,7 +237,8 @@
             <p>Know what your pet needs today.</p>
           </div>
           <ul class="footer-links">
-            <li><a href="/help/" aria-current="page">Help and contact</a></li>
+            <li><a href="/about/">About PETTO</a></li>
+            <li><a href="/help/" aria-current="page">Help Center</a></li>
             <li><a href="/contact/">Contact us</a></li>
             <li><a href="/privacy/">Privacy policy</a></li>
             <li><a href="/terms/">Terms of service</a></li>

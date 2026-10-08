@@ -28,8 +28,9 @@
           if (saved === "light" || saved === "dark") root.dataset.theme = saved;
         } catch (e) {}
         document.addEventListener("click", function (event) {
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
-            if (!menu.contains(event.target)) menu.removeAttribute("open");
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
+            // Outside it, or on one of its links (the landing page's #features stays on the page).
+            if (!menu.contains(event.target) || event.target.closest("a")) menu.removeAttribute("open");
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -40,7 +41,7 @@
         });
         document.addEventListener("keydown", function (event) {
           if (event.key !== "Escape") return;
-          document.querySelectorAll("details.lang-menu[open]").forEach(function (menu) {
+          document.querySelectorAll("details.lang-menu[open], details.nav-menu[open]").forEach(function (menu) {
             menu.removeAttribute("open");
             menu.querySelector("summary").focus();
           });
@@ -63,10 +64,11 @@
         </a>
         <nav class="header-links" aria-label="Principal">
           <a href="/fr/#features">Fonctionnalités</a>
+          <a href="/fr/about/">À propos</a>
           <a href="/fr/help/">Aide</a>
           <a href="/fr/contact/">Contact</a>
           <a href="/fr/privacy/">Confidentialité</a>
-          <a href="/fr/terms/">Conditions</a>
+          <a class="header-link--wide" href="/fr/terms/">Conditions</a>
         </nav>
         <details class="lang-menu">
           <summary aria-label="Langue: Français">
@@ -85,6 +87,22 @@
           <svg class="icon icon-moon" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
           <svg class="icon icon-sun" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
         </button>
+        <details class="nav-menu">
+          <summary aria-label="Ouvrir le menu">
+            <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+            <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          </summary>
+          <nav aria-label="Menu">
+            <ul>
+            <li><a href="/fr/#features">Fonctionnalités</a></li>
+            <li><a href="/fr/about/">À propos</a></li>
+            <li><a href="/fr/help/">Aide</a></li>
+            <li><a href="/fr/contact/">Contact</a></li>
+            <li><a href="/fr/privacy/">Confidentialité</a></li>
+            <li><a href="/fr/terms/">Conditions</a></li>
+            </ul>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -108,7 +126,8 @@
             <p>Sachez ce dont votre animal a besoin aujourd'hui.</p>
           </div>
           <ul class="footer-links">
-            <li><a href="/fr/help/">Aide et contact</a></li>
+            <li><a href="/fr/about/">À propos de PETTO</a></li>
+            <li><a href="/fr/help/">Centre d'aide</a></li>
             <li><a href="/fr/contact/">Nous contacter</a></li>
             <li><a href="/fr/privacy/">Politique de confidentialité</a></li>
             <li><a href="/fr/terms/">Conditions d'utilisation</a></li>

@@ -1,3 +1,4 @@
+import type { OfferedActivity } from "../assistant/types";
 import {
   boolean,
   index,
@@ -7,6 +8,7 @@ import {
   text,
   timestamp,
   numeric,
+  primaryKey,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -295,6 +297,47 @@ export const notifications = pgTable(
     uniqueIndex("notifications_dedupe_key_idx").on(t.dedupeKey),
     index("notifications_user_created_idx").on(t.userId, t.createdAt),
   ],
+);
+
+// The assistant chat, one conversation per pet. An assistant row starts
+// "pending" while Inngest writes the reply, then turns "completed" or "failed".
+export const assistantMessages = pgTable(
+  "assistant_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    // "owner" or "assistant".
+    role: text("role").notNull(),
+    content: text("content").notNull().default(""),
+    // A photo the owner sent with the message, in our ImageKit.
+    imageUrl: text("image_url"),
+    status: text("status").notNull().default("completed"),
+    // The care activities the assistant offers under its reply, each shown as a
+    // card the owner can add or dismiss; each keeps its own answer.
+    activities: jsonb("activities").$type<OfferedActivity[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("assistant_messages_pet_created_idx").on(t.petId, t.createdAt)],
+);
+
+// How many messages each owner sent the assistant on each day, for the daily
+// allowance. Kept apart from the messages so clearing a chat doesn't reset it.
+export const assistantUsage = pgTable(
+  "assistant_usage",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    // The owner's date, "YYYY-MM-DD", in their time zone.
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
 export const idempotencyKeys = pgTable("idempotency_keys", {

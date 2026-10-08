@@ -32,19 +32,22 @@ type SpeechModule = typeof import("expo-speech-recognition");
 type Phase = "idle" | "listening" | "polishing";
 
 /**
- * Describing the pet by voice: the phone's own speech recognition shows the
- * words live as the owner talks, then `onSubmit` has the AI tidy them into the
- * box. The native module loads lazily, so a build without it explains itself
+ * Speaking instead of typing: the phone's own speech recognition shows the
+ * words live as the owner talks, then `onSubmit` takes them (describing a pet,
+ * the AI tidies them into the box). `copy` rewords the sheet for another use.
+ * The native module loads lazily, so a build without it explains itself
  * instead of crashing.
  */
 export function VoiceInputSheet({
   visible,
   onClose,
   onSubmit,
+  copy,
 }: {
   visible: boolean;
   onClose: () => void;
   onSubmit: (transcript: string, spokenLanguage: Language) => Promise<void>;
+  copy?: { title: string; subtitle: string; example: string };
 }) {
   const { colors } = useTheme();
   const t = useT();
@@ -247,7 +250,11 @@ export function VoiceInputSheet({
 
   return (
     <BottomSheet visible={visible} onClose={close} surface="cream">
-      <SheetHeader title={t.addPet.voice.title} subtitle={t.addPet.voice.subtitle} onClose={close} />
+      <SheetHeader
+        title={copy?.title ?? t.addPet.voice.title}
+        subtitle={copy?.subtitle ?? t.addPet.voice.subtitle}
+        onClose={close}
+      />
 
       <View className="px-4">
         <FieldLabel>{t.addPet.voice.language}</FieldLabel>
@@ -290,7 +297,7 @@ export function VoiceInputSheet({
                 <Text style={{ color: withAlpha(colors.textPrimary, 0.5) }}>{interim}</Text>
               </Text>
             ) : (
-              <Text className="text-[15px] italic leading-6 text-text-muted">{t.addPet.voice.example}</Text>
+              <Text className="text-[15px] italic leading-6 text-text-muted">{copy?.example ?? t.addPet.voice.example}</Text>
             )}
           </ScrollView>
         </View>
