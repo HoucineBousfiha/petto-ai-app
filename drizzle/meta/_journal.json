@@ -78,6 +78,41 @@
       "when": 1791207478565,
       "tag": "0010_user_language",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791413010628,
+      "tag": "0011_assistant_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791414068820,
+      "tag": "0012_assistant_activities",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791414073797,
+      "tag": "0013_assistant_activities_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791414937661,
+      "tag": "0014_assistant_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1791415339871,
+      "tag": "0015_assistant_message_photo",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,8 @@ public/
   index.html            English landing page          /
   privacy/index.html    English privacy policy        /privacy/
   terms/index.html      English terms of service      /terms/
-  help/index.html       English help and contact (FAQ) /help/
+  about/index.html      English About page (PETTO and its team) /about/
+  help/index.html       English Help Center (FAQ by topic) /help/
   contact/index.html    English contact page          /contact/
   fr/…, ar/…            the same pages in French and Arabic (right to left)
   404.html              not-found page (fr/ and ar/ have their own)
@@ -39,11 +40,12 @@ It goes live at <https://www.petto.workers.dev> (the Worker is named `www`; `pet
 ## Editing
 
 - **Every change goes into all three languages.** Each page exists three times (`/`, `/fr/`, `/ar/`) with the same markup; only the text differs. French uses "vous" and 24-hour times; Arabic is Modern Standard Arabic with Western digits.
-- **Only say what the app really does.** The landing page leaves out features that aren't built yet (the assistant chat, voice input).
+- **Only say what the app really does.** Features that aren't built yet stay off every page. The assistant (chat, photos, voice, offered reminders, 25 messages a day), voice and photo pet descriptions, and the in-app Privacy Center are all live and described.
 - **Colours are the app's tokens** from `src/theme/palette.js`, defined at the top of `styles.css` with a light and a dark value. Use a `var(--token)`, never a raw colour.
 - **Pictures come from ImageKit**: the mockups from `/screens-app`, the photos, robot and logo from `/app-images`, avatars from `/pets-avatar`, care illustrations from `/care-activities-illustrations`. The only bundled pictures are the official store badges in `public/badges` (keep them unaltered) and the language flags in `public/flags`.
 - **The logo changes with the screen**, using a `<picture>` in each page's header and footer: the horizontal logo on desktop (960px and wider), the icon alone on tablets (600–959px), and the icon above the PETTO wordmark on phones. The horizontal one is `/website/petto-logo-horizontal.png` on ImageKit: a transparent cut-out of the uploaded `PETTO Embossed Pet Logo (1).png`, which has a black background.
 - **Light and dark** follow the visitor's system. The moon/sun button pins a choice, saved in the browser by a few lines of inline script in each page's `<head>`. The app opens pages with `?theme=light` or `?theme=dark` (`src/hooks/use-open-website.ts`) so they match its own appearance. Without JavaScript the page still follows the system.
-- **The app links here**: About and the sign-in screen open `/terms/` and `/privacy/`, and the menu's Contact Us row opens `/contact/`, in the app's language. Keep those paths stable, or update `use-open-website.ts`.
-- **Legal pages** carry the text from `drafts/`, with the owner's answers filled in (listed in each draft's Part B). Remove the "Draft" note at the top once a lawyer has reviewed it. Any `[BRACKETS]` added later show highlighted (`<mark class="fill">`).
+- **The app links here**: About opens `/about/`, `/terms/` and `/privacy/`, the sign-in screen opens `/terms/` and `/privacy/`, and the menu's Contact Us row opens `/contact/`, in the app's language. Keep those paths stable, or update `use-open-website.ts`.
+- **The About page's team photo** is `/website/Houcine BOUSFIHA - Fullstack Developper That love animals` on ImageKit (600×600); replace it there under the same name.
+- **Legal pages** carry the text from `drafts/` (the drafts predate the assistant; the live pages are newer), with the owner's answers filled in (listed in each draft's Part B). Remove the "Draft" note at the top once a lawyer has reviewed it. Any `[BRACKETS]` added later show highlighted (`<mark class="fill">`).
 - **To do:** the App Store and Google Play links (marked `TODO`, the badges point to `#`), and a lawyer's review of the Terms and Privacy Policy.

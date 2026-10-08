@@ -55,6 +55,12 @@ export default function AboutScreen() {
             style={shadows.card}
           >
             <LinkRow
+              icon="information-outline"
+              label={t.about.aboutPetto}
+              onPress={() => openWebsitePage("about")}
+            />
+            <Divider />
+            <LinkRow
               icon="file-document-outline"
               label={t.about.termsOfUse}
               onPress={() => openWebsitePage("terms")}

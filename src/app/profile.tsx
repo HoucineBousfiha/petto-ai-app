@@ -12,20 +12,18 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { AssistantUsageCard } from "@/components/assistant/AssistantUsageCard";
 import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
-import { SecondaryButton, SheetCard, type SheetIconName } from "@/components/sheet";
+import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import { useApi } from "@/hooks/use-api";
+import { useAssistantUsage } from "@/hooks/use-assistant-usage";
 import { useDeleteAccount } from "@/hooks/use-delete-account";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { getUserImageUrl } from "@/utils/imagekit";
-
-// Static for now: there's no assistant usage or billing backend yet.
-const DAILY_MESSAGE_LIMIT = 25;
-const MESSAGES_USED_TODAY = 0;
 
 const AVATAR_SIZE = 84;
 
@@ -43,6 +41,7 @@ export default function ProfileScreen() {
   const { colors, shadows } = useTheme();
   const t = useT();
   const { deleteAccount, deleting: deletingAccount } = useDeleteAccount();
+  const { usage } = useAssistantUsage();
   const [editNameVisible, setEditNameVisible] = useState(false);
 
   const handleSignOut = useCallback(() => {
@@ -144,7 +143,7 @@ export default function ProfileScreen() {
           </View>
 
           <SectionLabel>{t.profile.today}</SectionLabel>
-          <MessageUsageCard used={MESSAGES_USED_TODAY} limit={DAILY_MESSAGE_LIMIT} />
+          <AssistantUsageCard usage={usage} showAskLink />
 
           <SectionLabel>{t.profile.billingSection}</SectionLabel>
           <View
@@ -218,52 +217,6 @@ function SectionLabel({ children }: { children: string }) {
     >
       {children}
     </Text>
-  );
-}
-
-/** Today's assistant messages against the daily limit. */
-function MessageUsageCard({ used, limit }: { used: number; limit: number }) {
-  const left = Math.max(0, limit - used);
-  const percent = Math.min(100, (used / limit) * 100);
-  const { colors } = useTheme();
-  const t = useT();
-  return (
-    <SheetCard
-      icon="chat-processing-outline"
-      title={t.profile.assistantMessages}
-      subtitle={t.profile.allowanceResets}
-      accessory={
-        <Text className="text-caption text-text-secondary">
-          <Text className="text-h3 font-bold text-text-primary">{used}</Text> / {limit}
-        </Text>
-      }
-    >
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel={t.profile.usedToday}
-        accessibilityValue={{ min: 0, max: limit, now: used }}
-        className="h-2.5 overflow-hidden rounded-full bg-tint-line"
-      >
-        <View className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-      </View>
-      <View className="mt-3 flex-row items-center justify-between">
-        <Text className="text-caption text-text-secondary">
-          {t.profile.messagesLeft(left)}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.profile.openAssistant}
-          onPress={() => router.push("/(tabs)/assistant" as never)}
-          hitSlop={8}
-          className="flex-row items-center gap-0.5 active:opacity-70"
-        >
-          <Text className="text-caption font-semibold text-primary">
-            {t.profile.askAssistant}
-          </Text>
-          <Ionicons name={FORWARD_CHEVRON} size={14} color={colors.primary} />
-        </Pressable>
-      </View>
-    </SheetCard>
   );
 }
 

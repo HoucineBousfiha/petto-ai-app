@@ -25,6 +25,7 @@ import {
   planCareReminders,
   deliverCareReminder,
 } from "@/server/inngest/reminder-functions";
+import { assistantReplyJob } from "@/server/inngest/assistant-functions";
 
 const handler = serve({
   client: inngest,
@@ -48,6 +49,7 @@ const handler = serve({
     onOccurrenceAction,
     planCareReminders,
     deliverCareReminder,
+    assistantReplyJob,
   ],
 });
 

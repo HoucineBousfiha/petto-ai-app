@@ -258,13 +258,42 @@ export const fr: Messages = {
     send: "Envoyer",
     disclaimer: "PETTO n'est pas vétérinaire.",
     addReminder: "Ajouter un rappel",
-    everyDayAt: (time: string) => `Tous les jours à ${time}`,
+    atTimes: (when: string, times: string[]) =>
+      `${when} à ${times.length > 1 ? `${times.slice(0, -1).join(", ")} et ${times[times.length - 1]}` : times[0]}`,
     addToCare: (name: string) => `Ajouter aux soins ${de(name)}`,
+    added: (name: string) => `Ajouté aux soins ${de(name)}`,
+    addAll: (n: number) => `Tout ajouter (${n})`,
+    addFailed: "Impossible d'ajouter cette activité. Veuillez réessayer.",
     dismiss: "Ignorer",
+    typing: "PETTO écrit",
+    jumpToReply: "PETTO répond. Aller au dernier message",
+    replyFailed: "Désolé, je n'ai pas pu répondre pour le moment.",
+    sendFailed: "Votre message n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
+    loadFailed: "Impossible de charger la conversation.",
+    welcome: (name: string) =>
+      `Bonjour ! Je suis l'assistant PETTO. Posez-moi vos questions sur la santé, l'alimentation ou le comportement ${de(name)}, ou demandez-moi de créer un rappel.`,
     // The owner writes to the assistant as they would to a friend, so "tu" here.
-    sampleQuestion: (name: string) => `Rappelle-moi de donner son comprimé à ${name} à 21 h`,
-    sampleAnswer: (name: string, time: string) =>
-      `C'est noté ! Je programme un rappel pour le médicament ${de(name)}, tous les jours à ${time}.`,
+    starters: (name: string) => [
+      `Rappelle-moi de donner son comprimé à ${name} à 21 h`,
+      `Que doit manger ${name} chaque jour ?`,
+      `Combien d'exercice faut-il à ${name} ?`,
+    ],
+    limitReachedTitle: "C'est tout pour aujourd'hui",
+    limitReachedBody: "Vous avez utilisé tous vos messages à l'assistant pour aujourd'hui. Vous pourrez en envoyer d'autres demain.",
+    limitNote: "Plus de messages pour aujourd'hui. À demain !",
+    attachPhoto: "Ajouter une photo",
+    removePhoto: "Retirer la photo",
+    photoHint: "Montrez à l'assistant ce dont vous parlez",
+    sentPhoto: "Photo envoyée",
+    speak: "Dicter votre message",
+    voiceTitle: "Demander à voix haute",
+    voiceSubtitle: (name: string) => `Posez votre question sur ${name}.`,
+    voiceExample: (name: string) => `« Combien de repas par jour pour ${name} ? »`,
+    clearChat: "Effacer la conversation",
+    scrollToTop: "Revenir en haut",
+    clearChatTitle: "Effacer cette conversation ?",
+    clearChatBody: (name: string) =>
+      `Vos messages au sujet ${de(name)} seront supprimés. Les activités ajoutées restent dans les soins ${de(name)}.`,
   },
 
   notifications: {
@@ -409,6 +438,7 @@ export const fr: Messages = {
 
   about: {
     title: "À propos",
+    aboutPetto: "À propos de PETTO et de son équipe",
     termsOfUse: "Conditions d'utilisation",
     privacyPolicy: "Politique de confidentialité",
     appFor: (app: string, platform: string) => `${app} pour ${platform}`,
@@ -427,9 +457,13 @@ export const fr: Messages = {
     keepAccountBody:
       "Votre nom, votre e-mail et votre photo, issus d'Apple ou de Google. PETTO n'utilise pas de mot de passe.",
     keepPets: "Vos animaux",
-    keepPetsBody: "Leurs profils et leurs photos, et ce que vous avez écrit pour les décrire.",
+    keepPetsBody:
+      "Leurs profils et leurs photos, et la façon dont vous les avez décrits : par écrit, à voix haute ou en photo.",
     keepCare: "Leurs soins",
     keepCareBody: "Les activités, les rappels, et ce qui a été fait, ignoré ou manqué.",
+    keepChats: "Conversations avec l'assistant",
+    keepChatsBody:
+      "Vos messages et photos envoyés à l'assistant, et ses réponses, jusqu'à ce que vous les effaciez.",
     keepDevice: "Votre téléphone",
     keepDeviceBody:
       "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure.",
@@ -437,21 +471,28 @@ export const fr: Messages = {
     keepDiagnosticsBody:
       "Des rapports d'erreur, pour corriger les problèmes. Certaines sessions sont enregistrées, avec tous les textes et images masqués.",
     aiSection: "IA de PETTO",
-    aiTitle: "Ce que l'IA fait de vos mots",
+    aiTitle: "Ce que l'IA fait de ce que vous partagez",
     aiBody:
-      "Lorsque vous décrivez un animal, votre description est envoyée à Anthropic (Claude) pour remplir son profil et proposer une routine. Anthropic ne peut pas entraîner ses modèles dessus.",
-    aiTip: "Parlez uniquement de votre animal : inutile d'ajouter des informations personnelles.",
+      "Les descriptions de vos animaux, les photos que vous lui montrez et vos messages à l'assistant sont envoyés à Anthropic (Claude), avec le profil et le programme de votre animal. Anthropic ne peut pas entraîner ses modèles dessus.",
+    aiVoice: "Votre voix",
+    aiVoiceBody:
+      "Votre téléphone transforme vos paroles en texte. PETTO ne reçoit que le texte, jamais l'enregistrement.",
+    aiTip:
+      "Ne partagez que ce qui concerne votre animal : inutile d'ajouter des informations personnelles.",
     controls: "Vos contrôles",
     controlName: "Votre nom",
     controlNameHint: "Modifiez-le dans votre Compte",
     controlPets: "Animaux et photos",
     controlPetsHint: "Modifiez ou supprimez un animal, ou changez sa photo",
+    controlChats: "Conversations avec l'assistant",
+    controlChatsHint: "Effacez une conversation depuis le menu du chat",
     controlNotifications: "Historique des notifications",
     controlNotificationsHint: "Effacez les notifications reçues",
     controlPermissions: "Autorisations du téléphone",
-    controlPermissionsHint: "Accès aux notifications, à l'appareil photo et aux photos",
+    controlPermissionsHint: "Accès aux notifications, à l'appareil photo, aux photos et au micro",
     controlDelete: "Supprimer le compte",
-    controlDeleteHint: "Supprime votre compte et les informations de vos animaux",
+    controlDeleteHint:
+      "Supprime votre compte, les informations de vos animaux et vos conversations",
     requests: "Nous écrire",
     requestsBody:
       "Écrivez-nous pour obtenir une copie de vos informations, les corriger ou les supprimer (photos comprises), ou vous opposer à leur utilisation. Nous répondons sous 30 jours.",

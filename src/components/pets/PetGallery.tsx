@@ -5,7 +5,9 @@ import { Dimensions, Pressable, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
   FadeIn,
+  FadeOut,
   interpolate,
+  LinearTransition,
   runOnJS,
   useAnimatedReaction,
   useAnimatedScrollHandler,
@@ -153,6 +155,9 @@ export function PetCarousel({
   );
 }
 
+/** How long the cards take to close the gap a deleted pet leaves. */
+export const CARD_SLIDE_MS = 320;
+
 /** Shrinks and fades a card a little as it leaves the centre. */
 function CarouselCard({
   index,
@@ -171,11 +176,17 @@ function CarouselCard({
       transform: [{ scale: interpolate(x, range, [0.92, 1, 0.92], Extrapolation.CLAMP) }],
     };
   });
+  // A deleted pet's card fades away while the next one slides into its place.
+  // The layout animation sits on its own view so it can't fight the scroll-driven transform.
   return (
     <Animated.View
-      style={[{ width: CARD_WIDTH, height: CARD_HEIGHT, marginHorizontal: CARD_GAP / 2 }, style]}
+      exiting={FadeOut.duration(200)}
+      layout={LinearTransition.duration(CARD_SLIDE_MS)}
+      style={{ width: CARD_WIDTH, height: CARD_HEIGHT, marginHorizontal: CARD_GAP / 2 }}
     >
-      {children}
+      <Animated.View className="flex-1" style={style}>
+        {children}
+      </Animated.View>
     </Animated.View>
   );
 }

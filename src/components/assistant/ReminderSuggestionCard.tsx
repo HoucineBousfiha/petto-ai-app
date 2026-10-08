@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { Text, View } from "react-native";
 import { CareTypeTile } from "@/components/CareTypeTile";
 import { PrimaryButton } from "@/components/PrimaryButton";
@@ -6,23 +8,41 @@ import { useT } from "@/i18n";
 import type { CareType } from "@/server/care/types";
 import { useTheme } from "@/theme";
 
-/** A care activity the assistant offers to add to the pet's routine, in the chat. */
+/**
+ * A care activity the assistant offers to add to the pet's routine, in the
+ * chat. Once added, the buttons give way to a note saying so.
+ */
 export function ReminderSuggestionCard({
   type,
   detail,
+  added = false,
   confirmLabel,
+  addedLabel,
   onConfirm,
   onDismiss,
 }: {
   type: CareType;
-  /** What and when: "Medication · Every day at 9:00 PM". */
+  /** What and when: "Heartworm pill · Every day at 9:00 PM". */
   detail: string;
+  added?: boolean;
   confirmLabel: string;
-  onConfirm: () => void;
+  addedLabel: string;
+  onConfirm: () => Promise<void>;
   onDismiss: () => void;
 }) {
-  const { shadows } = useTheme();
+  const { colors, shadows } = useTheme();
   const t = useT();
+  const [adding, setAdding] = useState(false);
+
+  const confirm = async () => {
+    setAdding(true);
+    try {
+      await onConfirm();
+    } finally {
+      setAdding(false);
+    }
+  };
+
   return (
     <View className="rounded-[20px] border border-card-line bg-card p-4" style={shadows.card}>
       <View className="flex-row items-center">
@@ -38,10 +58,20 @@ export function ReminderSuggestionCard({
           <Text className="mt-0.5 text-left text-[14px] leading-5 text-text-secondary">{detail}</Text>
         </View>
       </View>
-      <View className="mt-4 gap-2.5">
-        <PrimaryButton label={confirmLabel} onPress={onConfirm} />
-        <SecondaryButton label={t.assistant.dismiss} onPress={onDismiss} />
-      </View>
+      {added ? (
+        <View
+          accessibilityLiveRegion="polite"
+          className="mt-4 h-12 flex-row items-center justify-center gap-2 rounded-full bg-success-light"
+        >
+          <Ionicons name="checkmark-circle" size={20} color={colors.successText} />
+          <Text className="text-[15px] font-semibold text-success-text">{addedLabel}</Text>
+        </View>
+      ) : (
+        <View className="mt-4 gap-2.5">
+          <PrimaryButton label={confirmLabel} onPress={confirm} loading={adding} />
+          <SecondaryButton label={t.assistant.dismiss} onPress={adding ? () => {} : onDismiss} />
+        </View>
+      )}
     </View>
   );
 }

@@ -69,10 +69,11 @@
         </a>
         <nav class="header-links" aria-label="Main">
           <a href="/#features">Features</a>
+          <a href="/about/">About</a>
           <a href="/help/">Help</a>
           <a href="/contact/">Contact</a>
           <a href="/privacy/" aria-current="page">Privacy</a>
-          <a href="/terms/">Terms</a>
+          <a class="header-link--wide" href="/terms/">Terms</a>
         </nav>
         <details class="lang-menu">
           <summary aria-label="Language: English">
@@ -97,7 +98,7 @@
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Privacy Policy</h1>
-        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 6, 2026</p>
+        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 7, 2026</p>
         <p class="doc-note">Draft. This text may still change before PETTO launches.</p>
       </header>
       <div class="doc-grid">
@@ -154,11 +155,11 @@
 <section id="summary">
 <h2>2. The short version</h2>
 <ul>
-<li>We collect what you give us (your account details from Apple or Google, and your pets' profiles, photos and care routines) and some device and diagnostic information.</li>
-<li>We use it to run PETTO: to schedule your pets' care, send reminders, power the AI features and fix problems.</li>
+<li>We collect what you give us (your account details from Apple or Google; your pets' profiles, photos and care routines; and your conversations with the PETTO assistant) and some device and diagnostic information.</li>
+<li>We use it to run PETTO: to schedule your pets' care, send reminders, power the AI features, including the assistant, and fix problems.</li>
 <li>Some of it is handled by service providers who run parts of PETTO for us, including an AI provider. Most of them are based in the United States.</li>
 <li>We don't sell your information and don't use it for advertising.</li>
-<li>You can edit or delete your pets' information, and delete your account, in the app.</li>
+<li>In the app, you can edit or delete your pets' information, clear your conversations and delete your account, and find a plain-language summary in the Privacy Center.</li>
 </ul>
 </section>
 <section id="collect">
@@ -168,11 +169,15 @@
 <h3>Your pets</h3>
 <ul>
 <li><strong>Profiles:</strong> whatever you add about each pet, such as its name, species, breed, birth date, sex, weight, activity level, diet, allergies and notes, plus a short summary PETTO writes for you.</li>
-<li><strong>Descriptions:</strong> if you add a pet by describing it, the text you write (up to 500 characters). If you use the form, your answers to the routine questions, such as meal times or a medication name.</li>
-<li><strong>Photos:</strong> pet photos you take or choose from your library.</li>
+<li><strong>Descriptions:</strong> if you add a pet by describing it, the text you write or dictate (up to 500 characters). If you use the form, your answers to the routine questions, such as meal times or a medication name.</li>
+<li><strong>Photos:</strong> pet photos you take or choose from your library, including a photo you add so PETTO can describe your pet.</li>
 </ul>
 <h3>Your pets' care</h3>
 <p>The care activities you or PETTO set up (titles, times, how often they repeat, reminder settings) and what happens to them: done, skipped, snoozed, rescheduled or missed, with any notes.</p>
+<h3>Conversations with the assistant</h3>
+<p>When you chat with the PETTO assistant about a pet, we keep your messages, any photos you attach, the assistant's replies and the care activities it offers you. We also keep a daily count of the messages you send, to apply the daily limit.</p>
+<h3>Voice input</h3>
+<p>When you tap the microphone, to describe a pet or to talk to the assistant, your phone's own speech-recognition service turns what you say into text. Depending on your phone and its settings, this happens on the device or through Apple's or Google's speech service, under their privacy terms. PETTO receives only the resulting text, never the recording.</p>
 <h3>Your device and settings</h3>
 <ul>
 <li><strong>For reminders:</strong> a notification token for your device, your device type and model (for example "iPhone 15 Pro"), your time zone, the app's language, and when the device was last used with PETTO.</li>
@@ -184,7 +189,7 @@
 <p>To find and fix problems, the app automatically sends technical information to our error-monitoring provider: error and crash reports, performance measurements, your device and operating system details, the app version, your IP address, a record of your recent steps in the app, and your account identifier, name and email address so we can tell which account a problem affected.</p>
 <p>The app also records a <strong>session replay</strong> for about 1 in 10 sessions, and for the last minute before any error. A replay is a video-like reconstruction of the screens you used, in which all text, images and drawings are hidden, so your name, your pets' details and your photos are not visible in it.</p>
 <h3>What we don't collect</h3>
-<p>PETTO doesn't access your location (we only use the name of your time zone, such as "Europe/Paris"), your contacts or your microphone, and doesn't collect advertising identifiers or payment information.</p>
+<p>PETTO doesn't access your location (we only use the name of your time zone, such as "Europe/Paris"), or your contacts, and doesn't collect advertising identifiers or payment information. It uses the microphone only while you're dictating, and never records or keeps audio.</p>
 </section>
 <section id="use">
 <h2>4. How we use your information</h2>
@@ -192,7 +197,7 @@
 <ul>
 <li><strong>provide PETTO:</strong> run your account; store and show your pets' profiles, photos, routines and history; schedule activities in your time zone; and word reminders and AI results in your language;</li>
 <li><strong>send reminders</strong> for your pets' activities, including early reminders you've set;</li>
-<li><strong>power the AI features</strong> described in Section 6;</li>
+<li><strong>power the AI features</strong>, including the assistant, described in Section 6;</li>
 <li><strong>support you and fix problems</strong>, using issue reports and diagnostics;</li>
 <li><strong>keep PETTO secure</strong>, for example by checking that each request comes from a signed-in user and only reaches that user's own information, and to prevent misuse; and</li>
 <li><strong>meet legal obligations</strong> and enforce our Terms where needed.</li>
@@ -205,13 +210,15 @@
 </section>
 <section id="ai">
 <h2>6. PETTO AI and your data</h2>
-<p>PETTO uses an AI service provider, <strong>Anthropic</strong> (the maker of Claude), for two features:</p>
+<p>PETTO uses an AI service provider, <strong>Anthropic</strong> (the maker of Claude), for the following features:</p>
 <ul>
-<li><strong>Turning a description into a profile.</strong> When you describe your pet, we send your description and the app's language to the AI provider, which returns profile details and a short summary.</li>
+<li><strong>Turning a description into a profile.</strong> When you describe your pet, we send your description and the app's language to the AI provider, which returns profile details and a short summary. If you dictated your description, we send the text your phone produced, so the AI can tidy it into a description.</li>
+<li><strong>Describing a pet from a photo.</strong> If you add a photo while describing your pet, we send the photo and what you've written so far, and the AI describes the pet it sees (or tells you if it can't see one). You can edit the result before using it.</li>
 <li><strong>Suggesting a starting routine.</strong> When you add a pet, we send your pet's profile details, plus your description or your routine answers if you gave them, to suggest care activities. If you described your pet or answered the routine questions, the suggested activities are added to your pet's care plan straight away. You can edit or delete them at any time.</li>
+<li><strong>The PETTO assistant.</strong> When you send a message, we send it to the AI provider with your recent conversation about that pet (including your latest photos), the pet's profile, its care schedule and recent care history, your time zone and the app's language, so the reply fits your pet. When the assistant offers care activities, nothing is added to your pet's care until you tap to add it.</li>
 </ul>
-<p>We keep your description and the AI's result with your account, along with any profile details and activities you keep. We don't use your information to train AI models. The AI provider processes it to deliver these features under its agreement with us. Under Anthropic's <a href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a>, it may not train its models on the information we send it.</p>
-<p>Please don't include sensitive information about yourself or other people in descriptions. PETTO only needs to know about your pet.</p>
+<p>We keep your descriptions, your conversations with the assistant and the AI's results with your account, along with any profile details and activities you keep. You can clear a conversation at any time. We don't use your information to train AI models. The AI provider processes it to deliver these features under its agreement with us. Under Anthropic's <a href="https://www.anthropic.com/legal/commercial-terms">commercial terms</a>, it may not train its models on the information we send it.</p>
+<p>Please don't include sensitive information about yourself or other people in descriptions, messages or photos. PETTO only needs to know about your pet.</p>
 </section>
 <section id="notifications">
 <h2>7. Reminders and notifications</h2>
@@ -224,20 +231,20 @@
 </section>
 <section id="photos">
 <h2>8. Photos</h2>
-<p>Pet photos are stored with our image-hosting provider, <strong>ImageKit</strong>, and shown in the app through a web address. These addresses are long and hard to guess, but they are not secret: <strong>anyone who has a photo's address can open it.</strong> Your profile picture from Apple or Google is copied to the same provider.</p>
-<p>When you replace or remove a pet's photo, the old file is deleted. When you delete a pet or your account, its photos disappear from the app, but the photo files kept by our image-hosting provider aren't yet deleted automatically. To have them removed, write to us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Screenshots you attach to issue reports go to our error-monitoring provider (Section 3).</p>
+<p>Pet photos are stored with our image-hosting provider, <strong>ImageKit</strong>, and shown in the app through a web address. These addresses are long and hard to guess, but they are not secret: <strong>anyone who has a photo's address can open it.</strong> Your profile picture from Apple or Google is copied to the same provider, and so are the photos you attach to assistant messages or add so PETTO can describe your pet.</p>
+<p>When you replace or remove a pet's photo, the old file is deleted. When you delete a pet or your account, or clear a conversation, the photos concerned disappear from the app, but the photo files kept by our image-hosting provider aren't yet deleted automatically. To have them removed, write to us at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>. Screenshots you attach to issue reports go to our error-monitoring provider (Section 3).</p>
 </section>
 <section id="sharing">
 <h2>9. Who we share information with</h2>
 <p>We share personal information only with service providers who help us run PETTO. They process it on our behalf and only for that purpose:</p>
 <ul>
 <li><strong>Clerk</strong> (sign-in and accounts): account details and sign-in sessions.</li>
-<li><strong>Neon</strong> (database): account, pet, care, device and notification data.</li>
-<li><strong>Inngest</strong> (background processing for account sync, AI tasks and reminders): account details, pet descriptions and routine answers.</li>
-<li><strong>Anthropic</strong> (AI features, through its Claude models): pet descriptions, details and routine answers.</li>
-<li><strong>ImageKit</strong> (photo storage and delivery): pet photos and profile pictures.</li>
+<li><strong>Neon</strong> (database): account, pet, care, conversation, device and notification data.</li>
+<li><strong>Inngest</strong> (background processing for account sync, AI tasks and reminders): account details, pet descriptions (typed or dictated), photos sent for description, routine answers and assistant messages.</li>
+<li><strong>Anthropic</strong> (AI features, through its Claude models): pet descriptions, details, photos and routine answers, and assistant messages with the photos you attach and your pet's care schedule and history.</li>
+<li><strong>ImageKit</strong> (photo storage and delivery): pet photos, profile pictures and photos attached to assistant messages.</li>
 <li><strong>Expo</strong> (push notification relay, and hosting our app's servers through EAS Hosting): notification tokens, reminder text, and all information the app sends to our servers.</li>
-<li><strong>Apple and Google</strong> (sign-in and notification delivery): as described in Sections 3 and 7.</li>
+<li><strong>Apple and Google</strong> (sign-in, notification delivery and, depending on your phone, speech recognition): as described in Sections 3 and 7.</li>
 <li><strong>Sentry</strong> (error monitoring and diagnostics): diagnostics, session replays, issue reports, account identifier, name, email and IP address.</li>
 <li><strong>Cloudflare</strong> (hosting our website): website requests (Section 14).</li>
 </ul>
@@ -251,9 +258,11 @@
 <h2>11. How long we keep information</h2>
 <ul>
 <li><strong>Account, pets, photos, care routines, history, descriptions and AI results:</strong> for as long as you have an account, unless you delete them sooner.</li>
+<li><strong>Conversations with the assistant:</strong> until you clear them, delete the pet or delete your account.</li>
+<li><strong>Daily count of assistant messages:</strong> for as long as you have an account.</li>
 <li><strong>Notifications:</strong> until you clear them or delete your account.</li>
 <li><strong>Device notification tokens:</strong> until you sign out on that device, it stops accepting notifications, or you delete your account.</li>
-<li><strong>When you delete your account:</strong> your account, and the pet, care, device and notification data in our database, are deleted automatically. Photo files kept by our image-hosting provider aren't yet deleted automatically; write to us to have them removed (Section 8). Copies may stay in backups for up to 30 days, in server logs for up to 30 days, and in our background-processing provider's records for up to 30 days.</li>
+<li><strong>When you delete your account:</strong> your account, and the pet, care, conversation, device and notification data in our database, are deleted automatically. Photo files kept by our image-hosting provider aren't yet deleted automatically; write to us to have them removed (Section 8). Copies may stay in backups for up to 30 days, in server logs for up to 30 days, and in our background-processing provider's records for up to 30 days.</li>
 <li><strong>Diagnostics, session replays and issue reports:</strong> kept by our error-monitoring provider for up to 90 days.</li>
 </ul>
 </section>
@@ -264,12 +273,14 @@
 <li>edit your pets' details and your name;</li>
 <li>replace or remove a pet's photo;</li>
 <li>delete a pet and its information;</li>
+<li>clear your conversation with the assistant about any pet;</li>
 <li><strong>delete your account</strong> (Account, then Delete account), which deletes your information as described in Section 11;</li>
 <li>clear notifications, and turn reminders off for any activity;</li>
-<li>change notification, camera and photo permissions in your device settings; and</li>
+<li>change notification, camera, photo, microphone and speech-recognition permissions in your device settings;</li>
+<li>see a plain-language summary of what PETTO keeps, and reach these controls, in the <strong>Privacy Center</strong> (in the menu); and</li>
 <li>sign out.</li>
 </ul>
-<p><strong>By contacting us</strong> at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>, you can ask us to give you a copy of your information, correct it, delete it, or object to or restrict how we use it. We'll reply within 30 days, and may need to confirm that the request comes from you. PETTO doesn't have an in-app download feature, so we'll send copies by email, in a common format such as PDF or JSON.</p>
+<p><strong>By contacting us</strong> at <a href="mailto:bousfihahoucine9@gmail.com">bousfihahoucine9@gmail.com</a>, you can ask us to give you a copy of your information, correct it, delete it, or object to or restrict how we use it. You can also send this request from the app's Privacy Center. We'll reply within 30 days, and may need to confirm that the request comes from you. PETTO doesn't have an in-app download feature, so we'll send copies by email, in a common format such as PDF or JSON.</p>
 <p>Depending on where you live, you may also have the right to data portability, and to complain to your local data-protection authority.</p>
 </section>
 <section id="children">
@@ -312,7 +323,8 @@
             <p>Know what your pet needs today.</p>
           </div>
           <ul class="footer-links">
-            <li><a href="/help/">Help and contact</a></li>
+            <li><a href="/about/">About PETTO</a></li>
+            <li><a href="/help/">Help Center</a></li>
             <li><a href="/contact/">Contact us</a></li>
             <li><a href="/privacy/" aria-current="page">Privacy policy</a></li>
             <li><a href="/terms/">Terms of service</a></li>

@@ -360,12 +360,41 @@ export const ar: Messages = {
     send: "إرسال",
     disclaimer: "PETTO ليس طبيبًا بيطريًا.",
     addReminder: "إضافة تذكير",
-    everyDayAt: (time: string) => `كل يوم الساعة ${time}`,
+    atTimes: (when: string, times: string[]) =>
+      `${when} الساعة ${times.length > 1 ? `${times.slice(0, -1).join("، ")} و${times[times.length - 1]}` : times[0]}`,
     addToCare: (name: string) => `إضافة إلى رعاية ${name}`,
+    added: (name: string) => `أُضيف إلى رعاية ${name}`,
+    addAll: (n: number) => `إضافة الكل (${n})`,
+    addFailed: "تعذّرت إضافة هذا النشاط. يُرجى المحاولة مرة أخرى.",
     dismiss: "تجاهل",
-    sampleQuestion: (name: string) => `ذكّرني بحبة دواء ${name} الساعة 9 مساءً`,
-    sampleAnswer: (name: string, time: string) =>
-      `حسنًا! سأضبط تذكيرًا بدواء ${name} كل يوم الساعة ${time}.`,
+    typing: "PETTO يكتب",
+    jumpToReply: "PETTO يكتب ردّه. انتقل إلى آخر رسالة",
+    replyFailed: "عذرًا، لم أتمكّن من الرد الآن.",
+    sendFailed: "تعذّر إرسال رسالتك. تحقّق من اتصالك وحاول مرة أخرى.",
+    loadFailed: "تعذّر تحميل المحادثة.",
+    welcome: (name: string) =>
+      `مرحبًا! أنا مساعد PETTO. اسألني عن أي شيء يخص ${name}: الصحة والغذاء والسلوك، أو اطلب مني ضبط تذكير.`,
+    starters: (name: string) => [
+      `ذكّرني بحبة دواء ${name} الساعة 9 مساءً`,
+      `ما الطعام المناسب لـ${name} كل يوم؟`,
+      `كم يحتاج ${name} من التمارين؟`,
+    ],
+    limitReachedTitle: "انتهت رسائل اليوم",
+    limitReachedBody: "لقد استخدمت كل رسائلك إلى المساعد لهذا اليوم. يمكنك متابعة الأسئلة غدًا.",
+    limitNote: "لم تتبقَّ لك رسائل اليوم. نلقاك غدًا!",
+    attachPhoto: "إضافة صورة",
+    removePhoto: "إزالة الصورة",
+    photoHint: "أرِ المساعد ما تسأل عنه",
+    sentPhoto: "صورة أرسلتها",
+    speak: "تحدّث برسالتك",
+    voiceTitle: "اسأل بصوتك",
+    voiceSubtitle: (name: string) => `اسأل عن أي شيء يخص ${name}.`,
+    voiceExample: (name: string) => `«كم مرة يجب أن يأكل ${name} في اليوم؟»`,
+    clearChat: "مسح المحادثة",
+    scrollToTop: "العودة إلى الأعلى",
+    clearChatTitle: "مسح هذه المحادثة؟",
+    clearChatBody: (name: string) =>
+      `ستُحذف رسائلك عن ${name}، أما الأنشطة التي أضفتها فتبقى في رعاية ${name}.`,
   },
 
   notifications: {
@@ -525,6 +554,7 @@ export const ar: Messages = {
 
   about: {
     title: "حول التطبيق",
+    aboutPetto: "عن PETTO وفريقه",
     termsOfUse: "شروط الاستخدام",
     privacyPolicy: "سياسة الخصوصية",
     // Opens with an Arabic word, so the line reads right to left despite the Latin names.
@@ -544,9 +574,12 @@ export const ar: Messages = {
     keepAccountBody:
       "اسمك وبريدك الإلكتروني وصورتك من حساب Apple أو Google. لا يستخدم PETTO كلمات مرور.",
     keepPets: "حيواناتك الأليفة",
-    keepPetsBody: "ملفاتها الشخصية وصورها، وما كتبته عند وصفها.",
+    keepPetsBody:
+      "ملفاتها الشخصية وصورها، والطريقة التي وصفتها بها: كتابةً أو بصوتك أو بصورة.",
     keepCare: "رعايتها",
     keepCareBody: "الأنشطة والتذكيرات، وما أنجزته منها أو تخطّيته أو فاتك.",
+    keepChats: "محادثات المساعد",
+    keepChatsBody: "رسائلك وصورك إلى المساعد وردوده، إلى أن تمسحها.",
     keepDevice: "هاتفك",
     keepDeviceBody:
       "رمز خاص بالإشعارات، وطراز هاتفك، ومنطقتك الزمنية ولغتك، لتصلك التذكيرات في موعدها.",
@@ -554,21 +587,26 @@ export const ar: Messages = {
     keepDiagnosticsBody:
       "تقارير الأخطاء، لإصلاح المشكلات. وتُسجَّل بعض الجلسات مع إخفاء كل النصوص والصور.",
     aiSection: "الذكاء الاصطناعي في PETTO",
-    aiTitle: "كيف يستخدم الذكاء الاصطناعي كلماتك",
+    aiTitle: "كيف يستخدم الذكاء الاصطناعي ما تشاركه",
     aiBody:
-      "عندما تصف حيوانًا أليفًا، يُرسَل وصفك إلى Anthropic ‏(Claude) لملء ملفه واقتراح روتين له. ولا يحق لـAnthropic تدريب نماذجها عليه.",
-    aiTip: "اكتب عن حيوانك الأليف فقط، فلا حاجة إلى ذكر أي معلومات شخصية.",
+      "تُرسَل أوصاف حيواناتك والصور التي تطلب منه النظر فيها ورسائلك إلى المساعد إلى Anthropic ‏(Claude)، مع ملف حيوانك وجدوله. ولا يحق لـAnthropic تدريب نماذجها عليها.",
+    aiVoice: "صوتك",
+    aiVoiceBody:
+      "يحوّل هاتفك ما تقوله إلى نص. ولا يتلقّى PETTO إلا النص، ولا يتلقّى التسجيل أبدًا.",
+    aiTip: "شارك ما يخص حيوانك الأليف فقط، فلا حاجة إلى ذكر أي معلومات شخصية.",
     controls: "أدوات التحكم",
     controlName: "اسمك",
     controlNameHint: "غيّره من صفحة حسابك",
     controlPets: "الحيوانات والصور",
     controlPetsHint: "عدّل حيوانًا أليفًا أو احذفه، أو غيّر صورته",
+    controlChats: "محادثات المساعد",
+    controlChatsHint: "امسح أي محادثة من قائمة الدردشة",
     controlNotifications: "سجل الإشعارات",
     controlNotificationsHint: "امسح الإشعارات التي وصلتك",
     controlPermissions: "أذونات الهاتف",
-    controlPermissionsHint: "الوصول إلى الإشعارات والكاميرا والصور",
+    controlPermissionsHint: "الوصول إلى الإشعارات والكاميرا والصور والميكروفون",
     controlDelete: "حذف الحساب",
-    controlDeleteHint: "يحذف حسابك ومعلومات حيواناتك الأليفة",
+    controlDeleteHint: "يحذف حسابك ومعلومات حيواناتك الأليفة ومحادثاتك",
     requests: "راسلنا",
     requestsBody:
       "راسلنا للحصول على نسخة من معلوماتك، أو لتصحيحها أو حذفها (بما فيها الصور)، أو للاعتراض على طريقة استخدامنا لها. نردّ خلال 30 يومًا.",

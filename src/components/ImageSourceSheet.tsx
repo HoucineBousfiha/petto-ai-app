@@ -7,17 +7,20 @@ type ImageSourceSheetProps = {
   visible: boolean;
   onClose: () => void;
   onSelect: (source: "camera" | "gallery") => void;
+  /** Under the title; pet photos say what the photo is for by default. */
+  subtitle?: string;
 };
 
 export function ImageSourceSheet({
   visible,
   onClose,
   onSelect,
+  subtitle,
 }: ImageSourceSheetProps) {
   const t = useT();
   return (
     <BottomSheet visible={visible} onClose={onClose} surface="cream">
-      <SheetHeader title={t.photo.addPhoto} subtitle={t.photo.recognizeHint} onClose={onClose} />
+      <SheetHeader title={t.photo.addPhoto} subtitle={subtitle ?? t.photo.recognizeHint} onClose={onClose} />
       <View className="gap-2.5 px-4 pt-1">
         <ActionRow
           icon="camera-outline"

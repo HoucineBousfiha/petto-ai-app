@@ -9,8 +9,8 @@ import {
   jsonResponse,
   errorResponse,
 } from "@/server/http";
-import { inngest } from "@/server/inngest/client";
-import { defaultRemindBefore, MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
+import { createCarePlan } from "@/server/care/create-plan";
+import { MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
 
 const createPlanSchema = z.object({
   petId: z.string().uuid(),
@@ -64,42 +64,7 @@ export const POST = withAuth(async ({ user, body }) => {
   try {
     const data = validateBody(createPlanSchema, body);
 
-    const [plan] = await db
-      .insert(carePlans)
-      .values({
-        petId: data.petId,
-        userId: user.clerkId,
-        type: data.type,
-        title: data.title,
-        description: data.description ?? null,
-        timesOfDay: data.timesOfDay,
-        timezone: data.timezone,
-        repeatRule: data.repeatRule,
-        startDate: data.startDate,
-        extraDetails: data.extraDetails ?? null,
-        remindBeforeMinutes:
-          data.remindBeforeMinutes === undefined
-            ? defaultRemindBefore(data.type, data.repeatRule)
-            : data.remindBeforeMinutes,
-        remindersEnabled: data.remindersEnabled ?? true,
-        source: data.source ?? "user",
-      })
-      .returning();
-
-    try {
-      await inngest.send({
-        name: "care/plan.created",
-        data: {
-          planId: plan.id,
-          petId: plan.petId,
-          userId: user.clerkId,
-          title: plan.title,
-          type: plan.type,
-        },
-      });
-    } catch (e) {
-      console.error("[care/plans] Failed to send Inngest event:", e);
-    }
+    const plan = await createCarePlan(user.clerkId, data);
 
     return jsonResponse({ plan }, 201);
   } catch (err) {

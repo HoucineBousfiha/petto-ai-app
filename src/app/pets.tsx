@@ -16,6 +16,7 @@ import { AddPetSheet } from "@/components/AddPetSheet";
 import { EditPetSheet } from "@/components/EditPetSheet";
 import { PetDetailsSheet } from "@/components/PetDetailsSheet";
 import {
+  CARD_SLIDE_MS,
   PageDots,
   PetCarousel,
   PortraitRow,
@@ -114,6 +115,26 @@ export default function MyPetsScreen() {
     }
   };
 
+  // In the cards view, the next pet slides into the deleted one's place. The
+  // last pet has no next one, so the carousel slides back to the one before
+  // instead of landing on the add card.
+  const deleteFromCarousel = (pet: Pet) => {
+    const index = pets.findIndex((p) => p.id === pet.id);
+    if (viewMode !== "cards" || index < 0) {
+      void deletePet(pet);
+      return;
+    }
+    const target = index === count - 1 ? index - 1 : index;
+    if (target < index) {
+      scrollToCard(carouselRef, target, count + 1);
+      setTimeout(() => void deletePet(pet), CARD_SLIDE_MS);
+      return;
+    }
+    void deletePet(pet);
+    // Keeps the card centred where the scroll offset counts from the left (Android, Arabic).
+    requestAnimationFrame(() => scrollToCard(carouselRef, target, count));
+  };
+
   const confirmDelete = (pet: Pet) => {
     Alert.alert(
       t.pets.deleteTitle(pet.name),
@@ -125,7 +146,7 @@ export default function MyPetsScreen() {
           style: "destructive",
           onPress: () => {
             setDetailsVisible(false);
-            void deletePet(pet);
+            deleteFromCarousel(pet);
           },
         },
       ],

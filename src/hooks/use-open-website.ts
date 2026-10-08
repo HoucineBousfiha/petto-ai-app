@@ -6,7 +6,7 @@ import { useTheme } from "@/theme";
 /** PETTO's website, built from legal/ in this repo. */
 const WEBSITE_URL = "https://www.petto.workers.dev";
 
-export type WebsitePage = "terms" | "privacy" | "help" | "contact";
+export type WebsitePage = "terms" | "privacy" | "help" | "contact" | "about";
 
 /**
  * Opens a page of PETTO's website in the in-app browser, in the app's language

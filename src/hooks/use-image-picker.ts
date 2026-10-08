@@ -51,16 +51,17 @@ export function useImagePicker() {
     [],
   );
 
+  /** `crop` has the owner frame a square, as pet photos are; off, the photo stays whole. */
   const pickImage = useCallback(
-    async (source: "camera" | "gallery") => {
+    async (source: "camera" | "gallery", { crop = true }: { crop?: boolean } = {}) => {
       const hasPermission = await requestPermission(source);
       if (!hasPermission) return null;
 
       const ImagePicker = await getImagePicker();
       const options: import("expo-image-picker").ImagePickerOptions = {
         mediaTypes: ["images"],
-        allowsEditing: true,
-        aspect: [1, 1],
+        allowsEditing: crop,
+        ...(crop ? { aspect: [1, 1] as [number, number] } : {}),
         quality: 0.8,
       };
 

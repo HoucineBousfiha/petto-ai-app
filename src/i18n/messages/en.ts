@@ -267,14 +267,52 @@ export const en = {
     disclaimer: "PETTO isn't a veterinarian.",
     /** A reminder the assistant offers to add to the pet's routine. */
     addReminder: "Add reminder",
-    /** "Every day at 9:00 PM". */
-    everyDayAt: (time: string) => `Every day at ${time}`,
+    /** When an offered activity happens: "Every day at 9:00 PM", "Tomorrow at 8:00 AM and 8:00 PM". */
+    atTimes: (when: string, times: string[]) =>
+      `${when} at ${times.length > 1 ? `${times.slice(0, -1).join(", ")} and ${times[times.length - 1]}` : times[0]}`,
     addToCare: (name: string) => `Add to ${name}'s care`,
+    added: (name: string) => `Added to ${name}'s care`,
+    /** Adds every activity a reply offers that's still open. */
+    addAll: (n: number) => `Add all (${n})`,
+    addFailed: "Couldn't add this activity. Please try again.",
     dismiss: "Dismiss",
-    // A sample conversation, shown until the assistant is wired up.
-    sampleQuestion: (name: string) => `Remind me about ${name}'s pill at 9pm`,
-    sampleAnswer: (name: string, time: string) =>
-      `Got it! I'll set a reminder for ${name}'s medication at ${time} every day.`,
+    /** For screen readers, while the reply is on its way. */
+    typing: "PETTO is typing",
+    /** The pill that goes down to a reply being written. */
+    jumpToReply: "PETTO is replying. Go to the latest message",
+    replyFailed: "Sorry, I couldn't answer just now.",
+    sendFailed: "Your message couldn't be sent. Check your connection and try again.",
+    loadFailed: "Couldn't load the conversation.",
+    /** The first message of an empty chat, not saved. */
+    welcome: (name: string) =>
+      `Hi! I'm PETTO's assistant. Ask me anything about ${name}'s health, food or behaviour, or ask me to set a reminder.`,
+    /** Questions the owner can tap to start, in their own voice. */
+    starters: (name: string) => [
+      `Remind me about ${name}'s pill at 9pm`,
+      `What should ${name} eat each day?`,
+      `How much exercise does ${name} need?`,
+    ],
+    /** When today's allowance runs out on a send. */
+    limitReachedTitle: "That's all for today",
+    limitReachedBody: "You've used all of today's assistant messages. You can ask again tomorrow.",
+    /** Under the message field once today's allowance is used. */
+    limitNote: "No messages left today. See you tomorrow!",
+    attachPhoto: "Add a photo",
+    removePhoto: "Remove photo",
+    photoHint: "Show the assistant what you're asking about",
+    /** For screen readers, on a photo in the chat. */
+    sentPhoto: "Photo you sent",
+    /** The mic in place of the send button while the field is empty. */
+    speak: "Speak your message",
+    voiceTitle: "Ask by voice",
+    voiceSubtitle: (name: string) => `Ask anything about ${name}.`,
+    voiceExample: (name: string) => `“How often should ${name} eat?”`,
+    clearChat: "Clear conversation",
+    /** The button that goes back to the first message. */
+    scrollToTop: "Back to the top",
+    clearChatTitle: "Clear this conversation?",
+    clearChatBody: (name: string) =>
+      `Your messages about ${name} will be deleted. Activities you added stay in ${name}'s care.`,
   },
 
   notifications: {
@@ -419,6 +457,8 @@ export const en = {
 
   about: {
     title: "About",
+    /** Opens the website's About page: what PETTO is, and who makes it. */
+    aboutPetto: "About PETTO and its team",
     termsOfUse: "Terms of use",
     privacyPolicy: "Privacy policy",
     /** The app on this device: "PETTO for iOS". */
@@ -439,9 +479,13 @@ export const en = {
     keepAccount: "Your account",
     keepAccountBody: "Your name, email and picture from Apple or Google. PETTO has no passwords.",
     keepPets: "Your pets",
-    keepPetsBody: "Their profiles and photos, and what you wrote when you described them.",
+    keepPetsBody:
+      "Their profiles and photos, and how you described them: in writing, by voice or with a photo.",
     keepCare: "Their care",
     keepCareBody: "Activities, reminders, and what was done, skipped or missed.",
+    keepChats: "Assistant chats",
+    keepChatsBody:
+      "Your messages and photos for the assistant, and its replies, until you clear them.",
     keepDevice: "Your phone",
     keepDeviceBody:
       "A notification token, the phone's model, your time zone and language, so reminders arrive on time.",
@@ -449,21 +493,27 @@ export const en = {
     keepDiagnosticsBody:
       "Error reports, to fix problems. Some sessions are recorded with all text and pictures hidden.",
     aiSection: "PETTO AI",
-    aiTitle: "How the AI uses your words",
+    aiTitle: "How the AI uses what you share",
     aiBody:
-      "When you describe a pet, your description goes to Anthropic (Claude) to fill in the profile and suggest a routine. Anthropic may not train its models on it.",
-    aiTip: "Only write about your pet. There's no need to include anything personal.",
+      "Your pet descriptions, the photos you ask it to look at and your assistant messages go to Anthropic (Claude), with your pet's profile and schedule. Anthropic may not train its models on them.",
+    aiVoice: "Your voice",
+    aiVoiceBody:
+      "Your phone turns what you say into text. PETTO only receives the text, never the recording.",
+    aiTip:
+      "Only share things about your pet. There's no need to include anything personal.",
     controls: "Your controls",
     controlName: "Your name",
     controlNameHint: "Change it in your Account",
     controlPets: "Pets and photos",
     controlPetsHint: "Edit or delete a pet, or change its photo",
+    controlChats: "Assistant conversations",
+    controlChatsHint: "Clear a conversation from the chat's menu",
     controlNotifications: "Notification history",
     controlNotificationsHint: "Clear the notifications you've received",
     controlPermissions: "Phone permissions",
-    controlPermissionsHint: "Notifications, camera and photo access",
+    controlPermissionsHint: "Notifications, camera, photos and microphone",
     controlDelete: "Delete account",
-    controlDeleteHint: "Deletes your account and your pets' information",
+    controlDeleteHint: "Deletes your account, your pets' information and your chats",
     requests: "Ask us",
     requestsBody:
       "Write to us for a copy of your information, to correct or delete it (photos included), or to object to how we use it. We reply within 30 days.",
