@@ -11,6 +11,7 @@ import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_CHEVRON, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
 import { getPetImageUrl, getUserImageUrl } from "@/utils/imagekit";
 import { formatPetDetails } from "@/utils/pet-details";
+import { rateApp } from "@/utils/rate-app";
 import { useTheme, type ThemeColors } from "@/theme";
 import { useAuth, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
@@ -57,6 +58,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { displayNameOf } from "@/utils/user-name";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.82, 340);
@@ -98,6 +100,8 @@ type MenuItem = {
   sheet?: "reportIssue";
   /** Opens a page of PETTO's website in the in-app browser. */
   website?: WebsitePage;
+  /** Runs once the menu has slid away, e.g. opening the store to rate PETTO. */
+  action?: () => void;
   showsUnreadCount?: boolean;
   /** Dimmed with a "Coming soon" badge, and can't be tapped. */
   comingSoon?: boolean;
@@ -177,6 +181,7 @@ const SECTIONS: MenuSection[] = [
         icon: StarIcon,
         label: "rate",
         tone: "neutral",
+        action: () => void rateApp(),
       },
       {
         icon: InfoIcon,
@@ -357,6 +362,11 @@ function DrawerBody({
     setTimeout(() => openWebsitePage(page), ANIM_DURATION);
   };
 
+  const handleActionPress = (action: () => void) => {
+    onClose();
+    setTimeout(action, ANIM_DURATION);
+  };
+
   // The sheet rises once the menu has slid away, over the screen behind it.
   const handleSheetPress = () => {
     onClose();
@@ -382,8 +392,7 @@ function DrawerBody({
   }, [signOut, onClose, apiFetch]);
 
   const displayName =
-    user?.fullName ??
-    user?.firstName ??
+    displayNameOf(user) ??
     user?.primaryEmailAddress?.emailAddress ??
     t.menu.yourProfile;
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
@@ -470,7 +479,7 @@ function DrawerBody({
                       ? "99+"
                       : String(unreadCount)
                     : undefined;
-                const { href, sheet, website, comingSoon, icon: ItemIcon } = item;
+                const { href, sheet, website, action, comingSoon, icon: ItemIcon } = item;
                 const tone = iconToneColors(item.tone, colors);
                 const label = t.menu[item.label];
                 return (
@@ -494,7 +503,9 @@ function DrawerBody({
                             ? handleSheetPress
                             : website
                               ? () => handleWebsitePress(website)
-                              : undefined
+                              : action
+                                ? () => handleActionPress(action)
+                                : undefined
                       }
                       className="flex-row items-center px-4 py-3.5 active:opacity-80"
                     >

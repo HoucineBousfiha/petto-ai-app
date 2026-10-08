@@ -1,6 +1,6 @@
 import { useAuth, useSSO } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { useT } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
@@ -56,11 +57,7 @@ export default function Index() {
   );
 
   if (!isLoaded) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   if (isSignedIn) {
@@ -116,6 +113,8 @@ export default function Index() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.auth.continueWithEmail}
+            disabled={loadingStrategy !== null}
+            onPress={() => router.push("/auth/sign-in")}
             className="relative h-16 flex-row items-center justify-center rounded-full bg-primary px-6 active:opacity-80"
           >
             <View className="absolute left-6">

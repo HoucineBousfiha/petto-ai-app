@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -13,6 +12,7 @@ import { CareActivityCard, type CareActivityStatus } from "@/components/CareActi
 import { DatePickerSheet } from "@/components/DatePickerSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
+import { PettoLoader } from "@/components/PettoLoader";
 import { usePets } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { useCareLogs, type CareLogData, type DateRange } from "@/hooks/use-care";
@@ -160,9 +160,7 @@ export default function HistoryScreen() {
             className="flex-1"
           >
           {loading ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator size="large" color={colors.primary} />
-            </View>
+            <PettoLoader inline />
           ) : error ? (
             <View className="flex-1 items-center justify-center px-8">
               <Ionicons name="alert-circle-outline" size={48} color={colors.error} />

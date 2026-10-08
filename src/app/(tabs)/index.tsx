@@ -14,6 +14,7 @@ import { useMenu } from "@/components/MenuSheet";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useActivePet } from "@/hooks/use-active-pet";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
@@ -431,11 +432,7 @@ export default function HomeScreen() {
 
   // Until the pets arrive we can't tell a new owner from one on a new device.
   if (onboardingCompleted === null || (!onboardingCompleted && loading)) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   if (!onboardingCompleted && !hasPets && !error) {
@@ -443,11 +440,7 @@ export default function HomeScreen() {
   }
 
   if (loading) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+    return <PettoLoader />;
   }
 
   if (error === "provisioning") {

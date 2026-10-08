@@ -23,6 +23,7 @@ Every finding below is backed by the cited file and lines. "Not found" means a r
 | Data | When / source | Purpose in code | Stored in | Evidence |
 |---|---|---|---|---|
 | Clerk user ID, email address, first and last name | Sign-in with Apple or Google, through Clerk | Account; shown in Account screen | Clerk; Neon `users` | `src/app/index.tsx:18, 29-50`; `src/server/inngest/functions.ts:27-35, 59-88`; `src/server/db/schema.ts:14-26` |
+| Email address, username, password (email sign-up) | Email sign-up and sign-in screens, straight to Clerk; Clerk emails one-time codes (confirm email, new device, password reset and change) | Account; username shown on the Account screen and usable to sign in | Clerk (password hashed, never on our servers); username not in Neon | `src/app/auth/sign-up.tsx`, `sign-in.tsx`, `verify.tsx`, `forgot-password.tsx`; `src/components/auth/ChangePasswordSheet.tsx` |
 | Profile picture | The Apple/Google picture Clerk provides; the server copies it to ImageKit `/users` | Shown in app | ImageKit; URL in Neon `users.image_url` | `functions.ts:37-57, 64`; `schema.ts:19` |
 | Name edits | Account → Name | Updates the Clerk user (synced back to Neon) | Clerk; Neon | `src/components/EditNameSheet.tsx:47` |
 | Full Clerk user record (all emails, names, picture, provider details) | Clerk webhook → forwarded as an Inngest event | User sync | Inngest event history; Neon (subset) | `src/app/api/webhooks/clerk+api.ts:40-49` |
@@ -180,7 +181,7 @@ Please read this policy together with our [Terms of Service]([TERMS URL]).
 
 ## 2. The short version
 
-- We collect what you give us: your account details from Apple or Google, your pets' profiles, photos and care routines. We also collect some device and diagnostic information.
+- We collect what you give us: your account details (the email and username you sign up with, or your details from Apple or Google), your pets' profiles, photos and care routines. We also collect some device and diagnostic information.
 - We use it to run PETTO: to schedule your pets' care, send reminders, power the AI features and fix problems.
 - Some of it is handled by service providers who run parts of PETTO for us, including an AI provider. Most of them are based in the United States.
 - We don't sell your information and don't use it for advertising.
@@ -190,7 +191,12 @@ Please read this policy together with our [Terms of Service]([TERMS URL]).
 
 ### Your account
 
-PETTO has no passwords: you sign in with your **Apple** or **Google** account. When you do, we receive your **name, email address and profile picture** from that account. If you used Apple's "Hide My Email", we receive the relay address instead of your real one. We also keep an account identifier and the dates your account was created and updated. If you change your name in the app, we store the new one.
+You can create a PETTO account with your **email address**, or sign in with your **Apple** or **Google** account.
+
+- **With email:** you give us your **email address**, a **username** and a **password**. We email you a one-time code to confirm the address is yours, and again when you reset or change your password, or when you sign in on a new device. Your username is shown on your profile, and you can sign in with it instead of your email.
+- **With Apple or Google:** we receive your **name, email address and profile picture** from that account. If you used Apple's "Hide My Email", we receive the relay address instead of your real one. We never receive your Apple or Google password.
+
+Passwords are handled by our sign-in provider, Clerk, which stores them only in a securely hashed form and turns down passwords known to have appeared in data breaches. PETTO's own servers never receive or store your password. We also keep an account identifier and the dates your account was created and updated. If you change your name in the app, we store the new one.
 
 ### Your pets
 
@@ -291,7 +297,7 @@ We share personal information only with service providers who help us run PETTO.
 
 | Provider | What it does for PETTO | Information it receives |
 |---|---|---|
-| **Clerk** | Sign-in and accounts | Account details, sign-in sessions |
+| **Clerk** | Sign-in and accounts | Account details, usernames, passwords (stored hashed), sign-in sessions, one-time codes it emails |
 | **Neon** | Database | Account, pet, care, device and notification data |
 | **Inngest** | Background processing (account sync, AI tasks, reminders) | Account details, pet descriptions, routine answers |
 | **[Anthropic]** | AI features | Pet descriptions, details and routine answers |

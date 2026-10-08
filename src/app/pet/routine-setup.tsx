@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -12,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CareTypeTile } from "@/components/CareTypeTile";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { PrimaryButton } from "@/components/PrimaryButton";
+import { PettoLoader } from "@/components/PettoLoader";
 import { useCareSuggestions, useCareActions } from "@/hooks/use-care";
 import { useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW } from "@/i18n/direction";
@@ -94,15 +94,10 @@ export default function RoutineSetupScreen() {
 
   if (loading && suggestions.length === 0) {
     return (
-      <ScreenBackground>
+      <>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-        <SafeAreaView className="flex-1 items-center justify-center" edges={["top", "bottom"]}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text className="mt-4 text-body text-text-secondary">
-            {t.routineSetup.preparing(petName)}
-          </Text>
-        </SafeAreaView>
-      </ScreenBackground>
+        <PettoLoader message={t.routineSetup.preparing(petName)} />
+      </>
     );
   }
 

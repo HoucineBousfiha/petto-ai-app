@@ -1,10 +1,13 @@
 import { useAuth } from "@clerk/expo";
+import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { TabList, TabSlot, TabTrigger, Tabs } from "expo-router/ui";
-import { ActivityIndicator, Platform } from "react-native";
+import { Platform } from "react-native";
 import { AndroidTabBar, AndroidTabButton } from "@/components/AndroidTabBar";
 import { MenuSheet } from "@/components/MenuSheet";
-import { ScreenBackground } from "@/components/ScreenBackground";
+import { PettoLoader } from "@/components/PettoLoader";
+import { useOnboarding } from "@/hooks/use-onboarding";
+import { usePetsReady } from "@/hooks/use-pets";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -70,14 +73,17 @@ function IOSTabs() {
 
 export default function TabLayout() {
   const { isLoaded } = useAuth();
-  const { colors } = useTheme();
+  const { isCompleted: onboardingCompleted } = useOnboarding();
+  const pets = usePetsReady();
 
-  if (!isLoaded) {
-    return (
-      <ScreenBackground className="items-center justify-center">
-        <ActivityIndicator size="large" color={colors.primary} />
-      </ScreenBackground>
-    );
+  // The whole screen waits, tab bar included, until it's known whether this
+  // is a new owner (onboarding) and Home has its pets to open on.
+  if (!isLoaded || onboardingCompleted === null || !pets.ready) {
+    return <PettoLoader />;
+  }
+
+  if (!onboardingCompleted && !pets.hasPets && !pets.failed) {
+    return <Redirect href="/onboarding" />;
   }
 
   // The menu wraps the tabs, bar included: opening it pushes the whole app aside.

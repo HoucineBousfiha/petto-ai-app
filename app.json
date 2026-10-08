@@ -22,6 +22,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.houcinebousfiha.petto",
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=com.houcinebousfiha.petto",
       "googleServicesFile": "./google-services.json"
     },
     "locales": {

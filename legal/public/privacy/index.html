@@ -115,7 +115,7 @@
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Privacy Policy</h1>
-        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 7, 2026</p>
+        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 8, 2026</p>
         <p class="doc-note">Draft. This text may still change before PETTO launches.</p>
       </header>
       <div class="doc-grid">
@@ -172,7 +172,7 @@
 <section id="summary">
 <h2>2. The short version</h2>
 <ul>
-<li>We collect what you give us (your account details from Apple or Google; your pets' profiles, photos and care routines; and your conversations with the PETTO assistant) and some device and diagnostic information.</li>
+<li>We collect what you give us (your account details: the email and username you sign up with, or your details from Apple or Google; your pets' profiles, photos and care routines; and your conversations with the PETTO assistant) and some device and diagnostic information.</li>
 <li>We use it to run PETTO: to schedule your pets' care, send reminders, power the AI features, including the assistant, and fix problems.</li>
 <li>Some of it is handled by service providers who run parts of PETTO for us, including an AI provider. Most of them are based in the United States.</li>
 <li>We don't sell your information and don't use it for advertising.</li>
@@ -182,7 +182,12 @@
 <section id="collect">
 <h2>3. Information we collect</h2>
 <h3>Your account</h3>
-<p>PETTO has no passwords: you sign in with your <strong>Apple</strong> or <strong>Google</strong> account. When you do, we receive your <strong>name, email address and profile picture</strong> from that account. If you used Apple's "Hide My Email", we receive the relay address instead. We also keep an account identifier and the dates your account was created and updated. If you change your name in the app, we store the new one.</p>
+<p>You can create a PETTO account with your <strong>email address</strong>, or sign in with your <strong>Apple</strong> or <strong>Google</strong> account.</p>
+<ul>
+<li><strong>With email:</strong> you give us your <strong>email address</strong>, a <strong>username</strong> and a <strong>password</strong>. We email you a one-time code to confirm the address is yours, and again when you reset or change your password, or when you sign in on a new device. Your username is shown on your profile, and you can sign in with it instead of your email.</li>
+<li><strong>With Apple or Google:</strong> we receive your <strong>name, email address and profile picture</strong> from that account. If you used Apple's "Hide My Email", we receive the relay address instead. We never receive your Apple or Google password.</li>
+</ul>
+<p>Passwords are handled by our sign-in provider, Clerk, which stores them only in a securely hashed form and turns down passwords known to have appeared in data breaches. PETTO's own servers never receive or store your password. We also keep an account identifier and the dates your account was created and updated. If you change your name in the app, we store the new one.</p>
 <h3>Your pets</h3>
 <ul>
 <li><strong>Profiles:</strong> whatever you add about each pet, such as its name, species, breed, birth date, sex, weight, activity level, diet, allergies and notes, plus a short summary PETTO writes for you.</li>
@@ -248,20 +253,20 @@
 </section>
 <section id="photos">
 <h2>8. Photos</h2>
-<p>Pet photos are stored with our image-hosting provider, <strong>ImageKit</strong>, and shown in the app through a web address. These addresses are long and hard to guess, but they are not secret: <strong>anyone who has a photo's address can open it.</strong> Your profile picture from Apple or Google is copied to the same provider, and so are the photos you attach to assistant messages or add so PETTO can describe your pet.</p>
+<p>Pet photos are stored with our image-hosting provider, <strong>ImageKit</strong>, and shown in the app through a web address. These addresses are long and hard to guess, but they are not secret: <strong>anyone who has a photo's address can open it.</strong> Your profile picture from Apple or Google, if you sign in with one, is copied to the same provider, and so are the photos you attach to assistant messages or add so PETTO can describe your pet.</p>
 <p>When you replace or remove a pet's photo, the old file is deleted. When you delete a pet or your account, or clear a conversation, the photos concerned disappear from the app, but the photo files kept by our image-hosting provider aren't yet deleted automatically. To have them removed, write to us at <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a>. Screenshots you attach to issue reports go to our error-monitoring provider (Section 3).</p>
 </section>
 <section id="sharing">
 <h2>9. Who we share information with</h2>
 <p>We share personal information only with service providers who help us run PETTO. They process it on our behalf and only for that purpose:</p>
 <ul>
-<li><strong>Clerk</strong> (sign-in and accounts): account details and sign-in sessions.</li>
+<li><strong>Clerk</strong> (sign-in and accounts): account details, usernames, passwords (stored hashed), sign-in sessions, and the one-time codes it emails to you.</li>
 <li><strong>Neon</strong> (database): account, pet, care, conversation, device and notification data.</li>
 <li><strong>Inngest</strong> (background processing for account sync, AI tasks and reminders): account details, pet descriptions (typed or dictated), photos sent for description, routine answers and assistant messages.</li>
 <li><strong>Anthropic</strong> (AI features, through its Claude models): pet descriptions, details, photos and routine answers, and assistant messages with the photos you attach and your pet's care schedule and history.</li>
 <li><strong>ImageKit</strong> (photo storage and delivery): pet photos, profile pictures and photos attached to assistant messages.</li>
 <li><strong>Expo</strong> (push notification relay, and hosting our app's servers through EAS Hosting): notification tokens, reminder text, and all information the app sends to our servers.</li>
-<li><strong>Apple and Google</strong> (sign-in, notification delivery and, depending on your phone, speech recognition): as described in Sections 3 and 7.</li>
+<li><strong>Apple and Google</strong> (sign-in with Apple or Google, notification delivery and, depending on your phone, speech recognition): as described in Sections 3 and 7.</li>
 <li><strong>Sentry</strong> (error monitoring and diagnostics): diagnostics, session replays, issue reports, account identifier, name, email and IP address.</li>
 <li><strong>Cloudflare</strong> (hosting our website): website requests (Section 14).</li>
 </ul>
@@ -310,7 +315,7 @@
 </section>
 <section id="security">
 <h2>15. How we protect your information</h2>
-<p>Every request from the app to our servers must carry a valid sign-in session, and each request can only reach the signed-in user's own information. Our secret keys stay on our servers and are never included in the app. Your sign-in session is kept in your device's secure storage, photo uploads use short-lived, single-purpose permissions, information between the app and our servers is encrypted in transit (HTTPS), and session replays hide all text and images.</p>
+<p>Every request from the app to our servers must carry a valid sign-in session, and each request can only reach the signed-in user's own information. Our secret keys stay on our servers and are never included in the app. Your sign-in session is kept in your device's secure storage, your password goes straight from the app to our sign-in provider over an encrypted connection and never to our servers, photo uploads use short-lived, single-purpose permissions, information between the app and our servers is encrypted in transit (HTTPS), and session replays hide all text and images.</p>
 <p>No system is completely secure. If we learn of a security incident affecting your information, we will notify you and the authorities as the law requires.</p>
 </section>
 <section id="changes">
