@@ -152,6 +152,8 @@ export function useAssistantChat(petId: string | null) {
         imageUrl: localImageUri ?? imageUrl,
         status: "completed",
         activities: [],
+        healthEntries: [],
+        healthReport: false,
         createdAt: now,
       };
       const replyTemp: AssistantMessage = {
@@ -252,6 +254,48 @@ export function useAssistantChat(petId: string | null) {
     [apiFetch, petId, replace, update],
   );
 
+  /** The owner's answer to some of a reply's offered health record entries: one card, or "Add all". */
+  const answerHealthEntries = useCallback(
+    async (messageId: string, entryIds: string[], action: "add" | "dismiss") => {
+      if (!petId) return;
+      const before = (conversations.get(petId) ?? []).find((m) => m.id === messageId);
+      // Dismissing shows at once; adding waits for the server, the button spinning.
+      if (action === "dismiss") {
+        update(petId, (list) =>
+          list.map((m) =>
+            m.id === messageId
+              ? {
+                  ...m,
+                  healthEntries: (m.healthEntries ?? []).map((h) =>
+                    entryIds.includes(h.id) ? { ...h, status: "dismissed" } : h,
+                  ),
+                }
+              : m,
+          ),
+        );
+      }
+      try {
+        const data = await apiFetch(`/api/assistant/messages/${messageId}/health-entries`, {
+          method: "POST",
+          body: JSON.stringify({ entryIds, action, timezone: timeZone() }),
+        });
+        replace(petId, data.message as AssistantMessage);
+        if (data.failed > 0) {
+          const t = getT();
+          Alert.alert(t.common.somethingWentWrong, t.assistant.health.addFailed);
+        }
+      } catch {
+        if (before) replace(petId, before);
+        const t = getT();
+        Alert.alert(
+          t.common.somethingWentWrong,
+          action === "add" ? t.assistant.health.addFailed : t.common.pleaseTryAgain,
+        );
+      }
+    },
+    [apiFetch, petId, replace, update],
+  );
+
   /** Deletes the pet's conversation. */
   const clear = useCallback(async () => {
     if (!petId) return;
@@ -276,5 +320,5 @@ export function useAssistantChat(petId: string | null) {
     });
   }, []);
 
-  return { messages, loading, error, fresh, markShown, send, retry, answerActivities, clear, reload: load };
+  return { messages, loading, error, fresh, markShown, send, retry, answerActivities, answerHealthEntries, clear, reload: load };
 }

@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { CareTypeTile } from "@/components/CareTypeTile";
@@ -18,6 +18,7 @@ export function ReminderSuggestionCard({
   added = false,
   confirmLabel,
   addedLabel,
+  footnote,
   onConfirm,
   onDismiss,
 }: {
@@ -27,6 +28,8 @@ export function ReminderSuggestionCard({
   added?: boolean;
   confirmLabel: string;
   addedLabel: string;
+  /** A line under the activity, e.g. that it goes in the health record too. */
+  footnote?: string;
   onConfirm: () => Promise<void>;
   onDismiss: () => void;
 }) {
@@ -58,6 +61,12 @@ export function ReminderSuggestionCard({
           <Text className="mt-0.5 text-left text-[14px] leading-5 text-text-secondary">{detail}</Text>
         </View>
       </View>
+      {footnote ? (
+        <View className="mt-3 flex-row items-center gap-1.5 rounded-xl bg-tint px-3 py-2">
+          <MaterialCommunityIcons name="clipboard-pulse-outline" size={15} color={colors.primary} />
+          <Text className="flex-1 text-left text-[13px] font-medium text-primary">{footnote}</Text>
+        </View>
+      ) : null}
       {added ? (
         <View
           accessibilityLiveRegion="polite"

@@ -1,7 +1,7 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { careSuggestions, carePlans } from "@/server/db/schema";
+import { careSuggestions, carePlans, petHealthEntries } from "@/server/db/schema";
 import {
   withAuth,
   validateBody,
@@ -46,6 +46,9 @@ const acceptSuggestionsSchema = z.object({
   selectedIds: z.array(z.string().uuid()).min(1),
   timezone: z.string().min(1).max(100),
   timeOverrides: z.record(z.string(), z.string().regex(/^\d{2}:\d{2}$/)).optional(),
+  // Off when accepting one batch must leave the others pending (reminders
+  // from documents). Document suggestions are never dismissed in passing.
+  dismissRemaining: z.boolean().optional(),
 });
 
 export const POST = withAuth(async ({ user, body }) => {
@@ -72,23 +75,28 @@ export const POST = withAuth(async ({ user, body }) => {
     }
 
     const planRows = selected.map((s) => {
-      const time: string = data.timeOverrides?.[s.id] ?? s.suggestedTime;
+      const override = data.timeOverrides?.[s.id];
+      const times: string[] = override ? [override] : (s.timesOfDay ?? [s.suggestedTime]);
       return {
         petId: data.petId,
         userId: user.clerkId,
         type: s.type,
         title: s.title,
-        timesOfDay: [time] as string[],
+        timesOfDay: times,
         timezone,
         repeatRule: s.repeatRule as {
           type: "once" | "daily" | "weekdays" | "interval";
           weekdays?: number[];
           intervalDays?: number;
+          endDate?: string;
         },
-        startDate: today,
+        // A suggestion with its own day (a vaccine due in March) starts then.
+        startDate: s.startDate ?? today,
         extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
         remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
         source: "suggestion" as const,
+        // A reminder for a health record entry stays linked to it.
+        healthEntryId: s.healthEntryId ?? null,
         isActive: true,
       };
     });
@@ -98,16 +106,24 @@ export const POST = withAuth(async ({ user, body }) => {
       .values(planRows)
       .returning();
 
-    for (const s of selected) {
+    for (const [i, s] of selected.entries()) {
       await db
         .update(careSuggestions)
         .set({ status: "accepted" })
         .where(eq(careSuggestions.id, s.id));
+      // The health record entry it reminds of now shows its reminder.
+      if (s.healthEntryId && createdPlans[i]) {
+        await db
+          .update(petHealthEntries)
+          .set({ carePlanId: createdPlans[i].id, updatedAt: new Date() })
+          .where(and(eq(petHealthEntries.id, s.healthEntryId), eq(petHealthEntries.userId, user.clerkId)));
+      }
     }
 
-    const remaining = suggestions.filter(
-      (s) => !data.selectedIds.includes(s.id),
-    );
+    const remaining =
+      data.dismissRemaining === false
+        ? []
+        : suggestions.filter((s) => !data.selectedIds.includes(s.id) && s.source !== "document");
     for (const s of remaining) {
       await db
         .update(careSuggestions)
@@ -147,6 +163,7 @@ export const DELETE = withAuth(async ({ user }, request) => {
       return errorResponse("petId is required", 400);
     }
 
+    // Skipping the starter routine leaves reminders from documents alone.
     await db
       .update(careSuggestions)
       .set({ status: "dismissed" })
@@ -155,6 +172,7 @@ export const DELETE = withAuth(async ({ user }, request) => {
           eq(careSuggestions.petId, petId),
           eq(careSuggestions.userId, user.clerkId),
           eq(careSuggestions.status, "pending"),
+          ne(careSuggestions.source, "document"),
         ),
       );
 

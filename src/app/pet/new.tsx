@@ -1,29 +1,44 @@
-import { BottomSheet } from "@/components/BottomSheet";
-import { FormScrollView } from "@/components/FormScrollView";
+import { AddPetDescribeCards } from "@/components/AddPetDescribeCards";
 import { AppImage, PetAvatarImage } from "@/components/AppImage";
+import { BottomSheet } from "@/components/BottomSheet";
+import { DescriptionEditorSheet } from "@/components/DescriptionEditorSheet";
+import { FormScrollView } from "@/components/FormScrollView";
+import { DocumentUploadArea } from "@/components/health/DocumentUploadArea";
 import { ImageSourceSheet } from "@/components/ImageSourceSheet";
 import { PetTypeAvatar } from "@/components/PetPhoto";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabSwitcher } from "@/components/TabSwitcher";
-import { AiPhotoScan } from "@/components/AiPhotoScan";
-import { DescriptionBox } from "@/components/DescriptionBox";
-import { DescriptionEditorSheet } from "@/components/DescriptionEditorSheet";
-import { PhotoDescriptionHint } from "@/components/PhotoDescriptionHint";
-import { VoiceInputSheet } from "@/components/VoiceInputSheet";
-import { useVoiceDescription, type VoiceDescription } from "@/hooks/use-voice-description";
 import { UploadProgressOverlay } from "@/components/UploadProgressOverlay";
+import { VoiceInputSheet } from "@/components/VoiceInputSheet";
+import { useAddPetIntake, type PetFields, type RoutineFields } from "@/hooks/use-add-pet-intake";
 import { useImagePicker } from "@/hooks/use-image-picker";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
+import { usePetDocuments, type PetDocuments } from "@/hooks/use-pet-documents";
 import {
   usePetPhotoDescription,
   type PetPhotoDescription,
 } from "@/hooks/use-pet-photo-description";
+import { useVoiceDescription, type VoiceDescription } from "@/hooks/use-voice-description";
+import { useT, type Messages } from "@/i18n";
+import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
+import { useTheme, withAlpha } from "@/theme";
+import { petAvatarFor } from "@/utils/app-images";
+import {
+  ACTIVITY_OPTIONS,
+  ALL_PET_TYPES,
+  GROOMING_OPTIONS,
+  MAIN_PET_TYPES,
+  PREDEFINED_SPECIES,
+  SEX_OPTIONS,
+  translateValue,
+} from "@/utils/pet-details";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import {
-  Alert,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -44,45 +59,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ScreenBackground } from "@/components/ScreenBackground";
-import { getT, useT, type Messages } from "@/i18n";
-import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
-import { useTheme, withAlpha } from "@/theme";
-import { petAvatarFor } from "@/utils/app-images";
-import {
-  ACTIVITY_OPTIONS,
-  ALL_PET_TYPES,
-  GROOMING_OPTIONS,
-  MAIN_PET_TYPES,
-  PREDEFINED_SPECIES,
-  SEX_OPTIONS,
-  translateValue,
-} from "@/utils/pet-details";
 
-type PetFields = {
-  name: string;
-  species: string;
-  breed: string;
-  birthdate: string;
-  sex: string;
-  weightKg: string;
-  activityLevel: string;
-  diet: string;
-  allergies: string;
-  notes: string;
-  aiSummary: string;
-};
-
-type RoutineFields = {
-  mealsPerDay: number | null;
-  firstMealTime: string;
-  exercisePerDay: number | null;
-  takesMedication: boolean;
-  medicationName: string;
-  medicationTime: string;
-  groomingFrequency: string;
-  upcomingVetVisit: string;
-};
 
 const EMPTY_ROUTINE: RoutineFields = {
   mealsPerDay: null,
@@ -149,61 +126,20 @@ export default function NewPetScreen() {
     imagePicker,
   });
   const voice = useVoiceDescription({ description, onDescriptionChange: setDescription });
+  // Vet papers: one list for both tabs, so switching tabs never loses them.
+  const documents = usePetDocuments();
+  const { submitting, submitDescribe: handleAiSubmit, submitForm: handleFormSubmit } = useAddPetIntake({
+    description,
+    fields,
+    routineFields,
+    imagePicker,
+    documents,
+  });
   // While the owner types, the description box moves up over where the picture was.
   const keyboardShown = useKeyboardShown();
   const heroStyle = useAnimatedStyle(() => ({
     opacity: withTiming(keyboardShown ? 0 : 1, { duration: 200 }),
   }));
-
-  const handleAiSubmit = useCallback(() => {
-    if (!description.trim() || description.trim().length < 5) {
-      const t = getT();
-      Alert.alert(t.addPet.tellUsMore, t.addPet.tellUsMoreBody);
-      return;
-    }
-    const photoParams = imagePicker.uploadResult
-      ? { photoFileId: imagePicker.uploadResult.fileId, photoUrl: imagePicker.uploadResult.url }
-      : {};
-    router.push({
-      pathname: "/pet/review",
-      params: { description: description.trim(), fromAi: "true", ...photoParams },
-    });
-  }, [description, imagePicker.uploadResult]);
-
-  const handleFormSubmit = useCallback(() => {
-    if (!fields.name.trim()) {
-      const t = getT();
-      Alert.alert(t.common.nameRequired, t.common.giveYourPetAName);
-      return;
-    }
-    const photoParams = imagePicker.uploadResult
-      ? { photoFileId: imagePicker.uploadResult.fileId, photoUrl: imagePicker.uploadResult.url }
-      : {};
-    const routinePrefs: Record<string, unknown> = {};
-    if (routineFields.mealsPerDay) routinePrefs.mealsPerDay = routineFields.mealsPerDay;
-    if (routineFields.firstMealTime) routinePrefs.firstMealTime = routineFields.firstMealTime;
-    if (routineFields.exercisePerDay != null) routinePrefs.exercisePerDay = routineFields.exercisePerDay;
-    if (routineFields.takesMedication) {
-      routinePrefs.takesMedication = true;
-      if (routineFields.medicationName) routinePrefs.medicationName = routineFields.medicationName;
-      if (routineFields.medicationTime) routinePrefs.medicationTime = routineFields.medicationTime;
-    }
-    if (routineFields.groomingFrequency && routineFields.groomingFrequency !== "None") {
-      routinePrefs.groomingFrequency = routineFields.groomingFrequency.toLowerCase();
-    }
-    if (routineFields.upcomingVetVisit) routinePrefs.upcomingVetVisit = routineFields.upcomingVetVisit;
-
-    const hasRoutineAnswers = Object.keys(routinePrefs).length > 0;
-    router.push({
-      pathname: "/pet/review",
-      params: {
-        fields: JSON.stringify(fields),
-        fromAi: "false",
-        ...(hasRoutineAnswers ? { routinePreferences: JSON.stringify(routinePrefs) } : {}),
-        ...photoParams,
-      },
-    });
-  }, [fields, routineFields, imagePicker.uploadResult]);
 
   const updateField = useCallback((key: keyof PetFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -294,6 +230,8 @@ export default function NewPetScreen() {
                   photoAi={photoAi}
                   voice={voice}
                   keyboardShown={keyboardShown}
+                  documents={documents}
+                  submitting={submitting}
                 />
               </Animated.View>
             ) : (
@@ -310,6 +248,8 @@ export default function NewPetScreen() {
                   onSubmit={handleFormSubmit}
                   updateField={updateField}
                   imagePicker={imagePicker}
+                  documents={documents}
+                  submitting={submitting}
                 />
               </Animated.View>
             )}
@@ -334,6 +274,8 @@ function DescribeTab({
   photoAi,
   voice,
   keyboardShown,
+  documents,
+  submitting,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
@@ -342,177 +284,45 @@ function DescribeTab({
   photoAi: PetPhotoDescription;
   voice: VoiceDescription;
   keyboardShown: boolean;
+  documents: PetDocuments;
+  submitting: boolean;
 }) {
   const { colors } = useTheme();
   const t = useT();
-  // Picking a photo here also has the AI describe the pet in it.
-  const handlePhotoPick = photoAi.pickPhoto;
-  const busy = imagePicker.uploading || photoAi.busy || voice.writing;
+  const busy = imagePicker.uploading || photoAi.busy || voice.writing || documents.uploading || submitting;
   const [editorOpen, setEditorOpen] = useState(false);
-  // Once the AI's card shows under the photo, the tab scrolls up just enough
-  // to show all of it, carrying the box and photo with it.
-  const scrollRef = useRef<ScrollView>(null);
-  const aiCardShown = !!imagePicker.uri && (photoAi.busy || !!photoAi.hint);
-  const revealAiCard = () => {
-    if (aiCardShown && !keyboardShown) scrollRef.current?.scrollToEnd({ animated: true });
-  };
 
   return (
     <View className="flex-1">
     {/* Scrolls once the keyboard leaves too little room above the button. */}
     <ScrollView
-      ref={scrollRef}
-      onContentSizeChange={revealAiCard}
       className="flex-1"
-      contentContainerStyle={{ paddingBottom: 24, paddingTop: keyboardShown ? 16 : 210 }}
+      contentContainerStyle={{ paddingBottom: 24, paddingTop: keyboardShown ? 16 : 200 }}
       showsVerticalScrollIndicator={false}
       alwaysBounceVertical={false}
       keyboardShouldPersistTaps="handled"
     >
-      <DescriptionBox
+      <AddPetDescribeCards
         description={description}
         onDescriptionChange={onDescriptionChange}
-        placeholder={t.addPet.describePlaceholder}
+        imagePicker={imagePicker}
         photoAi={photoAi}
-        height={200}
+        voice={voice}
+        documents={documents}
+        busy={busy}
         onExpand={() => setEditorOpen(true)}
-        onVoice={voice.open}
-        working={voice.writing}
+        boxHeight={200}
       />
-
-      {/* Photo picker */}
-      <View className="mt-6 self-center items-center justify-center">
-        {imagePicker.uri ? (
-          <Animated.View
-            key={imagePicker.uri}
-            entering={FadeIn.duration(250)}
-            exiting={FadeOut.duration(200)}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.addPet.changePhoto}
-              onPress={handlePhotoPick}
-              disabled={busy}
-              className="items-center justify-center overflow-hidden"
-              style={{
-                width: 140,
-                height: 140,
-                borderRadius: 70,
-                borderWidth: 2,
-                borderStyle: "solid",
-                borderColor: colors.primaryLight,
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.12,
-                shadowRadius: 12,
-                elevation: 6,
-              }}
-            >
-              <Image
-                source={{ uri: imagePicker.uri }}
-                style={{ width: 136, height: 136, borderRadius: 68 }}
-                contentFit="cover"
-              />
-              {/* The scan takes over from the upload's tick as soon as the AI starts. */}
-              <UploadProgressOverlay
-                stage={photoAi.reading ? "idle" : imagePicker.uploadStage}
-                size={136}
-              />
-            </Pressable>
-            {photoAi.reading && <AiPhotoScan size={140} />}
-
-            {/* Floating action buttons */}
-            {!busy && (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.addPet.changePhoto}
-                  onPress={handlePhotoPick}
-                  className="absolute items-center justify-center"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    backgroundColor: colors.card,
-                    bottom: 4,
-                    right: 4,
-                    shadowColor: "#000",
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.15,
-                    shadowRadius: 4,
-                    elevation: 4,
-                    borderWidth: 1.5,
-                    borderColor: colors.primaryLight,
-                  }}
-                >
-                  <Ionicons name="camera-outline" size={18} color={colors.primary} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.addPet.removePhoto}
-                  onPress={() => imagePicker.reset()}
-                  className="absolute items-center justify-center"
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    backgroundColor: colors.dangerTint,
-                    top: 4,
-                    right: 4,
-                    shadowColor: "#000",
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.1,
-                    shadowRadius: 4,
-                    elevation: 3,
-                    borderWidth: 1.5,
-                    borderColor: colors.error,
-                  }}
-                >
-                  <Ionicons name="trash-outline" size={16} color={colors.error} />
-                </Pressable>
-              </>
-            )}
-          </Animated.View>
-        ) : (
-          <Animated.View entering={FadeIn.duration(200)} className="items-center">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.addPet.addPhoto}
-              onPress={handlePhotoPick}
-              className="items-center justify-center overflow-hidden"
-              style={{
-                width: 140,
-                height: 140,
-                borderRadius: 70,
-                borderWidth: 2,
-                borderStyle: "dashed",
-                borderColor: colors.textMuted,
-                backgroundColor: withAlpha(colors.card, 0.5),
-              }}
-            >
-              <Ionicons name="camera-outline" size={36} color={colors.textSecondary} />
-              <Text className="mt-2" style={{ fontSize: 14, color: colors.textSecondary }}>
-                {t.addPet.addPhoto}
-              </Text>
-            </Pressable>
-            <View className="mt-3 flex-row items-center justify-center gap-1.5">
-              <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
-              <Text className="text-caption text-text-secondary">
-                {t.addPet.recognizeHint}
-              </Text>
-            </View>
-          </Animated.View>
-        )}
-      </View>
-      {/* What the AI is doing, then what to add: under the photo it's reading. */}
-      <PhotoDescriptionHint photoAi={photoAi} placement="below-photo" />
     </ScrollView>
 
       {/* Continue button */}
       <View className="px-5 pb-10">
+        {documents.uploading && <WaitingForUploads />}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.common.continue}
+          accessibilityHint={documents.uploading ? t.healthRecords.upload.waiting : undefined}
+          accessibilityState={{ disabled: !description.trim() || busy, busy: submitting }}
           onPress={onSubmit}
           disabled={!description.trim() || busy}
           className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
@@ -521,10 +331,16 @@ function DescribeTab({
             !description.trim() || busy ? { opacity: 0.5 } : undefined,
           ]}
         >
-          <Text className="text-button font-medium text-white">
-            {t.common.continue}
-          </Text>
-          <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
+          {submitting ? (
+            <ActivityIndicator color={colors.onPrimary} />
+          ) : (
+            <>
+              <Text className="text-button font-medium text-on-primary">
+                {t.common.continue}
+              </Text>
+              <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
+            </>
+          )}
         </Pressable>
       </View>
 
@@ -537,6 +353,18 @@ function DescribeTab({
         placeholder={t.addPet.describePlaceholder}
         photoAi={photoAi}
       />
+    </View>
+  );
+}
+
+/** Why Continue waits: the documents are still uploading. */
+function WaitingForUploads() {
+  const { colors } = useTheme();
+  const t = useT();
+  return (
+    <View accessibilityLiveRegion="polite" className="mb-2 flex-row items-center justify-center gap-2">
+      <ActivityIndicator size="small" color={colors.textSecondary} />
+      <Text className="text-caption text-text-secondary">{t.healthRecords.upload.waiting}</Text>
     </View>
   );
 }
@@ -761,6 +589,8 @@ function FormTab({
   onSubmit,
   updateField,
   imagePicker,
+  documents,
+  submitting,
 }: {
   fields: PetFields;
   routineFields: RoutineFields;
@@ -768,6 +598,8 @@ function FormTab({
   onSubmit: () => void;
   updateField: (key: keyof PetFields, value: string) => void;
   imagePicker: ReturnType<typeof useImagePicker>;
+  documents: PetDocuments;
+  submitting: boolean;
 }) {
   const { colors, scheme } = useTheme();
   const t = useT();
@@ -809,6 +641,7 @@ function FormTab({
   }, [currentStep, totalSteps, onSubmit]);
 
   const buttonLabel = currentStep < totalSteps ? t.common.next : t.addPet.createProfile;
+  const lastStepWaiting = currentStep === totalSteps && (documents.uploading || submitting);
   const matchingPetTypes = findPetTypes(otherSpeciesText, t);
 
   return (
@@ -972,7 +805,7 @@ function FormTab({
           </View>
         )}
 
-        {/* ─── Step 2: Health & Care ─── */}
+        {/* ─── Step 2: Health Records ─── */}
         {currentStep === 2 && (
           <View className="rounded-card border-card-line bg-card p-5" style={CARD_STYLE}>
             <FormCardHeader
@@ -1098,6 +931,12 @@ function FormTab({
                 style={{ lineHeight: undefined, paddingVertical: 0 }}
               />
             </View>
+          </View>
+        )}
+        {/* The same vet papers as on Describe, read by the same AI. */}
+        {currentStep === 2 && (
+          <View className="mt-4">
+            <DocumentUploadArea documents={documents} />
           </View>
         )}
 
@@ -1391,6 +1230,12 @@ function FormTab({
         )}
       </FormScrollView>
 
+      {/* The last step waits for documents still uploading. */}
+      {currentStep === totalSteps && documents.uploading && (
+        <View className="px-5">
+          <WaitingForUploads />
+        </View>
+      )}
       {/* Bottom buttons — row-reverse keeps Next pinned to the right edge */}
       <Animated.View
         className="flex-row-reverse gap-3 px-5 pb-10"
@@ -1403,14 +1248,22 @@ function FormTab({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={buttonLabel}
+            accessibilityState={{ disabled: lastStepWaiting, busy: submitting }}
             onPress={handleNext}
+            disabled={lastStepWaiting}
             className="flex-row items-center justify-center gap-2 rounded-full bg-primary active:opacity-80"
-            style={{ height: 56 }}
+            style={{ height: 56, opacity: lastStepWaiting ? 0.5 : 1 }}
           >
-            <Text className="text-button font-medium text-white">
-              {buttonLabel}
-            </Text>
-            <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
+            {submitting ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <>
+                <Text className="text-button font-medium text-on-primary">
+                  {buttonLabel}
+                </Text>
+                <Ionicons name={FORWARD_ARROW} size={20} color={colors.onPrimary} />
+              </>
+            )}
           </Pressable>
         </Animated.View>
         {currentStep > 1 && (

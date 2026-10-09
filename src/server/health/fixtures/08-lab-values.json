@@ -1,0 +1,64 @@
+{
+  "readable": "yes",
+  "documentType": "lab_result",
+  "dateOrder": "unknown",
+  "pet": {
+    "name": {
+      "value": "Moka",
+      "confidence": "high",
+      "location": "header line under the title"
+    },
+    "species": {
+      "value": "Canine",
+      "confidence": "high",
+      "location": "header line under the title"
+    },
+    "breed": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "birthDate": {
+      "raw": null,
+      "iso": null,
+      "confidence": "high",
+      "location": null
+    },
+    "sex": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "weight": {
+      "value": null,
+      "unit": null,
+      "confidence": "high",
+      "location": null
+    },
+    "microchip": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "spayNeuter": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    }
+  },
+  "vaccinations": [],
+  "medications": [],
+  "allergies": [],
+  "conditions": [],
+  "visits": [],
+  "vetContact": {
+    "clinic": "Clinique du Parc",
+    "vetName": null,
+    "phone": null,
+    "address": null,
+    "confidence": "high",
+    "location": "header line under the title"
+  },
+  "verbatimLines": [],
+  "unreadableParts": []
+}

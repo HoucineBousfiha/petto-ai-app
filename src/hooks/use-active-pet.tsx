@@ -28,3 +28,12 @@ export function ActivePetProvider({ children }: { children: ReactNode }) {
 export function useActivePet() {
   return useContext(ActivePetContext);
 }
+
+/**
+ * The pet the app is about: the one the owner picked, or else the newest.
+ * Every screen picks it this way, so Home, Health Records and the assistant
+ * always show the same pet.
+ */
+export function pickActivePet<P extends { id: string }>(pets: P[], activePetId: string | null) {
+  return pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+}

@@ -32,11 +32,11 @@ import { useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
 import { getT, useT } from "@/i18n";
 import { useTheme } from "@/theme";
+import { describeAge, type AgeEstimate } from "@/utils/pet-age";
 import { petAvatarFor } from "@/utils/app-images";
 import {
   ACTIVITY_OPTIONS,
   formatBirthdate,
-  formatPetAge,
   formatWeight,
   MAIN_PET_TYPES,
   parseBirthdate,
@@ -436,7 +436,13 @@ function EditPetForm({
           <View className="mt-4">
             <FieldLabel>{t.editPet.birthday}</FieldLabel>
           </View>
-          <BirthdayField value={form.birthdate} onChange={(v) => set("birthdate", v)} />
+          <BirthdayField
+            value={form.birthdate}
+            onChange={(v) => set("birthdate", v)}
+            // Until the owner picks a real date, an estimated age reads as one.
+            estimate={form.birthdate === (pet.birthdate ?? "") ? pet.ageEstimate : null}
+            species={form.species}
+          />
 
           <View className="mt-4">
             <FieldLabel>{t.editPet.weight}</FieldLabel>
@@ -566,7 +572,17 @@ function PhotoBadge({
  * The month and year a pet was born, saved as "YYYY-MM". Tapping it opens the
  * date picker (a dialog on Android, a wheel below the field on iOS).
  */
-function BirthdayField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function BirthdayField({
+  value,
+  onChange,
+  estimate,
+  species,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  estimate?: AgeEstimate | null;
+  species?: string;
+}) {
   const [showIosPicker, setShowIosPicker] = useState(false);
   const { colors, scheme } = useTheme();
   const t = useT();
@@ -574,7 +590,8 @@ function BirthdayField({ value, onChange }: { value: string; onChange: (value: s
   const today = new Date();
   const pickerValue = parsed ? new Date(parsed.year, parsed.month, 1) : today;
   const shown = value
-    ? [formatBirthdate(value, t), formatPetAge(value, t)].filter(Boolean).join(" · ")
+    ? (describeAge({ birthdate: value, ageEstimate: estimate ?? null, species }, t)?.summary ??
+      formatBirthdate(value, t))
     : "";
 
   const pick = (date: Date) => onChange(toBirthdate(date.getFullYear(), date.getMonth()));

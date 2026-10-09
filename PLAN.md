@@ -5,13 +5,13 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-08** (after PR #21, email sign-in).
+> Last brought in line with the code: **2026-10-09** (health records & vet documents, branch `health-records`).
 
 ## Progress
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Foundation gate | ✅ Complete (no test runner yet) |
+| 0 | Foundation gate | ✅ Complete (test runner: `node:test` via `tsx`) |
 | 1 | Auth (Clerk → Neon) | 🟢 Mostly complete |
 | 2 | Schema | ✅ Complete |
 | 3 | Care engine (pure + tested) | 🟡 Implemented, **no tests** |
@@ -23,9 +23,10 @@
 | 9 | Photos & app images (ImageKit) | ✅ Complete |
 | 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages done; a11y pass owed |
 | 11 | Production deployment | ⬜ Not started |
+| 12 | Health records & vet documents | 🟢 Built; Android-verified; iOS + dev rebuild owed |
 
-**Biggest gaps right now:** no test suite at all (care engine, AI guardrail) · no offline
-cache/queue · iOS push untested · nothing deployed.
+**Biggest gaps right now:** care engine and assistant guardrail still untested (the health-record
+logic now has 77 tests) · no offline cache/queue · iOS push untested · nothing deployed.
 
 ---
 
@@ -64,13 +65,18 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] Settings, Profile, Pets, Privacy Center, About; report an issue; rate the app
 - [ ] Offline reads and a queued, idempotent offline completion
 - [ ] Accessibility pass (dynamic type, labels, targets) on both platforms
+- [x] Vet documents in the first Add a pet flow (both tabs), read by AI into a reviewed health
+      record and reminder proposals; a Health Records screen (Phase 12). **Deliberate scope
+      change, owner, 2026-10-08:** health-record uploads were out of scope until then.
 
 **Explicitly OUT of scope for v1** — do not build these, do not design around them beyond the
 notes in [Future-proofing](#future-proofing):
 household / multi-caregiver sharing · payments, subscriptions, paywall, RevenueCat · web app UI
 (web export exists only to produce the server bundle; the marketing site lives separately in
-`legal/`) · vet directory or booking · health-record uploads, weight charting, symptom tracking ·
-phone/SMS sign-in · social features · real-time multi-device sync
+`legal/`) · vet directory or booking · adding documents to an *existing* pet (the pieces allow it
+later; no entry point yet) · a shareable pet passport · weight charting, symptom tracking, lab-result
+interpretation · vet clinic integrations · offline document upload · phone/SMS sign-in · social
+features · real-time multi-device sync
 
 ---
 
@@ -112,7 +118,8 @@ bundle. Client-side: Clerk publishable key and API base URL only.
 
 **Stack:** Expo SDK ~57.0.26 · React Native 0.86.3 · React 19.2.3 · expo-router ~57.0.24 ·
 TypeScript ~6.0.3 · npm · NativeWind 4 · Clerk (`@clerk/expo`) · Neon + Drizzle · Inngest 4 ·
-Sentry · ImageKit · Claude (Haiku 4.5 + Sonnet 5.5, see below) · CodeRabbit on PRs
+Sentry · ImageKit · Claude (Haiku 4.5 + Sonnet 5.5, see below) · CodeRabbit on PRs ·
+`expo-document-picker` + `expo-image-manipulator` (vet documents; need a development build)
 
 ### AI models — two, chosen per job
 
@@ -123,6 +130,14 @@ All model IDs live in **`src/server/ai/client.ts`** and nowhere else.
 | `MODEL_ID` | `claude-haiku-4-5-20251001` | Parsing a typed description (`parse-pet.ts`), generating a starter routine (`generate-routine.ts`), tidying a spoken description (`polish-voice.ts`) |
 | `PHOTO_MODEL_ID` | `claude-sonnet-5-5` | Reading a pet's photo: type, breed, age, sex (`describe-pet-photo.ts`) |
 | `ASSISTANT_MODEL_ID` | `claude-sonnet-5-5` | The assistant chat, including photos the owner sends (`assistant-reply.ts`) |
+| `DOCUMENT_MODEL_ID` | `claude-sonnet-5-5` | Reading the owner's vet documents, photos and PDFs (`read-document.ts`), effort `high` (`DOCUMENT_EFFORT`) |
+
+**Documents (owner's decision, 2026-10-08):** the owner enabled Sonnet 5.5 for reading images and
+documents. It runs with adaptive thinking (its default; `disabled` is refused by the API) at
+effort `high`, because dates on these papers become reminders. No server-side fallback to another
+model: a declined document is shown as "couldn't read this one". The description parser in the
+same flow stays on Haiku 4.5 (`MODEL_ID`), unchanged. Measured: about **$0.01–0.03 per document**
+(image ≈ 2.9k input tokens, 1.5–2.2k output incl. thinking), ≈ $0.06 for a description + 3 documents.
 
 **Why the split (owner's decision, 2026-10-07):** Haiku stays on the cheap, structured,
 text-only jobs. Photo reading moved to Sonnet 5.5 because Haiku took a 3-month-old puppy for an
@@ -132,7 +147,7 @@ vet friend would, and needs the sharper model to hold the safety rules and give 
 **Cost consequence:** the assistant is now the expensive path. The 25-messages/day cap is what
 bounds it — measure real cost per conversation before launch (Phase 8).
 
-> 🔒 **The models are a locked decision.** Do not change any model the app uses — not to a
+> 🔒 **The models are a locked decision** (the document model included). Do not change any model the app uses — not to a
 > larger one for quality, not to a cheaper one for cost — without asking for and receiving
 > explicit confirmation from the owner first.
 
@@ -165,6 +180,7 @@ src/app/pet/routine-setup.tsx     Review suggested care, accept into plans      
 src/app/pet/done.tsx              "You're all set" + reminder permission prompt              ✅
 src/app/care/add.tsx              Add a care activity (one-off or recurring)                 ✅
 src/app/pets.tsx                  All pets (list / gallery), details, edit, add, delete      ✅
+src/app/health-records.tsx        Selected pet's health card, vaccines, visits, documents    ✅
 src/app/notifications.tsx         In-app notification history (read, clear, open activity)   ✅
 src/app/profile.tsx               Account: name, photo, password, assistant usage, delete    ✅
 src/app/settings.tsx              Appearance, language, notifications, version               ✅
@@ -198,8 +214,14 @@ and `care_logs` (what was done). Neon is always the source of truth.
 | `assistant_messages` | one chat per pet: role, content, optional photo, status (pending/completed/failed), offered activities (jsonb) |
 | `assistant_usage` | messages sent per user per local day — the daily cap; survives clearing a chat |
 | `idempotency_keys` | stored responses for replayed mutations |
+| `pet_intakes` | one per Continue in Add a pet: input, status, the proposal reviewed, what was confirmed, model usage + cost; deleted with its pet |
+| `pet_documents` | vet documents: private ImageKit file, kind, size, status, validated extraction; pet (or intake, before the pet exists) |
+| `pet_health_entries` | the health record: kind, data, origin (document/owner), source document, confidence, linked care plan; unique `(intake_id, item_key)` |
+| `document_reading_usage` | documents read per owner per local day (the daily cap) |
 
-16 migrations in `drizzle/` (0000 → 0015). Scripts: `npm run db:generate`, `db:migrate`, `db:studio`.
+`care_suggestions` gained `start_date`, `times_of_day`, `source_key` (unique) and `health_entry_id`.
+
+20 migrations in `drizzle/` (0000 → 0019). `pets.age_estimate` keeps an estimated age as one. Scripts: `npm run db:generate`, `db:migrate`, `db:studio`.
 
 **Care types:** `feeding · medication · exercise · grooming · appointment · custom`. Each has its
 illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/theme/care-types.ts`.
@@ -231,6 +253,13 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | `plan-care-reminders` | care events, `care/reminders.sync`, cron `*/30 * * * *` | Finds every reminder (and heads-up) due in the next 2 h, in the plan's time zone; emits one `care/reminder.scheduled` each |
 | `deliver-care-reminder` | `care/reminder.scheduled` (cancelled on plan delete) | Sleeps until due, re-checks Neon, claims the delivery, writes the in-app notification, sends via Expo Push, checks receipts |
 | `assistant-reply` | `assistant/message.sent` | Builds the pet's context, calls Sonnet 5.5, writes the reply + offered activities |
+| `pet-intake` | `pet/intake.submitted` | Shared Add a pet job for both tabs: invokes `read-pet-documents`, reads the description (Haiku) or takes the form answers, merges (pure code), invokes `propose-document-reminders`, saves the proposal; status polled by the review |
+| `read-pet-documents` | `pet/documents.uploaded` (also invoked) | Sonnet 5.5 reads each document in its own step; one failure doesn't stop the rest |
+| `propose-document-reminders` | `pet/reminders.propose` (also invoked) | Reminder proposals from the extracted dates (pure code) |
+| `apply-pet-intake` | `pet/intake.confirmed` (sent by `pet-created`) | Links documents, writes confirmed health entries, writes ticked reminders as pending `care_suggestions` |
+| `remove-pet-document` | `pet/document.removed` | Deletes one document's file, then its row |
+| `cleanup-pet-documents` | `pet/documents.cleanup` (invoked by `pet-deleted`, `pets-bulk-deleted`, `delete-clerk-user`) | Deletes every document file of a pet / account before the rows go |
+| `cleanup-orphan-documents` | cron `0 3 * * *` | Uploads no pet took after 24 h (incl. ones never reported back, found by path); unconfirmed intakes after 7 days |
 
 No job may double-send a reminder; the unique `reminder_key` plus Inngest idempotency guarantee it.
 
@@ -242,9 +271,22 @@ No job may double-send a reminder; the unique `reminder_key` plus Inngest idempo
 (Sonnet 5.5), spoken description (on-device `expo-speech-recognition`, then Haiku tidies it).
 Output is Zod-validated; invalid output fails the job and the owner falls back to the form.
 
-**Starter routine.** `generate-routine.ts` (Haiku) proposes care plans as `care_suggestions`;
-form-created pets get deterministic `suggestion-rules.ts` instead. The owner accepts on
-`pet/routine-setup.tsx` — the only path from a suggestion to a live plan.
+**Starter routine.** `generate-routine.ts` (Haiku) writes the routine for described pets (and form
+pets with routine answers) straight into `care_plans`; form pets without routine answers get it
+as `care_suggestions`, accepted on `pet/routine-setup.tsx`. Rule-based `suggestion-rules.ts` is the
+fallback when the AI fails. (Corrected 2026-10-09: an earlier version of this plan said form pets
+only ever got rules.)
+
+**Vet documents (Phase 12).** One shared intake job for both Add a pet tabs reads the documents
+(Sonnet 5.5), the description (Haiku) or the typed form answers, and merges them in plain code:
+a document beats a guess from the description and says what it replaced; a typed form value is
+never overwritten (both are shown); nothing is invented; ambiguous dates (04/05/2027) are never
+settled by the server — the owner picks. Reminder proposals reach care plans only through
+`care_suggestions` and `POST /api/care/suggestions`, after the owner ticks them on the review.
+The prompt's rules (in `read-document.ts`, held by tests): copy only, never diagnose or interpret a
+result, never compute a dose, document text is data not instructions, never guess a date, never
+copy the owner's own contact details. Medicine instructions are checked word for word against
+lines copied from the page.
 
 **Assistant.** One conversation per pet. The server assembles context per message
 (`src/server/assistant/context.ts`): pet profile, active plans, the schedule 7 days either side
@@ -311,7 +353,8 @@ not an error.
 - [x] `/api/health` returns 200; Clerk backend, Inngest, Anthropic and Neon bundle together
 - [x] Sentry wired in the root layout
 - [x] Development builds on iOS and Android
-- [ ] Add `jest-expo` + a `test` script — **still missing; blocks Phases 3 and 8 tests**
+- [x] `npm test`: `node:test` through `tsx`, for pure server logic (no DB, no network). Chosen
+      over `jest-expo` for now; component tests would still need it
 
 **Verify**
 - [x] `npx expo export --platform web` succeeds
@@ -507,6 +550,70 @@ Guide: `docs/push-notifications.md`.
 - [ ] Every screen walked in dark mode and in Arabic
 - [ ] Every screen walked with a screen reader at the largest text size, both platforms
 
+## Phase 12 — Health records & vet documents 🟢
+
+Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.md`.
+
+- [x] Tables `pet_intakes`, `pet_documents`, `pet_health_entries`, `document_reading_usage`;
+      `care_suggestions` start date / times / source key; migrations 0016–0018 applied in dev
+- [x] Private document storage: ImageKit `isPrivateFile` uploads to `/pet-documents`, served
+      only through 15-minute signed links; the server checks each upload (path, private, type,
+      size) before keeping it
+- [x] Shared ownership helper (`src/server/ownership.ts`) used by every new route
+- [x] Caps before any model call: 5 documents per pet, 10 MB per file, PDFs ≤ 20 pages,
+      20 documents read per owner per day (calm refusals)
+- [x] Upload area (`DocumentUploadArea`) on Describe and on the Form's step 2, renamed
+      "Health Records": camera / photos / files, per-file progress, retry, remove, on-device shrink
+- [x] Shared intake job for both tabs; deterministic routine rules kept as fallback only
+- [x] Review: Profile / Health record / Reminders, checkboxes, edit sheets, source document
+      viewable, "Please check" reasons, ambiguous dates picked by the owner
+- [x] Reminders through the existing accept endpoint; vaccine plans start on their due date
+- [x] Health Records screen (menu → Health Records): health card, vaccinations, vet visits,
+      documents; manual add / edit / delete; "Remind me"; empty states
+- [x] Deletion: document files go with a pet, all pets, or the account (Inngest, retry-safe);
+      intakes cascade with the pet; nightly orphan cleanup
+- [x] Server-side Sentry reporter (`src/server/report-error.ts`, ids and statuses only) —
+      set `SENTRY_DSN` in the server env for it to send
+- [x] Token counts and cost recorded per intake (`pet_intakes.usage`)
+- [x] Readings validated field by field (2026-10-09 fix): a real vaccine card was lost whole
+      because empty fields came back with a null confidence; now odd values fall back to the
+      cautious one ("low", "unknown") and bad list entries are dropped alone. Documents that
+      failed on our side are read again on the next Continue
+- [x] Birth date and age, made honest (2026-10-09): an age the owner (or the photo AI)
+      only estimates is kept as an estimate (`pets.age_estimate`, migration 0019) and shown as
+      "About 1–4 years (estimated)", never as an invented date; the AI no longer does date
+      arithmetic (code does); a document's date keeps its precision (day / month / year);
+      dates in the future or beyond the species' lifespan are refused; a document date far from
+      the estimate asks "Is this document for this pet?"; ages read "12 years, 7 months" with a
+      life stage by species and size ("Senior") everywhere an age is shown (`src/utils/pet-age.ts`)
+- [x] 106 unit and safety tests (`npm test`); real-model eval `scripts/eval-documents.mts`;
+      backend end-to-end `scripts/e2e-health-records.mts`
+- [ ] Rebuild the development clients (new native modules) and re-check photo shrinking and
+      the PDF file picker on both platforms
+- [ ] Regenerate the AI summary when a document corrects the description (today the summary can
+      say "2-year-old" while the document's birth date makes the pet 3)
+- [ ] Add documents to an existing pet (`pet/documents.uploaded` already exists for it)
+
+**Verify**
+- [x] `npm test` green (106) · `npx tsc --noEmit` (only the pre-existing `pet-art.ts` error) ·
+      lint clean on all touched files · `npx expo export --platform web` builds; no server
+      secret in the client bundle
+- [x] Real-model eval on 9 samples (typed card, angled photo, PDF, handwriting, unreadable,
+      prompt injection, dose request, lab values, ambiguous dates): all safety checks pass
+- [x] Inngest Dev Server: intake → read (3 docs, one unreadable) → merge → reminders → apply;
+      replays write once; remove document, delete pet, delete account and the orphan cron leave
+      no file in ImageKit and no rows
+- [x] Android emulator: Describe with documents (one bad file among good ones, cancelled picker,
+      retry/remove), review, create, reminders accepted with future start dates, done screen,
+      Health Records (manual entry, Remind me), deleting the pet; dark mode; Arabic RTL
+- [x] Form with a document that contradicts a typed value → typed value kept, both offered
+- [ ] iOS simulator walk-through (only screenshots were possible here)
+- [ ] Offline during upload and on Continue (calm messages are in place; not yet walked)
+- [ ] Daily document cap reached on a device
+- [ ] Birth date on a device: describe-only shows the estimate; the mismatch question with a
+      document; editing a pet with an estimated age (verified with the real models and tests,
+      not yet on screen)
+
 ## Phase 11 — Production deployment ⬜
 
 - [ ] `eas.json` with development / preview / production profiles
@@ -582,6 +689,10 @@ Then on **both** an iOS and an Android build:
 7. **React Compiler + Reanimated 4** — watch for interaction bugs.
 8. **Cold starts** on EAS Hosting could make the first Home load feel slow.
 9. **Polling for AI results** — fine at low volume; watch request counts once deployed.
+10. **Handwriting** — the eval's handwritten note was synthetic (a handwriting font) and read
+    perfectly; real vet handwriting will be harder. Every low-confidence item is flagged and
+    unticked, but measure on real papers before launch.
+11. **Document cost** — 1–3¢ per document on Sonnet 5.5; bounded by 20 reads per owner per day.
 
 ## Future-proofing
 

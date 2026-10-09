@@ -87,3 +87,68 @@ export function isOwnImageKitUrl(url: string): boolean {
   const endpoint = URL_ENDPOINT.endsWith("/") ? URL_ENDPOINT : `${URL_ENDPOINT}/`;
   return url.startsWith(endpoint) && !url.includes("..");
 }
+
+// ─── Private files (vet documents) ─────────────────────────────────────
+
+/** The folder the owner's documents go in, as private files. */
+export const DOCUMENTS_FOLDER = "/pet-documents";
+
+/**
+ * A short-lived link to a private file, signed with the private key:
+ * ImageKit refuses it after `expiresInSeconds`. `transform` resizes it on the
+ * way ("w-400,h-400,c-at_max") and is signed with it.
+ */
+export function signedFileUrl(filePath: string, expiresInSeconds: number, transform?: string): string {
+  const endpoint = URL_ENDPOINT.endsWith("/") ? URL_ENDPOINT : `${URL_ENDPOINT}/`;
+  const path = filePath.replace(/^\/+/, "");
+  const relative = transform ? `tr:${transform}/${path}` : path;
+  const expires = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  const signature = crypto
+    .createHmac("sha1", PRIVATE_KEY)
+    .update(relative + expires)
+    .digest("hex");
+  return `${endpoint}${relative}?ik-t=${expires}&ik-s=${signature}`;
+}
+
+export type ImageKitFileDetails = {
+  fileId: string;
+  filePath: string;
+  size: number;
+  mime: string;
+  isPrivateFile: boolean;
+};
+
+/** What ImageKit holds for a file; null when it doesn't exist. */
+export async function getFileDetails(fileId: string): Promise<ImageKitFileDetails | null> {
+  const authHeader = Buffer.from(PRIVATE_KEY + ":").toString("base64");
+  const res = await fetch(`https://api.imagekit.io/v1/files/${encodeURIComponent(fileId)}/details`, {
+    headers: { Authorization: `Basic ${authHeader}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`ImageKit file details failed (${res.status})`);
+  const data = (await res.json()) as Partial<ImageKitFileDetails>;
+  return {
+    fileId: String(data.fileId ?? fileId),
+    filePath: String(data.filePath ?? ""),
+    size: Number(data.size ?? 0),
+    mime: String(data.mime ?? ""),
+    isPrivateFile: data.isPrivateFile === true,
+  };
+}
+
+/** The ids of files at exactly this path: an upload whose app never reported back. */
+export async function findFilesByPath(filePath: string): Promise<string[]> {
+  const authHeader = Buffer.from(PRIVATE_KEY + ":").toString("base64");
+  const slash = filePath.lastIndexOf("/");
+  const folder = filePath.slice(0, slash) || "/";
+  const name = filePath.slice(slash + 1);
+  const params = new URLSearchParams({ path: folder, searchQuery: `name = "${name}"` });
+  const res = await fetch(`https://api.imagekit.io/v1/files?${params}`, {
+    headers: { Authorization: `Basic ${authHeader}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`ImageKit file search failed (${res.status})`);
+  const files = (await res.json()) as { fileId: string; filePath: string }[];
+  return files.filter((f) => f.filePath === filePath).map((f) => f.fileId);
+}

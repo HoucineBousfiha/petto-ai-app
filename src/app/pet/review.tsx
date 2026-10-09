@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { AppImage } from "@/components/AppImage";
-import { PetProfileReview } from "@/components/PetProfileReview";
+import { PetProfileReview, type ReviewFields } from "@/components/PetProfileReview";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Animated,
@@ -15,31 +15,33 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
-import { useSession } from "@clerk/expo";
 import { getPetImageUrl } from "@/utils/imagekit";
 import { useApi } from "@/hooks/use-api";
 import { invalidatePetsCache } from "@/hooks/use-pets";
 import { useActivePet } from "@/hooks/use-active-pet";
+import { usePetIntake, type IntakeView } from "@/hooks/use-pet-intake";
 import * as Crypto from "expo-crypto";
-import { getLanguage, getT, useT } from "@/i18n";
-import { LANGUAGE_HEADER } from "@/server/language";
+import { getT, useT, type Messages } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
 import { alertPetLimit } from "@/utils/pet-limit-alert";
+import { translateValue } from "@/utils/pet-details";
+import { useDocumentViewer } from "@/components/health/DocumentViewer";
+import { HealthEntrySheet } from "@/components/health/HealthEntrySheet";
+import {
+  BirthNote,
+  FieldNote,
+  formatBirthValue,
+  HealthReviewSection,
+  RemindersReviewSection,
+  ReviewSectionTitle,
+  UnreadDocuments,
+  type HealthChoice,
+  type ReminderChoice,
+} from "@/components/health/IntakeReview";
+import { TipCard } from "@/components/sheet";
+import type { IntakeProposal, ProfileField } from "@/server/health/types";
 
-
-type PetFields = {
-  name: string;
-  species: string;
-  breed: string;
-  birthdate: string;
-  sex: string;
-  weightKg: string;
-  activityLevel: string;
-  diet: string;
-  allergies: string;
-  notes: string;
-  aiSummary: string;
-};
+type PetFields = ReviewFields & { aiSummary: string };
 
 const EMPTY_FIELDS: PetFields = {
   name: "",
@@ -58,7 +60,19 @@ const EMPTY_FIELDS: PetFields = {
 const DOT_COUNT = 3;
 const DOT_CYCLE_MS = 600;
 
-function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
+/** What the loading screen says it's doing, from the intake's real progress. */
+function loadingStep(view: IntakeView | null, source: "describe" | "form", t: Messages): string {
+  const copy = t.healthRecords.loading;
+  const docs = view?.documents ?? [];
+  const pending = docs.filter((d) => d.status === "uploaded" || d.status === "reading");
+  if (docs.length && pending.length) {
+    return copy.readingDocuments(docs.length - pending.length + 1, docs.length);
+  }
+  if (view?.status === "reading" && docs.length && !pending.length) return copy.puttingTogether;
+  return source === "describe" ? copy.readingDescription : copy.checkingAnswers;
+}
+
+function AiLoadingScreen({ step, onCancel }: { step: string; onCancel: () => void }) {
   const { colors } = useTheme();
   const t = useT();
   const [dotAnims] = useState(() =>
@@ -66,17 +80,17 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
   );
 
   useEffect(() => {
-    let step = 0;
+    let current = 0;
     const advance = () => {
       dotAnims.forEach((anim, i) => {
         Animated.timing(anim, {
-          toValue: i === step ? 1 : 0,
+          toValue: i === current ? 1 : 0,
           duration: 300,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: false,
         }).start();
       });
-      step = (step + 1) % DOT_COUNT;
+      current = (current + 1) % DOT_COUNT;
     };
     advance();
     const interval = setInterval(advance, DOT_CYCLE_MS);
@@ -101,10 +115,11 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
             {t.addPet.understanding}
           </Text>
           <Text
+            accessibilityLiveRegion="polite"
             className="mt-4 text-center"
             style={{ fontSize: 16, lineHeight: 24, maxWidth: 300, color: colors.inkWarmSoft }}
           >
-            {t.addPet.extracting}
+            {step}
           </Text>
           <View className="mt-8 flex-row items-center gap-3">
             {dotAnims.map((anim, i) => {
@@ -148,27 +163,29 @@ function AiLoadingScreen({ onCancel }: { onCancel: () => void }) {
   );
 }
 
-function mapAiResult(r: Record<string, unknown>): PetFields {
+/** The profile fields to start the review from. */
+function fieldsFromProposal(proposal: IntakeProposal): PetFields {
+  const value = (f: ProfileField) => proposal.profile[f]?.value ?? "";
   return {
-    name: (r.name as string) || "",
-    species: (r.species as string) || "",
-    breed: (r.breed as string) || "",
-    birthdate: (r.birthdate as string) || "",
-    sex: (r.sex as string) || "",
-    weightKg: r.weightKg != null ? String(r.weightKg) : "",
-    activityLevel: (r.activityLevel as string) || "",
-    diet: (r.diet as string) || "",
-    allergies: (r.allergies as string) || "",
-    notes: (r.notes as string) || "",
-    aiSummary: (r.summary as string) || "",
+    name: value("name"),
+    species: value("species"),
+    breed: value("breed"),
+    birthdate: value("birthdate"),
+    sex: value("sex"),
+    weightKg: value("weightKg"),
+    activityLevel: value("activityLevel"),
+    diet: value("diet"),
+    allergies: value("allergies"),
+    notes: value("notes"),
+    aiSummary: proposal.summary ?? "",
   };
 }
 
-// The border colour comes from the `border-card-line` class, so it follows the theme.
 export default function ReviewScreen() {
   const { colors } = useTheme();
   const t = useT();
   const params = useLocalSearchParams<{
+    intakeId?: string;
     fields?: string;
     description?: string;
     fromAi: string;
@@ -177,126 +194,69 @@ export default function ReviewScreen() {
     routinePreferences?: string;
   }>();
   const { apiFetch } = useApi();
-  const { session } = useSession();
   const { setActivePetId } = useActivePet();
   const [saving, setSaving] = useState(false);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const didFetch = useRef(false);
-
   const fromAi = params.fromAi === "true";
+  const source = fromAi ? "describe" : "form";
+  const { view, error: pollError } = usePetIntake(params.intakeId);
+  const viewer = useDocumentViewer();
 
-  let initialFields = EMPTY_FIELDS;
-  if (params.fields) {
+  const typedFields = useMemo<PetFields>(() => {
+    if (!params.fields) return EMPTY_FIELDS;
     try {
-      initialFields = JSON.parse(params.fields);
-    } catch (e) {
-      console.error("[Review] Failed to parse fields param:", e);
+      return { ...EMPTY_FIELDS, ...JSON.parse(params.fields) };
+    } catch {
+      return EMPTY_FIELDS;
     }
+  }, [params.fields]);
+
+  const [fields, setFields] = useState<PetFields>(typedFields);
+  const [proposal, setProposal] = useState<IntakeProposal | null>(null);
+  const [health, setHealth] = useState<Record<string, HealthChoice>>({});
+  const [reminders, setReminders] = useState<Record<string, ReminderChoice>>({});
+  const [editingItem, setEditingItem] = useState<string | null>(null);
+
+  // The proposal arrives once: everything starts from it, then it's the owner's.
+  const intakeFailed = !!pollError || view?.status === "failed";
+  if (view?.status === "ready" && view.proposal && !proposal) {
+    const p = view.proposal;
+    setProposal(p);
+    setFields(fieldsFromProposal(p));
+    setHealth(
+      Object.fromEntries(
+        p.health.map((h) => [h.key, { included: !h.reviewReasons.includes("low_confidence"), entry: h.entry }]),
+      ),
+    );
+    setReminders(
+      Object.fromEntries(
+        p.reminders.map((r) => [r.key, { included: r.preselected, title: r.title, date: r.date, times: r.times }]),
+      ),
+    );
   }
 
-  const [fields, setFields] = useState<PetFields>(initialFields);
+  const documentName = useCallback(
+    (id: string) => proposal?.documents.find((d) => d.id === id)?.displayName ?? t.healthRecords.review.aDocument,
+    [proposal, t],
+  );
 
-  useEffect(() => {
-    if (!fromAi || !params.description || didFetch.current) return;
-    didFetch.current = true;
-
-    let cancelled = false;
-    let pollTimer: ReturnType<typeof setTimeout>;
-
-    const run = async () => {
-      setAiLoading(true);
-      setAiError(null);
-
-      try {
-        const token = await session?.getToken();
-        if (!token) {
-          setAiError(getT().addPet.notSignedIn);
-          setAiLoading(false);
-          return;
-        }
-
-        const headers = {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          // The summary and free-text details come back in this language.
-          [LANGUAGE_HEADER]: getLanguage(),
-        };
-
-        const submitRes = await fetch("/api/pets/ai-parse", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ description: params.description }),
-        });
-
-        if (!submitRes.ok) {
-          const err = await submitRes.json().catch(() => ({}));
-          throw new Error((err as Record<string, string>).error || `Submit failed (${submitRes.status})`);
-        }
-
-        const { jobId } = (await submitRes.json()) as { jobId: string };
-
-        const poll = async () => {
-          if (cancelled) return;
-
-          try {
-            const freshToken = await session?.getToken();
-            const pollRes = await fetch(`/api/pets/ai-parse/${jobId}`, {
-              headers: {
-                Authorization: `Bearer ${freshToken}`,
-                [LANGUAGE_HEADER]: getLanguage(),
-              },
-            });
-
-            if (!pollRes.ok) throw new Error(`Poll failed (${pollRes.status})`);
-
-            const job = (await pollRes.json()) as {
-              status: string;
-              result: Record<string, unknown> | null;
-              errorMessage: string | null;
-            };
-
-            if (job.status === "completed" && job.result) {
-              setFields(mapAiResult(job.result));
-              setAiLoading(false);
-              return;
-            }
-
-            if (job.status === "failed") {
-              setAiError(getT().addPet.aiNotEnough);
-              setAiLoading(false);
-              return;
-            }
-
-            pollTimer = setTimeout(poll, 1500);
-          } catch (err) {
-            if (cancelled) return;
-            console.warn("[review] AI parsing failed:", (err as Error).message);
-            setAiError(getT().addPet.aiFailed);
-            setAiLoading(false);
-          }
-        };
-
-        pollTimer = setTimeout(poll, 2000);
-      } catch (err) {
-        if (cancelled) return;
-        console.warn("[review] AI parsing failed:", (err as Error).message);
-        setAiError(getT().addPet.aiFailed);
-        setAiLoading(false);
-      }
-    };
-
-    void run();
-
-    return () => {
-      cancelled = true;
-      clearTimeout(pollTimer);
-    };
-  }, [fromAi, params.description, session]);
-
-  const updateField = useCallback((key: keyof PetFields, value: string) => {
+  const updateField = useCallback((key: keyof ReviewFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }));
   }, []);
+
+  /** Picking a date the document left open also settles its reminder. */
+  const pickItemDate = useCallback(
+    (key: string, field: string, iso: string) => {
+      setHealth((prev) => ({
+        ...prev,
+        [key]: { ...prev[key], entry: { ...prev[key].entry, data: { ...prev[key].entry.data, [field]: iso } } as HealthChoice["entry"] },
+      }));
+      const linked = proposal?.reminders.find((r) => r.healthItemKey === key && r.dateOptions.includes(iso));
+      if (linked) {
+        setReminders((prev) => ({ ...prev, [linked.key]: { ...prev[linked.key], date: iso, included: true } }));
+      }
+    },
+    [proposal],
+  );
 
   const handleConfirm = useCallback(async () => {
     if (!fields.name.trim()) {
@@ -315,6 +275,12 @@ export default function ReviewScreen() {
         } catch {}
       }
 
+      const chosenReminders = proposal
+        ? Object.entries(reminders)
+            .filter(([, r]) => r.included && r.date)
+            .map(([key, r]) => ({ key, title: r.title, date: r.date!, times: r.times }))
+        : [];
+
       const payload: Record<string, unknown> = {
         name: fields.name.trim(),
         idempotencyKey,
@@ -326,7 +292,10 @@ export default function ReviewScreen() {
 
       if (fields.species) payload.species = fields.species;
       if (fields.breed) payload.breed = fields.breed;
+      // A real date, or else the estimate as an estimate: never an invented date.
+      const estimate = proposal?.profile.birthdate?.estimate;
       if (fields.birthdate) payload.birthdate = fields.birthdate;
+      else if (estimate) payload.ageEstimate = estimate;
       if (fields.sex) payload.sex = fields.sex;
       if (fields.weightKg) payload.weightKg = parseFloat(fields.weightKg) || null;
       if (fields.activityLevel) payload.activityLevel = fields.activityLevel;
@@ -336,6 +305,15 @@ export default function ReviewScreen() {
       if (fields.aiSummary) payload.aiSummary = fields.aiSummary;
       if (params.photoFileId) payload.photoFileId = params.photoFileId;
       if (params.photoUrl) payload.photoUrl = params.photoUrl;
+      if (proposal && params.intakeId) {
+        payload.intake = {
+          id: params.intakeId,
+          healthItems: Object.entries(health)
+            .filter(([, h]) => h.included)
+            .map(([key, h]) => ({ key, entry: h.entry })),
+          reminders: chosenReminders,
+        };
+      }
 
       const result = await apiFetch("/api/pets", {
         method: "POST",
@@ -346,6 +324,9 @@ export default function ReviewScreen() {
 
       invalidatePetsCache();
       if (petId) setActivePetId(petId);
+
+      // The reminders the owner ticked become care activities on the server
+      // (apply-pet-intake), linked to their health record entries.
 
       const hasRoutinePrefs = !!parsedRoutinePrefs && Object.keys(parsedRoutinePrefs).length > 0;
 
@@ -376,20 +357,30 @@ export default function ReviewScreen() {
       const t = getT();
       if (e.code === "cap_reached") {
         alertPetLimit();
+      } else if (/network/i.test(e.message)) {
+        Alert.alert(t.healthRecords.offline.title, t.healthRecords.offline.body);
       } else {
-        console.warn("[review] Creating the pet failed:", e.message);
+        console.warn("[review] Creating the pet failed:", e.code ?? "error");
         Alert.alert(t.common.couldntSave, t.addPet.saveFailed);
       }
     } finally {
       setSaving(false);
     }
-  }, [fields, fromAi, params.description, params.routinePreferences, apiFetch, params.photoFileId, params.photoUrl, setActivePetId]);
+  }, [fields, fromAi, params.description, params.routinePreferences, params.intakeId, apiFetch, params.photoFileId, params.photoUrl, setActivePetId, proposal, health, reminders]);
 
-  if (aiLoading) {
-    return <AiLoadingScreen onCancel={() => router.back()} />;
+  // ─── Waiting for the intake ───
+  if (params.intakeId && !proposal && !intakeFailed) {
+    return <AiLoadingScreen step={loadingStep(view, source, t)} onCancel={() => router.back()} />;
   }
 
-  if (aiError) {
+  // ─── The intake failed: the form keeps the owner's answers; a description can be tried again ───
+  if (params.intakeId && !proposal && intakeFailed && fromAi) {
+    const message =
+      pollError === "offline"
+        ? t.healthRecords.offline.body
+        : view?.errorCode === "description_unreadable"
+          ? t.addPet.aiNotEnough
+          : t.addPet.aiFailed;
     return (
       <ScreenBackground>
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top"]}>
@@ -401,24 +392,54 @@ export default function ReviewScreen() {
             <Text className="mt-4 text-h3 font-semibold text-text-primary">
               {t.common.somethingWentWrong}
             </Text>
-            <Text className="mt-2 text-center text-body text-text-secondary">
-              {aiError}
-            </Text>
+            <Text className="mt-2 text-center text-body text-text-secondary">{message}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.addPet.goBackAndRetry}
               onPress={() => router.back()}
               className="mt-6 rounded-full bg-primary px-8 py-3"
             >
-              <Text className="text-button font-medium text-white">
-                {t.common.goBack}
-              </Text>
+              <Text className="text-button font-medium text-on-primary">{t.common.goBack}</Text>
             </Pressable>
           </View>
         </SafeAreaView>
       </ScreenBackground>
     );
   }
+
+  const copy = t.healthRecords;
+  const note = (key: ProfileField, formatValue?: (v: string) => string) =>
+    proposal ? (
+      <FieldNote
+        field={proposal.profile[key]}
+        name={key}
+        value={fields[key]}
+        documentName={documentName}
+        onChange={(v) => updateField(key, v)}
+        onOpenDocument={viewer.open}
+        formatValue={formatValue}
+      />
+    ) : null;
+  // The description's estimated age, when it gave no date: kept as an estimate.
+  const ageEstimate = proposal?.profile.birthdate?.estimate ?? null;
+  const birthNote = () => {
+    const field = proposal?.profile.birthdate;
+    if (field?.estimate && field.origin === "document" && field.value) {
+      return (
+        <BirthNote
+          field={{ ...field, estimate: field.estimate }}
+          birthdate={fields.birthdate}
+          pet={{ species: fields.species, breed: fields.breed, weightKg: fields.weightKg }}
+          documentName={documentName}
+          onChange={(v) => updateField("birthdate", v)}
+          onOpenDocument={viewer.open}
+        />
+      );
+    }
+    return note("birthdate", (v) => formatBirthValue(v, t));
+  };
+  const hasRecord = !!proposal && (proposal.health.length > 0 || proposal.reminders.length > 0 || proposal.documents.length > 0);
+  const editing = editingItem ? health[editingItem] : null;
 
   return (
     <ScreenBackground>
@@ -427,18 +448,91 @@ export default function ReviewScreen() {
           className="flex-1 pt-2"
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {/* The same review as the Add a pet sheet's. */}
           <PetProfileReview
             fields={fields}
             updateField={updateField}
             photoUri={params.photoUrl ? getPetImageUrl(params.photoUrl, "avatar") : null}
-            fromAi={fromAi}
+            fromAi={fromAi || !!proposal?.documents.some((d) => d.status === "read")}
             saving={saving}
             onConfirm={handleConfirm}
             onBack={() => router.back()}
-          />
+            filledLabel={!fromAi && proposal ? copy.review.filledFromDocuments : undefined}
+            ageEstimate={ageEstimate}
+            profileHeading={hasRecord ? <ReviewSectionTitle>{copy.sections.profile}</ReviewSectionTitle> : undefined}
+            fieldNotes={
+              proposal
+                ? {
+                    name: note("name"),
+                    species: note("species", (v) => translateValue(t.petFacts.species, v)),
+                    breed: note("breed"),
+                    sex: note("sex", (v) => translateValue(t.petFacts.sex, v)),
+                    birthdate: birthNote(),
+                    weightKg: note("weightKg", (v) => `${v} ${t.common.kg}`),
+                    allergies: note("allergies"),
+                  }
+                : undefined
+            }
+          >
+            {params.intakeId && intakeFailed && !proposal ? (
+              <TipCard icon="file-alert-outline" title={copy.review.couldntReadAll} body={copy.review.couldntReadHint} />
+            ) : null}
+            {proposal?.descriptionFailed ? (
+              <Text className="px-1 text-caption text-text-secondary">{copy.review.descriptionFailed}</Text>
+            ) : null}
+            {proposal && <UnreadDocuments documents={proposal.documents} />}
+            {proposal && proposal.health.length > 0 && (
+              <>
+                <ReviewSectionTitle>{copy.sections.health}</ReviewSectionTitle>
+                <HealthReviewSection
+                  items={proposal.health}
+                  choices={health}
+                  documentName={documentName}
+                  opening={viewer.opening}
+                  onToggle={(key) =>
+                    setHealth((prev) => ({ ...prev, [key]: { ...prev[key], included: !prev[key].included } }))
+                  }
+                  onEdit={setEditingItem}
+                  onPickDate={pickItemDate}
+                  onOpenDocument={viewer.open}
+                />
+              </>
+            )}
+            {proposal && proposal.documents.length > 0 && proposal.health.length === 0 && (
+              <Text className="px-1 text-caption text-text-secondary">{copy.review.nothingFound}</Text>
+            )}
+            {proposal && proposal.reminders.length > 0 && (
+              <>
+                <ReviewSectionTitle>{copy.sections.reminders}</ReviewSectionTitle>
+                <RemindersReviewSection
+                  reminders={proposal.reminders}
+                  choices={reminders}
+                  documentName={documentName}
+                  opening={viewer.opening}
+                  onToggle={(key) =>
+                    setReminders((prev) => ({ ...prev, [key]: { ...prev[key], included: !prev[key].included } }))
+                  }
+                  onChange={(key, change) => setReminders((prev) => ({ ...prev, [key]: { ...prev[key], ...change } }))}
+                  onOpenDocument={viewer.open}
+                />
+              </>
+            )}
+          </PetProfileReview>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <HealthEntrySheet
+        visible={!!editing}
+        entry={editing?.entry ?? null}
+        title={copy.entrySheet.editTitle}
+        onClose={() => setEditingItem(null)}
+        onSave={(entry) => {
+          if (editingItem) {
+            setHealth((prev) => ({ ...prev, [editingItem]: { included: true, entry } }));
+          }
+          setEditingItem(null);
+        }}
+      />
+      {viewer.viewer}
     </ScreenBackground>
   );
 }

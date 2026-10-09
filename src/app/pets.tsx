@@ -27,7 +27,7 @@ import type { SheetIconName } from "@/components/sheet";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { PettoLoader } from "@/components/PettoLoader";
-import { useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { setPetsViewMode, usePetsViewMode, type PetsViewMode } from "@/hooks/use-pets-view-mode";
@@ -64,7 +64,7 @@ export default function MyPetsScreen() {
   const [focusedIndex, setFocusedIndex] = useState(0);
 
   // The pet Home shows: the one picked there, or else the newest.
-  const activePet = pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const activePet = pickActivePet(pets, activePetId);
   const count = pets.length;
   // `count` is the add card at the end of the carousel.
   const focus = Math.min(Math.max(focusedIndex, 0), count);
@@ -266,7 +266,6 @@ export default function MyPetsScreen() {
       <AddPetSheet
         visible={addPetVisible}
         onClose={() => setAddPetVisible(false)}
-        onPetCreated={refetch}
       />
     </ScreenBackground>
   );

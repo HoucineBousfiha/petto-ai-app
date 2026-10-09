@@ -14,7 +14,7 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
 import { usePets } from "@/hooks/use-pets";
-import { useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useCareLogs, type CareLogData, type DateRange } from "@/hooks/use-care";
 import { useT, type Messages } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -88,8 +88,7 @@ export default function HistoryScreen() {
   const { colors } = useTheme();
   const t = useT();
 
-  const currentPet =
-    pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const currentPet = pickActivePet(pets, activePetId);
 
   // null shows all history; a range shows only the days picked in the calendar.
   const [range, setRange] = useState<DateRange | null>(null);

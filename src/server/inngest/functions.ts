@@ -3,6 +3,7 @@ import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import { db } from "../db";
 import { users, pets, petAiJobs } from "../db/schema";
+import { cleanupPetDocuments } from "./health-functions";
 import { parsePetDescription } from "../ai/parse-pet";
 import { describePetPhoto, fetchPetPhoto } from "../ai/describe-pet-photo";
 import { polishVoiceDescription } from "../ai/polish-voice";
@@ -124,13 +125,19 @@ export const updateUser = inngest.createFunction(
 
 export const deleteUser = inngest.createFunction(
   { id: "delete-clerk-user", triggers: [{ event: "clerk/user.deleted" }] },
-  async ({ event }) => {
+  async ({ event, step }) => {
     const { id } = event.data as { id: string };
 
-    const deleted = await db
-      .delete(users)
-      .where(eq(users.clerkId, id))
-      .returning({ clerkId: users.clerkId });
+    // The owner's document files first: the rows that point at them go with the user.
+    await step.invoke("delete-documents", {
+      function: cleanupPetDocuments,
+      data: { userId: id },
+      timeout: "30m",
+    });
+
+    const deleted = await step.run("delete-user", () =>
+      db.delete(users).where(eq(users.clerkId, id)).returning({ clerkId: users.clerkId }),
+    );
 
     return { success: true, clerkId: id, deletedCount: deleted.length };
   },
@@ -139,7 +146,7 @@ export const deleteUser = inngest.createFunction(
 export const onPetCreated = inngest.createFunction(
   { id: "pet-created", triggers: [{ event: "pet/created" }] },
   async ({ event, step }) => {
-    const { petId, userId, name, creationSource, description, routinePreferences, language } =
+    const { petId, userId, name, creationSource, description, routinePreferences, language, intakeId } =
       event.data as {
         petId: string;
         userId: string;
@@ -148,6 +155,8 @@ export const onPetCreated = inngest.createFunction(
         description?: string;
         routinePreferences?: Record<string, unknown>;
         language?: string;
+        /** The Add a pet intake the owner confirmed: its health record and documents. */
+        intakeId?: string;
       };
 
     const pet = await step.run("verify-pet", async () => {
@@ -175,7 +184,15 @@ export const onPetCreated = inngest.createFunction(
       });
     }
 
-    return { petId, userId, name, verified: true, creationSource };
+    if (intakeId) {
+      // The documents, health entries and reminder proposals the owner kept.
+      await step.sendEvent("apply-intake", {
+        name: "pet/intake.confirmed",
+        data: { intakeId, userId, petId },
+      });
+    }
+
+    return { petId, userId, name, verified: true, creationSource, intakeId };
   },
 );
 
@@ -199,17 +216,23 @@ export const onPetUpdated = inngest.createFunction(
 
 export const onPetDeleted = inngest.createFunction(
   { id: "pet-deleted", triggers: [{ event: "pet/deleted" }] },
-  async ({ event }) => {
+  async ({ event, step }) => {
     const { petId, userId, petName } = event.data as {
       petId: string;
       userId: string;
       petName: string;
     };
 
-    const deleted = await db
-      .delete(pets)
-      .where(eq(pets.id, petId))
-      .returning({ id: pets.id });
+    // Its document files first; the rows go with the pet.
+    await step.invoke("delete-documents", {
+      function: cleanupPetDocuments,
+      data: { userId, petIds: [petId] },
+      timeout: "30m",
+    });
+
+    const deleted = await step.run("delete-pet", () =>
+      db.delete(pets).where(eq(pets.id, petId)).returning({ id: pets.id }),
+    );
 
     return { petId, userId, petName, deleted: deleted.length > 0 };
   },
@@ -217,16 +240,34 @@ export const onPetDeleted = inngest.createFunction(
 
 export const onPetsBulkDeleted = inngest.createFunction(
   { id: "pets-bulk-deleted", triggers: [{ event: "pet/bulk-deleted" }] },
-  async ({ event }) => {
+  async ({ event, step }) => {
     const { userId, count } = event.data as {
       userId: string;
       count: number;
     };
 
-    const deleted = await db
-      .delete(pets)
-      .where(and(eq(pets.userId, userId), isNotNull(pets.archivedAt)))
-      .returning({ id: pets.id });
+    const archived = await step.run("find-pets", async () =>
+      (
+        await db
+          .select({ id: pets.id })
+          .from(pets)
+          .where(and(eq(pets.userId, userId), isNotNull(pets.archivedAt)))
+      ).map((p) => p.id),
+    );
+
+    // Their document files first; the rows go with the pets.
+    await step.invoke("delete-documents", {
+      function: cleanupPetDocuments,
+      data: { userId, petIds: archived },
+      timeout: "30m",
+    });
+
+    const deleted = await step.run("delete-pets", () =>
+      db
+        .delete(pets)
+        .where(and(eq(pets.userId, userId), isNotNull(pets.archivedAt)))
+        .returning({ id: pets.id }),
+    );
 
     return { userId, requestedCount: count, deletedCount: deleted.length };
   },

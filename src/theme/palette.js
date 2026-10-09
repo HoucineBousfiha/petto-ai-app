@@ -64,6 +64,8 @@ const light = {
   tipIcon: "#5B7083",
   dangerTint: "#FDECEA", // delete buttons at rest
   dangerLine: "#F8D3CC",
+  photoBackdrop: "#000000", // behind a full-screen document, like a photo viewer
+  onPhotoBackdrop: "#FFFFFF", // its title and close button
 };
 
 // Warm "cocoa" darks rather than grey ones, so the app keeps its character.
@@ -120,6 +122,8 @@ const dark = {
   tipIcon: "#9DB2C4",
   dangerTint: "#3B1E1A",
   dangerLine: "#5E2D26",
+  photoBackdrop: "#000000",
+  onPhotoBackdrop: "#FFFFFF",
 };
 
 module.exports = { light, dark };

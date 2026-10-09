@@ -14,6 +14,7 @@ import {
 import type { Pet } from "@/hooks/use-pets";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
+import { describeAge } from "@/utils/pet-age";
 import {
   formatBirthdate,
   formatPetAge,
@@ -51,7 +52,7 @@ export function PetFactChips({
   const sex = pet.sex?.toLowerCase();
   const weight = formatWeight(pet.weightKg);
   const facts: { icon: SheetIconName; label: string }[] = [];
-  const age = formatPetAge(pet.birthdate, t);
+  const age = formatPetAge(pet, t);
   if (age) facts.push({ icon: "cake-variant-outline", label: age });
   if (sex === "male" || sex === "female") {
     facts.push({
@@ -123,8 +124,10 @@ function PetDetails({
 }: Omit<PetDetailsSheetProps, "visible" | "pet"> & { pet: Pet }) {
   const t = useT();
   const details = formatPetDetails(pet, t);
-  const birthday = formatBirthdate(pet.birthdate, t);
-  const age = formatPetAge(pet.birthdate, t);
+  // An estimated age has no birthday to show; its age reads "About 1–4 years (estimated) · Adult".
+  const described = describeAge(pet, t);
+  const birthday = described?.estimated ? "" : formatBirthdate(pet.birthdate, t);
+  const age = described ? (described.estimated ? described.summary : [described.age, described.stage].filter(Boolean).join(" · ")) : "";
   const weight = formatWeight(pet.weightKg);
   const added = new Date(pet.createdAt);
 

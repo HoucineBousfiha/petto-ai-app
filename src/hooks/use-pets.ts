@@ -10,6 +10,8 @@ export type Pet = {
   species: string | null;
   breed: string | null;
   birthdate: string | null;
+  /** An age the owner only estimated; `birthdate` is then its middle month, never shown as a date. */
+  ageEstimate: import("@/utils/pet-age").AgeEstimate | null;
   sex: string | null;
   weightKg: string | null;
   activityLevel: string | null;

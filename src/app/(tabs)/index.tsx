@@ -15,7 +15,7 @@ import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
-import { useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
@@ -252,8 +252,7 @@ export default function HomeScreen() {
     ],
   }));
 
-  const currentPet =
-    pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const currentPet = pickActivePet(pets, activePetId);
   const otherPets = pets.filter((p) => p.id !== currentPet?.id);
 
   // The other pets fold out of the switcher: their row narrows to nothing as it fades.
@@ -1363,7 +1362,6 @@ export default function HomeScreen() {
       <AddPetSheet
         visible={addPetSheetVisible}
         onClose={() => setAddPetSheetVisible(false)}
-        onPetCreated={refetch}
       />
 
       <DatePickerSheet

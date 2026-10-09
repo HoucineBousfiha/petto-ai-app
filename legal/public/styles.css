@@ -952,6 +952,17 @@ p {
   --panel-wash-2: var(--wash-custom);
 }
 
+.panel--health {
+  --panel-wash: var(--wash-appointment);
+  --panel-wash-2: var(--wash-medication);
+  padding: 56px 16px;
+}
+
+/* The app's own illustration, standing in for a screen. */
+.panel--health img {
+  max-width: 300px;
+}
+
 /* Two cards whose phones run off their edges. */
 .bento {
   display: grid;

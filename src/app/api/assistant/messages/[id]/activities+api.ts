@@ -6,7 +6,10 @@ import { messageIdFrom, toAssistantMessage } from "@/server/assistant/messages";
 import type { OfferedActivity } from "@/server/assistant/types";
 import { createCarePlan } from "@/server/care/create-plan";
 import { resolveTimeZone } from "@/server/care/timezone";
-import { withAuth, validateBody, handleApiError, jsonResponse, errorResponse } from "@/server/http";
+import { healthEntryForActivity } from "@/server/assistant/health-offers";
+import { addHealthEntryForPlan, queueEntryReminder } from "@/server/health/records";
+import type { Language } from "@/server/language";
+import { withAuth, validateBody, handleApiError, jsonResponse, errorResponse, requestLanguage } from "@/server/http";
 
 const answerSchema = z.object({
   // One card, or several for "Add all".
@@ -54,6 +57,30 @@ async function changeActivities(
 }
 
 /**
+ * Health care (a vet visit, a vaccination, a surgery, a medicine) goes in the
+ * health record too, on the reminder just made; the job then adds what else
+ * it's owed. A failure here doesn't undo the activity: the reminder is what
+ * the owner asked for.
+ */
+async function saveToHealthRecord(
+  activity: OfferedActivity,
+  petId: string,
+  userId: string,
+  planId: string,
+  timeZone: string,
+  language: Language,
+) {
+  const entry = healthEntryForActivity(activity);
+  if (!entry) return;
+  try {
+    const row = await addHealthEntryForPlan(petId, userId, entry, planId);
+    await queueEntryReminder(row, timeZone, language);
+  } catch (err) {
+    console.error(`[assistant] Couldn't save activity ${activity.id} to the health record:`, err);
+  }
+}
+
+/**
  * The owner's answer to care activities the assistant offered: "add" saves
  * them to the pet's care, "dismiss" puts them away. Each card is answered
  * once; answering it again changes nothing. `failed` counts activities that
@@ -92,6 +119,7 @@ export const POST = withAuth(async ({ user, body }, request) => {
           source: "assistant",
         });
         outcomes.set(activity.id, { status: "added", planId: plan.id });
+        await saveToHealthRecord(activity, claimed.row.petId, user.clerkId, plan.id, timezone, requestLanguage(request));
       } catch (err) {
         console.error(`[assistant] Couldn't add activity ${activity.id}:`, err);
         // Its card opens again so the owner can retry.

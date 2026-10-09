@@ -34,7 +34,9 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
   "onboarding-welcome": "screen",
   "pet-done-decoration": 300,
   "screen-bg-shapes": "screen",
+  "upload-pet-photo": 54,
   "verify-email-illustration": 220,
+  "vet-papers": 46,
 };
 
 /** Pet avatars are shown at most this wide, in points: on My Pets' cards. */

@@ -1,6 +1,7 @@
 import type { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { Pet } from "@/hooks/use-pets";
 import type { Messages } from "@/i18n";
+import { describeAge } from "./pet-age";
 
 type PetIconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -121,15 +122,17 @@ export function formatBirthdate(value: string | null | undefined, t: Messages): 
   return t.dates.monthYear(parsed.month, parsed.year);
 }
 
-/** "5 years", "8 months", or empty when the birthdate is missing or in the future. */
-export function formatPetAge(birthdate: string | null | undefined, t: Messages): string {
-  const parsed = parseBirthdate(birthdate);
-  if (!parsed) return "";
-  const now = new Date();
-  const months = (now.getFullYear() - parsed.year) * 12 + (now.getMonth() - parsed.month);
-  if (months < 0) return "";
-  if (months < 12) return t.petFacts.ageMonths(Math.max(1, months));
-  return t.petFacts.ageYears(Math.floor(months / 12));
+/**
+ * "5 years", "8 months", "3 weeks", or "About 1–4 years" when the owner only
+ * estimated it; empty when there's no age or the date is in the future. Give
+ * it the pet, so an estimate reads as one; a bare birthdate works too.
+ */
+export function formatPetAge(
+  source: string | null | undefined | Pick<Pet, "birthdate" | "ageEstimate" | "species">,
+  t: Messages,
+): string {
+  const pet = typeof source === "object" && source ? source : { birthdate: source ?? null };
+  return describeAge(pet, t, { detailed: false })?.age ?? "";
 }
 
 /** "12.5" from the saved "12.50"; empty when there's no weight. */

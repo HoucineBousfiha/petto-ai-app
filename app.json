@@ -99,7 +99,8 @@
           "microphonePermission": "PETTO uses the microphone so you can describe your pet by voice.",
           "speechRecognitionPermission": "PETTO turns what you say into text to describe your pet."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

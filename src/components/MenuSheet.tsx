@@ -1,7 +1,7 @@
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ReportIssueSheet } from "@/components/ReportIssueSheet";
-import { useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { useOpenWebsitePage, type WebsitePage } from "@/hooks/use-open-website";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
@@ -127,7 +127,7 @@ const SECTIONS: MenuSection[] = [
         label: "healthRecords",
         description: "healthRecordsHint",
         tone: "success",
-        comingSoon: true,
+        href: "/health-records",
       },
     ],
   },
@@ -337,8 +337,7 @@ function DrawerBody({
   const t = useT();
   const openWebsitePage = useOpenWebsitePage();
   // The same pet Home shows.
-  const activePet =
-    pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const activePet = pickActivePet(pets, activePetId);
 
   const handleProfilePress = () => {
     onClose();

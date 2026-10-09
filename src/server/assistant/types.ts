@@ -1,6 +1,7 @@
 // The assistant chat's shapes, shared by the server and the app. Keep it free
 // of server-only imports.
 import type { CareType } from "../care/types";
+import type { HealthEntryInput } from "../health/types";
 
 /** A care activity the assistant offers to add to the pet's routine. */
 export type AssistantSuggestion = {
@@ -13,10 +14,20 @@ export type AssistantSuggestion = {
     /** Sunday = 0. */
     weekdays?: number[];
     intervalDays?: number;
+    /** "YYYY-MM-DD": its last day, for a course of medicine. */
+    endDate?: string;
   };
   /** "YYYY-MM-DD": the day it starts, or its only day when it happens once. */
   startDate: string;
+  /**
+   * What it is for the health record, when it's health care: a vet visit, a
+   * vaccination, a spay/neuter surgery or a medicine. Added, it goes in the
+   * health record too, on the same reminder.
+   */
+  healthKind?: ActivityHealthKind;
 };
+
+export type ActivityHealthKind = "vet_visit" | "vaccination" | "spay_neuter" | "medication";
 
 export type SuggestionStatus = "pending" | "added" | "dismissed";
 
@@ -27,6 +38,18 @@ export type OfferedActivity = AssistantSuggestion & {
   status: SuggestionStatus;
   /** The plan it became once added. */
   planId?: string;
+};
+
+/**
+ * An entry the assistant offers to add to the pet's health record (a vaccine,
+ * a vet visit, an allergy…), shown as a card the owner adds or dismisses.
+ */
+export type OfferedHealthEntry = {
+  id: string;
+  entry: HealthEntryInput;
+  status: SuggestionStatus;
+  /** The health record entry it became once added. */
+  entryId?: string;
 };
 
 export type AssistantMessageStatus = "pending" | "completed" | "failed";
@@ -41,6 +64,10 @@ export type AssistantMessage = {
   status: AssistantMessageStatus;
   /** The care activities offered under the reply, each its own card. */
   activities: OfferedActivity[];
+  /** The health record entries offered under the reply, each its own card. */
+  healthEntries: OfferedHealthEntry[];
+  /** The reply offers the health record as a PDF: a card that downloads it. */
+  healthReport: boolean;
   createdAt: string;
 };
 

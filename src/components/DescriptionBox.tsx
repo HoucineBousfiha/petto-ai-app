@@ -33,7 +33,7 @@ function typeStyle(size: number) {
 
 /**
  * The Describe tab's text box. It keeps one height however much is written, so
- * the photo below never moves; the expand button opens it full screen. While
+ * what's below never moves; the expand button opens it full screen. While
  * the AI reads the photo and types its text in, the box glows and a light sweeps
  * across it.
  */
@@ -47,6 +47,7 @@ export function DescriptionBox({
   onVoice,
   working = false,
   compact = false,
+  embedded = false,
 }: {
   description: string;
   onDescriptionChange: (text: string) => void;
@@ -60,6 +61,8 @@ export function DescriptionBox({
   working?: boolean;
   /** The sheet's smaller box. */
   compact?: boolean;
+  /** Sits inside a card: no margin of its own, and no shadow at rest. */
+  embedded?: boolean;
 }) {
   const { colors, shadows } = useTheme();
   const t = useT();
@@ -82,18 +85,18 @@ export function DescriptionBox({
 
   return (
     <Animated.View
-      className={`${compact ? "mx-4 rounded-2xl px-4 pb-2.5 pt-1.5" : "mx-5 rounded-3xl px-4 pb-3 pt-1"}`}
+      className={`${compact ? "mx-4 rounded-2xl px-4 pb-2.5 pt-1.5" : embedded ? "rounded-[20px] px-4 pb-3 pt-1" : "mx-5 rounded-3xl px-4 pb-3 pt-1"}`}
       style={[
         {
           height,
           backgroundColor: colors.field,
           borderWidth: 1.5,
-          ...(busy ? { boxShadow: `0px 0px 18px ${withAlpha(colors.primary, 0.35)}` } : shadows.card),
+          ...(busy ? { boxShadow: `0px 0px 18px ${withAlpha(colors.primary, 0.35)}` } : embedded ? undefined : shadows.card),
         },
         glowStyle,
       ]}
     >
-      {busy && <LightSweep rounded={compact ? 16 : 24} />}
+      {busy && <LightSweep rounded={compact ? 16 : embedded ? 20 : 24} />}
 
       <View className="flex-1" onLayout={fontSize.onBoxLayout}>
         <TextInput

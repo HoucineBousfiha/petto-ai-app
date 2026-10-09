@@ -19,6 +19,8 @@ export type NewCarePlan = {
   /** False for no reminders at all; left out, it has them. */
   remindersEnabled?: boolean;
   source?: "user" | "ai" | "suggestion" | "assistant";
+  /** The health record entry it reminds of, if any. */
+  healthEntryId?: string | null;
 };
 
 /** Saves a care activity and lets Inngest plan its reminders. */
@@ -42,6 +44,7 @@ export async function createCarePlan(userId: string, data: NewCarePlan) {
           : data.remindBeforeMinutes,
       remindersEnabled: data.remindersEnabled ?? true,
       source: data.source ?? "user",
+      healthEntryId: data.healthEntryId ?? null,
     })
     .returning();
 

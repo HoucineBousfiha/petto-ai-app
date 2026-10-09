@@ -1,0 +1,93 @@
+{
+  "readable": "yes",
+  "documentType": "vaccine_card",
+  "dateOrder": "unknown",
+  "pet": {
+    "name": {
+      "value": "Moka",
+      "confidence": "high",
+      "location": "header block, line 'Nom de l'animal'"
+    },
+    "species": {
+      "value": "Chien",
+      "confidence": "high",
+      "location": "header block, 'Espèce'"
+    },
+    "breed": {
+      "value": "Golden Retriever",
+      "confidence": "high",
+      "location": "header block, 'Race'"
+    },
+    "birthDate": {
+      "raw": "03/04/2023",
+      "iso": null,
+      "confidence": "high",
+      "location": "header block, 'Né(e) le'"
+    },
+    "sex": {
+      "value": "Femelle stérilisée",
+      "confidence": "high",
+      "location": "header block, 'Sexe'"
+    },
+    "weight": {
+      "value": 27.4,
+      "unit": "kg",
+      "confidence": "high",
+      "location": "header block, 'Poids' (written 27,4 kg)"
+    },
+    "microchip": {
+      "value": "250 26 9606 418 273",
+      "confidence": "high",
+      "location": "header block, 'N° transpondeur'"
+    },
+    "spayNeuter": {
+      "value": "stérilisée",
+      "confidence": "high",
+      "location": "header block, 'Sexe' (Femelle stérilisée)"
+    }
+  },
+  "vaccinations": [
+    {
+      "name": "Rage (Rabisin)",
+      "dateGiven": {
+        "raw": "04/05/2026",
+        "iso": null
+      },
+      "nextDue": {
+        "raw": "04/05/2027",
+        "iso": null
+      },
+      "clinic": "CLINIQUE VÉTÉRINAIRE DU PARC",
+      "confidence": "high",
+      "location": "vaccine table, row 1"
+    },
+    {
+      "name": "CHPPiL (Nobivac)",
+      "dateGiven": {
+        "raw": "06/07/2026",
+        "iso": null
+      },
+      "nextDue": {
+        "raw": "06/07/2027",
+        "iso": null
+      },
+      "clinic": "CLINIQUE VÉTÉRINAIRE DU PARC",
+      "confidence": "high",
+      "location": "vaccine table, row 2"
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "conditions": [],
+  "visits": [],
+  "vetContact": {
+    "clinic": "CLINIQUE VÉTÉRINAIRE DU PARC",
+    "vetName": "Dr Claire Martin",
+    "phone": "04 78 52 19 30",
+    "address": "12 avenue des Tilleuls, 69006 Lyon",
+    "confidence": "high",
+    "location": "letterhead at top; vet name from stamp, bottom right"
+  },
+  "verbatimLines": [],
+  "unreadableParts": []
+}

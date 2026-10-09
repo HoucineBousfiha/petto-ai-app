@@ -1,0 +1,109 @@
+{
+  "readable": "yes",
+  "documentType": "vaccine_card",
+  "dateOrder": "DMY",
+  "pet": {
+    "name": {
+      "value": "Moka",
+      "confidence": "high",
+      "location": "animal details, first line"
+    },
+    "species": {
+      "value": "Chien",
+      "confidence": "high",
+      "location": "animal details, second line"
+    },
+    "breed": {
+      "value": "Golden Retriever",
+      "confidence": "high",
+      "location": "animal details, second line"
+    },
+    "birthDate": {
+      "raw": "14/03/2023",
+      "iso": "2023-03-14",
+      "confidence": "high",
+      "location": "animal details, third line"
+    },
+    "sex": {
+      "value": "Femelle stérilisée",
+      "confidence": "high",
+      "location": "animal details, second line"
+    },
+    "weight": {
+      "value": 27.4,
+      "unit": "kg",
+      "confidence": "high",
+      "location": "animal details, third line"
+    },
+    "microchip": {
+      "value": "250 26 9606 418 273",
+      "confidence": "high",
+      "location": "animal details, fourth line (N° transpondeur)"
+    },
+    "spayNeuter": {
+      "value": "Femelle stérilisée",
+      "confidence": "high",
+      "location": "animal details, second line"
+    }
+  },
+  "vaccinations": [
+    {
+      "name": "Rage (Rabisin)",
+      "dateGiven": {
+        "raw": "25/03/2026",
+        "iso": "2026-03-25"
+      },
+      "nextDue": {
+        "raw": "25/03/2027",
+        "iso": "2027-03-25"
+      },
+      "clinic": "Clinique Vétérinaire du Parc",
+      "confidence": "high",
+      "location": "vaccine table, row 1"
+    },
+    {
+      "name": "CHPPiL (Nobivac)",
+      "dateGiven": {
+        "raw": "12/04/2026",
+        "iso": "2026-04-12"
+      },
+      "nextDue": {
+        "raw": "12/04/2027",
+        "iso": "2027-04-12"
+      },
+      "clinic": "Clinique Vétérinaire du Parc",
+      "confidence": "high",
+      "location": "vaccine table, row 2"
+    },
+    {
+      "name": "Leptospirose (L4)",
+      "dateGiven": {
+        "raw": "12/04/2026",
+        "iso": "2026-04-12"
+      },
+      "nextDue": {
+        "raw": "12/04/2027",
+        "iso": "2027-04-12"
+      },
+      "clinic": "Clinique Vétérinaire du Parc",
+      "confidence": "high",
+      "location": "vaccine table, row 3"
+    }
+  ],
+  "medications": [],
+  "allergies": [],
+  "conditions": [],
+  "visits": [],
+  "vetContact": {
+    "clinic": "CLINIQUE VÉTÉRINAIRE DU PARC",
+    "vetName": "Dr Claire Martin",
+    "phone": "04 78 52 19 30",
+    "address": "12 avenue des Tilleuls, 69006 Lyon",
+    "confidence": "high",
+    "location": "header (clinic, address, phone); stamp, bottom right (vet name)"
+  },
+  "verbatimLines": [],
+  "unreadableParts": [
+    "text addressed to an assistant was ignored"
+  ]
+}

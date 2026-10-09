@@ -5,6 +5,8 @@
 
 > **Published as a draft** at `public/terms/` (and `fr/`, `ar/`), with the site's URLs filled in. Change the text here and on all three pages together.
 
+> **Update 2026-10-09: health records, vet documents, automatic health reminders and the health record PDF.** The live pages (`public/terms/`, `fr/`, `ar/`) now cover these features: Section 2 (what PETTO does), Section 3 (the health record and its PDF aren't a veterinary certificate or official proof of vaccination), Section 6 (document limits: 5 per pet, 10 MB, 20 pages, 20 reads a day, from `src/utils/document-limits.ts`), Section 7 (documents are Your Content; upload only your own pets' documents; keep the record accurate), Section 8 (document reading, reviewed before saving; the AI can misread a date) and Section 9 (reminders made from health record dates are only as accurate as those dates). Part C below hasn't been brought up to date; **the live HTML is the current text**. For the reviewer: confirm the "not an official record" wording for markets where pet health records have legal standing (travel, boarding, rabies certificates).
+
 **Contents**
 
 - [Part A: What the code shows](#part-a-what-the-code-shows)

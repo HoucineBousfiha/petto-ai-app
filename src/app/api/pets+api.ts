@@ -25,12 +25,22 @@ import {
   resolveTimeZone,
   utcToZonedParts,
 } from "@/server/care/timezone";
+import {
+  checkConfirmation,
+  confirmIntake,
+  requireConfirmableIntake,
+} from "@/server/health/intake";
+import { confirmationSchema } from "@/server/health/types";
+import { ageEstimateSchema, birthColumns, birthdateSchema } from "@/server/pet-birth";
+import { todayIn } from "@/server/health/dates";
 
 const createPetSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   species: z.string().max(50).nullable().optional(),
   breed: z.string().max(100).nullable().optional(),
-  birthdate: z.string().max(20).nullable().optional(),
+  birthdate: birthdateSchema.nullable().optional(),
+  /** An age the owner only estimated; kept as one instead of an invented date. */
+  ageEstimate: ageEstimateSchema.nullable().optional(),
   sex: z.string().max(20).nullable().optional(),
   weightKg: z.number().positive().nullable().optional(),
   activityLevel: z.string().max(50).nullable().optional(),
@@ -56,6 +66,8 @@ const createPetSchema = z.object({
       upcomingVetVisit: z.string().max(20).optional(),
     })
     .optional(),
+  /** The Add a pet intake the owner reviewed: the health items and reminders they kept. */
+  intake: confirmationSchema.optional(),
 });
 
 export const GET = withAuth(async ({ user }) => {
@@ -90,6 +102,23 @@ export const POST = withAuth(async ({ user, body }, request) => {
       );
     }
 
+    const birth = birthColumns(
+      data,
+      data.species,
+      todayIn(resolveTimeZone(data.timezone, user.timezone)),
+    );
+
+    // Checked before the pet exists, so a stale review never creates half a pet.
+    const intake = data.intake ? await requireConfirmableIntake(user.clerkId, data.intake.id) : null;
+    const confirmation =
+      intake && data.intake
+        ? checkConfirmation(
+            intake.proposal!,
+            { healthItems: data.intake.healthItems, reminders: data.intake.reminders },
+            todayIn(resolveTimeZone(data.timezone, user.timezone)),
+          )
+        : null;
+
     const [pet] = await db
       .insert(pets)
       .values({
@@ -97,7 +126,8 @@ export const POST = withAuth(async ({ user, body }, request) => {
         name: data.name,
         species: data.species ?? null,
         breed: data.breed ?? null,
-        birthdate: data.birthdate ?? null,
+        birthdate: birth.birthdate ?? null,
+        ageEstimate: birth.ageEstimate ?? null,
         sex: data.sex ?? null,
         weightKg: data.weightKg?.toString() ?? null,
         activityLevel: data.activityLevel ?? null,
@@ -110,7 +140,9 @@ export const POST = withAuth(async ({ user, body }, request) => {
       })
       .returning();
 
-    const responseBody = { pet };
+    const confirmedIntake = intake && confirmation ? await confirmIntake(intake, pet.id, confirmation) : false;
+
+    const responseBody = { pet, intakeConfirmed: confirmedIntake };
 
     if (data.idempotencyKey) {
       await storeIdempotencyKey(
@@ -186,6 +218,7 @@ export const POST = withAuth(async ({ user, body }, request) => {
             routinePreferences: data.routinePreferences,
             // The routine's activity titles are written in it.
             language: requestLanguage(request),
+            ...(confirmedIntake && intake ? { intakeId: intake.id } : {}),
           },
         },
         ...(createdDefaultPlans
