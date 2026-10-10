@@ -32,6 +32,8 @@ import { useAssistantChat, type OwnerMessageDraft } from "@/hooks/use-assistant-
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 import { usePets } from "@/hooks/use-pets";
+import { useIsOnline } from "@/offline/network";
+import { requireOnline } from "@/offline/require-online";
 import { useT } from "@/i18n";
 import type { AssistantMessage } from "@/server/assistant/types";
 import { useTheme, withAlpha } from "@/theme";
@@ -139,6 +141,7 @@ export default function AssistantScreen() {
   const currentPet = pickActivePet(pets, activePetId);
   const chat = useAssistantChat(currentPet?.id ?? null);
   const { usage } = useAssistantUsage();
+  const online = useIsOnline();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // At the latest message the chat follows what's new (a reply typing itself
@@ -173,6 +176,8 @@ export default function AssistantScreen() {
 
   /** Sends and glides down to the message, from wherever the owner was. */
   const sendAndFollow = (message: OwnerMessageDraft) => {
+    // The chat is online-only; the draft stays in the field.
+    if (!requireOnline()) return Promise.resolve(false);
     glideNextRef.current = true;
     markAtBottom(true);
     return chat.send(message);
@@ -213,6 +218,7 @@ export default function AssistantScreen() {
   const replying = waiting || chat.fresh.size > 0;
 
   const confirmClear = () =>
+    requireOnline() &&
     Alert.alert(t.assistant.clearChatTitle, t.assistant.clearChatBody(name), [
       { text: t.common.cancel, style: "cancel" },
       {
@@ -256,7 +262,9 @@ export default function AssistantScreen() {
           <OfferedActivities
             activities={message.activities}
             petName={name}
-            onAnswer={(ids, action) => chat.answerActivities(message.id, ids, action)}
+            onAnswer={async (ids, action) => {
+              if (requireOnline()) await chat.answerActivities(message.id, ids, action);
+            }}
           />
         )}
         {!typing && message.healthReport && <HealthReportCard pet={{ id: currentPet.id, name }} />}
@@ -264,7 +272,9 @@ export default function AssistantScreen() {
           <OfferedHealthEntries
             entries={message.healthEntries}
             petName={name}
-            onAnswer={(ids, action) => chat.answerHealthEntries(message.id, ids, action)}
+            onAnswer={async (ids, action) => {
+              if (requireOnline()) await chat.answerHealthEntries(message.id, ids, action);
+            }}
           />
         )}
       </View>
@@ -338,7 +348,7 @@ export default function AssistantScreen() {
               ) : empty && chat.error ? (
                 <View className="mt-10 items-center gap-3">
                   <Text className="text-center text-body text-text-secondary">
-                    {t.assistant.loadFailed}
+                    {online ? t.assistant.loadFailed : t.offline.assistantOffline}
                   </Text>
                   <Pressable
                     accessibilityRole="button"
@@ -388,7 +398,11 @@ export default function AssistantScreen() {
             <Text
               className={`mt-2.5 text-center text-caption ${limitReached ? "font-semibold text-primary" : "text-text-secondary"}`}
             >
-              {limitReached ? t.assistant.limitNote : t.assistant.disclaimer}
+              {!online
+                ? t.offline.assistantOffline
+                : limitReached
+                  ? t.assistant.limitNote
+                  : t.assistant.disclaimer}
             </Text>
           </View>
         </KeyboardAvoidingView>

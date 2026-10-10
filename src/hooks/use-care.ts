@@ -1,7 +1,11 @@
+import { useAuth } from "@clerk/expo";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useApi } from "./use-api";
+import { careQueue, withPendingTaps } from "@/offline/care-queue";
+import { queryKeys } from "@/offline/query-client";
 import { groupForHome, nextGroupChangeIn } from "@/server/care/occurrences";
 import type { ClassifiedOccurrence, CareType } from "@/server/care/types";
 
@@ -85,13 +89,39 @@ function futureStr(days: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-type OccurrenceCache = {
+export type OccurrenceCache = {
   overdue: ClassifiedOccurrence[];
   today: ClassifiedOccurrence[];
   upcoming: ClassifiedOccurrence[];
+  /** The server's time when it read this week; the phone's own reminders report it back. */
+  asOf?: string | null;
 };
 
-const occurrenceCacheMap = new Map<string, OccurrenceCache>();
+type ApiFetch = ReturnType<typeof useApi>["apiFetch"];
+
+/**
+ * A pet's week (overdue, today and the next 7 days), with Done/Skip taps still
+ * in the offline queue applied. Home shows it; the phone's reminders are
+ * scheduled from it.
+ */
+export async function fetchOccurrences(apiFetch: ApiFetch, petId: string): Promise<OccurrenceCache> {
+  const start = todayStr();
+  const end = futureStr(7);
+  const data = await apiFetch(
+    `/api/care/occurrences?petId=${petId}&startDate=${start}&endDate=${end}&classify=true`,
+  );
+  return withPendingTaps(
+    {
+      overdue: data.overdue ?? [],
+      today: data.today ?? [],
+      upcoming: data.upcoming ?? [],
+      asOf: typeof data.asOf === "string" ? data.asOf : null,
+    },
+    petId,
+  );
+}
+
+const NO_OCCURRENCES: OccurrenceCache = { overdue: [], today: [], upcoming: [] };
 
 /** Regroups the cached occurrences as time passes, the way the server groups them. */
 function reclassify(cache: OccurrenceCache): OccurrenceCache {
@@ -108,108 +138,69 @@ function getNextTransitionMs(cache: OccurrenceCache): number | null {
   return nextGroupChangeIn([...cache.overdue, ...cache.today, ...cache.upcoming], Date.now());
 }
 
+/**
+ * A pet's overdue, today and upcoming activities: from the device cache first
+ * (also offline, and regrouped for the time that has passed since), refreshed
+ * from the server in the background. Done/Skip taps still in the offline
+ * queue show as done/skipped.
+ */
 export function useOccurrences(petId: string | null) {
   const { apiFetch } = useApi();
-  const [overdue, setOverdue] = useState<ClassifiedOccurrence[]>([]);
-  const [today, setToday] = useState<ClassifiedOccurrence[]>([]);
-  const [upcoming, setUpcoming] = useState<ClassifiedOccurrence[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const prevPetIdRef = useRef<string | null>(null);
-  const [dataVersion, setDataVersion] = useState(0);
+  const { userId } = useAuth();
+  // Bumped when a group change falls due, so the cached day is regrouped.
+  const [clock, setClock] = useState(0);
 
-  const applyCache = useCallback((result: OccurrenceCache) => {
-    setOverdue(result.overdue);
-    setToday(result.today);
-    setUpcoming(result.upcoming);
-  }, []);
+  const {
+    data,
+    error: queryError,
+    isPending,
+    fetchStatus,
+    dataUpdatedAt,
+    refetch: refetchQuery,
+  } = useQuery({
+    queryKey: queryKeys.occurrences(userId, petId),
+    queryFn: () => fetchOccurrences(apiFetch, petId!),
+    enabled: !!userId && !!petId,
+  });
 
-  if (petId !== prevPetIdRef.current) {
-    prevPetIdRef.current = petId;
-    const cached = petId ? occurrenceCacheMap.get(petId) : null;
-    if (cached && petId) {
-      const fresh = reclassify(cached);
-      occurrenceCacheMap.set(petId, fresh);
-      applyCache(fresh);
-      setLoading(false);
-    } else {
-      setOverdue([]);
-      setToday([]);
-      setUpcoming([]);
-      setLoading(true);
-    }
-    setError(null);
-  }
+  // `clock` is read so a timer tick regroups the same data.
+  const groups = useMemo(
+    () => (data && clock >= 0 ? reclassify(data) : NO_OCCURRENCES),
+    [data, clock],
+  );
 
+  const queryClient = useQueryClient();
   const refetch = useCallback(async (): Promise<OccurrenceCache | null> => {
     if (!petId) return null;
-    try {
-      setError(null);
-      const start = todayStr();
-      const end = futureStr(7);
-      const data = await apiFetch(
-        `/api/care/occurrences?petId=${petId}&startDate=${start}&endDate=${end}&classify=true`,
-      );
-      const result: OccurrenceCache = {
-        overdue: data.overdue ?? [],
-        today: data.today ?? [],
-        upcoming: data.upcoming ?? [],
-      };
-      occurrenceCacheMap.set(petId, result);
-      applyCache(result);
-      setDataVersion((v) => v + 1);
-      return result;
-    } catch (err) {
-      setError((err as Error).message);
-      return null;
-    } finally {
-      setLoading(false);
+    // Offline a refetch would wait for the network; the cached day is the answer.
+    if (!onlineManager.isOnline()) {
+      const cached = queryClient.getQueryData<OccurrenceCache>(queryKeys.occurrences(userId, petId));
+      return cached ? reclassify(cached) : null;
     }
-  }, [petId, apiFetch, applyCache]);
+    const result = await refetchQuery({ cancelRefetch: false });
+    return result.data ? reclassify(result.data) : null;
+  }, [petId, userId, queryClient, refetchQuery]);
 
   useEffect(() => {
-    if (!petId) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    if (!data) return;
+    const ms = getNextTransitionMs(reclassify(data));
+    if (ms === null) return;
+    const timer = setTimeout(() => {
+      setClock((c) => c + 1);
+      void refetch();
+    }, ms + 1000);
+    return () => clearTimeout(timer);
+  }, [data, dataUpdatedAt, clock, refetch]);
 
-    function scheduleNext() {
-      if (timer) clearTimeout(timer);
-      const cached = occurrenceCacheMap.get(petId!);
-      if (!cached) return;
-      const ms = getNextTransitionMs(cached);
-      if (ms === null) return;
-      const delay = ms + 1000;
-      timer = setTimeout(() => {
-        const c = occurrenceCacheMap.get(petId!);
-        if (c) {
-          const fresh = reclassify(c);
-          occurrenceCacheMap.set(petId!, fresh);
-          applyCache(fresh);
-        }
-        void refetch();
-        scheduleNext();
-      }, delay);
-    }
-
-    scheduleNext();
-
+  useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") {
-        const cached = occurrenceCacheMap.get(petId);
-        if (cached) {
-          const fresh = reclassify(cached);
-          occurrenceCacheMap.set(petId, fresh);
-          applyCache(fresh);
-        }
+        setClock((c) => c + 1);
         void refetch();
-        scheduleNext();
       }
     });
-
-    return () => {
-      if (timer) clearTimeout(timer);
-      sub.remove();
-    };
-  }, [petId, applyCache, refetch, dataVersion]);
+    return () => sub.remove();
+  }, [refetch]);
 
   useFocusEffect(
     useCallback(() => {
@@ -217,7 +208,18 @@ export function useOccurrences(petId: string | null) {
     }, [refetch]),
   );
 
-  return { overdue, today, upcoming, loading, error, refetch };
+  // Offline with nothing cached for this pet: the fetch waits for the network.
+  const unavailable = !!petId && isPending && fetchStatus === "paused";
+
+  return {
+    ...groups,
+    loading: !!petId && isPending && !unavailable,
+    /** True offline when this pet's day was never loaded on this device. */
+    unavailable,
+    // A failed refresh keeps the cached day on screen.
+    error: data ? null : queryError ? (queryError as Error).message : null,
+    refetch,
+  };
 }
 
 const plansCacheMap = new Map<string, CarePlanData[]>();
@@ -267,7 +269,13 @@ export function useCarePlans(petId: string | null) {
   return { plans, loading, error, refetch };
 }
 
-const logsCacheMap = new Map<string, CareLogData[]>();
+/** A pet's History as loaded so far: the pages in order, and where the next one starts. */
+type LoadedLogs = { logs: CareLogData[]; nextCursor: string | null };
+
+const logsCacheMap = new Map<string, LoadedLogs>();
+
+/** History entries loaded per page. */
+const LOGS_PAGE_SIZE = 50;
 
 /** Local calendar days as YYYY-MM-DD, both ends inclusive. */
 export type DateRange = { from: string; to: string };
@@ -281,51 +289,112 @@ function logsCacheKey(petId: string, range: DateRange | null): string {
   return range ? `${petId}|${range.from}|${range.to}` : petId;
 }
 
+/**
+ * A pet's History, newest first, loaded a page at a time: `loadMore` adds the
+ * next page as the owner scrolls; `refetch` starts again from the newest.
+ */
 export function useCareLogs(petId: string | null, range: DateRange | null = null) {
   const { apiFetch } = useApi();
-  const [logs, setLogs] = useState<CareLogData[]>([]);
+  const [loaded, setLoaded] = useState<LoadedLogs>({ logs: [], nextCursor: null });
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Only the next page failed: what's loaded stays, and the footer offers to try again.
+  const [moreFailed, setMoreFailed] = useState(false);
   const from = range?.from ?? null;
   const to = range?.to ?? null;
   const cacheKey = petId ? logsCacheKey(petId, from && to ? { from, to } : null) : null;
   const prevKeyRef = useRef<string | null>(null);
+  // The page being fetched, so a scroll can't ask for the same one twice.
+  const loadingMoreRef = useRef<string | null>(null);
 
   if (cacheKey !== prevKeyRef.current) {
     prevKeyRef.current = cacheKey;
     const cached = cacheKey ? logsCacheMap.get(cacheKey) : null;
     if (cached) {
-      setLogs(cached);
+      setLoaded(cached);
       setLoading(false);
     } else {
-      setLogs([]);
+      setLoaded({ logs: [], nextCursor: null });
       setLoading(true);
     }
+    setLoadingMore(false);
+    setMoreFailed(false);
     setError(null);
   }
+
+  // Send the local days' bounds as instants, so the server needs no timezone.
+  const pageUrl = useCallback(
+    (cursor: string | null) => {
+      const window =
+        from && to
+          ? `&after=${encodeURIComponent(localDayStart(from).toISOString())}` +
+            `&before=${encodeURIComponent(localDayStart(to, 1).toISOString())}`
+          : "";
+      const after = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+      return `/api/care/logs?petId=${petId}${window}&limit=${LOGS_PAGE_SIZE}${after}`;
+    },
+    [petId, from, to],
+  );
+
+  const store = useCallback((key: string, next: LoadedLogs) => {
+    logsCacheMap.set(key, next);
+    // A response for a pet or range the screen has since left is only cached.
+    if (prevKeyRef.current === key) setLoaded(next);
+  }, []);
 
   const refetch = useCallback(async () => {
     if (!petId) return;
     const key = logsCacheKey(petId, from && to ? { from, to } : null);
-    // Send the local days' bounds as instants, so the server needs no timezone.
-    const query =
-      from && to
-        ? `&after=${encodeURIComponent(localDayStart(from).toISOString())}` +
-          `&before=${encodeURIComponent(localDayStart(to, 1).toISOString())}&limit=100`
-        : "";
     try {
       setError(null);
-      const data = await apiFetch(`/api/care/logs?petId=${petId}${query}`);
-      const result = data.logs ?? [];
-      logsCacheMap.set(key, result);
-      // A response for a pet or range the screen has since left is only cached.
-      if (prevKeyRef.current === key) setLogs(result);
+      const data = await apiFetch(pageUrl(null));
+      loadingMoreRef.current = null;
+      if (prevKeyRef.current === key) setMoreFailed(false);
+      store(key, { logs: data.logs ?? [], nextCursor: data.nextCursor ?? null });
     } catch (err) {
       if (prevKeyRef.current === key) setError((err as Error).message);
     } finally {
       if (prevKeyRef.current === key) setLoading(false);
     }
-  }, [petId, from, to, apiFetch]);
+  }, [petId, from, to, apiFetch, pageUrl, store]);
+
+  const loadMore = useCallback(async () => {
+    if (!petId || !cacheKey) return;
+    const current = logsCacheMap.get(cacheKey);
+    const cursor = current?.nextCursor;
+    if (!current || !cursor || loadingMoreRef.current === cursor) return;
+    loadingMoreRef.current = cursor;
+    setLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const data = await apiFetch(pageUrl(cursor));
+      const latest = logsCacheMap.get(cacheKey);
+      // Started over (a refresh) while this page was on its way: it no longer follows.
+      if (latest?.nextCursor !== cursor) return;
+      const known = new Set(latest.logs.map((l) => l.id));
+      store(cacheKey, {
+        logs: [...latest.logs, ...(data.logs ?? []).filter((l: CareLogData) => !known.has(l.id))],
+        nextCursor: data.nextCursor ?? null,
+      });
+    } catch {
+      if (prevKeyRef.current === cacheKey) setMoreFailed(true);
+    } finally {
+      if (loadingMoreRef.current === cursor) loadingMoreRef.current = null;
+      if (prevKeyRef.current === cacheKey) setLoadingMore(false);
+    }
+  }, [petId, cacheKey, apiFetch, pageUrl, store]);
+
+  /** Changes one loaded entry in place (a late fix), keeping the pages already loaded. */
+  const updateLog = useCallback(
+    (id: string, patch: Partial<CareLogData>) => {
+      if (!cacheKey) return;
+      const current = logsCacheMap.get(cacheKey);
+      if (!current) return;
+      store(cacheKey, { ...current, logs: current.logs.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+    },
+    [cacheKey, store],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -333,7 +402,17 @@ export function useCareLogs(petId: string | null, range: DateRange | null = null
     }, [refetch]),
   );
 
-  return { logs, loading, error, refetch };
+  return {
+    logs: loaded.logs,
+    loading,
+    loadingMore,
+    hasMore: !!loaded.nextCursor,
+    moreFailed,
+    error,
+    refetch,
+    loadMore,
+    updateLog,
+  };
 }
 
 const suggestionsCacheMap = new Map<string, CareSuggestionData[]>();
@@ -383,6 +462,25 @@ export function useCareSuggestions(petId: string | null) {
   return { suggestions, loading, error, refetch };
 }
 
+/**
+ * Done or Skip on Home: shown at once, kept in the device's queue (it survives
+ * a restart) and sent when there's a connection, applied once by the server
+ * however often it's retried. Works offline.
+ */
+export function queueCareAction(
+  occ: Pick<ClassifiedOccurrence, "petId" | "planId" | "date" | "time">,
+  action: "completed" | "skipped",
+) {
+  return careQueue.add({
+    petId: occ.petId,
+    planId: occ.planId,
+    occurrenceDate: occ.date,
+    occurrenceTime: occ.time,
+    action,
+  });
+}
+
+/** Everything else changes care on the server directly, and needs a connection. */
 export function useCareActions() {
   const { apiFetch } = useApi();
 

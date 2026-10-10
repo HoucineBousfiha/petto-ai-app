@@ -26,6 +26,7 @@ import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { getUserImageUrl } from "@/utils/imagekit";
 import { displayNameOf } from "@/utils/user-name";
+import { requireOnline } from "@/offline/require-online";
 
 const AVATAR_SIZE = 84;
 
@@ -47,7 +48,9 @@ export default function ProfileScreen() {
   const [editNameVisible, setEditNameVisible] = useState(false);
   const [changePasswordVisible, setChangePasswordVisible] = useState(false);
 
+  // Signing out needs the server: to stop this device's reminders and end the session.
   const handleSignOut = useCallback(() => {
+    if (!requireOnline()) return;
     const t = getT();
     Alert.alert(t.profile.signOut, t.profile.signOutConfirm, [
       { text: t.common.cancel, style: "cancel" },
@@ -168,7 +171,7 @@ export default function ProfileScreen() {
               icon="account-outline"
               label={t.profile.name}
               value={fullName || t.profile.addName}
-              onPress={() => setEditNameVisible(true)}
+              onPress={() => requireOnline() && setEditNameVisible(true)}
             />
             {user?.username ? (
               <>
@@ -190,7 +193,7 @@ export default function ProfileScreen() {
                   icon="lock-outline"
                   label={t.changePassword.row}
                   value={t.changePassword.change}
-                  onPress={() => setChangePasswordVisible(true)}
+                  onPress={() => requireOnline() && setChangePasswordVisible(true)}
                 />
               </>
             ) : null}

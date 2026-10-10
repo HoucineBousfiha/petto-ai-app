@@ -25,9 +25,12 @@ import { todayIn } from "../health/dates";
 import { applyIntake } from "../health/intake";
 import { mergeIntake } from "../health/merge";
 import { proposeReminders, type ReminderTitles } from "../health/reminders";
-import { isSettledReading, type HealthEntryInput, type IntakeProposal, type ModelCall, type ProfileValues } from "../health/types";
+import { isSettledReading, type HealthEntryInput, type IntakeProposal, type IntakeSource, type ModelCall, type ProfileValues } from "../health/types";
+import { petProfileBase, withoutRecorded } from "../health/existing-pet";
+import { summaryFactsOf, summaryNeedsRewrite, type SummaryBasis } from "../health/summary";
+import { rewritePetSummary } from "../ai/rewrite-summary";
 import { MESSAGES } from "@/i18n/messages";
-import type { AgeEstimate } from "@/utils/pet-age";
+import { describeAge, type AgeEstimate } from "@/utils/pet-age";
 
 type ReadResult = { id: string; status: "read" | "unreadable" | "failed"; usage: ModelCall | null };
 
@@ -221,7 +224,8 @@ export const petIntake = inngest.createFunction(
       }
       return {
         userId: row.userId,
-        source: row.source as "describe" | "form",
+        source: row.source as IntakeSource,
+        petId: row.petId,
         status: row.status,
         language: toLanguage(row.language) ?? DEFAULT_LANGUAGE,
         documentIds: row.input.documentIds,
@@ -261,7 +265,7 @@ export const petIntake = inngest.createFunction(
       }
     }
 
-    // 2. The description, read as today by the description parser (Haiku).
+    // 2. The description, read as today by the description parser (MODEL_ID).
     let described: { fields: Partial<ProfileValues>; summary: string | null; ageEstimate: AgeEstimate | null } | null =
       null;
     if (intake.source === "describe" && intake.hasDescription) {
@@ -318,17 +322,44 @@ export const petIntake = inngest.createFunction(
         return { failed: true as const };
       }
 
-      const base = intake.source === "form" ? (row.input.fields ?? {}) : (described?.fields ?? {});
+      // Documents for a pet that already exists: its saved profile is the owner's, as typed.
+      const [pet] =
+        intake.source === "documents" && intake.petId
+          ? await db.select().from(pets).where(and(eq(pets.id, intake.petId), eq(pets.userId, intake.userId)))
+          : [];
+      if (intake.source === "documents" && !pet) throw new NonRetriableError("Pet not found");
+      const existing = pet ? petProfileBase(pet) : null;
+
+      const base = existing?.base ?? (intake.source === "form" ? (row.input.fields ?? {}) : (described?.fields ?? {}));
       const result = mergeIntake({
-        source: intake.source,
+        source: intake.source === "describe" ? "describe" : "form",
         base,
-        baseAgeEstimate: described?.ageEstimate ?? null,
+        baseAgeEstimate: existing?.ageEstimate ?? described?.ageEstimate ?? null,
         documents: readDocs,
       });
+      // Nothing the pet's record already holds is proposed again.
+      const recorded = pet
+        ? await db
+            .select({ kind: petHealthEntries.kind, data: petHealthEntries.data })
+            .from(petHealthEntries)
+            .where(eq(petHealthEntries.petId, pet.id))
+        : [];
+      const health = pet ? withoutRecorded(result.health, recorded as HealthEntryInput[]) : result.health;
+
+      // What the summary was written from, to write it again if the confirmed profile differs.
+      const summaryBasis: SummaryBasis | null = pet
+        ? pet.aiSummary
+          ? { summary: pet.aiSummary, facts: summaryFactsOf(pet) }
+          : null
+        : described?.summary
+          ? { summary: described.summary, facts: summaryFactsOf({ ...described.fields, ageEstimate: described.ageEstimate }) }
+          : null;
+
       const proposal: IntakeProposal = {
         profile: result.profile,
-        summary: described?.summary ?? null,
-        health: result.health,
+        summary: pet ? null : (described?.summary ?? null),
+        summaryBasis,
+        health,
         reminders: [],
         medicationSchedules: result.schedules,
         documents: intake.documentIds
@@ -344,7 +375,7 @@ export const petIntake = inngest.createFunction(
         descriptionFailed,
       };
       await db.update(petIntakes).set({ proposal, updatedAt: new Date() }).where(eq(petIntakes.id, intakeId));
-      return { failed: false as const, health: result.health.length };
+      return { failed: false as const, health: health.length };
     });
     if (merged.failed) return { intakeId, status: "failed" };
 
@@ -389,9 +420,54 @@ export const applyPetIntake = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { intakeId, userId } = event.data as { intakeId: string; userId: string };
-    return step.run("apply", async () => applyIntake(intakeId, await ownerTimeZone(userId)));
+    const applied = await step.run("apply", async () => applyIntake(intakeId, await ownerTimeZone(userId)));
+    // After the pet holds its confirmed profile; a failure here never undoes the pet.
+    const summary = applied.applied ? await step.run("refresh-summary", () => refreshPetSummary(intakeId)) : null;
+    return { ...applied, summary };
   },
 );
+
+/**
+ * Writes the pet's summary again when the confirmed profile no longer matches
+ * what it was written from (a document's birth date replaced the description's
+ * "2-year-old"). The age comes from code, never the model. If it fails, the old
+ * summary stays. Returns only statuses: the summary's text stays in Neon.
+ */
+async function refreshPetSummary(intakeId: string): Promise<{ rewritten: boolean; reason?: string }> {
+  const [intake] = await db.select().from(petIntakes).where(eq(petIntakes.id, intakeId));
+  if (!intake?.petId || !intake.proposal) return { rewritten: false, reason: "no_intake" };
+  const [pet] = await db.select().from(pets).where(and(eq(pets.id, intake.petId), eq(pets.userId, intake.userId)));
+  if (!pet) return { rewritten: false, reason: "no_pet" };
+  const basis = intake.proposal.summaryBasis;
+  if (!summaryNeedsRewrite(basis, pet)) return { rewritten: false, reason: "unchanged" };
+  if (intake.usage?.calls.some((c) => c.purpose === "rewrite_summary")) return { rewritten: false, reason: "already_done" };
+
+  const language = toLanguage(intake.language) ?? DEFAULT_LANGUAGE;
+  const today = todayIn(await ownerTimeZone(intake.userId));
+  const age = describeAge(pet, MESSAGES[language], { today });
+  try {
+    const { summary, usage } = await rewritePetSummary({
+      facts: summaryFactsOf(pet),
+      ageText: age ? [age.estimated ? MESSAGES[language].petFacts.estimated(age.age) : age.age, age.stage].filter(Boolean).join(" · ") : null,
+      previous: pet.aiSummary ?? "",
+      language,
+    });
+    // Only over the summary it was asked to replace: an edit the owner made meanwhile wins.
+    if (summary) {
+      await db
+        .update(pets)
+        .set({ aiSummary: summary, updatedAt: new Date() })
+        .where(and(eq(pets.id, pet.id), eq(pets.aiSummary, pet.aiSummary!)));
+    }
+    const calls = [...(intake.usage?.calls ?? []), { ...usage, purpose: "rewrite_summary" as const }];
+    const totalCostUsd = Math.round(calls.reduce((sum, c) => sum + c.costUsd, 0) * 1_000_000) / 1_000_000;
+    await db.update(petIntakes).set({ usage: { calls, totalCostUsd }, updatedAt: new Date() }).where(eq(petIntakes.id, intakeId));
+    return summary ? { rewritten: true } : { rewritten: false, reason: "unusable" };
+  } catch (err) {
+    await reportServerError("apply-pet-intake", err, { intakeId, stage: "rewrite-summary" });
+    return { rewritten: false, reason: "failed" };
+  }
+}
 
 // ─── Deleting documents ─────────────────────────────────────────────────
 

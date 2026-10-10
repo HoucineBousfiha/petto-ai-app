@@ -31,7 +31,9 @@ export function DocumentUploadArea({
   // The picker opens once the sheet has gone, or iOS won't show it.
   const pending = useRef<DocumentSource | null>(null);
   const { items } = documents;
-  const full = items.length >= MAX_DOCUMENTS_PER_PET;
+  // A pet's documents so far, with the ones it already holds.
+  const count = documents.alreadyHeld + items.length;
+  const full = count >= MAX_DOCUMENTS_PER_PET;
 
   const choose = (source: DocumentSource) => {
     pending.current = source;
@@ -53,13 +55,13 @@ export function DocumentUploadArea({
           </Text>
           <Text className="text-[12px] leading-4 text-text-secondary">{copy.hint}</Text>
         </View>
-        {items.length > 0 && (
+        {count > 0 && (
           <Text
-            accessibilityLabel={copy.countLabel(items.length, MAX_DOCUMENTS_PER_PET)}
+            accessibilityLabel={copy.countLabel(count, MAX_DOCUMENTS_PER_PET)}
             className="text-[12px] font-semibold text-text-secondary"
             style={{ direction: "ltr" }}
           >
-            {items.length}/{MAX_DOCUMENTS_PER_PET}
+            {count}/{MAX_DOCUMENTS_PER_PET}
           </Text>
         )}
       </View>

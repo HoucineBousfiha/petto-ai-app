@@ -1,6 +1,7 @@
-import { eq, and, desc, gte, lt } from "drizzle-orm";
+import { eq, and, desc, gte, lt, or } from "drizzle-orm";
 import { db } from "@/server/db";
 import { careLogs } from "@/server/db/schema";
+import { decodeLogCursor, logPageSize, splitLogPage } from "@/server/care/log-cursor";
 import {
   withAuth,
   handleApiError,
@@ -8,11 +9,15 @@ import {
   errorResponse,
 } from "@/server/http";
 
+/**
+ * A pet's History, newest first, a page at a time: pass the `nextCursor` of
+ * one page as `cursor` to get the next (null after the last page).
+ */
 export const GET = withAuth(async ({ user }, request) => {
   try {
     const url = new URL(request.url);
     const petId = url.searchParams.get("petId");
-    const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "50", 10), 100);
+    const limit = logPageSize(url.searchParams.get("limit"));
 
     if (!petId) {
       return errorResponse("petId is required", 400);
@@ -30,7 +35,14 @@ export const GET = withAuth(async ({ user }, request) => {
       return errorResponse("after and before must be ISO timestamps", 400);
     }
 
-    const logs = await db
+    const cursorParam = url.searchParams.get("cursor");
+    const cursor = decodeLogCursor(cursorParam);
+    if (cursorParam && !cursor) {
+      return errorResponse("cursor is not valid", 400);
+    }
+
+    // One row past the page says whether there's another. Uses care_logs_pet_date_idx.
+    const rows = await db
       .select()
       .from(careLogs)
       .where(
@@ -39,12 +51,19 @@ export const GET = withAuth(async ({ user }, request) => {
           eq(careLogs.userId, user.clerkId),
           afterDate ? gte(careLogs.scheduledAt, afterDate) : undefined,
           beforeDate ? lt(careLogs.scheduledAt, beforeDate) : undefined,
+          cursor
+            ? or(
+                lt(careLogs.scheduledAt, cursor.scheduledAt),
+                and(eq(careLogs.scheduledAt, cursor.scheduledAt), lt(careLogs.id, cursor.id)),
+              )
+            : undefined,
         ),
       )
-      .orderBy(desc(careLogs.scheduledAt))
-      .limit(limit);
+      .orderBy(desc(careLogs.scheduledAt), desc(careLogs.id))
+      .limit(limit + 1);
 
-    return jsonResponse({ logs });
+    const { page, nextCursor } = splitLogPage(rows, limit);
+    return jsonResponse({ logs: page, nextCursor });
   } catch (err) {
     return handleApiError(err);
   }

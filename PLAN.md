@@ -5,7 +5,7 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-10** (health records, assistant health entries, health record PDF; branch `health-records`).
+> Last brought in line with the code: **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`).
 
 ## Progress
 
@@ -17,7 +17,7 @@
 | 3 | Care engine (pure + tested) | 🟡 Implemented; overdue/missed rules tested, the rest owed |
 | 4 | API routes | 🟢 Mostly complete |
 | 5 | Inngest jobs | 🟢 Mostly complete |
-| 6 | Client screens & Home | 🟢 Mostly complete (no offline cache) |
+| 6 | Client screens & Home | 🟢 Mostly complete (offline built; device test owed) |
 | 7 | Push notifications | 🟡 Android verified; iOS blocked on Apple account |
 | 8 | AI (pet intake, routine, assistant) | 🟢 Built; guardrail tests owed |
 | 9 | Photos & app images (ImageKit) | ✅ Complete |
@@ -26,7 +26,7 @@
 | 12 | Health records, vet documents & PDF export | 🟢 Built; device-verified (intake, PDF, assistant health cards); iOS walk-through and dev rebuild owed |
 
 **Biggest gaps right now:** care engine mostly untested (only its overdue/missed rules have tests) and
-assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · no offline cache/queue · iOS push untested · nothing deployed.
+assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed.
 
 ---
 
@@ -63,7 +63,7 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] Light / Dark / System appearance
 - [x] English, French and Arabic (right to left)
 - [x] Settings, Profile, Pets, Privacy Center, About; report an issue; rate the app
-- [ ] Offline reads and a queued, idempotent offline completion
+- [x] Offline reads and a queued, idempotent offline completion (device walk-through owed: Phase 6 Verify)
 - [ ] Accessibility pass (dynamic type, labels, targets) on both platforms
 - [x] Vet documents in the first Add a pet flow (both tabs), read by AI into a reviewed health
       record and reminder proposals; a Health Records screen (Phase 12). **Deliberate scope
@@ -72,13 +72,15 @@ fire on time. A missed medication reminder is the failure that loses trust perma
       medicines…) as cards the owner adds or dismisses (Phase 12)
 - [x] Health record as a PDF, in the app's language, from the Health Records screen or when asked
       in the assistant; shared through the OS share sheet (Phase 12)
+- [x] Vet documents added to an existing pet from Health Records ("Add documents"), read and
+      reviewed like Add a pet's, nothing written until the owner confirms (Phase 12). **Scope
+      change (owner, 2026-10-10):** listed as out of scope until then.
 
 **Explicitly OUT of scope for v1** — do not build these, do not design around them beyond the
 notes in [Future-proofing](#future-proofing):
 household / multi-caregiver sharing · payments, subscriptions, paywall, RevenueCat · web app UI
 (web export exists only to produce the server bundle; the marketing site lives separately in
-`legal/`) · vet directory or booking · adding documents to an *existing* pet (the pieces allow it
-later; no entry point yet) · a hosted, link-shareable pet passport (the PDF export is the v1 answer) · weight charting, symptom tracking, lab-result
+`legal/`) · vet directory or booking · a hosted, link-shareable pet passport (the PDF export is the v1 answer) · weight charting, symptom tracking, lab-result
 interpretation · vet clinic integrations · offline document upload · phone/SMS sign-in · social
 features · real-time multi-device sync
 
@@ -122,17 +124,17 @@ bundle. Client-side: Clerk publishable key and API base URL only.
 
 **Stack:** Expo SDK ~57.0.26 · React Native 0.86.3 · React 19.2.3 · expo-router ~57.0.24 ·
 TypeScript ~6.0.3 · npm · NativeWind 4 · Clerk (`@clerk/expo`) · Neon + Drizzle · Inngest 4 ·
-Sentry · ImageKit · Claude (Haiku 4.5 + Sonnet 5.5, see below) · CodeRabbit on PRs ·
+Sentry · ImageKit · Claude (Sonnet 5.5 for every job, see below) · CodeRabbit on PRs ·
 `expo-document-picker` + `expo-image-manipulator` (vet documents) · `expo-print` + `expo-sharing`
 (health record PDF) — all four need a development build
 
-### AI models — two, chosen per job
+### AI models — Sonnet 5.5 for every job
 
 All model IDs live in **`src/server/ai/client.ts`** and nowhere else.
 
 | Constant | Model ID | Used for |
 |---|---|---|
-| `MODEL_ID` | `claude-haiku-4-5-20251001` | Parsing a typed description (`parse-pet.ts`), generating a starter routine (`generate-routine.ts`), tidying a spoken description (`polish-voice.ts`) |
+| `MODEL_ID` | `claude-sonnet-5-5` | Parsing a typed description (`parse-pet.ts`, effort `low`), generating a starter routine (`generate-routine.ts`, `medium`), tidying a spoken description (`polish-voice.ts`, `low`), rewriting the summary (`rewrite-summary.ts`, `low`) |
 | `PHOTO_MODEL_ID` | `claude-sonnet-5-5` | Reading a pet's photo: type, breed, age, sex (`describe-pet-photo.ts`) |
 | `ASSISTANT_MODEL_ID` | `claude-sonnet-5-5` | The assistant chat, including photos the owner sends (`assistant-reply.ts`) |
 | `DOCUMENT_MODEL_ID` | `claude-sonnet-5-5` | Reading the owner's vet documents, photos and PDFs (`read-document.ts`), effort `high` (`DOCUMENT_EFFORT`) |
@@ -140,11 +142,16 @@ All model IDs live in **`src/server/ai/client.ts`** and nowhere else.
 **Documents (owner's decision, 2026-10-08):** the owner enabled Sonnet 5.5 for reading images and
 documents. It runs with adaptive thinking (its default; `disabled` is refused by the API) at
 effort `high`, because dates on these papers become reminders. No server-side fallback to another
-model: a declined document is shown as "couldn't read this one". The description parser in the
-same flow stays on Haiku 4.5 (`MODEL_ID`), unchanged. Measured: about **$0.01–0.03 per document**
+model: a declined document is shown as "couldn't read this one". Measured: about **$0.01–0.03 per document**
 (image ≈ 2.9k input tokens, 1.5–2.2k output incl. thinking), ≈ $0.06 for a description + 3 documents.
 
-**Why the split (owner's decision, 2026-10-07):** Haiku stays on the cheap, structured,
+**Haiku retired (owner's decision, 2026-10-10):** the text jobs (`MODEL_ID`) moved from Haiku 4.5
+to Sonnet 5.5, so every job now runs on Sonnet 5.5. Thinking is on (Sonnet 5.5's default), so each
+call sets its effort and leaves room for thinking in `max_tokens`; a declined request falls back
+server-side (`fallbacks: "default"`), as photo reading does. These calls now cost about twice as
+much per token, plus thinking: re-measure an intake and a routine (Phase 8).
+
+**Earlier split (owner's decision, 2026-10-07):** Haiku stayed on the cheap, structured,
 text-only jobs. Photo reading moved to Sonnet 5.5 because Haiku took a 3-month-old puppy for an
 adult. The assistant moved to Sonnet 5.5 because it answers health and care questions the way a
 vet friend would, and needs the sharper model to hold the safety rules and give useful answers.
@@ -229,7 +236,9 @@ and `care_logs` (what was done). Neon is always the source of truth.
 `care_plans` gained `health_entry_id` (set null on delete): every reminder made from a health entry
 points back to it, so editing the entry's date moves or removes its reminders.
 
-25 migrations in `drizzle/` (0000 → 0024). **0024 (`care_log_occurrence`)** adds
+26 migrations in `drizzle/` (0000 → 0025). **0025 (`local_reminders`)** adds
+`care_occurrence_overrides.updated_at` and `push_tokens.local_reminders_from/until/as_of` — **not
+yet applied**. **0024 (`care_log_occurrence`)** adds
 `care_logs.occurrence_date` / `occurrence_time` and the unique index `care_logs_occurrence_idx`
 (older rows keep nulls; Postgres lets those repeat) — **not yet applied** (`npm run db:migrate`). `pets.age_estimate` keeps an estimated age as one. Scripts: `npm run db:generate`, `db:migrate`, `db:studio`.
 
@@ -258,6 +267,11 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
     A moved occurrence counts at its new date and time.
   - (Before this, an untouched activity left Home at midnight and left no trace at all.)
 - **Snooze** exists in the API and `use-care` hook but isn't offered in the UI.
+- **Offline:** Done and Skip on Home work offline. Each tap is queued on the device with its own
+  idempotency key and the time it was tapped, and sent once when the connection returns; History
+  shows it at the time tapped (`recorded_at`), and a late one replaces a `missed` row like any
+  other. Everything else (edit/delete one occurrence, plans, pets, chat, documents, health
+  records, settings and profile changes, notifications actions) needs a connection and says so.
 
 ---
 
@@ -268,19 +282,19 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | `sync-clerk-user` / `update-clerk-user` / `delete-clerk-user` | `clerk/user.*` | Upsert / cascade-delete the user row |
 | `pet-created` / `pet-updated` / `pet-deleted` / `pets-bulk-deleted` | `pet/*` | Pet lifecycle side effects |
 | `process-image-upload` / `process-image-delete` | `pet/image.*` | ImageKit lifecycle |
-| `parse-pet-description` | `pet/description.submitted` | Haiku: free text → structured fields + summary |
+| `parse-pet-description` | `pet/description.submitted` | Sonnet 5.5: free text → structured fields + summary |
 | `describe-pet-photo` | `pet/photo.submitted` | Sonnet 5.5: photo → type, breed, age, sex |
-| `polish-voice-description` | `pet/voice.submitted` | Haiku: tidies an on-device speech transcript |
+| `polish-voice-description` | `pet/voice.submitted` | Sonnet 5.5: tidies an on-device speech transcript |
 | `generate-routine` | `care/routine.generate` | AI routine (description/photo pets) or rule-based suggestions (form pets) → `care_suggestions` |
 | `care-plan-created` / `-updated` / `-deleted`, `occurrence-action` | `care/*` | Care lifecycle side effects |
 | `mark-missed-care` | cron `5,35 * * * *` | Writes a `missed` `care_logs` row for each occurrence past its deadline (see Activity semantics); one row per occurrence (unique index), so reruns write nothing; no push |
 | `plan-care-reminders` | care events, `care/reminders.sync`, cron `*/30 * * * *` | Finds every reminder (and heads-up) due in the next 2 h, in the plan's time zone; emits one `care/reminder.scheduled` each |
-| `deliver-care-reminder` | `care/reminder.scheduled` (cancelled on plan delete) | Sleeps until due, re-checks Neon, claims the delivery, writes the in-app notification, sends via Expo Push, checks receipts |
+| `deliver-care-reminder` | `care/reminder.scheduled` (cancelled on plan delete) | Sleeps until due, re-checks Neon, claims the delivery, writes the in-app notification, sends via Expo Push to every phone that hasn't scheduled it on itself (`coveredLocally`; status `local` when none needed a push), checks receipts |
 | `assistant-reply` | `assistant/message.sent` | Builds the pet's context, calls Sonnet 5.5, writes the reply + offered activities |
-| `pet-intake` | `pet/intake.submitted` | Shared Add a pet job for both tabs: invokes `read-pet-documents`, reads the description (Haiku) or takes the form answers, merges (pure code), invokes `propose-document-reminders`, saves the proposal; status polled by the review |
+| `pet-intake` | `pet/intake.submitted` | Shared Add a pet job for both tabs (and documents added to an existing pet, merged against its saved profile): invokes `read-pet-documents`, reads the description (Sonnet 5.5) or takes the form answers, merges (pure code), invokes `propose-document-reminders`, saves the proposal; status polled by the review |
 | `read-pet-documents` | `pet/documents.uploaded` (also invoked) | Sonnet 5.5 reads each document in its own step; one failure doesn't stop the rest |
 | `propose-document-reminders` | `pet/reminders.propose` (also invoked) | Reminder proposals from the extracted dates (pure code) |
-| `apply-pet-intake` | `pet/intake.confirmed` (sent by `pet-created`) | Links documents, writes confirmed health entries, writes ticked reminders as pending `care_suggestions` |
+| `apply-pet-intake` | `pet/intake.confirmed` (sent by `pet-created`, or by the confirm route for an existing pet) | Links documents, writes confirmed health entries, writes ticked reminders as pending `care_suggestions`; then rewrites the pet's summary (Sonnet 5.5) if the confirmed profile changed a fact it rests on |
 | `remove-pet-document` | `pet/document.removed` | Deletes one document's file, then its row |
 | `cleanup-pet-documents` | `pet/documents.cleanup` (invoked by `pet-deleted`, `pets-bulk-deleted`, `delete-clerk-user`) | Deletes every document file of a pet / account before the rows go |
 | `cleanup-orphan-documents` | cron `0 3 * * *` | Uploads no pet took after 24 h (incl. ones never reported back, found by path); unconfirmed intakes after 7 days |
@@ -290,22 +304,42 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 
 No job may double-send a reminder; the unique `reminder_key` plus Inngest idempotency guarantee it.
 
+**Reminders on the phone (as built, 2026-10-10).** Each phone also schedules its care reminders
+on itself with `expo-notifications`, so they ring with no network (`src/utils/local-reminders.ts`
+plans them, `src/hooks/use-local-reminders.ts` schedules them):
+- The next **48 h**, at most **60** (iOS keeps 64 per app), soonest first: the reminder at each
+  activity's time and its heads-up, worded like the server's (`buildReminderCopy`) in the app's
+  language. No picture (a local notification can't fetch one).
+- Planned from every pet's cached week (the app now prefetches each pet's week, not only the one
+  on Home) and re-planned whenever the cache changes: a refetch, a Done/Skip tap (offline too,
+  which cancels that reminder at once), a language switch, the app coming back. Sign-out cancels
+  them all.
+- The phone then tells the server what it covers (`PUT /api/push-tokens/local-reminders`:
+  every reminder after `from` up to `until`, from data the server read at `asOf`, which
+  `/api/care/occurrences` now returns). The server skips the push to that phone for those,
+  unless the plan (`care_plans.updated_at`) or the occurrence (`care_occurrence_overrides.updated_at`,
+  new) changed after `asOf`. It still writes the in-app notification history entry.
+- Until every pet's week is loaded on the phone it reports nothing, so the server keeps pushing.
+- Android rings them on the minute only with "Alarms & reminders" allowed (local module
+  `modules/exact-alarms`; `SCHEDULE_EXACT_ALARM`). It's offered right after reminders are turned
+  on and in Settings while it's off; without it Android may ring a few minutes late.
+
 ---
 
 ## AI behavior (as built)
 
-**Pet intake.** Three ways in, all async via `pet_ai_jobs`: typed description (Haiku), photo
-(Sonnet 5.5), spoken description (on-device `expo-speech-recognition`, then Haiku tidies it).
+**Pet intake.** Three ways in, all async via `pet_ai_jobs`: typed description, photo
+and spoken description (on-device `expo-speech-recognition`, then tidied), all read by Sonnet 5.5.
 Output is Zod-validated; invalid output fails the job and the owner falls back to the form.
 
-**Starter routine.** `generate-routine.ts` (Haiku) writes the routine for described pets (and form
+**Starter routine.** `generate-routine.ts` (Sonnet 5.5) writes the routine for described pets (and form
 pets with routine answers) straight into `care_plans`; form pets without routine answers get it
 as `care_suggestions`, accepted on `pet/routine-setup.tsx`. Rule-based `suggestion-rules.ts` is the
 fallback when the AI fails. (Corrected 2026-10-09: an earlier version of this plan said form pets
 only ever got rules.)
 
 **Vet documents (Phase 12).** One shared intake job for both Add a pet tabs reads the documents
-(Sonnet 5.5), the description (Haiku) or the typed form answers, and merges them in plain code:
+(Sonnet 5.5), the description (Sonnet 5.5) or the typed form answers, and merges them in plain code:
 a document beats a guess from the description and says what it replaced; a typed form value is
 never overwritten (both are shown); nothing is invented; ambiguous dates (04/05/2027) are never
 settled by the server — the owner picks. Reminder proposals reach care plans only through
@@ -366,10 +400,39 @@ not an error.
 
 ## Non-functional requirements
 
-- **Offline:** *not built.* Data comes from plain fetch hooks (`use-api`, `use-care`, `use-pets`).
-  `@tanstack/react-query`, AsyncStorage and `zustand` are installed but unused. Target: cached
-  reads of today's list and pet profiles; completions queued with an idempotency key; chat is
-  online-only.
+- **Offline:** *built* (`src/offline/`).
+  - **Cached reads:** TanStack Query, persisted to AsyncStorage per signed-in owner
+    (`petto:user:<id>:query-cache`, kept 7 days). Only the pets and each pet's week of activities
+    are kept (`shouldPersistQuery`); History, plans, chat and health records stay online-only.
+    The cache is restored before the tabs show, so Home opens on the last saved day with no
+    skeleton, then refreshes in the background. Cached days are regrouped for the time that has
+    passed (`groupForHome`). `use-pets` / `use-care`'s `useOccurrences` return what they did.
+  - **Queue:** `ActionQueue` (`action-queue.ts`) with its rules as pure functions (`queue.ts`):
+    one item per Done/Skip tap, saved before it's sent, sent in order one at a time with a
+    device-made key in the `Idempotency-Key` header and the tapped time (`recordedAt`).
+    Complete-then-skip of one waiting occurrence collapses to the last tap; the same action
+    twice keeps the first. No answer / 5xx / 408 / 429 / 503 `user_provisioning` retry with
+    backoff (2 s → 5 min); 401 retries once with a fresh Clerk token; any other 4xx (deleted
+    occurrence, changed plan, key conflict) drops the item, refreshes the day and logs ids only to
+    Sentry. Queued taps are applied into the cached day, so Home shows them at once and after a
+    restart. Sent on reconnect, on app foreground and on every new tap.
+  - **Server:** `POST /api/care/occurrences/action` takes an `Idempotency-Key` header
+    (`runIdempotent` in `src/server/idempotency-core.ts`): a replayed key gets the stored answer
+    and changes nothing; another user's key gets 409. `recordedAt` is the owner's tap, unless it's
+    in the future or more than a week before the occurrence's day (then the server's now:
+    `resolveRecordedAt`). Completing/skipping a deleted occurrence is a 409 `occurrence_closed`,
+    and a slot that's no longer in its plan (and has no History entry) is a 404.
+  - **Network:** `expo-network` feeds TanStack's `onlineManager`. Clerk starts offline from its
+    resource cache (`__experimental_resourceCache`), so a cold start with no network is signed in.
+  - **Accounts:** every key on the device is per owner; signing in, out or switching clears the
+    memory cache and queue and removes every other owner's keys (`clearOtherUsersData`).
+  - **Selected pet** is saved per owner and read back before the tabs show.
+  - **Banner:** `OfflineBanner` on Home and Pets ("You're offline…", then "Back online,
+    syncing…" while the queue sends). Online-only actions show a calm alert offline
+    (`requireOnline`); the assistant, History and empty offline states say so in place.
+  - `zustand` was removed (unused; the queue is a small class with `useSyncExternalStore`).
+  - **Reminders** ring offline too: the phone schedules the next 48 h of them on itself (see
+    "Reminders on the phone" under Inngest jobs).
 - **Observability (Sentry):** RN SDK initialised in `src/app/_layout.tsx`, signed-in user
   attached (`SentryUser`), in-app "Report an issue" sheet. Still owed: source maps via EAS,
   tracing on API routes, alerts on reminder/AI failures.
@@ -417,8 +480,11 @@ not an error.
 - [x] Delete account (client-side Clerk `user.delete()`; the webhook drives the Neon cascade)
 - [x] Device time zone and language saved onto the user row — done when the device registers for
       reminders (`POST /api/push-tokens`)
-- [ ] Save the time zone even when the owner declines notifications (today it's only captured
-      on push registration, so such users have `timezone = null`)
+- [x] Save the time zone (and language) even when the owner declines notifications:
+      `PATCH /api/me` (`localeChanges` in `src/server/owner-locale.ts`: valid zone, known language,
+      writes only what changed; `owner-locale.test.ts`), sent by `useOwnerLocale` on sign-in, app
+      start, foreground, reconnect and a language change, only when it differs from what this
+      device last saved for the owner (`saved-locale`, cleared on sign-out)
 - [ ] Document the local webhook tunnel setup
 
 **Verify**
@@ -478,13 +544,20 @@ is the biggest gap in the project.**
       `pet-documents/[id]/file` (signed link), `pets/[id]/health(/[entryId])`,
       `pets/[id]/health/[entryId]/reminder`, `pets/[id]/health-reports(/[reportId])`
 - [x] Notifications: `notifications`, `notifications/[id]`; `push-tokens`
+- [x] Owner: `me` (`PATCH`: time zone and language)
+- [x] History pages: `care/logs` takes `cursor` and returns `nextCursor` (keyset on
+      `scheduled_at` + `id`, `care_logs_pet_date_idx`; `log-cursor.test.ts`); without a cursor it
+      answers as before
+- [x] Documents for an existing pet: `pets/[id]/documents` (submit), `pets/intake/[id]/confirm`
 - [x] `imagekit/auth`, `webhooks/clerk`, `inngest`, `health`
 
 **Verify**
 - [x] Pet routes with a real Clerk token; 4th pet returns `cap_reached`
 - [x] Care plan → occurrences compute; completion appears in logs
-- [ ] Replay an identical completion with the same idempotency key → one state change
-      (the care action endpoint doesn't take an idempotency key yet)
+- [x] Replay an identical completion with the same idempotency key → one state change
+      (`Idempotency-Key` header on the care action route; `idempotency-core.test.ts`: same key
+      twice → one `care_logs` row and the same answer, another user's key → 409. Against Neon:
+      device test script, Phase 6 Verify)
 
 ## Phase 5 — Inngest jobs 🟢
 
@@ -520,10 +593,13 @@ is the biggest gap in the project.**
 - [x] Profile, Settings, Privacy Center, About; report an issue (Sentry); rate the app
 - [x] Onboarding carousel (SecureStore, per user)
 - [x] Sheet design system in `src/components/sheet`
-- [ ] Persist the selected pet on device (today it's in memory; resets to default on relaunch)
-- [ ] Offline cache (TanStack Query + AsyncStorage persister) for Home and pet profiles
-- [ ] Offline completion queue with device-generated idempotency keys
-- [ ] Remove `zustand` (unused) or put it to use
+- [x] Persist the selected pet on device, per owner (falls back to the newest if it's gone):
+      `src/hooks/use-active-pet.tsx` (`userKey(owner, "active-pet")`), cleared on sign-out
+- [x] Offline cache (TanStack Query + AsyncStorage persister) for Home and pet profiles
+- [x] Offline completion queue with device-generated idempotency keys (`queue.test.ts`,
+      `action-queue.test.ts`, `user-storage.test.ts`)
+- [x] Remove `zustand` (unused) or put it to use: removed (re-checked 2026-10-10: no imports,
+      not in package.json; the lockfile copy is a nested dependency of `@base-org/account`)
 
 **Verify**
 - [x] Add a pet (form, description, photo) → appears on Home
@@ -549,6 +625,13 @@ Guide: `docs/push-notifications.md`.
       `targets/notification-service` extension (`@bacons/apple-targets`)
 - [x] In-app notification history (`notifications` table + screen)
 - [x] EAS project, app ID `com.houcinebousfiha.petto`, Firebase `petto-38110`, FCM V1 key
+- [x] Reminders scheduled on the phone too, so they ring offline; the server skips phones that
+      have them (see [Inngest jobs](#inngest-jobs-as-built)); `local-reminders.test.ts` (9),
+      `local-coverage.test.ts` (7)
+- [x] Android "Alarms & reminders" offered after turning reminders on and in Settings
+- [ ] Apply migration 0025, rebuild the dev clients (new local module), then walk: airplane mode →
+      a reminder rings on time; Done offline → its reminder doesn't ring; online → the phone gets
+      one ring per reminder, not two; Android with and without "Alarms & reminders"
 
 **Verify**
 - [x] Android: reminder ~3 min out arrives on time; tap from background opens the activity
@@ -563,7 +646,7 @@ Guide: `docs/push-notifications.md`.
 
 ## Phase 8 — AI 🟢
 
-- [x] `src/server/ai/client.ts` — the only place model IDs live (Haiku 4.5 + Sonnet 5.5)
+- [x] `src/server/ai/client.ts` — the only place model IDs live (Sonnet 5.5 for every job since 2026-10-10)
 - [x] `parse-pet.ts`, `describe-pet-photo.ts`, `polish-voice.ts`, `generate-routine.ts` — Zod-validated
 - [x] Assistant: `assistant-reply.ts` (system prompt + safety rules), `assistant/context.ts`,
       `assistant/messages.ts`, `assistant/usage.ts`, `assistant-reply` Inngest job
@@ -578,6 +661,12 @@ Guide: `docs/push-notifications.md`.
 - [ ] Tests: output schema validation for every AI job
 - [ ] Measure cost per assistant conversation (Sonnet 5.5) and per pet intake, and check the
       25/day cap against it
+- [x] Re-check the text jobs on Sonnet 5.5 (moved from Haiku 2026-10-10): description parsing,
+      routine, voice tidying and summary rewrite in English, French and Arabic, 12/12 passed
+      (`scripts/eval-text-jobs.mts`, 2026-10-10). Per call: 1.3–2.9 s; description ≈ $0.005,
+      routine ≈ $0.005, voice ≈ $0.002, summary ≈ $0.002; ≈ $0.04 for all twelve. Every call ended
+      normally (`end_turn`), well inside its token limit. The summary rewrite gave the code's age
+      ("3 years, 3 months") and dropped the old "2-year-old" in all three languages
 
 **Verify**
 - [ ] "What does Max need today?" names the real activities
@@ -593,7 +682,11 @@ Guide: `docs/push-notifications.md`.
 - [x] Transformed URLs: `getPetImageUrl`, `getUserImageUrl`, `getOptimizedImageUrl`, blur placeholders
 - [x] Every app picture served from ImageKit (`AppImage`, `npm run images:upload`, `app-images.json`)
 - [x] Type avatars (`/pets-avatar`) and care illustrations (`/care-activities-illustrations`)
-- [ ] Client-side guard for oversized images
+- [x] Client-side guard for oversized images: `useImagePicker().uploadImage` shrinks every photo
+      (pet photos, photo scan, assistant) to a 1600 px long edge, JPEG 0.8, and refuses one still
+      over 8 MB with a calm message (`src/utils/photo-limits.ts`, `photo-limits.test.ts`). The
+      server doesn't limit these uploads (ImageKit's signature has no size cap); not added
+- [ ] Device-check photo shrinking (pet photo, scan, assistant) on both platforms
 - [ ] Confirm no ImageKit private key in `npx expo export` client output
 
 **Verify**
@@ -606,9 +699,12 @@ Guide: `docs/push-notifications.md`.
 - [x] History tab with date-range filter
 - [x] Empty and error states on main screens
 - [x] Android parity: custom tab bar instead of `@expo/ui` / glass
-- [ ] Offline banner (with the Phase 6 offline work)
+- [x] Offline banner (with the Phase 6 offline work); dark mode and Arabic still to be walked on a device
 - [ ] Dynamic type + a11y labels + ≥44pt targets audit
-- [ ] Paginate History for long ranges
+- [x] Paginate History for long ranges: 50 per page, more as the owner scrolls (`FlatList`
+      `onEndReached`), a loading footer and a retry footer; date range, missed entries and late
+      fixes (updated in place) kept
+- [ ] Device-check History paging (long history, a range, dark mode, Arabic)
 
 **Verify**
 - [ ] `npx expo lint`, `npx tsc --noEmit`, `npm test` all green
@@ -664,9 +760,26 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
       `scripts/eval-documents.mts`; backend end-to-end `scripts/e2e-health-records.mts`
 - [ ] Rebuild the development clients (new native modules) and re-check photo shrinking and
       the PDF file picker on both platforms
-- [ ] Regenerate the AI summary when a document corrects the description (today the summary can
-      say "2-year-old" while the document's birth date makes the pet 3)
-- [ ] Add documents to an existing pet (`pet/documents.uploaded` already exists for it)
+- [x] Regenerate the AI summary when a document corrects the description: the proposal keeps what
+      the summary was written from (`summaryBasis`); `apply-pet-intake`'s `refresh-summary` step
+      compares it with the created pet (`summaryNeedsRewrite`, `summary.test.ts`) and, if a fact
+      changed and the summary is still the one written for it, Sonnet 5.5 (`MODEL_ID`,
+      `rewrite-summary.ts`) writes it again in the owner's language from the confirmed profile,
+      with the age worked out in code. Cost recorded in `pet_intakes.usage` (`rewrite_summary`);
+      on failure the old summary stays
+- [x] Add documents to an existing pet: Health Records → Documents → "Add vet documents" / Add
+      (`src/app/add-documents.tsx`). Same uploads, caps (5 per pet counting the ones it has,
+      10 MB, 20 pages, 20 reads a day) and `pet-intake` job (source `documents`, intake tied to the
+      pet); the pet's saved profile is the owner's ("typed"), so a contradicting document shows
+      both (`ProfileChangesSection`) and a document's value for an empty field is offered; items
+      the record already has aren't proposed again (`existing-pet.ts`, `existing-pet.test.ts`).
+      `POST /api/pets/intake/:id/confirm` saves the chosen profile fields, then
+      `apply-pet-intake` links the documents and writes the ticked entries and reminders. (Before
+      this, only `read-pet-documents` worked for an existing pet; merge, review and apply were
+      Add a pet only)
+- [ ] Device walk-through of Add documents: a contradicting birth date and sex, an empty breed
+      filled, a dose already on record, the 5-per-pet limit, leaving mid-read; light, dark, Arabic
+- [ ] Summary rewrite against the real model, in all three languages
 
 **Verify**
 - [x] `npm test` green (134, re-run 2026-10-10) · `npx tsc --noEmit` (only the pre-existing `pet-art.ts` error) ·
@@ -743,10 +856,11 @@ Then on **both** an iOS and an Android build:
 
 ## Assumptions
 
-1. **Timezone** stored on the user (IANA), taken from the device when it registers for reminders.
+1. **Timezone** stored on the user (IANA), taken from the device for every signed-in owner
+   (`PATCH /api/me`), and when it registers for reminders.
    Plans keep their own zone; travel does not shift existing occurrences.
 2. **Selected pet** falls back to a remaining pet if it's deleted; single-pet users never see the
-   switcher. (Persisting it across launches is still owed.)
+   switcher. It's kept on the device per owner across launches.
 3. Reminders planned every **30 min** for a **2 h** window; each delivered by a sleeping Inngest run.
 4. Caps: **3 pets, 25 assistant messages per local day**.
 5. Snooze is not offered in the UI; editing one occurrence covers "later".
@@ -767,8 +881,15 @@ Then on **both** an iOS and an Android build:
 3. **Guardrail reliability** — the vet-friend persona explains symptoms, which sits close to
    diagnosis. Needs adversarial tests in all three languages.
 4. **iOS push untested** — needs the paid Apple Developer account (APNs) before any iOS release.
-5. **Time zone null** for owners who decline notifications (see Phase 1).
-6. **No offline support** — Home is empty without a connection.
+5. ~~**Time zone null** for owners who decline notifications~~ — closed 2026-10-10: saved for every
+   signed-in owner (`PATCH /api/me`, Phase 1).
+6. **Offline is built but not yet walked on a device.** The queue, account clearing and the
+   server's key replay are unit-tested; the cache restore, Clerk's experimental resource cache and
+   expo-network's reachability on each platform still need the device script. Only Done/Skip
+   work offline; a pet's day never opened on this device can't be shown offline. Two requests
+   with one key arriving at the same instant could both run before either is stored; the action
+   converges (same row, same tapped time), but `care/occurrence.acted` would be sent twice. The
+   app sends one item at a time, so only a server-side retry could do this.
 7. **React Compiler + Reanimated 4** — watch for interaction bugs.
 8. **Cold starts** on EAS Hosting could make the first Home load feel slow.
 9. **Polling for AI results** — fine at low volume; watch request counts once deployed.
@@ -779,6 +900,23 @@ Then on **both** an iOS and an Android build:
 12. **Assistant-written health entries** — the model turns chat into record entries; they're
     checked in code and need a tap, but a wrong date still becomes a reminder if the owner
     taps Add without reading. Covered by `health-offers.test.ts` for shape, not for judgement.
+13. **A reminder after an offline Done** — now mostly fixed: the phone's own reminder is
+    cancelled at the tap and the server doesn't push what the phone covers. A push can still come
+    to a phone that hasn't reported its reminders (never loaded every pet, or nothing reported
+    yet), until the tap syncs.
+14. **`idempotency_keys` grows without bound** (one row per queued tap); add a cleanup (e.g. an
+    Inngest cron deleting rows older than 30 days) before launch.
+15. **Phone reminders can be silenced by Android.** Force-stopping the app, and some makers'
+    battery savers (Xiaomi, Huawei, some Samsung modes), cancel scheduled alarms until the app
+    next opens, while the server thinks the phone has them. The window is at most 48 h (the
+    coverage), and opening the app restores them. Measure on real phones.
+16. **Two rings for one reminder** while a pet's week isn't loaded on the phone (it then schedules
+    what it can but reports nothing, so the server also pushes), or for a change made on another
+    phone after this one synced (the server pushes the new time, this phone may still ring the
+    old one). Short-lived; v1 is single-device.
+17. **Play policy for exact alarms.** `SCHEDULE_EXACT_ALARM` is meant for apps whose core
+    feature needs on-time alarms; medication reminders should qualify, but check the Play Console
+    declaration before release.
 
 ## Future-proofing
 

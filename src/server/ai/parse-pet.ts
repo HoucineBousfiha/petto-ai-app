@@ -103,9 +103,14 @@ export async function parsePetDescriptionWithUsage(
   description: string,
   language: Language = DEFAULT_LANGUAGE,
 ): Promise<{ parsed: ParsedPet; age: ParsedAge; usage: ReturnType<typeof costOf> }> {
-  const response = await anthropic.messages.create({
+  const response = await anthropic.beta.messages.create({
     model: MODEL_ID,
-    max_tokens: 1024,
+    // Room for its thinking; low effort keeps it quick for a structured read.
+    max_tokens: 8000,
+    output_config: { effort: "low" },
+    // If a request is ever declined, the API retries it on another model.
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
     system: SYSTEM_PROMPT + languageRules(language),
     messages: [
       {

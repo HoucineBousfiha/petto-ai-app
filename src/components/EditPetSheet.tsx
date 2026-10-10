@@ -28,7 +28,7 @@ import {
 } from "./sheet";
 import { UploadProgressOverlay } from "./UploadProgressOverlay";
 import { useApi } from "@/hooks/use-api";
-import { useImagePicker } from "@/hooks/use-image-picker";
+import { alertPhotoUploadFailed, useImagePicker } from "@/hooks/use-image-picker";
 import type { Pet } from "@/hooks/use-pets";
 import { getT, useT } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -193,10 +193,10 @@ function EditPetForm({
       setPhotoRemoved(false);
       try {
         await imagePicker.uploadImage(uri, "/pets");
-      } catch {
+      } catch (err) {
         imagePicker.reset();
         const t = getT();
-        Alert.alert(t.editPet.uploadFailedTitle, t.editPet.uploadFailedBody);
+        alertPhotoUploadFailed(err, t.editPet.uploadFailedTitle, t.editPet.uploadFailedBody);
       }
     });
   };

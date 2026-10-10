@@ -159,6 +159,31 @@ export function setNotificationRead(
   );
 }
 
+/**
+ * Marks read the history entry of a reminder the phone rang by itself: it
+ * carries no entry id (the server writes the entry when the reminder is due),
+ * so it's found by its activity and kind. Best effort: offline, or before the
+ * server has written it, there's nothing to mark.
+ */
+export async function markCareReminderRead(
+  apiFetch: ApiFetch,
+  userId: string,
+  reminder: { planId: string; occurrenceDate: string; occurrenceTime: string; kind?: string },
+): Promise<void> {
+  await refreshNotifications(apiFetch, userId);
+  const entry = state.items?.find((n) => {
+    const d = n.data ?? {};
+    return (
+      !n.readAt &&
+      d.planId === reminder.planId &&
+      d.occurrenceDate === reminder.occurrenceDate &&
+      d.occurrenceTime === reminder.occurrenceTime &&
+      (d.kind ?? "due") === (reminder.kind ?? "due")
+    );
+  });
+  if (entry) await setNotificationRead(apiFetch, userId, entry.id, true);
+}
+
 function newestSeen(): string | null {
   return state.items?.[0]?.createdAt ?? null;
 }

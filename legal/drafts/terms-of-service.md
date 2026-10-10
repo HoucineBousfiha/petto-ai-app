@@ -73,7 +73,7 @@ Every finding below is backed by the cited file and lines. Where the build plan 
 
 | Finding | Evidence |
 |---|---|
-| Model: Anthropic Claude Haiku 4.5 (`claude-haiku-4-5-20251001`), called server-side only. | `src/server/ai/client.ts:3-13` |
+| Model: Anthropic Claude Sonnet 5.5 (`claude-sonnet-5-5`), called server-side only. | `src/server/ai/client.ts:3-13` |
 | **Description → profile:** the owner's description is sent to Anthropic to extract fields and write a 1–2 sentence summary; the prompt forbids inventing details. | `src/server/ai/parse-pet.ts:25-52, 64-78` |
 | **Starting routine:** when a pet is created, its details plus the description or routine answers go to Anthropic to propose up to 10 care plans; the prompt forbids inventing medical details or doses. | `src/server/inngest/functions.ts:159-172`; `src/server/ai/generate-routine.ts:19-51, 130-140` |
 | **AI plans go live automatically** when the pet was described or the routine questions were answered: they're inserted as active plans and reminders are synced. There's no per-item confirmation (the done screen says "Based on what you told us · Edit anytime"). This contradicts PLAN.md ("never live rows"). | `src/server/inngest/care-functions.ts:39, 98-137, 183-188`; `en.ts:619-625` |

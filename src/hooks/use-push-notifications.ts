@@ -6,7 +6,13 @@ import { Alert, AppState, Platform } from "react-native";
 import { useApi } from "./use-api";
 import { getLanguage, getT, subscribeToLanguage } from "@/i18n";
 import { requestCareFocus } from "./use-care-focus";
-import { refreshNotifications, setNotificationRead } from "./use-notifications";
+import { syncLocalReminders } from "./use-local-reminders";
+import { offerExactReminders } from "@/utils/exact-reminders";
+import {
+  markCareReminderRead,
+  refreshNotifications,
+  setNotificationRead,
+} from "./use-notifications";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
 import {
   clearStoredRegistration,
@@ -147,8 +153,12 @@ export function usePushNotifications() {
 
       const reminder = parseCareReminderPayload(response.notification.request.content.data);
       if (!reminder) return;
-      if (reminder.notificationId && userId) {
-        setNotificationRead(apiFetch, userId, reminder.notificationId, true).catch((err) =>
+      if (userId) {
+        // A reminder the phone rang by itself has no history id; it's found by its activity.
+        const marked = reminder.notificationId
+          ? setNotificationRead(apiFetch, userId, reminder.notificationId, true)
+          : markCareReminderRead(apiFetch, userId, reminder);
+        marked.catch((err) =>
           console.warn("[push] Could not mark the notification read:", (err as Error).message),
         );
       }
@@ -198,7 +208,13 @@ export function useReminderPrompt() {
             text: t.reminders.turnOn,
             onPress: () => {
               void requestReminderPermission()
-                .then((granted) => (granted ? syncDeviceRegistration(apiFetch, userId) : undefined))
+                .then(async (granted) => {
+                  if (!granted) return;
+                  await syncDeviceRegistration(apiFetch, userId);
+                  // The phone's own reminders, then the server hears which it needn't push.
+                  await syncLocalReminders(apiFetch, userId);
+                  await offerExactReminders();
+                })
                 .catch((err) =>
                   console.warn("[push] Enabling reminders failed:", (err as Error).message),
                 );

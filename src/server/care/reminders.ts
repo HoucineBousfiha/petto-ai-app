@@ -80,7 +80,7 @@ export function effectiveDue(occ: OccurrenceState): { date: string; time: string
  * plan's), or null for none. A snoozed occurrence gets none: the owner just
  * picked when to be reminded.
  */
-function headsUpLeadMinutes(occ: OccurrenceState): number | null {
+export function headsUpLeadMinutes(occ: OccurrenceState): number | null {
   if (occ.status === "snoozed") return null;
   const lead = occ.remindBeforeMinutes;
   return lead && lead > 0 ? lead : null;

@@ -13,6 +13,14 @@ import { inngest } from "@/server/inngest/client";
 import { computeOccurrences, FINAL_STATUSES } from "@/server/care/occurrences";
 import { dueInstant } from "@/server/care/missed";
 import { MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
+import { resolveRecordedAt } from "@/server/care/recorded-at";
+import {
+  IDEMPOTENCY_HEADER,
+  isValidIdempotencyKey,
+  runIdempotent,
+} from "@/server/idempotency-core";
+import { idempotencyStore } from "@/server/idempotency";
+import type { AuthenticatedUser } from "@/server/auth";
 import type { CarePlan } from "@/server/care/types";
 
 const actionSchema = z.object({
@@ -24,6 +32,8 @@ const actionSchema = z.object({
   rescheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   snoozedUntil: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   notes: z.string().max(500).optional(),
+  // When the owner tapped it on the device; an action queued offline arrives later.
+  recordedAt: z.iso.datetime().optional(),
 });
 
 const slotSchema = actionSchema.pick({ planId: true, occurrenceDate: true, occurrenceTime: true });
@@ -52,7 +62,28 @@ const slotTarget = [
   careOccurrenceOverrides.occurrenceTime,
 ];
 
-export const POST = withAuth(async ({ user, body }) => {
+const ENDPOINT = "POST /api/care/occurrences/action";
+
+/**
+ * With an Idempotency-Key header (the app's offline queue sends one per tap),
+ * a replayed request gets the first answer and changes nothing.
+ */
+export const POST = withAuth(async ({ user, body }, request) => {
+  const key = request.headers.get(IDEMPOTENCY_HEADER);
+  if (key === null) return act(user, body);
+  if (!isValidIdempotencyKey(key)) {
+    return errorResponse("Invalid idempotency key", 400, "validation_error");
+  }
+  try {
+    return await runIdempotent(idempotencyStore, key, user.clerkId, ENDPOINT, () =>
+      act(user, body),
+    );
+  } catch (err) {
+    return handleApiError(err);
+  }
+});
+
+async function act(user: AuthenticatedUser, body: unknown): Promise<Response> {
   try {
     const data = validateBody(requestSchema, body);
 
@@ -71,10 +102,17 @@ export const POST = withAuth(async ({ user, body }) => {
     if (data.action === "deleted") return await deleteOccurrence(plan, data);
 
     // Where it's due before this action: completing a moved one resets its slot below.
-    const logged =
-      data.action === "completed" || data.action === "skipped"
-        ? { action: data.action, dueAt: await dueAtNow(plan, data) }
-        : null;
+    let logged: { action: "completed" | "skipped"; dueAt: Date; recordedAt: Date } | null = null;
+    if (data.action === "completed" || data.action === "skipped") {
+      const found = await loadForLog(plan, data);
+      if (found.error) return found.error;
+      logged = {
+        action: data.action,
+        dueAt: found.dueAt,
+        recordedAt: resolveRecordedAt(data.recordedAt, data.occurrenceDate, new Date()),
+      };
+    }
+    const completedAt = data.action === "completed" ? (logged?.recordedAt ?? new Date()) : null;
 
     const [override] = await db
       .insert(careOccurrenceOverrides)
@@ -85,7 +123,7 @@ export const POST = withAuth(async ({ user, body }) => {
         occurrenceDate: data.occurrenceDate,
         occurrenceTime: data.occurrenceTime,
         status: data.action,
-        completedAt: data.action === "completed" ? new Date() : null,
+        completedAt,
         completedBy: data.action === "completed" ? user.clerkId : null,
         rescheduledDate: data.rescheduledDate ?? null,
         rescheduledTime: data.rescheduledTime ?? null,
@@ -96,7 +134,8 @@ export const POST = withAuth(async ({ user, body }) => {
         target: slotTarget,
         set: {
           status: data.action,
-          completedAt: data.action === "completed" ? new Date() : null,
+          updatedAt: new Date(),
+          completedAt,
           completedBy: data.action === "completed" ? user.clerkId : null,
           rescheduledDate: data.rescheduledDate ?? null,
           rescheduledTime: data.rescheduledTime ?? null,
@@ -106,7 +145,9 @@ export const POST = withAuth(async ({ user, body }) => {
       })
       .returning();
 
-    if (logged) await recordLog(plan, user.clerkId, data, logged.action, logged.dueAt);
+    if (logged) {
+      await recordLog(plan, user.clerkId, data, logged.action, logged.dueAt, logged.recordedAt);
+    }
 
     await sendActed(plan, data, data.action, {
       rescheduledDate: data.rescheduledDate,
@@ -119,10 +160,19 @@ export const POST = withAuth(async ({ user, body }) => {
   } catch (err) {
     return handleApiError(err);
   }
-});
+}
 
-/** When the occurrence in this slot is due, as it stands (moved or not). */
-async function dueAtNow(plan: Plan, slot: Slot): Promise<Date> {
+/**
+ * When the occurrence in this slot is due, as it stands (moved or not), or an
+ * error response when it's off the schedule: deleted, or gone from a plan that
+ * changed since the app showed it (an action queued offline can arrive late).
+ * A slot that already has a History entry (a missed one fixed from History)
+ * stays actionable even if its plan has moved on.
+ */
+async function loadForLog(
+  plan: Plan,
+  slot: Slot,
+): Promise<{ dueAt: Date; error?: undefined } | { error: Response }> {
   const existing = await db
     .select()
     .from(careOccurrenceOverrides)
@@ -133,20 +183,40 @@ async function dueAtNow(plan: Plan, slot: Slot): Promise<Date> {
         eq(careOccurrenceOverrides.occurrenceTime, slot.occurrenceTime),
       ),
     );
+  if (existing[0]?.status === "deleted") return { error: closedResponse("deleted") };
+
   const occurrence = computeOccurrences(
     [plan as unknown as CarePlan],
     slot.occurrenceDate,
     slot.occurrenceDate,
     existing,
   ).find((o) => o.time === slot.occurrenceTime);
-  return dueInstant(
-    occurrence ?? {
-      type: plan.type as CarePlan["type"],
-      dueDate: slot.occurrenceDate,
-      dueTime: slot.occurrenceTime,
-      timeZone: plan.timezone,
-    },
-  );
+
+  if (!occurrence) {
+    const [log] = await db
+      .select({ id: careLogs.id })
+      .from(careLogs)
+      .where(
+        and(
+          eq(careLogs.planId, plan.id),
+          eq(careLogs.occurrenceDate, slot.occurrenceDate),
+          eq(careLogs.occurrenceTime, slot.occurrenceTime),
+        ),
+      )
+      .limit(1);
+    if (!log) return { error: errorResponse("Occurrence not found", 404) };
+  }
+
+  return {
+    dueAt: dueInstant(
+      occurrence ?? {
+        type: plan.type as CarePlan["type"],
+        dueDate: slot.occurrenceDate,
+        dueTime: slot.occurrenceTime,
+        timeZone: plan.timezone,
+      },
+    ),
+  };
 }
 
 /**
@@ -161,10 +231,11 @@ async function recordLog(
   data: z.infer<typeof actionSchema>,
   action: "completed" | "skipped",
   scheduledAt: Date,
+  recordedAt: Date,
 ) {
   const outcome = {
     status: action,
-    recordedAt: new Date(),
+    recordedAt,
     completedBy: action === "completed" ? userId : null,
     notes: data.notes ?? null,
   };
@@ -309,7 +380,7 @@ async function editOccurrence(plan: Plan, data: z.infer<typeof editSchema>) {
     })
     .onConflictDoUpdate({
       target: slotTarget,
-      set: { ...schedule, ...reminders },
+      set: { ...schedule, ...reminders, updatedAt: new Date() },
       setWhere: stillOpen,
     })
     .returning();
@@ -346,7 +417,11 @@ async function deleteOccurrence(plan: Plan, data: z.infer<typeof deleteSchema>) 
       occurrenceTime: data.occurrenceTime,
       ...removed,
     })
-    .onConflictDoUpdate({ target: slotTarget, set: removed, setWhere: stillOpen })
+    .onConflictDoUpdate({
+      target: slotTarget,
+      set: { ...removed, updatedAt: new Date() },
+      setWhere: stillOpen,
+    })
     .returning();
   if (!override) return closedResponse();
 

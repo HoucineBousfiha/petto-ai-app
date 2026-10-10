@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
 import { ImageSourceSheet } from "@/components/ImageSourceSheet";
 import { VoiceInputSheet } from "@/components/VoiceInputSheet";
 import type { OwnerMessageDraft } from "@/hooks/use-assistant-chat";
-import { useImagePicker } from "@/hooks/use-image-picker";
-import { getT, useT } from "@/i18n";
+import { alertPhotoUploadFailed, useImagePicker } from "@/hooks/use-image-picker";
+import { useT } from "@/i18n";
 import { READING_DIRECTION } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 
@@ -60,12 +60,11 @@ export function ChatComposer({
       try {
         const { url } = await imagePicker.uploadImage(uri, PHOTO_FOLDER);
         if (attachedRef.current === uri) attachPhoto({ uri, url });
-      } catch {
+      } catch (err) {
         // A photo removed meanwhile fails quietly.
         if (attachedRef.current !== uri) return;
         attachPhoto(null);
-        const t = getT();
-        Alert.alert(t.photo.uploadFailed, t.photo.uploadFailedBody);
+        alertPhotoUploadFailed(err);
       }
     });
 

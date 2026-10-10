@@ -59,6 +59,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { displayNameOf } from "@/utils/user-name";
+import { requireOnline } from "@/offline/require-online";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.82, 340);
@@ -373,6 +374,7 @@ function DrawerBody({
   };
 
   const handleSignOut = useCallback(() => {
+    if (!requireOnline()) return;
     const t = getT();
     Alert.alert(t.menu.signOut, t.menu.signOutConfirm, [
       { text: t.common.cancel, style: "cancel" },

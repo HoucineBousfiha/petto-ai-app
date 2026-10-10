@@ -159,6 +159,8 @@ export const careOccurrenceOverrides = pgTable(
     // Its heads-up lead in minutes, 0 for none.
     remindBeforeMinutes: integer("remind_before_minutes"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    // Set on every change: a phone's own reminders don't know about a change made after it synced.
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (t) => [
     index("overrides_plan_date_idx").on(t.planId, t.occurrenceDate),
@@ -265,6 +267,12 @@ export const pushTokens = pgTable(
     timezone: text("timezone"),
     lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    // The reminders this device scheduled on itself, so they fire offline: every
+    // one due after `from` up to `until`, from care data as of `as_of`. The
+    // server doesn't push those to it again (see local-coverage.ts).
+    localRemindersFrom: timestamp("local_reminders_from"),
+    localRemindersUntil: timestamp("local_reminders_until"),
+    localRemindersAsOf: timestamp("local_reminders_as_of"),
   },
   (t) => [
     uniqueIndex("push_tokens_token_idx").on(t.token),
@@ -273,7 +281,8 @@ export const pushTokens = pgTable(
 );
 
 // One row per reminder push. The unique reminder_key is the at-most-once guard
-// for a reminder; status and tickets record what Expo/FCM did with it.
+// for a reminder; status and tickets record what Expo/FCM did with it. Status
+// "local" means no push went out: every phone had scheduled it on itself.
 export const careReminderDeliveries = pgTable(
   "care_reminder_deliveries",
   {

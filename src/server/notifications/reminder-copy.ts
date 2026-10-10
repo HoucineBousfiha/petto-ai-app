@@ -16,6 +16,9 @@ const TYPE_EMOJI: Record<CareType, string> = {
 // activity itself being due. No type uses it for its own reminders.
 const HEADS_UP_EMOJI = "🔔";
 
+/** A heads-up this far ahead of an activity on the next day says "tomorrow" rather than "in 13 hours". */
+export const SAY_TOMORROW_AFTER_MINUTES = 6 * 60;
+
 /** iOS: which reminder its notification summary features first (0–1). */
 export const REMINDER_RELEVANCE: Record<CareType, number> = {
   medication: 1,

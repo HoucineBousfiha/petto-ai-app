@@ -147,8 +147,13 @@ function uploadFile(
  * then uploaded straight to ImageKit as private files, each on its own: one
  * that fails can be retried without touching the others.
  */
-export function usePetDocuments() {
+export function usePetDocuments({ alreadyHeld = 0 }: { alreadyHeld?: number } = {}) {
   const { apiFetch } = useApi();
+  // A pet that exists already holds some: they count towards its limit too.
+  const heldRef = useRef(alreadyHeld);
+  useEffect(() => {
+    heldRef.current = alreadyHeld;
+  }, [alreadyHeld]);
   const [items, setItemsState] = useState<PetDocumentUpload[]>([]);
   // The latest list, for the async upload steps; every change goes through setItems.
   const itemsRef = useRef<PetDocumentUpload[]>([]);
@@ -214,7 +219,7 @@ export function usePetDocuments() {
   const addPicked = useCallback(
     async (picked: Picked[]) => {
       const t = getT();
-      const room = MAX_DOCUMENTS_PER_PET - itemsRef.current.length;
+      const room = MAX_DOCUMENTS_PER_PET - heldRef.current - itemsRef.current.length;
       if (picked.length > room) {
         Alert.alert(t.healthRecords.upload.limitTitle, t.healthRecords.upload.errors.too_many(MAX_DOCUMENTS_PER_PET));
       }
@@ -284,7 +289,7 @@ export function usePetDocuments() {
   const pick = useCallback(
     async (source: DocumentSource) => {
       const t = getT();
-      const room = MAX_DOCUMENTS_PER_PET - itemsRef.current.length;
+      const room = MAX_DOCUMENTS_PER_PET - heldRef.current - itemsRef.current.length;
       if (room <= 0) {
         Alert.alert(t.healthRecords.upload.limitTitle, t.healthRecords.upload.errors.too_many(MAX_DOCUMENTS_PER_PET));
         return;
@@ -400,7 +405,17 @@ export function usePetDocuments() {
     .filter((i) => i.status === "done" && i.documentId)
     .map((i) => i.documentId!);
 
-  return { items, pick, retry, remove, clear, uploading, documentIds, canPickFiles: HAS_DOCUMENT_PICKER };
+  return {
+    items,
+    alreadyHeld,
+    pick,
+    retry,
+    remove,
+    clear,
+    uploading,
+    documentIds,
+    canPickFiles: HAS_DOCUMENT_PICKER,
+  };
 }
 
 export type PetDocuments = ReturnType<typeof usePetDocuments>;

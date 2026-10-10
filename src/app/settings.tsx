@@ -1,7 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { router } from "expo-router";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, AppState, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import type { SheetIconName } from "@/components/sheet";
@@ -21,6 +22,7 @@ import {
   useAppearancePreference,
   type AppearancePreference,
 } from "@/theme/appearance";
+import { openExactReminderSettings, remindersRingOnTime } from "@/utils/exact-reminders";
 
 // From app.json, so it can't drift from the shipped version.
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
@@ -131,6 +133,7 @@ export default function SettingsScreen() {
             style={shadows.card}
           >
             <SettingsRow icon="ruler" label={t.settings.units} comingSoon />
+            <OnTimeRemindersRow />
           </View>
 
           <SectionLabel>{t.settings.about}</SectionLabel>
@@ -143,6 +146,43 @@ export default function SettingsScreen() {
         </ScrollView>
       </SafeAreaView>
     </ScreenBackground>
+  );
+}
+
+/**
+ * Android, while "Alarms & reminders" is off: reminders may ring a few minutes
+ * late, so this offers the system switch. Gone once it's on (checked again when
+ * the owner comes back from the system settings).
+ */
+function OnTimeRemindersRow() {
+  const { colors } = useTheme();
+  const t = useT();
+  const [onTime, setOnTime] = useState(remindersRingOnTime);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") setOnTime(remindersRingOnTime());
+    });
+    return () => sub.remove();
+  }, []);
+
+  if (onTime) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.common.labelValue(t.reminders.onTimeLabel, t.reminders.onTimeAllow)}
+      accessibilityHint={t.reminders.exactBody}
+      onPress={openExactReminderSettings}
+      className="flex-row items-center border-t border-line py-3 active:opacity-70"
+    >
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
+        <MaterialCommunityIcons name="alarm" size={18} color={colors.primary} />
+      </View>
+      <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
+        {t.reminders.onTimeLabel}
+      </Text>
+      <Text className="text-body font-semibold text-primary">{t.reminders.onTimeAllow}</Text>
+    </Pressable>
   );
 }
 

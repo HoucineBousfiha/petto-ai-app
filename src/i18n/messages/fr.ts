@@ -357,6 +357,8 @@ export const fr: Messages = {
     markSkipped: "Elle a été passée",
     markSkippedHint: "Elle n'a pas eu lieu, volontairement",
     updateFailed: "Impossible de modifier cette activité. Veuillez réessayer.",
+    loadingMore: "Chargement des activités précédentes",
+    loadMoreFailed: "Impossible de charger les activités précédentes.",
   },
 
   assistant: {
@@ -592,14 +594,14 @@ export const fr: Messages = {
       "Vos messages et photos envoyés à l'assistant, et ses réponses, jusqu'à ce que vous les effaciez.",
     keepDevice: "Votre téléphone",
     keepDeviceBody:
-      "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure.",
+      "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure. Votre téléphone garde aussi une copie de vos animaux et de leur semaine, et les rappels des deux prochains jours, pour que PETTO fonctionne sans connexion. Se déconnecter la supprime.",
     keepDiagnostics: "Diagnostics",
     keepDiagnosticsBody:
       "Des rapports d'erreur, pour corriger les problèmes. Certaines sessions sont enregistrées, avec tous les textes et images masqués.",
     aiSection: "IA de PETTO",
     aiTitle: "Ce que l'IA fait de ce que vous partagez",
     aiBody:
-      "Les descriptions de vos animaux, les photos que vous lui montrez, les papiers du vétérinaire que vous ajoutez et vos messages à l'assistant sont envoyés à Anthropic (Claude), avec le profil, le programme et le dossier de santé de votre animal. Rien de ce qui est lu dans vos papiers n'est enregistré avant que vous l'ayez vérifié. Anthropic ne peut pas entraîner ses modèles dessus.",
+      "Les descriptions de vos animaux, les photos que vous lui montrez, les papiers du vétérinaire que vous ajoutez et vos messages à l'assistant sont envoyés à Anthropic (Claude), avec le profil, le programme et le dossier de santé de votre animal. Rien de ce qui est lu dans vos papiers n'est enregistré avant que vous l'ayez vérifié, et s'ils changent un détail du résumé de votre animal, l'IA le réécrit. Anthropic ne peut pas entraîner ses modèles dessus.",
     aiVoice: "Votre voix",
     aiVoiceBody:
       "Votre téléphone transforme vos paroles en texte. PETTO ne reçoit que le texte, jamais l'enregistrement.",
@@ -611,7 +613,7 @@ export const fr: Messages = {
     controlPets: "Animaux et photos",
     controlPetsHint: "Modifiez ou supprimez un animal, ou changez sa photo",
     controlHealth: "Dossier de santé",
-    controlHealthHint: "Modifier les éléments, supprimer des papiers ou exporter un PDF",
+    controlHealthHint: "Ajouter ou supprimer des papiers, modifier les éléments ou exporter un PDF",
     controlChats: "Conversations avec l'assistant",
     controlChatsHint: "Effacez une conversation depuis le menu du chat",
     controlNotifications: "Historique des notifications",
@@ -1047,6 +1049,9 @@ export const fr: Messages = {
     photosNeededBody: "Autorisez l'accès à la photothèque dans les réglages de votre appareil.",
     uploadFailed: "Échec de l'envoi",
     uploadFailedBody: "Impossible d'envoyer l'image. Veuillez réessayer.",
+    tooLargeTitle: "Photo trop lourde",
+    tooLargeBody: (mb: number) =>
+      `Même réduite, cette photo dépasse ${mb} Mo et ne peut pas être envoyée. Veuillez en choisir une autre.`,
     stages: {
       reading: "Préparation…",
       uploading: "Envoi…",
@@ -1138,6 +1143,12 @@ export const fr: Messages = {
       `Nous vous préviendrons quand il sera temps de nourrir ${name}, de sortir en promenade ou de donner un médicament, même quand PETTO est fermé.`,
     notNow: "Plus tard",
     turnOn: "Activer",
+    exactTitle: "Des rappels à l'heure exacte ?",
+    exactBody:
+      "Pour que chaque rappel sonne à la minute près, même quand votre téléphone est en veille, Android doit autoriser PETTO dans « Alarmes et rappels ». Sinon, un rappel peut arriver quelques minutes en retard.",
+    openSettings: "Ouvrir les réglages",
+    onTimeLabel: "Rappels à l'heure exacte",
+    onTimeAllow: "Autoriser",
     channelName: "Rappels de soins",
     channelDescription:
       "Repas, promenades, médicaments et rendez-vous à l'heure prévue, et les rappels anticipés que vous définissez",
@@ -1270,6 +1281,40 @@ export const fr: Messages = {
       readingDescription: "Lecture de votre description…",
       checkingAnswers: "Vérification de vos réponses…",
       puttingTogether: "Mise en forme de l'ensemble…",
+    },
+    addDocuments: {
+      title: "Ajouter des documents",
+      addFirst: "Ajouter des documents vétérinaires",
+      intro: (name: string) =>
+        `Ajoutez les carnets de vaccination, comptes rendus ou ordonnances de ${name}. PETTO les lit et vous montre ce qu'il a trouvé.`,
+      read: "Lire les documents",
+      reviewFirstTitle: "Vous vérifiez tout d'abord",
+      reviewFirstBody: "Rien n'est ajouté au carnet de santé, au profil ni aux rappels avant que vous ne l'ayez confirmé.",
+      reviewIntro: "Voici ce que disent vos documents. Décochez ou modifiez ce qui n'est pas juste.",
+      profileHint: "Vos documents indiquent quelque chose à ce sujet. Choisissez ce que vous gardez.",
+      documentAdds: "Votre document l'indique. L'ajouter ?",
+      leaveEmpty: "Laisser vide",
+      notSet: "Non renseigné",
+      fieldLabels: {
+        name: "Nom",
+        species: "Espèce",
+        breed: "Race",
+        birthdate: "Date de naissance",
+        sex: "Sexe",
+        weightKg: "Poids",
+        activityLevel: "Niveau d'activité",
+        diet: "Alimentation",
+        allergies: "Allergies",
+        notes: "Notes",
+      },
+      save: "Ajouter au carnet de santé",
+      nothingNew:
+        "Nous n'avons rien trouvé de nouveau dans ces documents. Ils seront tout de même conservés dans le carnet de santé.",
+      readFailed: "Nous n'avons pas pu lire ces documents. Veuillez réessayer dans un instant.",
+      saveFailed: "Impossible d'enregistrer. Veuillez réessayer.",
+      reminderInPast: "Un des rappels tombe un jour déjà passé. Changez sa date ou décochez-le.",
+      limitTitle: "C'est tout pour aujourd'hui",
+      dailyLimit: (n: number) => `PETTO lit jusqu'à ${n} documents par jour. Veuillez réessayer demain.`,
     },
     sections: {
       profile: "Profil",
@@ -1460,7 +1505,7 @@ export const fr: Messages = {
       vetVisits: "Visites chez le vétérinaire",
       emptyVisits: "Aucune visite enregistrée pour l'instant.",
       documents: "Documents",
-      emptyDocuments: "Les documents ajoutés à la création de l'animal sont conservés ici.",
+      emptyDocuments: "Carnets de vaccination, comptes rendus, ordonnances : PETTO les lit pour vous.",
       add: "Ajouter",
       addTo: (section: string) => `Ajouter à ${section}`,
       editHint: "Ouvre l'élément pour le modifier",
@@ -1530,5 +1575,21 @@ export const fr: Messages = {
     freeRoam: "Temps de liberté",
     cageSpotClean: "Nettoyage rapide de la cage",
     medication: "Médicament",
+  },
+
+  offline: {
+    banner: "Vous êtes hors ligne. Vos changements seront synchronisés plus tard.",
+    syncing: "De retour en ligne, synchronisation…",
+    needsConnectionTitle: "Vous êtes hors ligne",
+    needsConnectionBody:
+      "Cette action nécessite une connexion. Vous pouvez toujours marquer une activité comme faite ou la passer.",
+    noPetsTitle: "Vous êtes hors ligne",
+    noPetsBody:
+      "Connectez-vous à Internet pour charger vos animaux. Ensuite, PETTO fonctionne aussi hors ligne.",
+    noDayBody:
+      "Connectez-vous à Internet pour charger la journée de cet animal. Ensuite, elle reste disponible hors ligne.",
+    historyOffline:
+      "L'historique nécessite une connexion. Ce que vous cochez sur l'accueil sera synchronisé dès votre retour en ligne.",
+    assistantOffline: "L'assistant a besoin d'une connexion.",
   },
 };

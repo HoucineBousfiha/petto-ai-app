@@ -10,10 +10,13 @@ import { useTheme } from "@/theme";
 import type {
   HealthEntryInput,
   IntakeDocumentStatus,
+  ProfileField,
+  ProfileValues,
   ProposedField,
   ProposedHealthItem,
   ProposedReminder,
 } from "@/server/health/types";
+import { translateValue } from "@/utils/pet-details";
 import { DateInput, TimeInput } from "./DateInputs";
 import { describeAge, formatBirth, parseBirth, type AgeEstimate } from "@/utils/pet-age";
 import { entryDetails, entryTitle, formatDay, formatMonth, KIND_ICONS, reviewReasonText } from "./format";
@@ -589,6 +592,117 @@ function ReminderEditForm({
         </View>
       </SheetFooter>
     </>
+  );
+}
+
+/** The choice a profile field starts on: a clear document's value for an empty field, else what the pet has. */
+export function defaultProfileChoice(field: ProposedField, current: string): string {
+  if (field.conflict || (field.options && field.options.length > 1) || field.needsReview) return current;
+  return field.origin === "document" && field.value ? field.value : current;
+}
+
+/** A profile value as the owner reads it: a translated species or sex, a birth date in words, kilograms. */
+function showProfileValue(field: ProfileField, value: string, t: Messages): string {
+  switch (field) {
+    case "species":
+      return translateValue(t.petFacts.species, value);
+    case "sex":
+      return translateValue(t.petFacts.sex, value);
+    case "activityLevel":
+      return translateValue(t.petFacts.activity, value);
+    case "birthdate":
+      return formatBirthValue(value, t);
+    case "weightKg":
+      return t.common.weight(value);
+    default:
+      return value;
+  }
+}
+
+/**
+ * Documents added to an existing pet: the profile fields they would change,
+ * each with the pet's own value and the document's, for the owner to choose.
+ * Nothing changes on the pet unless they pick the document's.
+ */
+export function ProfileChangesSection({
+  profile,
+  fields,
+  current,
+  ageEstimate,
+  pet,
+  choices,
+  documentName,
+  opening,
+  onChange,
+  onOpenDocument,
+}: {
+  profile: Record<ProfileField, ProposedField>;
+  fields: ProfileField[];
+  current: ProfileValues;
+  /** The pet's estimated age, when it has no birth date. */
+  ageEstimate: AgeEstimate | null;
+  pet: { species?: string | null; breed?: string | null; weightKg?: string | null };
+  choices: Partial<Record<ProfileField, string>>;
+  documentName: (id: string) => string;
+  opening: string | null;
+  onChange: (field: ProfileField, value: string) => void;
+  onOpenDocument: (id: string) => void;
+}) {
+  const t = useT();
+  const copy = t.healthRecords.addDocuments;
+  if (!fields.length) return null;
+  const estimate = ageEstimate ? describeAge({ ...pet, ageEstimate }, t) : null;
+
+  return (
+    <SheetCard>
+      <Text className="mb-2.5 text-caption text-text-secondary">{copy.profileHint}</Text>
+      <View className="gap-2.5">
+        {fields.map((name) => {
+          const field = profile[name];
+          const now = current[name];
+          const fromDocuments = [field.conflict?.document, field.origin === "document" ? field.value : null, ...(field.options ?? [])];
+          const options = [...new Set([now, ...fromDocuments.filter((v): v is string => !!v && v !== now)])];
+          const chosen = choices[name] ?? now;
+          const keepLabel = now
+            ? t.healthRecords.review.keepYours(showProfileValue(name, now, t))
+            : name === "birthdate" && estimate
+              ? t.healthRecords.review.keepEstimate(estimate.age)
+              : copy.leaveEmpty;
+          const documentLabel = (value: string) => {
+            if (name !== "birthdate") return t.healthRecords.review.useDocument(showProfileValue(name, value, t));
+            const age = describeAge({ ...pet, birthdate: value }, t);
+            return t.healthRecords.review.useDocumentDate(age ? t.healthRecords.review.bornOn(age.born ?? "", age.age) : formatBirthValue(value, t));
+          };
+          const reason = field.needsReview ? reviewReasonText(field.reviewReasons ?? [], t) : null;
+          const source = field.source ?? field.conflict?.source;
+          return (
+            <View key={name} className="rounded-2xl border border-line bg-field px-3 py-3">
+              <Text className="text-[12px] font-medium text-text-secondary">{copy.fieldLabels[name]}</Text>
+              <Text className="mt-0.5 text-body font-semibold text-text-primary">
+                {now ? showProfileValue(name, now, t) : name === "birthdate" && estimate ? estimate.age : copy.notSet}
+              </Text>
+              <Text className="mt-1 text-[12px] leading-4 text-text-secondary">
+                {now ? t.healthRecords.review.conflict : copy.documentAdds}
+              </Text>
+              <OptionPills
+                options={options}
+                value={chosen}
+                label={(o) => (o === now ? keepLabel : documentLabel(o))}
+                onPick={(o) => onChange(name, o)}
+              />
+              {reason ? <PleaseCheck text={reason} /> : null}
+              {source ? (
+                <SourceChip
+                  name={documentName(source.documentId)}
+                  opening={opening === source.documentId}
+                  onOpen={() => onOpenDocument(source.documentId)}
+                />
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+    </SheetCard>
   );
 }
 
