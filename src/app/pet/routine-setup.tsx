@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -27,7 +27,9 @@ export default function RoutineSetupScreen() {
     photoUrl?: string;
   }>();
   const petName = name || t.common.yourPet;
-  const { suggestions, loading, error, refetch } = useCareSuggestions(petId ?? null);
+  const { suggestions: allSuggestions, loading, error, refetch } = useCareSuggestions(petId ?? null);
+  // Reminders from the owner's documents were settled on the review screen.
+  const suggestions = useMemo(() => allSuggestions.filter((s) => s.source !== "document"), [allSuggestions]);
   const { acceptSuggestions, dismissSuggestions } = useCareActions();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);

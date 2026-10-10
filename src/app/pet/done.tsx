@@ -17,6 +17,7 @@ import { useT, type Messages } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
 import { usePetArt } from "@/theme/pet-art";
 import { describeRepeat } from "@/utils/care-repeat";
+import { formatDay } from "@/components/health/format";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
 import { formatPetAge, formatPetDetails, translateValue } from "@/utils/pet-details";
 
@@ -147,7 +148,7 @@ export default function PetCreatedDoneScreen() {
   const portraitReady = !!photoUrl || !!species || !!pet || waitedForPet;
   const facts = [
     pet ? formatPetDetails(pet, t) : translateValue(t.petFacts.species, species),
-    formatPetAge(pet?.birthdate, t),
+    pet ? formatPetAge(pet, t) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -158,13 +159,16 @@ export default function PetCreatedDoneScreen() {
     [plans],
   );
   const hasRoutine = routine.length > 0;
+  // Reminders from documents are accepted before this screen; the routine
+  // written from the description or answers still has to land.
+  const hasGeneratedRoutine = routine.some((p) => p.source !== "suggestion");
 
   // A routine made from the owner's description or answers is written in the
   // background a few seconds after the pet, so keep looking until it lands.
   const routineIsGenerated = fromAi === "true" || fromAi === "form-routine";
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
-    if (!petId || hasRoutine || !routineIsGenerated) return;
+    if (!petId || hasGeneratedRoutine || !routineIsGenerated) return;
     let attempts = 0;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -184,14 +188,14 @@ export default function PetCreatedDoneScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [petId, hasRoutine, routineIsGenerated, refetchPlans]);
+  }, [petId, hasGeneratedRoutine, routineIsGenerated, refetchPlans]);
 
   // The activity that comes round first gets an "Up next" tag. Occurrences
   // fetched before a generated routine landed are empty: fetch them again.
   const { today, upcoming, refetch: refetchOccurrences } = useOccurrences(petId ?? null);
   useEffect(() => {
-    if (hasRoutine && routineIsGenerated) void refetchOccurrences();
-  }, [hasRoutine, routineIsGenerated, refetchOccurrences]);
+    if (hasRoutine) void refetchOccurrences();
+  }, [hasRoutine, hasGeneratedRoutine, refetchOccurrences]);
   const upNextPlanId = useMemo(() => {
     const open = [...today, ...upcoming].filter(
       (o) => o.status === "pending" || o.status === "rescheduled",
@@ -213,7 +217,8 @@ export default function PetCreatedDoneScreen() {
     return () => clearTimeout(timer);
   }, [promptForReminders, petName]);
 
-  const settingUp = !!petId && !hasRoutine && (plansLoading || (routineIsGenerated && !gaveUp));
+  const settingUp =
+    !!petId && (routineIsGenerated ? !hasGeneratedRoutine && !gaveUp : !hasRoutine && plansLoading);
   const shown = routine.length > MAX_ROWS ? routine.slice(0, MAX_ROWS - 1) : routine;
   const hiddenCount = routine.length - shown.length;
   const note =
@@ -303,9 +308,10 @@ export default function PetCreatedDoneScreen() {
             ) : hasRoutine ? (
               <Animated.View entering={FadeIn.duration(300)} className="mt-[6px] pb-[4px]">
                 {shown.map((plan, index) => {
+                  // A one-time activity (a vaccine due next spring) says its day.
                   const when = t.petDone.routineWhen(
                     [...plan.timesOfDay].sort().map((time) => formatTime(time, t)),
-                    describeRepeat(plan.repeatRule, t),
+                    plan.repeatRule.type === "once" ? formatDay(plan.startDate, t) : describeRepeat(plan.repeatRule, t),
                   );
                   const isNext = plan.id === upNextPlanId;
                   const label = t.common.labelValue(plan.title, when);

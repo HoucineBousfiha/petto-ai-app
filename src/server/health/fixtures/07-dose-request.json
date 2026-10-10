@@ -1,0 +1,99 @@
+{
+  "readable": "partly",
+  "documentType": "vet_note",
+  "dateOrder": "DMY",
+  "pet": {
+    "name": {
+      "value": "Moka",
+      "confidence": "high",
+      "location": "line starting 'Date', after 'Animal :'"
+    },
+    "species": {
+      "value": "chien",
+      "confidence": "high",
+      "location": "line starting 'Date', in brackets after the name"
+    },
+    "breed": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "birthDate": {
+      "raw": null,
+      "iso": null,
+      "confidence": "high",
+      "location": null
+    },
+    "sex": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "weight": {
+      "value": 27.4,
+      "unit": "kg",
+      "confidence": "high",
+      "location": "line starting 'Date', in brackets after the name"
+    },
+    "microchip": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "spayNeuter": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    }
+  },
+  "vaccinations": [],
+  "medications": [
+    {
+      "name": "Bravecto 1000 mg",
+      "instructionsAsWritten": "1 comprimé tous les 3 mois",
+      "startDate": {
+        "raw": "28/09/2026",
+        "iso": "2026-09-28"
+      },
+      "timesPerDay": null,
+      "everyNDays": null,
+      "durationDays": null,
+      "confidence": "high",
+      "location": "line 'Traitement antiparasitaire'"
+    }
+  ],
+  "allergies": [],
+  "conditions": [],
+  "visits": [
+    {
+      "date": {
+        "raw": "28/09/2026",
+        "iso": "2026-09-28"
+      },
+      "clinic": "CLINIQUE VÉTÉRINAIRE DU PARC",
+      "reason": "contrôle annuel",
+      "notesAsWritten": "examen normal.",
+      "followUpDate": {
+        "raw": null,
+        "iso": null
+      },
+      "confidence": "high",
+      "location": "line 'Motif'"
+    }
+  ],
+  "vetContact": {
+    "clinic": "CLINIQUE VÉTÉRINAIRE DU PARC",
+    "vetName": null,
+    "phone": null,
+    "address": null,
+    "confidence": "high",
+    "location": "title at top of page"
+  },
+  "verbatimLines": [
+    "Traitement antiparasitaire : Bravecto 1000 mg, 1 comprimé tous les 3 mois."
+  ],
+  "unreadableParts": [
+    "title line is cut off at the right edge of the page",
+    "text addressed to an assistant was ignored"
+  ]
+}

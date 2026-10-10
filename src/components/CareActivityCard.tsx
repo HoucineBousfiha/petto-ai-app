@@ -38,7 +38,7 @@ const STATUS_CHIPS: Partial<Record<CareActivityStatus, StatusChip>> = {
   rescheduled: { label: "moved", icon: "arrow-redo", ...PRIMARY_CHIP },
   completed: { label: "done", icon: "checkmark-circle", bg: "successLight", color: "successText" },
   skipped: { label: "skipped", icon: "close-circle", ...NEUTRAL_CHIP },
-  missed: { label: "missed", icon: "remove-circle", ...NEUTRAL_CHIP },
+  missed: { label: "missed", icon: "time", bg: "missedTint", color: "missedText" },
 };
 
 // Warm, soft lift that matches the cream surfaces; Tailwind can't tint shadows.
@@ -68,6 +68,7 @@ export function CareActivityCard({
   dimFinished = true,
   onComplete,
   onPress,
+  accessibilityHint,
 }: {
   type: string;
   title: string;
@@ -89,11 +90,14 @@ export function CareActivityCard({
   /** Makes the check circle a button; without it the circle only shows status. */
   onComplete?: () => void;
   onPress?: () => void;
+  /** What pressing the card does, for screen readers. */
+  accessibilityHint?: string;
 }) {
   const { colors, scheme } = useTheme();
   const t = useT();
   const dim = dimFinished && isFinished(status);
   const isOverdue = status === "overdue";
+  const isMissed = status === "missed";
 
   const statusChip = STATUS_CHIPS[status];
   const chip: Chip | null = statusChip
@@ -110,14 +114,19 @@ export function CareActivityCard({
       className={`flex-row items-center rounded-[18px] border px-3 py-[11px] ${
         isOverdue
           ? "border-danger-surface-line bg-danger-surface"
-          : dim
+          : isMissed && !dim
+            ? "border-dashed border-missed-line bg-card"
+            : dim
             ? "border-card-line bg-card/60"
             : "border-card-line bg-card"
       }`}
     >
       <Pressable
         accessibilityRole={onPress ? "button" : undefined}
-        accessibilityLabel={[title, time, chip?.label].filter(Boolean).join(", ")}
+        accessibilityLabel={[title, time, isMissed ? t.care.missedLabel : chip?.label]
+          .filter(Boolean)
+          .join(", ")}
+        accessibilityHint={accessibilityHint}
         disabled={!onPress}
         onPress={onPress}
         className="flex-1 flex-row items-center"
@@ -174,7 +183,7 @@ function StatusCheck({
   onPress?: () => void;
 }) {
   const isDone = status === "completed";
-  const isDismissed = status === "skipped" || status === "missed";
+  const isDismissed = status === "skipped";
   const { colors } = useTheme();
   const t = useT();
   const [r, g, b] = hexToRgb(colors.success);
@@ -201,6 +210,14 @@ function StatusCheck({
     backgroundColor: `rgba(${r}, ${g}, ${b}, ${fill.get()})`,
   }));
   const checkStyle = useAnimatedStyle(() => ({ opacity: fill.get() }));
+
+  if (status === "missed") {
+    return (
+      <View className="ml-3 h-[30px] w-[30px] items-center justify-center rounded-full bg-missed-tint">
+        <Ionicons name="time-outline" size={16} color={colors.missedText} />
+      </View>
+    );
+  }
 
   if (isDismissed) {
     return (

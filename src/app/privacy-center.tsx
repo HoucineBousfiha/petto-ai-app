@@ -92,6 +92,8 @@ export default function PrivacyCenterScreen() {
             <RowDivider />
             <InfoRow icon="calendar-check-outline" title={p.keepCare} body={p.keepCareBody} />
             <RowDivider />
+            <InfoRow icon="clipboard-pulse-outline" title={p.keepHealth} body={p.keepHealthBody} />
+            <RowDivider />
             <InfoRow icon="chat-processing-outline" title={p.keepChats} body={p.keepChatsBody} />
             <RowDivider />
             <InfoRow icon="cellphone" title={p.keepDevice} body={p.keepDeviceBody} />
@@ -124,6 +126,13 @@ export default function PrivacyCenterScreen() {
               title={p.controlPets}
               hint={p.controlPetsHint}
               href="/pets"
+            />
+            <RowDivider />
+            <ControlRow
+              icon="clipboard-pulse-outline"
+              title={p.controlHealth}
+              hint={p.controlHealthHint}
+              href="/health-records"
             />
             <RowDivider />
             <ControlRow

@@ -17,13 +17,36 @@ const OUTCOMES = {
   pending: "the owner hasn't answered it yet",
 } as const;
 
+const HEALTH_OUTCOMES = {
+  added: "the owner added it to the health record",
+  dismissed: "the owner dismissed it",
+  pending: "the owner hasn't answered it yet",
+} as const;
+
 /** An earlier reply as the assistant reads it back, with what became of its cards. */
 function historyContent(row: typeof assistantMessages.$inferSelect): string {
-  if (row.role !== "assistant" || row.activities.length === 0) return row.content;
-  const offered = row.activities
-    .map((a) => `- "${a.title}": ${OUTCOMES[a.status] ?? OUTCOMES.pending}`)
-    .join("\n");
-  return `${row.content}\n\n[Care activities you offered:\n${offered}]`;
+  const healthEntries = row.healthEntries ?? [];
+  if (row.role !== "assistant" || (row.activities.length === 0 && healthEntries.length === 0 && !row.healthReport)) {
+    return row.content;
+  }
+  const notes: string[] = [];
+  if (row.activities.length) {
+    const offered = row.activities
+      .map((a) => `- "${a.title}": ${OUTCOMES[a.status] ?? OUTCOMES.pending}`)
+      .join("\n");
+    notes.push(`[Care activities you offered:\n${offered}]`);
+  }
+  if (healthEntries.length) {
+    const offered = healthEntries
+      .map((h) => {
+        const name = (h.entry.data as { name?: string; reason?: string; clinic?: string }).name ?? "";
+        return `- ${h.entry.kind}${name ? ` "${name}"` : ""}: ${HEALTH_OUTCOMES[h.status] ?? HEALTH_OUTCOMES.pending}`;
+      })
+      .join("\n");
+    notes.push(`[Health record entries you offered:\n${offered}]`);
+  }
+  if (row.healthReport) notes.push("[You offered the health record as a PDF to download.]");
+  return `${row.content}\n\n${notes.join("\n")}`;
 }
 
 /**
@@ -114,11 +137,19 @@ export const assistantReplyJob = inngest.createFunction(
             id: randomUUID(),
             status: "pending" as const,
           })),
+          healthEntries: answer.healthEntries.map((entry) => ({
+            id: randomUUID(),
+            entry,
+            status: "pending" as const,
+          })),
+          healthReport: answer.healthReport,
         })
         .where(eq(assistantMessages.id, replyId));
     });
 
-    console.log(`[inngest:assistant] Reply ${replyId}: activities=${answer.activities.length}`);
-    return { replyId, activities: answer.activities.length };
+    console.log(
+      `[inngest:assistant] Reply ${replyId}: activities=${answer.activities.length} healthEntries=${answer.healthEntries.length} healthReport=${answer.healthReport}`,
+    );
+    return { replyId, activities: answer.activities.length, healthEntries: answer.healthEntries.length };
   },
 );

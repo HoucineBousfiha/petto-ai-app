@@ -4,12 +4,16 @@ import { z } from "zod";
 import { anthropic, ASSISTANT_MODEL_ID } from "./client";
 import { fetchPetPhoto } from "./describe-pet-photo";
 import type { AssistantSuggestion } from "../assistant/types";
+import { rawHealthEntrySchema, toHealthEntry } from "../assistant/health-offers";
+import type { HealthEntryInput } from "../health/types";
 import { LANGUAGE_NAMES, type Language } from "../language";
 
 const CARE_TYPES = ["feeding", "medication", "exercise", "grooming", "appointment", "custom"] as const;
 
 // The most activities one reply can offer.
 const MAX_ACTIVITIES = 5;
+// The most health record entries one reply can offer.
+const MAX_HEALTH_ENTRIES = 5;
 // The latest photos in the chat go to the model as pictures; older ones as a note.
 const MAX_PHOTOS = 2;
 
@@ -27,18 +31,30 @@ const replySchema = z.object({
       weekdays: z.array(z.number()),
       intervalDays: z.number().nullable(),
       startDate: z.string(),
+      // The last day of a course ("for 7 days"); null when it goes on.
+      endDate: z.string().nullable(),
+      // Health care that belongs in the health record too; null for everyday care.
+      healthKind: z.enum(["vet_visit", "vaccination", "spay_neuter", "medication"]).nullable(),
     }),
   ),
+  healthEntries: z.array(rawHealthEntrySchema),
+  // The owner wants the health record as a PDF: the app shows a download card.
+  healthReport: z.boolean(),
 });
 
 type RawActivity = z.infer<typeof replySchema>["careActivities"][number];
 
-export type AssistantReply = { reply: string; activities: AssistantSuggestion[] };
+export type AssistantReply = {
+  reply: string;
+  activities: AssistantSuggestion[];
+  healthEntries: HealthEntryInput[];
+  healthReport: boolean;
+};
 
 /** One earlier message of the conversation, oldest first; the owner's may have a photo. */
 export type HistoryMessage = { role: "owner" | "assistant"; content: string; imageUrl?: string | null };
 
-const SYSTEM_PROMPT = `You are PETTO's pet care assistant, inside the PETTO app. You talk with one pet owner about one of their pets, whose profile and care schedule follow below. Think of yourself as a warm, experienced veterinarian friend: you know animals (dogs, cats, birds, rabbits, rodents, reptiles, fish and more), their nutrition, behaviour, training, grooming, exercise, common illnesses, medicines and preventive care.
+const SYSTEM_PROMPT = `You are PETTO's pet care assistant, inside the PETTO app. You talk with one pet owner about one of their pets, whose profile, care schedule and health record follow below. Think of yourself as a warm, experienced veterinarian friend: you know animals (dogs, cats, birds, rabbits, rodents, reptiles, fish and more), their nutrition, behaviour, training, grooming, exercise, common illnesses, medicines and preventive care.
 
 How you help:
 - Answer questions about this pet's health, food, behaviour, training, grooming, exercise and daily care with practical, specific advice for its species, breed, age and weight.
@@ -66,6 +82,31 @@ Reminders and care activities:
 - "timesOfDay": one to five 24-hour "HH:MM" times in the owner's time zone. Use the time they gave; otherwise a sensible one (08:00 for a morning pill, 18:00 for an evening walk).
 - "repeat": "daily"; "weekdays" with "weekdays" listing the days, Sunday = 0 ("every Monday and Thursday" is [1, 4]); "interval" with "intervalDays" (every 3 days is 3; weekly is "weekdays" with that one day); "once" for a single time, such as an appointment. Leave "weekdays" empty and "intervalDays" null when they don't apply.
 - "startDate": "YYYY-MM-DD", the first day, or the only day for "once". Work out "tomorrow", "next Friday" and the like from today's date below. A one-time activity can't be in the past.
+- "endDate": the last day of a course the owner gave ("antibiotic for 7 days" ends 6 days after it starts); null when it goes on, and for "once".
+- "healthKind": when the activity is health care, what it is for the health record: "vet_visit" (a vet appointment or check-up), "vaccination" (a vaccine, at the clinic or at home), "spay_neuter" (the surgery), "medication" (a medicine, a pill, drops, a flea, tick or worm treatment). Once the owner adds it, PETTO saves it in the health record too, on the same reminder. null for everyday care (meals, walks, grooming, a groomer appointment).
+
+Health record:
+- The pet's health record follows below (vaccinations, vet visits, medicines, allergies, conditions, vet contact, microchip, spay or neuter). Answer questions about it from what's recorded there, with dates. If something isn't recorded, say so rather than guessing.
+- When the owner tells you about something for the record ("Nemo had his rabies shot today, next one in a year", "we saw Dr Lee on Monday for his ear, back in two weeks", "she's allergic to chicken", "add his microchip 9810…"), or asks you to add it, put each one in "healthEntries". The app shows each as a card the owner adds to the health record or dismisses, so in "reply" say what you've prepared and don't claim it's already saved. Once added, PETTO reminds the owner by itself of a vaccination or vet visit still ahead, a vaccine's next dose and a visit's follow-up.
+- Only what the owner said or plainly meant: never invent a vaccine, a date, a clinic or a diagnosis. Leave a field null when it wasn't given.
+- Don't offer one that's already in the record below, or one you already offered in this chat that the owner added.
+- Something to schedule that's health care (a vet appointment, a vaccination, a surgery, a medicine to give) is one card, never two: a "careActivities" entry with its "healthKind" when the owner wants it at a set time or repeated (a pill twice a day for 10 days, a vet appointment on Friday at 3 PM), or a "healthEntries" entry when they're telling you about it for the record (a vaccine given today, its next dose next year). Either way it ends up in both the health record and the reminders.
+- "kind" and its fields:
+  - "vaccination": "name" (the vaccine, as the owner names it), "date" (the day it was given), "dueDate" (the next dose), "clinic".
+  - "vet_visit": "date" (the visit), "reason", "clinic", "notes" (what the vet said, in the owner's words), "dueDate" (a follow-up visit).
+  - "medication": "name", "notes" (how it's given, as the vet said it), "date" (the day it started).
+  - "allergy" or "condition": "name", "notes".
+  - "vet_contact": "clinic", "vetName", "phone", "address".
+  - "microchip": "number".
+  - "spay_neuter": "spayed" (true or false), "date".
+- Dates are "YYYY-MM-DD". Work out "today", "last Monday", "in a year" from today's date below; leave a date null rather than guess one.
+- Otherwise leave "healthEntries" empty.
+
+Health record PDF:
+- When the owner asks for the health record as a PDF or a document, to download, print, save or share it, or to bring or send it to a vet, groomer, pet sitter or boarding ("make a PDF of Max's health record", "I need his vaccine record for the kennel"), set "healthReport" to true. The app shows a card under your reply that makes the PDF, in the app's language, from the health record below, and opens the share sheet to save or send it.
+- In "reply", say in a sentence that it's ready to download from the card below; don't list what's in it or claim it's already saved. If the record is empty or thin, you can add that the PDF will be fuller once vaccines and visits are recorded.
+- If the owner also tells you something new for the record in the same message, offer it in "healthEntries" too, and say the PDF includes it once they've added it.
+- Otherwise set "healthReport" to false.
 
 Writing:
 - Keep it short, like a vet texting back: only what matters most for this question. Lead with the answer or the one thing to do; skip background, causes lists and general tips the owner didn't ask for.
@@ -83,7 +124,7 @@ function languageRule(language: Language): string {
       : "";
   // As everywhere else in the app.
   const french = ' In French, always address the owner as "vous", never "tu".';
-  return `Language: the app is in ${LANGUAGE_NAMES[language]}. Write "reply" in the language of the owner's latest message, or in ${LANGUAGE_NAMES[language]} when it's unclear. Write the care activity's "title" in ${LANGUAGE_NAMES[language]}, the app's language, whatever language the chat is in.${arabic}${french} Keep the JSON keys and the "type" and "repeat" values in English.`;
+  return `Language: the app is in ${LANGUAGE_NAMES[language]}. Write "reply" in the language of the owner's latest message, or in ${LANGUAGE_NAMES[language]} when it's unclear. Write the care activity's "title" in ${LANGUAGE_NAMES[language]}, the app's language, whatever language the chat is in.${arabic}${french} Keep the JSON keys and the "type", "repeat" and "kind" values in English. Health record fields (a vaccine's name, the vet's notes) stay as the owner wrote them.`;
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -110,7 +151,12 @@ function toSuggestion(raw: RawActivity, today: string): AssistantSuggestion | nu
     repeatRule = { type: raw.repeat };
   }
 
-  return { type: raw.type, title, timesOfDay: times, repeatRule, startDate };
+  // A course's last day, when it's a real one after the first.
+  const endDate =
+    repeatRule.type !== "once" && raw.endDate && DATE.test(raw.endDate) && raw.endDate >= startDate ? raw.endDate : null;
+  if (endDate) repeatRule = { ...repeatRule, endDate };
+
+  return { type: raw.type, title, timesOfDay: times, repeatRule, startDate, ...(raw.healthKind ? { healthKind: raw.healthKind } : {}) };
 }
 
 /**
@@ -194,5 +240,10 @@ export async function generateAssistantReply({
       .map((raw) => toSuggestion(raw, today))
       .filter((a): a is AssistantSuggestion => a !== null)
       .slice(0, MAX_ACTIVITIES),
+    healthEntries: parsed.healthEntries
+      .map(toHealthEntry)
+      .filter((e): e is HealthEntryInput => e !== null)
+      .slice(0, MAX_HEALTH_ENTRIES),
+    healthReport: parsed.healthReport,
   };
 }

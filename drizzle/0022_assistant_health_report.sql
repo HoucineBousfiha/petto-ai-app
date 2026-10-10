@@ -1,0 +1,1 @@
+ALTER TABLE "assistant_messages" ADD COLUMN "health_report" boolean DEFAULT false NOT NULL;

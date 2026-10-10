@@ -20,12 +20,14 @@ import { ChatBubble } from "@/components/assistant/ChatBubble";
 import { ChatComposer } from "@/components/assistant/ChatComposer";
 import { JumpToReplyPill } from "@/components/assistant/JumpToReplyPill";
 import { OfferedActivities } from "@/components/assistant/OfferedActivities";
+import { OfferedHealthEntries } from "@/components/assistant/OfferedHealthEntries";
+import { HealthReportCard } from "@/components/assistant/HealthReportCard";
 import { ScrollToTopButton } from "@/components/assistant/ScrollToTopButton";
 import { TypingIndicator } from "@/components/assistant/TypingIndicator";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
-import { useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useAssistantChat, type OwnerMessageDraft } from "@/hooks/use-assistant-chat";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
@@ -134,7 +136,7 @@ export default function AssistantScreen() {
   const keyboardShown = useKeyboardShown();
   const scrollRef = useRef<ScrollView>(null);
 
-  const currentPet = pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const currentPet = pickActivePet(pets, activePetId);
   const chat = useAssistantChat(currentPet?.id ?? null);
   const { usage } = useAssistantUsage();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -255,6 +257,14 @@ export default function AssistantScreen() {
             activities={message.activities}
             petName={name}
             onAnswer={(ids, action) => chat.answerActivities(message.id, ids, action)}
+          />
+        )}
+        {!typing && message.healthReport && <HealthReportCard pet={{ id: currentPet.id, name }} />}
+        {!typing && (message.healthEntries?.length ?? 0) > 0 && (
+          <OfferedHealthEntries
+            entries={message.healthEntries}
+            petName={name}
+            onAnswer={(ids, action) => chat.answerHealthEntries(message.id, ids, action)}
           />
         )}
       </View>

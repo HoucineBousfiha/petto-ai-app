@@ -1,14 +1,22 @@
-import { eq, and } from "drizzle-orm";
+import { and, between, eq, gt, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { inngest } from "./client";
 import { db } from "../db";
-import { pets, carePlans, careLogs, careSuggestions, users } from "../db/schema";
+import {
+  pets,
+  carePlans,
+  careLogs,
+  careOccurrenceOverrides,
+  careSuggestions,
+  users,
+} from "../db/schema";
 import { generateRoutine } from "../ai/generate-routine";
 import { generateSuggestions } from "../care/suggestion-rules";
 import { normalizePetInfo, synthesizeDescription, hasRoutineAnswers } from "../care/normalize";
 import type { RoutinePreferences, PlanSource } from "../care/normalize";
-import { resolveTimeZone, utcToZonedParts } from "../care/timezone";
+import { resolveTimeZone, utcToZonedParts, zonedTimeToUtc } from "../care/timezone";
+import { findMissedOccurrences, slotKey, sweepWindow } from "../care/missed";
 import { defaultRemindBefore } from "../care/remind-before";
-import type { CareType } from "../care/types";
+import type { CarePlan, CareType } from "../care/types";
 import { DEFAULT_LANGUAGE, toLanguage } from "../language";
 
 export const generateRoutineUnified = inngest.createFunction(
@@ -324,18 +332,17 @@ export const onCarePlanDeleted = inngest.createFunction(
   },
 );
 
-// One run per action on one occurrence. Reminders for it are re-planned by
-// plan-care-reminders, which the same event triggers.
+// One run per action on one occurrence, as a record of it. Reminders for it are
+// re-planned by plan-care-reminders, which the same event triggers. Done and
+// skipped occurrences get their History entry from the action route itself,
+// so History shows them at once.
 export const onOccurrenceAction = inngest.createFunction(
   {
     id: "occurrence-action",
     triggers: [{ event: "care/occurrence.acted" }],
   },
-  async ({ event, step }) => {
-    const {
-      planId, petId, userId, action, occurrenceDate, occurrenceTime,
-      planTitle, planType, extraDetails,
-    } = event.data as {
+  async ({ event }) => {
+    const { planId, action, occurrenceDate, occurrenceTime } = event.data as {
       planId: string;
       petId: string;
       userId: string;
@@ -358,28 +365,6 @@ export const onOccurrenceAction = inngest.createFunction(
       changes?: ("time" | "reminders" | "remindBefore")[];
     };
 
-    if (action === "completed" || action === "skipped") {
-      await step.run("write-care-log", async () => {
-        const [y, m, d] = occurrenceDate.split("-").map(Number);
-        const [hh, mm] = occurrenceTime.split(":").map(Number);
-        const scheduledAt = new Date(y, m - 1, d, hh, mm);
-
-        await db.insert(careLogs).values({
-          planId,
-          petId,
-          userId,
-          type: planType,
-          title: planTitle,
-          status: action,
-          scheduledAt,
-          recordedAt: new Date(),
-          completedBy: action === "completed" ? userId : null,
-          notes: event.data.notes ?? null,
-          extraDetails: extraDetails ?? null,
-        });
-      });
-    }
-
     if (action === "edited" || action === "deleted") {
       const { dueDate, dueTime, changes } = event.data;
       return { success: true, action, planId, occurrenceDate, occurrenceTime, dueDate, dueTime, changes };
@@ -388,3 +373,106 @@ export const onOccurrenceAction = inngest.createFunction(
     return { success: true, action, planId, occurrenceDate, occurrenceTime };
   },
 );
+
+// Writes a "missed" History entry for each activity nobody marked done or
+// skipped once it's past its deadline (src/server/care/missed.ts: medication and
+// appointments 48 hours after they're due, the rest at midnight, in the plan's
+// time zone). Every half hour, five minutes after the hour and half hour, when
+// midnight passes in whole- and half-hour zones. Retry-safe: each occurrence has
+// one row (care_logs_occurrence_idx), so a rerun writes nothing new. No push.
+export const markMissedCare = inngest.createFunction(
+  {
+    id: "mark-missed-care",
+    triggers: [{ cron: "5,35 * * * *" }],
+    concurrency: { limit: 1 },
+    retries: 3,
+  },
+  async ({ step }) => step.run("mark-missed", () => markMissed(new Date())),
+);
+
+async function markMissed(now: Date): Promise<{ marked: number }> {
+  const { from, to } = sweepWindow(now);
+  const windowStart = zonedTimeToUtc(from, "00:00", "UTC");
+
+  const rows = await db
+    .select({ plan: carePlans, petArchivedAt: pets.archivedAt })
+    .from(carePlans)
+    .innerJoin(pets, eq(pets.id, carePlans.petId))
+    .where(
+      and(
+        eq(carePlans.isActive, true),
+        lte(carePlans.startDate, to),
+        // A pet archived before the window has nothing missed in it.
+        or(isNull(pets.archivedAt), gt(pets.archivedAt, windowStart)),
+      ),
+    );
+  if (rows.length === 0) return { marked: 0 };
+  const planIds = rows.map((r) => r.plan.id);
+
+  const [overrides, logged] = await Promise.all([
+    db
+      .select()
+      .from(careOccurrenceOverrides)
+      .where(
+        and(
+          inArray(careOccurrenceOverrides.planId, planIds),
+          or(
+            between(careOccurrenceOverrides.occurrenceDate, from, to),
+            between(careOccurrenceOverrides.rescheduledDate, from, to),
+          ),
+        ),
+      ),
+    db
+      .select({
+        planId: careLogs.planId,
+        date: careLogs.occurrenceDate,
+        time: careLogs.occurrenceTime,
+      })
+      .from(careLogs)
+      .where(
+        and(
+          inArray(careLogs.planId, planIds),
+          isNotNull(careLogs.occurrenceDate),
+          // Slots in the window, and slots moved into it from before.
+          or(between(careLogs.occurrenceDate, from, to), gte(careLogs.scheduledAt, windowStart)),
+        ),
+      ),
+  ]);
+
+  const missed = findMissedOccurrences({
+    plans: rows.map((r) => ({
+      ...(r.plan as unknown as CarePlan),
+      petArchivedAt: r.petArchivedAt,
+    })),
+    overrides,
+    recorded: new Set(logged.map((l) => slotKey(l.planId ?? "", l.date ?? "", l.time ?? ""))),
+    now,
+  });
+  if (missed.length === 0) return { marked: 0 };
+
+  const byId = new Map(rows.map((r) => [r.plan.id, r.plan]));
+  const inserted = await db
+    .insert(careLogs)
+    .values(
+      missed.map((occ) => ({
+        planId: occ.planId,
+        petId: occ.petId,
+        userId: byId.get(occ.planId)!.userId,
+        type: occ.type,
+        title: occ.title,
+        status: "missed",
+        occurrenceDate: occ.date,
+        occurrenceTime: occ.time,
+        scheduledAt: occ.dueAt,
+        recordedAt: now,
+        extraDetails: occ.extraDetails,
+      })),
+    )
+    // Done, skipped or already missed since this run read the logs: left as it is.
+    .onConflictDoNothing({
+      target: [careLogs.planId, careLogs.occurrenceDate, careLogs.occurrenceTime],
+    })
+    .returning({ id: careLogs.id });
+
+  return { marked: inserted.length };
+}

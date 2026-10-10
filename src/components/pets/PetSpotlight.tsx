@@ -41,7 +41,7 @@ export function PetSpotlight({
           <Fact
             icon="cake-variant-outline"
             label={t.pets.age}
-            value={formatPetAge(pet.birthdate, t)}
+            value={formatPetAge(pet, t)}
           />
           <View className="w-px bg-card-line" />
           <Fact

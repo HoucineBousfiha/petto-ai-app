@@ -68,7 +68,7 @@ function PetListRow({
   const weight = formatWeight(pet.weightKg);
   const sex = pet.sex?.toLowerCase();
   const facts = [
-    formatPetAge(pet.birthdate, t),
+    formatPetAge(pet, t),
     weight && t.common.weight(weight),
     sex === "male" || sex === "female" ? translateValue(t.petFacts.sex, sex) : "",
   ].filter(Boolean);

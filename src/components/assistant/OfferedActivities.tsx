@@ -47,6 +47,7 @@ export function OfferedActivities({
           added={activity.status === "added"}
           confirmLabel={t.assistant.addToCare(petName)}
           addedLabel={t.assistant.added(petName)}
+          footnote={activity.healthKind ? t.assistant.health.alsoInRecord(petName) : undefined}
           onConfirm={() => onAnswer([activity.id], "add")}
           onDismiss={() => void onAnswer([activity.id], "dismiss")}
         />

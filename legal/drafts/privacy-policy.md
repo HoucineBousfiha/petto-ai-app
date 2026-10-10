@@ -5,6 +5,16 @@
 
 > **Published as a draft** at `public/privacy/` (and `fr/`, `ar/`), with the site's URLs filled in and the legal-bases section numbered 5 (so later sections are one higher than in Part C). Change the text here and on all three pages together.
 
+> **Update 2026-10-09: health records, vet documents, automatic health reminders and the health record PDF.** The live pages (`public/privacy/`, `fr/`, `ar/`) now describe these features; Part C below has not been brought up to date and predates the assistant too, so **the live HTML is the current text**. Evidence and points for the reviewer:
+>
+> - **Health records** (`pet_health_entries`, `src/server/db/schema.ts`; `src/server/health/records.ts`): vaccinations, vet visits, medicines, allergies, conditions, vet contact, microchip, spay/neuter, each marked as added by the owner or read from a document.
+> - **Vet documents** (`pet_documents`; `src/server/health/documents.ts`; limits in `src/utils/document-limits.ts`): up to 5 per pet, 10 MB, PDFs up to 20 pages, photos shrunk on the device, 20 reads a day per owner (`document_reading_usage`). Stored as **ImageKit private files**, opened through signed links that expire (`signedFileUrl`, `src/server/imagekit.ts`). Files are deleted with the document, the pet (`pet-deleted`, `pets-bulk-deleted`) and the account (`delete-clerk-user`), all via `cleanup-pet-documents`; uploads never attached to a pet go after a day, abandoned intakes after 7 days (`cleanup-orphan-documents`, `src/server/inngest/health-functions.ts`). This answers D1/D2 for documents, though not yet for pet photos.
+> - **Reading documents** (`src/server/ai/read-document.ts`): each document goes to Anthropic; nothing is saved until the owner confirms the review screen (`applyIntake`, `src/server/health/intake.ts`). Inngest step outputs carry ids and statuses only, not what documents say.
+> - **Automatic reminders** (`src/server/health/entry-reminders.ts`, job `remind-health-entry`): dated entries get care plans (`care_plans.health_entry_id`), moved or removed when the date changes.
+> - **Assistant** (`src/server/assistant/context.ts`): reads the health record; offers entries (`assistant_messages.health_entries`) and the PDF (`health_report`), added only on the owner's tap.
+> - **PDF export** (`health_reports`; job `build-health-report`; `src/server/health/report.ts`): the document (profile, record, document names, owner's first and last name) is built on the server, deleted after a day by the hourly `purge-health-reports` job (and on the owner's next export), printed to PDF on the device and shared by the owner.
+> - **For the reviewer:** (1) vet documents often show the owner's name, address and phone, and the vet's details: third-party data the AI provider receives; the policy discloses this and keeps only pet information in the record, but counsel should confirm. (2) Pet health data isn't special-category data about people, but treat it carefully in store disclosures: add "Other user content" for documents in Apple's label and Google's Data safety form, and re-check "Files and docs". (3) The PDF says it isn't a veterinary certificate (Terms, Section 3); keep that wording.
+
 **Contents**
 
 - [Part A: What the code shows](#part-a-what-the-code-shows)

@@ -1,10 +1,20 @@
-import type { OfferedActivity } from "../assistant/types";
+import type { OfferedActivity, OfferedHealthEntry } from "../assistant/types";
+import type {
+  DocumentExtraction,
+  HealthEntryData,
+  IntakeConfirmation,
+  IntakeInput,
+  IntakeProposal,
+  IntakeUsage,
+} from "../health/types";
+import type { AgeEstimate } from "../../utils/pet-age";
 import {
   boolean,
   index,
   integer,
   jsonb,
   pgTable,
+  type AnyPgColumn,
   text,
   timestamp,
   numeric,
@@ -37,7 +47,12 @@ export const pets = pgTable(
     name: text("name").notNull(),
     species: text("species"),
     breed: text("breed"),
+    // "YYYY-MM-DD", "YYYY-MM" or "YYYY", as precise as it was given. With an
+    // age estimate it's the estimate's middle month, for the code that needs a date.
     birthdate: text("birthdate"),
+    // An age the owner only estimated ("about 1 to 4 years"), kept as such so
+    // the app never shows an invented birth date; null when the date is real.
+    ageEstimate: jsonb("age_estimate").$type<AgeEstimate>(),
     sex: text("sex"),
     weightKg: numeric("weight_kg"),
     activityLevel: text("activity_level"),
@@ -99,12 +114,18 @@ export const carePlans = pgTable(
     // An edited occurrence can still turn its own back on.
     remindersEnabled: boolean("reminders_enabled").notNull().default(true),
     source: text("source").notNull().default("user"),
+    // The health record entry it reminds of (a vaccination, its next dose, a
+    // vet visit, its follow-up): one entry can have several.
+    healthEntryId: uuid("health_entry_id").references((): AnyPgColumn => petHealthEntries.id, {
+      onDelete: "set null",
+    }),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (t) => [
     index("care_plans_pet_id_idx").on(t.petId),
+    index("care_plans_health_entry_idx").on(t.healthEntryId),
     index("care_plans_user_id_idx").on(t.userId),
     index("care_plans_active_idx").on(t.petId, t.isActive),
   ],
@@ -163,7 +184,14 @@ export const careLogs = pgTable(
       .references(() => users.clerkId, { onDelete: "cascade" }),
     type: text("type").notNull(),
     title: text("title").notNull(),
+    // "completed", "skipped" or "missed" (written by mark-missed-care). A late
+    // Done or Skip replaces "missed" in the same row.
     status: text("status").notNull(),
+    // The occurrence's slot in its plan (not where an edit moved it): one row per
+    // occurrence. Null on rows written before slots were recorded.
+    occurrenceDate: text("occurrence_date"),
+    occurrenceTime: text("occurrence_time"),
+    // When it was due, in the plan's time zone.
     scheduledAt: timestamp("scheduled_at").notNull(),
     recordedAt: timestamp("recorded_at").defaultNow().notNull(),
     completedBy: text("completed_by"),
@@ -175,6 +203,7 @@ export const careLogs = pgTable(
     index("care_logs_pet_id_idx").on(t.petId),
     index("care_logs_pet_date_idx").on(t.petId, t.scheduledAt),
     index("care_logs_user_id_idx").on(t.userId),
+    uniqueIndex("care_logs_occurrence_idx").on(t.planId, t.occurrenceDate, t.occurrenceTime),
   ],
 );
 
@@ -191,21 +220,35 @@ export const careSuggestions = pgTable(
     type: text("type").notNull(),
     title: text("title").notNull(),
     suggestedTime: text("suggested_time").notNull(),
+    // Every time of day for one that repeats several times a day (a pill at
+    // 08:00 and 20:00); null means just suggested_time.
+    timesOfDay: jsonb("times_of_day").$type<string[]>(),
     repeatRule: jsonb("repeat_rule")
       .notNull()
       .$type<{
         type: "once" | "daily" | "weekdays" | "interval";
         weekdays?: number[];
         intervalDays?: number;
+        endDate?: string;
       }>(),
     extraDetails: jsonb("extra_details").$type<Record<string, string>>(),
     isPreselected: boolean("is_preselected").notNull().default(false),
     source: text("source").notNull().default("rules"),
     status: text("status").notNull().default("pending"),
+    // The day the plan starts when accepted ("YYYY-MM-DD"); null starts it the
+    // day it's accepted. A vaccine due in March starts in March.
+    startDate: text("start_date"),
+    // What proposed it, so a retried job proposes it once
+    // ("<intakeId>:<reminderKey>", "entry:<entryId>").
+    sourceKey: text("source_key"),
+    // The health record entry it's for (a vaccine's next dose), linked to the
+    // plan once accepted.
+    healthEntryId: uuid("health_entry_id"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [
     index("care_suggestions_pet_idx").on(t.petId, t.status),
+    uniqueIndex("care_suggestions_source_key_idx").on(t.sourceKey),
   ],
 );
 
@@ -320,6 +363,10 @@ export const assistantMessages = pgTable(
     // The care activities the assistant offers under its reply, each shown as a
     // card the owner can add or dismiss; each keeps its own answer.
     activities: jsonb("activities").$type<OfferedActivity[]>().notNull().default([]),
+    // The health record entries it offers the same way (a vaccine, a vet visit…).
+    healthEntries: jsonb("health_entries").$type<OfferedHealthEntry[]>().notNull().default([]),
+    // The reply offers the pet's health record as a PDF, shown as a download card.
+    healthReport: boolean("health_report").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("assistant_messages_pet_created_idx").on(t.petId, t.createdAt)],
@@ -340,6 +387,128 @@ export const assistantUsage = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.day] })],
 );
 
+// One per tap on Continue in the Add a pet flow: what the owner gave (their
+// description or form answers, photo, documents) and, once the pet-intake job
+// has read it all, the proposal they review. Nothing in it is live until they
+// confirm; the pet is created then and pet_id set.
+export const petIntakes = pgTable(
+  "pet_intakes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    // Deleting the pet deletes its intake too: it holds what was read.
+    petId: uuid("pet_id").references(() => pets.id, { onDelete: "cascade" }),
+    // "describe" or "form".
+    source: text("source").notNull(),
+    input: jsonb("input").$type<IntakeInput>().notNull(),
+    language: text("language").notNull().default("en"),
+    // pending → reading → ready | failed; then confirmed → applied.
+    status: text("status").notNull().default("pending"),
+    proposal: jsonb("proposal").$type<IntakeProposal>(),
+    // What the owner kept and edited on the review screen.
+    confirmation: jsonb("confirmation").$type<IntakeConfirmation>(),
+    // Tokens and estimated cost of every model call for this intake.
+    usage: jsonb("usage").$type<IntakeUsage>(),
+    errorCode: text("error_code"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("pet_intakes_user_idx").on(t.userId, t.createdAt),
+    index("pet_intakes_pet_idx").on(t.petId),
+  ],
+);
+
+// A vet document the owner uploaded: a private file in ImageKit's
+// /pet-documents folder. Before the pet exists it belongs to its intake only.
+export const petDocuments = pgTable(
+  "pet_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    petId: uuid("pet_id").references(() => pets.id, { onDelete: "cascade" }),
+    intakeId: uuid("intake_id").references(() => petIntakes.id, { onDelete: "set null" }),
+    // ImageKit's id and path; null until the upload is checked.
+    fileId: text("file_id"),
+    filePath: text("file_path").notNull(),
+    // The name the owner's file had, shown in the app.
+    displayName: text("display_name").notNull(),
+    // "image" or "pdf".
+    kind: text("kind").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    // uploading → uploaded → reading → read | unreadable | failed.
+    status: text("status").notNull().default("uploading"),
+    extraction: jsonb("extraction").$type<DocumentExtraction>(),
+    errorCode: text("error_code"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("pet_documents_pet_idx").on(t.petId),
+    index("pet_documents_user_idx").on(t.userId, t.createdAt),
+    index("pet_documents_intake_idx").on(t.intakeId),
+  ],
+);
+
+// The pet's health record: vaccinations, medicines as written, allergies,
+// conditions, vet visits, the vet's contact, microchip, spay/neuter. Rows come
+// from a document the owner confirmed, or the owner typed them.
+export const petHealthEntries = pgTable(
+  "pet_health_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    data: jsonb("data").$type<HealthEntryData>().notNull(),
+    // "document" (read by the AI, then confirmed) or "owner" (typed).
+    origin: text("origin").notNull(),
+    sourceDocumentId: uuid("source_document_id").references(() => petDocuments.id, {
+      onDelete: "set null",
+    }),
+    confidence: text("confidence"),
+    // Where on the document it was found ("top table, row 2").
+    location: text("location"),
+    needsReview: boolean("needs_review").notNull().default(false),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // The care plan reminding of it (a vaccine's next dose), once accepted.
+    carePlanId: uuid("care_plan_id").references(() => carePlans.id, { onDelete: "set null" }),
+    // The intake and proposal item it came from, so a retried job writes it once.
+    intakeId: uuid("intake_id"),
+    itemKey: text("item_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("pet_health_entries_pet_idx").on(t.petId, t.kind),
+    uniqueIndex("pet_health_entries_intake_item_idx").on(t.intakeId, t.itemKey),
+  ],
+);
+
+// How many documents each owner had read on each day, for the daily cap.
+export const documentReadingUsage = pgTable(
+  "document_reading_usage",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    // The owner's date, "YYYY-MM-DD", in their time zone.
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })],
+);
+
 export const idempotencyKeys = pgTable("idempotency_keys", {
   key: text("key").primaryKey(),
   userId: text("user_id").notNull(),
@@ -348,3 +517,25 @@ export const idempotencyKeys = pgTable("idempotency_keys", {
   responseBody: jsonb("response_body").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// A health record exported as a PDF. The build-health-report job writes the
+// finished document (HTML in the owner's language); the app turns it into a
+// PDF on the device and hands it to the share sheet. Kept a day, then deleted.
+export const healthReports = pgTable(
+  "health_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    petId: uuid("pet_id")
+      .notNull()
+      .references(() => pets.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    // pending → ready, or failed.
+    status: text("status").notNull().default("pending"),
+    html: text("html"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("health_reports_user_created_idx").on(t.userId, t.createdAt)],
+);

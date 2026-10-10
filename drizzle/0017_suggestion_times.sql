@@ -1,0 +1,1 @@
+ALTER TABLE "care_suggestions" ADD COLUMN "times_of_day" jsonb;

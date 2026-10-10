@@ -1,6 +1,6 @@
-import type { CarePlan, ComputedOccurrence, CareType } from "./types";
+import type { CarePlan, ClassifiedOccurrence, ComputedOccurrence, CareType } from "./types";
 
-type Override = {
+export type Override = {
   id: string;
   planId: string;
   occurrenceDate: string;
@@ -127,6 +127,7 @@ export function computeOccurrences(
             time,
             dueDate: (moved && override?.rescheduledDate) || current,
             dueTime: (moved && override?.rescheduledTime) || time,
+            timeZone: plan.timezone,
             repeatRule: plan.repeatRule,
             extraDetails: plan.extraDetails,
             remindBeforeMinutes: headsUpLead(plan, override),
@@ -184,34 +185,49 @@ export function computeOccurrencesDueIn(
   return results.sort(byDue);
 }
 
-export function classifyOccurrences(
-  occurrences: ComputedOccurrence[],
-  todayStr: string,
-  nowTimeStr: string,
-): {
-  overdue: ComputedOccurrence[];
-  today: ComputedOccurrence[];
-  upcoming: ComputedOccurrence[];
-} {
-  const overdue: ComputedOccurrence[] = [];
-  const today: ComputedOccurrence[] = [];
-  const upcoming: ComputedOccurrence[] = [];
+/** Open occurrences: nobody marked them done or skipped, or took them off the schedule. */
+export function isOpen(occ: Pick<ComputedOccurrence, "status">): boolean {
+  return !FINAL_STATUSES.has(occ.status);
+}
+
+/**
+ * Splits occurrences into Home's groups at `nowMs`. `todayOf` gives the day
+ * that counts as today for an occurrence. Pure arithmetic on the instants the
+ * server worked out (dueAt, missedAt), so the app can regroup its copy as time
+ * passes without time-zone math of its own.
+ *
+ * - Overdue: open, its time has passed, and it isn't missed yet. Medication
+ *   and appointments carry over from the past two days this way (missed.ts).
+ * - Today: the rest of today's, done and skipped included.
+ * - Upcoming: later days.
+ * Missed occurrences (and done or skipped ones from earlier days) aren't on Home.
+ */
+export function groupForHome<T extends ClassifiedOccurrence>(
+  occurrences: T[],
+  nowMs: number,
+  todayOf: (occ: T) => string,
+): { overdue: T[]; today: T[]; upcoming: T[] } {
+  const overdue: T[] = [];
+  const today: T[] = [];
+  const upcoming: T[] = [];
 
   for (const occ of occurrences) {
+    const todayStr = todayOf(occ);
+
     if (occ.status === "completed" || occ.status === "skipped") {
-      if (occ.dueDate === todayStr) {
-        today.push(occ);
-      }
+      if (occ.dueDate === todayStr) today.push(occ);
       continue;
     }
 
     if (occ.dueDate < todayStr) {
+      if (Date.parse(occ.missedAt) > nowMs) overdue.push(occ);
       continue;
     }
 
     if (occ.dueDate === todayStr) {
       // One moved to a new time is overdue once that time passes, like any other.
-      if (occ.dueTime <= nowTimeStr && (occ.status === "pending" || occ.status === "rescheduled")) {
+      const pastDue = Date.parse(occ.dueAt) <= nowMs;
+      if (pastDue && (occ.status === "pending" || occ.status === "rescheduled")) {
         overdue.push(occ);
       } else {
         today.push(occ);
@@ -222,6 +238,18 @@ export function classifyOccurrences(
   }
 
   return { overdue, today, upcoming };
+}
+
+/** Milliseconds until an open occurrence next changes group (falls due or is missed), or null. */
+export function nextGroupChangeIn(occurrences: ClassifiedOccurrence[], nowMs: number): number | null {
+  let nearest: number | null = null;
+  for (const occ of occurrences) {
+    if (!isOpen(occ)) continue;
+    for (const at of [Date.parse(occ.dueAt), Date.parse(occ.missedAt)]) {
+      if (at > nowMs && (nearest === null || at - nowMs < nearest)) nearest = at - nowMs;
+    }
+  }
+  return nearest;
 }
 
 export { formatDateStr, parseDateStr, addDays };

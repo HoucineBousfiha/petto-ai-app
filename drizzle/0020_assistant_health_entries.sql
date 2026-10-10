@@ -1,0 +1,1 @@
+ALTER TABLE "assistant_messages" ADD COLUMN "health_entries" jsonb DEFAULT '[]'::jsonb NOT NULL;

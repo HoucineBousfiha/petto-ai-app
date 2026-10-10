@@ -7,20 +7,25 @@ import {
   jsonResponse,
   errorResponse,
 } from "@/server/http";
-import { computeOccurrencesDueIn, classifyOccurrences } from "@/server/care/occurrences";
+import { computeOccurrencesDueIn } from "@/server/care/occurrences";
+import { CARRY_OVER_DAYS, classifyOccurrences } from "@/server/care/missed";
+import { addDaysToDate } from "@/server/care/timezone";
 import type { CarePlan } from "@/server/care/types";
 
 export const GET = withAuth(async ({ user }, request) => {
   try {
     const url = new URL(request.url);
     const petId = url.searchParams.get("petId");
-    const startDate = url.searchParams.get("startDate");
+    const requestedStart = url.searchParams.get("startDate");
     const endDate = url.searchParams.get("endDate");
     const classify = url.searchParams.get("classify") === "true";
 
-    if (!petId || !startDate || !endDate) {
+    if (!petId || !requestedStart || !endDate) {
       return errorResponse("petId, startDate, and endDate are required", 400);
     }
+    // Home's Overdue group carries medication and appointments over from the
+    // days before, so it reads those days too.
+    const startDate = classify ? addDaysToDate(requestedStart, -CARRY_OVER_DAYS) : requestedStart;
 
     const plans = await db
       .select()
@@ -56,11 +61,8 @@ export const GET = withAuth(async ({ user }, request) => {
     );
 
     if (classify) {
-      const now = new Date();
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      const nowTimeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-
-      const classified = classifyOccurrences(occurrences, todayStr, nowTimeStr);
+      // Each in its plan's time zone, never the server's.
+      const classified = classifyOccurrences(occurrences, new Date());
       return jsonResponse({ ...classified, total: occurrences.length });
     }
 

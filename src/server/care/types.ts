@@ -55,6 +55,8 @@ export type ComputedOccurrence = {
   /** Where it sits on the schedule: its slot, or where an edit or reschedule moved it. */
   dueDate: string;
   dueTime: string;
+  /** The plan's IANA time zone, which its dates and times are wall-clock times in. */
+  timeZone: string;
   repeatRule: RepeatRule;
   extraDetails: Record<string, string> | null;
   /** Its heads-up lead: its own if it was edited, else the plan's; null for none. */
@@ -70,4 +72,12 @@ export type ComputedOccurrence = {
   rescheduledTime: string | null;
   snoozedUntil: string | null;
   notes: string | null;
+};
+
+/** An occurrence as Home gets it: with the instants that move it between groups. */
+export type ClassifiedOccurrence = ComputedOccurrence & {
+  /** ISO instant it's due, in its plan's time zone. */
+  dueAt: string;
+  /** ISO instant an open one leaves Home and counts as missed (see missed.ts). */
+  missedAt: string;
 };

@@ -17,6 +17,8 @@ export function toAssistantMessage(row: Row): AssistantMessage {
     imageUrl: row.imageUrl ?? null,
     status: row.status as AssistantMessage["status"],
     activities: row.activities ?? [],
+    healthEntries: row.healthEntries ?? [],
+    healthReport: row.healthReport ?? false,
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -8,19 +9,33 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { BottomSheet } from "@/components/BottomSheet";
 import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
 import { DatePickerSheet } from "@/components/DatePickerSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
+import { ActionRow, SheetHeader } from "@/components/sheet";
 import { usePets } from "@/hooks/use-pets";
-import { useActivePet } from "@/hooks/use-active-pet";
-import { useCareLogs, type CareLogData, type DateRange } from "@/hooks/use-care";
-import { useT, type Messages } from "@/i18n";
+import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
+import {
+  useCareActions,
+  useCareLogs,
+  type CareLogData,
+  type DateRange,
+} from "@/hooks/use-care";
+import { getT, useT, type Messages } from "@/i18n";
 import { useTheme } from "@/theme";
 
 function toCardStatus(status: string): CareActivityStatus {
   return status === "skipped" || status === "missed" ? status : "completed";
+}
+
+/** A missed entry that can still be changed to done or skipped: one with its plan and slot. */
+type FixableLog = CareLogData & { planId: string; occurrenceDate: string; occurrenceTime: string };
+
+function isFixable(log: CareLogData): log is FixableLog {
+  return log.status === "missed" && !!log.planId && !!log.occurrenceDate && !!log.occurrenceTime;
 }
 
 function formatTime(dateStr: string, t: Messages): string {
@@ -88,8 +103,7 @@ export default function HistoryScreen() {
   const { colors } = useTheme();
   const t = useT();
 
-  const currentPet =
-    pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+  const currentPet = pickActivePet(pets, activePetId);
 
   // null shows all history; a range shows only the days picked in the calendar.
   const [range, setRange] = useState<DateRange | null>(null);
@@ -102,6 +116,31 @@ export default function HistoryScreen() {
   );
 
   const { logs, loading, error, refetch } = useCareLogs(currentPet?.id ?? null, range);
+  const { completeOccurrence, skipOccurrence } = useCareActions();
+
+  // The missed entry whose sheet is open, and late fixes on their way to the server.
+  const [fixing, setFixing] = useState<FixableLog | null>(null);
+  const [fixes, setFixes] = useState<ReadonlyMap<string, "completed" | "skipped">>(new Map());
+
+  // Done or skipped after the fact: the server replaces the missed entry with it.
+  async function fixMissed(log: FixableLog, status: "completed" | "skipped") {
+    setFixing(null);
+    setFixes((prev) => new Map(prev).set(log.id, status));
+    try {
+      const act = status === "completed" ? completeOccurrence : skipOccurrence;
+      await act(log.planId, log.occurrenceDate, log.occurrenceTime);
+      await refetch();
+    } catch {
+      const t = getT();
+      Alert.alert(t.common.error, t.history.updateFailed);
+    } finally {
+      setFixes((prev) => {
+        const next = new Map(prev);
+        next.delete(log.id);
+        return next;
+      });
+    }
+  }
 
   const grouped = useMemo(() => groupByDate(logs, t), [logs, t]);
 
@@ -222,24 +261,63 @@ export default function HistoryScreen() {
                   <Text className="mb-2 mt-5 text-caption font-semibold uppercase text-text-secondary">
                     {group.label}
                   </Text>
-                  {group.logs.map((log) => (
-                    <View key={log.id} className="mb-2.5">
-                      <CareActivityCard
-                        type={log.type}
-                        title={log.title}
-                        time={formatTime(log.scheduledAt, t)}
-                        status={toCardStatus(log.status)}
-                        note={log.notes}
-                        dimFinished={false}
-                      />
-                    </View>
-                  ))}
+                  {group.logs.map((log) => {
+                    const status = fixes.get(log.id) ?? log.status;
+                    const fixable = !fixes.has(log.id) && isFixable(log);
+                    return (
+                      <View key={log.id} className="mb-2.5">
+                        <CareActivityCard
+                          type={log.type}
+                          title={log.title}
+                          time={formatTime(log.scheduledAt, t)}
+                          status={toCardStatus(status)}
+                          note={log.notes}
+                          dimFinished={false}
+                          onPress={fixable ? () => setFixing(log) : undefined}
+                          accessibilityHint={fixable ? t.history.missedHint : undefined}
+                        />
+                      </View>
+                    );
+                  })}
                 </View>
               ))}
             </ScrollView>
           )}
           </Animated.View>
         </SafeAreaView>
+
+        <BottomSheet visible={!!fixing} onClose={() => setFixing(null)} surface="cream">
+          {fixing && (
+            <>
+              <SheetHeader
+                title={fixing.title}
+                subtitle={t.history.missedOn(
+                  formatFullDate(toDateKey(new Date(fixing.scheduledAt)), t),
+                  formatTime(fixing.scheduledAt, t),
+                )}
+                onClose={() => setFixing(null)}
+              />
+              <View className="gap-2.5 px-4 pt-1">
+                <ActionRow
+                  icon="check"
+                  iconBg={colors.successLight}
+                  iconColor={colors.success}
+                  title={t.history.markDone}
+                  description={t.history.markDoneHint}
+                  onPress={() => void fixMissed(fixing, "completed")}
+                />
+                <ActionRow
+                  icon="close"
+                  iconBg={colors.surface}
+                  iconColor={colors.textSecondary}
+                  title={t.history.markSkipped}
+                  description={t.history.markSkippedHint}
+                  onPress={() => void fixMissed(fixing, "skipped")}
+                />
+              </View>
+            </>
+          )}
+        </BottomSheet>
 
         <DatePickerSheet
           visible={datePickerVisible}

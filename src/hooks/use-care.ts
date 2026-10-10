@@ -2,7 +2,8 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useApi } from "./use-api";
-import type { ComputedOccurrence, CareType } from "@/server/care/types";
+import { groupForHome, nextGroupChangeIn } from "@/server/care/occurrences";
+import type { ClassifiedOccurrence, CareType } from "@/server/care/types";
 
 export type CarePlanData = {
   id: string;
@@ -44,7 +45,11 @@ export type CareLogData = {
   petId: string;
   type: string;
   title: string;
+  /** "completed", "skipped" or "missed". */
   status: string;
+  /** The occurrence's slot in its plan; null on entries from before slots were recorded. */
+  occurrenceDate: string | null;
+  occurrenceTime: string | null;
   scheduledAt: string;
   recordedAt: string;
   completedBy: string | null;
@@ -81,77 +86,33 @@ function futureStr(days: number): string {
 }
 
 type OccurrenceCache = {
-  overdue: ComputedOccurrence[];
-  today: ComputedOccurrence[];
-  upcoming: ComputedOccurrence[];
+  overdue: ClassifiedOccurrence[];
+  today: ClassifiedOccurrence[];
+  upcoming: ClassifiedOccurrence[];
 };
 
 const occurrenceCacheMap = new Map<string, OccurrenceCache>();
 
-/** Open occurrences go overdue when their time passes, including one moved to a new time. */
-function canBeOverdue(occ: ComputedOccurrence): boolean {
-  return occ.status === "pending" || occ.status === "rescheduled";
-}
-
+/** Regroups the cached occurrences as time passes, the way the server groups them. */
 function reclassify(cache: OccurrenceCache): OccurrenceCache {
-  const now = new Date();
   const todayDate = todayStr();
-  const nowMs = now.getTime();
-
-  const all = [...cache.overdue, ...cache.today, ...cache.upcoming];
-  const overdueList: ComputedOccurrence[] = [];
-  const todayList: ComputedOccurrence[] = [];
-  const upcomingList: ComputedOccurrence[] = [];
-
-  for (const occ of all) {
-    if (occ.dueDate < todayDate) {
-      overdueList.push(occ);
-    } else if (occ.dueDate === todayDate) {
-      if (canBeOverdue(occ)) {
-        const [h, m] = occ.dueTime.split(":").map(Number);
-        const occMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();
-        if (occMs <= nowMs) {
-          overdueList.push(occ);
-        } else {
-          todayList.push(occ);
-        }
-      } else {
-        todayList.push(occ);
-      }
-    } else {
-      upcomingList.push(occ);
-    }
-  }
-
-  return { overdue: overdueList, today: todayList, upcoming: upcomingList };
+  return groupForHome(
+    [...cache.overdue, ...cache.today, ...cache.upcoming],
+    Date.now(),
+    () => todayDate,
+  );
 }
 
+/** Until an activity next falls due, or leaves Overdue at midnight or after 48 hours. */
 function getNextTransitionMs(cache: OccurrenceCache): number | null {
-  const now = new Date();
-  const nowMs = now.getTime();
-  const todayDate = todayStr();
-
-  let nearest: number | null = null;
-
-  const candidates = [...cache.today, ...cache.upcoming];
-  for (const occ of candidates) {
-    if (!canBeOverdue(occ) || occ.dueDate !== todayDate) continue;
-    const [h, m] = occ.dueTime.split(":").map(Number);
-    const occMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();
-    if (occMs > nowMs) {
-      const diff = occMs - nowMs;
-      if (nearest === null || diff < nearest) nearest = diff;
-    }
-  }
-
-  return nearest;
+  return nextGroupChangeIn([...cache.overdue, ...cache.today, ...cache.upcoming], Date.now());
 }
 
 export function useOccurrences(petId: string | null) {
   const { apiFetch } = useApi();
-  const [overdue, setOverdue] = useState<ComputedOccurrence[]>([]);
-  const [today, setToday] = useState<ComputedOccurrence[]>([]);
-  const [upcoming, setUpcoming] = useState<ComputedOccurrence[]>([]);
+  const [overdue, setOverdue] = useState<ClassifiedOccurrence[]>([]);
+  const [today, setToday] = useState<ClassifiedOccurrence[]>([]);
+  const [upcoming, setUpcoming] = useState<ClassifiedOccurrence[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const prevPetIdRef = useRef<string | null>(null);

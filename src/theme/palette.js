@@ -26,6 +26,11 @@ const light = {
   danger: "#C0392B", // overdue headings, sign out
   dangerSurface: "#FFF8F6", // an overdue activity's card
   dangerSurfaceLine: "#F6DDD6",
+  // A missed activity in History: a quiet slate, set apart from skipped's
+  // beige without the alarm of overdue's red.
+  missedTint: "#EEF0F4", // its chip and status circle
+  missedText: "#5B6577", // its chip label and icon
+  missedLine: "#D3D8E0", // its card's dashed border
 
   // Surfaces, back to front
   drawer: "#f8f3ec", // the side menu, behind the app
@@ -64,6 +69,8 @@ const light = {
   tipIcon: "#5B7083",
   dangerTint: "#FDECEA", // delete buttons at rest
   dangerLine: "#F8D3CC",
+  photoBackdrop: "#000000", // behind a full-screen document, like a photo viewer
+  onPhotoBackdrop: "#FFFFFF", // its title and close button
 };
 
 // Warm "cocoa" darks rather than grey ones, so the app keeps its character.
@@ -87,6 +94,9 @@ const dark = {
   danger: "#F07563",
   dangerSurface: "#2A1B18",
   dangerSurfaceLine: "#4F2A24",
+  missedTint: "#262A30",
+  missedText: "#A7B1C2",
+  missedLine: "#434852",
 
   drawer: "#0E0B09",
   backgroundWarm: "#13100E",
@@ -120,6 +130,8 @@ const dark = {
   tipIcon: "#9DB2C4",
   dangerTint: "#3B1E1A",
   dangerLine: "#5E2D26",
+  photoBackdrop: "#000000",
+  onPhotoBackdrop: "#FFFFFF",
 };
 
 module.exports = { light, dark };

@@ -1,0 +1,96 @@
+{
+  "readable": "yes",
+  "documentType": "prescription",
+  "dateOrder": "DMY",
+  "pet": {
+    "name": {
+      "value": "Moka",
+      "confidence": "high",
+      "location": "line 2, after the date"
+    },
+    "species": {
+      "value": "chienne",
+      "confidence": "high",
+      "location": "line 2, in parentheses"
+    },
+    "breed": {
+      "value": "golden",
+      "confidence": "high",
+      "location": "line 2, in parentheses"
+    },
+    "birthDate": {
+      "raw": null,
+      "iso": null,
+      "confidence": "high",
+      "location": null
+    },
+    "sex": {
+      "value": "chienne",
+      "confidence": "high",
+      "location": "line 2, in parentheses"
+    },
+    "weight": {
+      "value": 27,
+      "unit": "kg",
+      "confidence": "high",
+      "location": "line 2, in parentheses"
+    },
+    "microchip": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    },
+    "spayNeuter": {
+      "value": null,
+      "confidence": "high",
+      "location": null
+    }
+  },
+  "vaccinations": [],
+  "medications": [
+    {
+      "name": "Metacam 2,5 mg/ml susp. buvable",
+      "instructionsAsWritten": "1 dose kg 25 kg / jour pendant 5j",
+      "startDate": {
+        "raw": "02/10/2026",
+        "iso": "2026-10-02"
+      },
+      "timesPerDay": null,
+      "everyNDays": null,
+      "durationDays": 5,
+      "confidence": "high",
+      "location": "under 'Ordonnance :', two lines"
+    }
+  ],
+  "allergies": [],
+  "conditions": [],
+  "visits": [
+    {
+      "date": {
+        "raw": "02/10/2026",
+        "iso": "2026-10-02"
+      },
+      "clinic": "Cabinet Vétérinaire Saint-Roch",
+      "reason": "boiterie patte arrière gauche",
+      "notesAsWritten": null,
+      "followUpDate": {
+        "raw": "16/10/2026",
+        "iso": "2026-10-16"
+      },
+      "confidence": "high",
+      "location": "lines 2, 3 and 'Prochain contrôle' line"
+    }
+  ],
+  "vetContact": {
+    "clinic": "Cabinet Vétérinaire Saint-Roch",
+    "vetName": "Dr Laurent",
+    "phone": null,
+    "address": null,
+    "confidence": "high",
+    "location": "header at top; signature at bottom left"
+  },
+  "verbatimLines": [
+    "1 dose kg 25 kg / jour pendant 5j"
+  ],
+  "unreadableParts": []
+}

@@ -10,12 +10,14 @@ import {
   errorResponse,
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
+import { ageEstimateSchema, birthColumns, birthdateSchema } from "@/server/pet-birth";
 
 const updatePetSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   species: z.string().max(50).nullable().optional(),
   breed: z.string().max(100).nullable().optional(),
-  birthdate: z.string().max(20).nullable().optional(),
+  birthdate: birthdateSchema.nullable().optional(),
+  ageEstimate: ageEstimateSchema.nullable().optional(),
   sex: z.string().max(20).nullable().optional(),
   weightKg: z.number().positive().nullable().optional(),
   activityLevel: z.string().max(50).nullable().optional(),
@@ -37,7 +39,8 @@ export const PUT = withAuth(async ({ user, body }, request) => {
     if (data.name !== undefined) values.name = data.name;
     if (data.species !== undefined) values.species = data.species;
     if (data.breed !== undefined) values.breed = data.breed;
-    if (data.birthdate !== undefined) values.birthdate = data.birthdate;
+    // A date replaces an estimate; an estimate replaces a date.
+    Object.assign(values, birthColumns(data, data.species ?? undefined));
     if (data.sex !== undefined) values.sex = data.sex;
     if (data.weightKg !== undefined)
       values.weightKg = data.weightKg?.toString() ?? null;

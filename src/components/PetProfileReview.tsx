@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Image } from "expo-image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import Animated, {
   Easing,
@@ -26,6 +26,7 @@ import {
   SheetTextField,
 } from "./sheet";
 import { useT, type Messages } from "@/i18n";
+import { describeAge, type AgeEstimate } from "@/utils/pet-age";
 import { FORWARD_ARROW } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { usePetArt } from "@/theme/pet-art";
@@ -75,15 +76,23 @@ function sameValue(a: string, b: string) {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** "2022-03" → "March 2022 · 3 years". */
-function formatBirthdate(birthdate: string, t: Messages): string {
-  const [year, month] = birthdate.split("-").map(Number);
-  if (!year) return "";
-  const born = new Date(year, (month || 1) - 1);
-  const now = new Date();
-  const months = (now.getFullYear() - born.getFullYear()) * 12 + now.getMonth() - born.getMonth();
-  const age = months < 12 ? t.petFacts.ageMonths(Math.max(1, months)) : t.petFacts.ageYears(Math.floor(months / 12));
-  return `${t.dates.monthYear(born.getMonth(), year)} · ${age}`;
+/**
+ * "Feb 25, 2014 · 12 years, 7 months · Senior", or "About 1–4 years
+ * (estimated) · Young adult" while there's only an estimate.
+ */
+function formatBirthdate(fields: ReviewFields, estimate: AgeEstimate | null | undefined, t: Messages): string {
+  return (
+    describeAge(
+      {
+        birthdate: fields.birthdate || null,
+        ageEstimate: fields.birthdate ? null : (estimate ?? null),
+        species: fields.species,
+        breed: fields.breed,
+        weightKg: fields.weightKg,
+      },
+      t,
+    )?.summary ?? fields.birthdate
+  );
 }
 
 /**
@@ -101,6 +110,11 @@ export function PetProfileReview({
   onConfirm,
   onClose,
   onBack,
+  fieldNotes,
+  profileHeading,
+  filledLabel,
+  ageEstimate,
+  children,
 }: {
   fields: ReviewFields;
   updateField: (key: keyof ReviewFields, value: string) => void;
@@ -112,6 +126,16 @@ export function PetProfileReview({
   onClose?: () => void;
   /** On the onboarding screen, a page of its own: back to the Add a pet screen. */
   onBack?: () => void;
+  /** Under a field: where its value came from, or a choice when sources disagree. */
+  fieldNotes?: Partial<Record<keyof ReviewFields, ReactNode>>;
+  /** An age the owner only estimated, shown while no birth date is picked. */
+  ageEstimate?: AgeEstimate | null;
+  /** Replaces "Filled in from your description", e.g. when documents filled it. */
+  filledLabel?: string;
+  /** A heading over the profile, when more sections follow it. */
+  profileHeading?: ReactNode;
+  /** More sections after the profile (the health record and reminders). */
+  children?: ReactNode;
 }) {
   const { colors, shadows, scheme } = useTheme();
   const t = useT();
@@ -186,8 +210,11 @@ export function PetProfileReview({
               <Text className="text-[12px] font-medium text-primary">{t.addPet.nameNeeded}</Text>
             </View>
           )}
-          <ProfileProgress filled={filled} total={PROGRESS_FIELDS.length} fromAi={fromAi} />
+          <ProfileProgress filled={filled} total={PROGRESS_FIELDS.length} fromAi={fromAi} label={filledLabel} />
         </Animated.View>
+        {fieldNotes?.name}
+
+        {profileHeading}
 
         {/* About: type, breed, sex, age, size, energy */}
         <Animated.View entering={FadeInDown.delay(80).duration(350)}>
@@ -219,6 +246,7 @@ export function PetProfileReview({
                 />
               )}
             </View>
+            {fieldNotes?.species}
 
             <View className="mt-3">
               <FieldLabel>{t.addPet.breed}</FieldLabel>
@@ -229,6 +257,7 @@ export function PetProfileReview({
                 placeholder={t.addPet.breedPlaceholder}
                 accessibilityLabel={t.addPet.breed}
               />
+              {fieldNotes?.breed}
             </View>
 
             <View className="mt-3">
@@ -244,17 +273,19 @@ export function PetProfileReview({
                   />
                 ))}
               </View>
+              {fieldNotes?.sex}
             </View>
 
             <View className="mt-3">
               <FieldLabel>{t.addPet.dateOfBirth}</FieldLabel>
               <SheetSelectField
                 icon="cake-variant-outline"
-                value={fields.birthdate ? formatBirthdate(fields.birthdate, t) : ""}
+                value={fields.birthdate || ageEstimate ? formatBirthdate(fields, ageEstimate, t) : ""}
                 placeholder={t.common.selectDate}
                 onPress={() => setDatePickerOpen(true)}
                 accessibilityLabel={t.addPet.dateOfBirth}
               />
+              {fieldNotes?.birthdate}
             </View>
 
             <View className="mt-3">
@@ -270,6 +301,7 @@ export function PetProfileReview({
                 placeholder={t.addPet.weightPlaceholder}
                 accessibilityLabel={t.addPet.weightKg}
               />
+              {fieldNotes?.weightKg}
             </View>
 
             <View className="mt-3">
@@ -309,6 +341,7 @@ export function PetProfileReview({
                 placeholder={t.addPet.allergiesPlaceholder}
                 accessibilityLabel={t.addPet.allergies}
               />
+              {fieldNotes?.allergies}
             </View>
             <View className="mt-3">
               <FieldLabel>{t.addPet.notes}</FieldLabel>
@@ -322,6 +355,8 @@ export function PetProfileReview({
             </View>
           </SheetCard>
         </Animated.View>
+
+        {children}
       </FormScrollView>
 
       <SheetFooter>
@@ -392,7 +427,17 @@ export function PetProfileReview({
 }
 
 /** "Profile details 6/10" over a bar that fills as the owner adds more. */
-function ProfileProgress({ filled, total, fromAi }: { filled: number; total: number; fromAi: boolean }) {
+function ProfileProgress({
+  filled,
+  total,
+  fromAi,
+  label,
+}: {
+  filled: number;
+  total: number;
+  fromAi: boolean;
+  label?: string;
+}) {
   const { colors } = useTheme();
   const t = useT();
   const progress = useSharedValue(0);
@@ -411,7 +456,7 @@ function ProfileProgress({ filled, total, fromAi }: { filled: number; total: num
         {fromAi && (
           <View className="flex-row items-center gap-1 rounded-full bg-card px-2 py-0.5">
             <MaterialCommunityIcons name="creation" size={11} color={colors.primary} />
-            <Text className="text-[11px] font-semibold text-primary">{t.addPet.aiFilled}</Text>
+            <Text className="text-[11px] font-semibold text-primary">{label ?? t.addPet.aiFilled}</Text>
           </View>
         )}
       </View>
