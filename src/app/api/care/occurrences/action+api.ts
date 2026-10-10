@@ -1,7 +1,7 @@
 import { eq, and, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { carePlans, careOccurrenceOverrides } from "@/server/db/schema";
+import { carePlans, careLogs, careOccurrenceOverrides } from "@/server/db/schema";
 import {
   withAuth,
   validateBody,
@@ -11,6 +11,7 @@ import {
 } from "@/server/http";
 import { inngest } from "@/server/inngest/client";
 import { computeOccurrences, FINAL_STATUSES } from "@/server/care/occurrences";
+import { dueInstant } from "@/server/care/missed";
 import { MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
 import type { CarePlan } from "@/server/care/types";
 
@@ -69,6 +70,12 @@ export const POST = withAuth(async ({ user, body }) => {
     if (data.action === "edited") return await editOccurrence(plan, data);
     if (data.action === "deleted") return await deleteOccurrence(plan, data);
 
+    // Where it's due before this action: completing a moved one resets its slot below.
+    const logged =
+      data.action === "completed" || data.action === "skipped"
+        ? { action: data.action, dueAt: await dueAtNow(plan, data) }
+        : null;
+
     const [override] = await db
       .insert(careOccurrenceOverrides)
       .values({
@@ -99,6 +106,8 @@ export const POST = withAuth(async ({ user, body }) => {
       })
       .returning();
 
+    if (logged) await recordLog(plan, user.clerkId, data, logged.action, logged.dueAt);
+
     await sendActed(plan, data, data.action, {
       rescheduledDate: data.rescheduledDate,
       rescheduledTime: data.rescheduledTime,
@@ -111,6 +120,73 @@ export const POST = withAuth(async ({ user, body }) => {
     return handleApiError(err);
   }
 });
+
+/** When the occurrence in this slot is due, as it stands (moved or not). */
+async function dueAtNow(plan: Plan, slot: Slot): Promise<Date> {
+  const existing = await db
+    .select()
+    .from(careOccurrenceOverrides)
+    .where(
+      and(
+        eq(careOccurrenceOverrides.planId, plan.id),
+        eq(careOccurrenceOverrides.occurrenceDate, slot.occurrenceDate),
+        eq(careOccurrenceOverrides.occurrenceTime, slot.occurrenceTime),
+      ),
+    );
+  const occurrence = computeOccurrences(
+    [plan as unknown as CarePlan],
+    slot.occurrenceDate,
+    slot.occurrenceDate,
+    existing,
+  ).find((o) => o.time === slot.occurrenceTime);
+  return dueInstant(
+    occurrence ?? {
+      type: plan.type as CarePlan["type"],
+      dueDate: slot.occurrenceDate,
+      dueTime: slot.occurrenceTime,
+      timeZone: plan.timezone,
+    },
+  );
+}
+
+/**
+ * Writes the occurrence's History entry, or updates the one it has: a Done or
+ * Skip on an occurrence marked missed (from History) replaces "missed", and
+ * changing your mind replaces the earlier action. Its due time stays.
+ * Written here rather than in occurrence-action so History shows it at once.
+ */
+async function recordLog(
+  plan: Plan,
+  userId: string,
+  data: z.infer<typeof actionSchema>,
+  action: "completed" | "skipped",
+  scheduledAt: Date,
+) {
+  const outcome = {
+    status: action,
+    recordedAt: new Date(),
+    completedBy: action === "completed" ? userId : null,
+    notes: data.notes ?? null,
+  };
+  await db
+    .insert(careLogs)
+    .values({
+      planId: plan.id,
+      petId: plan.petId,
+      userId,
+      type: plan.type,
+      title: plan.title,
+      occurrenceDate: data.occurrenceDate,
+      occurrenceTime: data.occurrenceTime,
+      scheduledAt,
+      extraDetails: plan.extraDetails as Record<string, string> | null,
+      ...outcome,
+    })
+    .onConflictDoUpdate({
+      target: [careLogs.planId, careLogs.occurrenceDate, careLogs.occurrenceTime],
+      set: outcome,
+    });
+}
 
 /**
  * Sends care/occurrence.acted, which runs occurrence-action and re-plans the

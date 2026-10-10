@@ -20,6 +20,7 @@ import {
   onCarePlanUpdated,
   onCarePlanDeleted,
   onOccurrenceAction,
+  markMissedCare,
 } from "@/server/inngest/care-functions";
 import {
   planCareReminders,
@@ -59,6 +60,7 @@ const handler = serve({
     onCarePlanUpdated,
     onCarePlanDeleted,
     onOccurrenceAction,
+    markMissedCare,
     planCareReminders,
     deliverCareReminder,
     assistantReplyJob,

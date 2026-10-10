@@ -169,6 +169,13 @@
       "when": 1791575199595,
       "tag": "0023_care_plan_health_entry",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1791594233740,
+      "tag": "0024_care_log_occurrence",
+      "breakpoints": true
     }
   ]
 }

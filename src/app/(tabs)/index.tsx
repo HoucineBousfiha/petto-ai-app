@@ -72,6 +72,12 @@ function formatTime(time: string, t: Messages): string {
   return t.dates.time(h, m);
 }
 
+/** Its time, with its day when that isn't today: "Yesterday, 9:00 AM". */
+function formatDueTime(occ: ComputedOccurrence, todayStr: string, t: Messages): string {
+  const time = formatTime(occ.dueTime, t);
+  return occ.dueDate === todayStr ? time : t.dates.dayAndTime(formatDayHeading(occ.dueDate, t), time);
+}
+
 const TIME_PERIODS = {
   morning: { icon: "partly-sunny-outline" as const },
   afternoon: { icon: "sunny-outline" as const },
@@ -507,11 +513,13 @@ export default function HomeScreen() {
   const isToday =
     !isRange && selectedRange.from === todayStr;
   const isPastDay = !isRange && selectedDate < todayStr;
+  // Earlier days' activities only ever show under Overdue (carried over).
   const dateFiltered = allOccurrences.filter(
-    (o) => o.dueDate >= selectedRange.from && o.dueDate <= selectedRange.to,
+    (o) => o.dueDate >= todayStr && o.dueDate >= selectedRange.from && o.dueDate <= selectedRange.to,
   );
+  // Today's overdue, plus medication and appointments carried over from the last two days.
   const visibleOverdue = isToday
-    ? dateFiltered.filter((o) => o.status !== "completed" && o.status !== "skipped" && overdue.some((ov) => ov.planId === o.planId && ov.date === o.date && ov.time === o.time))
+    ? allOccurrences.filter((o) => o.status !== "completed" && o.status !== "skipped" && overdue.some((ov) => ov.planId === o.planId && ov.date === o.date && ov.time === o.time))
     : [];
   const visibleToday = isToday
     ? dateFiltered.filter((o) => !visibleOverdue.some((ov) => ov.planId === o.planId && ov.date === o.date && ov.time === o.time))
@@ -989,6 +997,7 @@ export default function HomeScreen() {
                     >
                       <OccurrenceRow
                         occurrence={occ}
+                        todayStr={todayStr}
                         variant="overdue"
                         onComplete={() => handleComplete(occ)}
                         onSkip={() => handleSkip(occ)}
@@ -1286,7 +1295,7 @@ export default function HomeScreen() {
             <SheetHeader
               title={actionSheetOcc.title}
               subtitle={[
-                formatTime(actionSheetOcc.dueTime, t),
+                formatDueTime(actionSheetOcc, todayStr, t),
                 !actionSheetOcc.remindersEnabled
                   ? t.home.noReminder
                   : actionSheetOcc.remindBeforeMinutes && actionSheetOcc.status !== "snoozed"
@@ -1520,6 +1529,7 @@ function useMinuteClock(live: boolean): number {
 
 function OccurrenceRow({
   occurrence,
+  todayStr,
   variant,
   onComplete,
   onSkip,
@@ -1527,6 +1537,8 @@ function OccurrenceRow({
   onRowPress,
 }: {
   occurrence: ComputedOccurrence;
+  /** Shows the day too when the occurrence is from another day. */
+  todayStr?: string;
   variant: "overdue" | "today";
   onComplete: () => void;
   onSkip: () => void;
@@ -1613,7 +1625,9 @@ function OccurrenceRow({
           <CareActivityCard
             type={occurrence.type}
             title={occurrence.title}
-            time={formatTime(occurrence.dueTime, t)}
+            time={
+              todayStr ? formatDueTime(occurrence, todayStr, t) : formatTime(occurrence.dueTime, t)
+            }
             status={status}
             lateLabel={
               status === "overdue"

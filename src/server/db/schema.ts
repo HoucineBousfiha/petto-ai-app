@@ -184,7 +184,14 @@ export const careLogs = pgTable(
       .references(() => users.clerkId, { onDelete: "cascade" }),
     type: text("type").notNull(),
     title: text("title").notNull(),
+    // "completed", "skipped" or "missed" (written by mark-missed-care). A late
+    // Done or Skip replaces "missed" in the same row.
     status: text("status").notNull(),
+    // The occurrence's slot in its plan (not where an edit moved it): one row per
+    // occurrence. Null on rows written before slots were recorded.
+    occurrenceDate: text("occurrence_date"),
+    occurrenceTime: text("occurrence_time"),
+    // When it was due, in the plan's time zone.
     scheduledAt: timestamp("scheduled_at").notNull(),
     recordedAt: timestamp("recorded_at").defaultNow().notNull(),
     completedBy: text("completed_by"),
@@ -196,6 +203,7 @@ export const careLogs = pgTable(
     index("care_logs_pet_id_idx").on(t.petId),
     index("care_logs_pet_date_idx").on(t.petId, t.scheduledAt),
     index("care_logs_user_id_idx").on(t.userId),
+    uniqueIndex("care_logs_occurrence_idx").on(t.planId, t.occurrenceDate, t.occurrenceTime),
   ],
 );
 

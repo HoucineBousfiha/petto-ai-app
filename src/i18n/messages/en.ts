@@ -105,6 +105,8 @@ export const en = {
     today: "Today",
     tomorrow: "Tomorrow",
     yesterday: "Yesterday",
+    /** A day and a time: "Yesterday, 9:00 AM", "Mon, Sep 22, 9:00 AM". */
+    dayAndTime: (day: string, time: string) => `${day}, ${time}`,
     time,
     dayMonth,
     /** "Mon, 22", in Home's day strip. */
@@ -345,12 +347,20 @@ export const en = {
     calendar: "Calendar",
     showingRange: (range: string) => `Showing ${range}. Show all history`,
     nothingLogged: "Nothing logged",
-    nothingOn: (day: string) => `No completed or skipped activities on ${day}.`,
+    nothingOn: (day: string) => `No completed, skipped or missed activities on ${day}.`,
     nothingBetween: (from: string, to: string) =>
-      `No completed or skipped activities from ${from} to ${to}.`,
+      `No completed, skipped or missed activities from ${from} to ${to}.`,
     showAll: "Show all history",
     noHistory: "No history yet",
-    noHistoryBody: "Completed and skipped care activities\nwill appear here.",
+    noHistoryBody: "Completed, skipped and missed care\nactivities will appear here.",
+    /** A missed activity's sheet: changing it to done or skipped after the fact. */
+    missedOn: (day: string, time: string) => `Missed · ${day}, ${time}`,
+    missedHint: "Shows options to mark it done or skipped",
+    markDone: "It was done",
+    markDoneHint: "You did it but didn't tap it in time",
+    markSkipped: "It was skipped",
+    markSkippedHint: "It didn't happen, on purpose",
+    updateFailed: "Couldn't update this activity. Please try again.",
   },
 
   assistant: {
@@ -938,6 +948,8 @@ export const en = {
       skipped: "Skipped",
       missed: "Missed",
     },
+    /** A missed activity, for screen readers. */
+    missedLabel: "Missed: not marked done or skipped in time",
     noReminder: "No reminder",
     completed: "Completed",
     markComplete: "Mark as complete",
