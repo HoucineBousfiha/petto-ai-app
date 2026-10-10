@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { TextInput } from "@/components/Text";
 import { ImageSourceSheet } from "@/components/ImageSourceSheet";
 import { VoiceInputSheet } from "@/components/VoiceInputSheet";
 import type { OwnerMessageDraft } from "@/hooks/use-assistant-chat";

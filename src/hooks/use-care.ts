@@ -100,7 +100,7 @@ export type OccurrenceCache = {
 type ApiFetch = ReturnType<typeof useApi>["apiFetch"];
 
 /**
- * A pet's week (overdue, today and the next 7 days), with Done/Skip taps still
+ * A pet's week (overdue, today and the next 7 days), with Done/Skip/Snooze taps still
  * in the offline queue applied. Home shows it; the phone's reminders are
  * scheduled from it.
  */
@@ -480,6 +480,24 @@ export function queueCareAction(
   });
 }
 
+/**
+ * Snooze on Home ("remind me again in 15 minutes"): queued like Done and Skip,
+ * so it works offline; the activity moves at once and its reminder with it.
+ */
+export function queueSnooze(
+  occ: Pick<ClassifiedOccurrence, "petId" | "planId" | "date" | "time">,
+  snoozeMinutes: number,
+) {
+  return careQueue.add({
+    petId: occ.petId,
+    planId: occ.planId,
+    occurrenceDate: occ.date,
+    occurrenceTime: occ.time,
+    action: "snoozed",
+    snoozeMinutes,
+  });
+}
+
 /** Everything else changes care on the server directly, and needs a connection. */
 export function useCareActions() {
   const { apiFetch } = useApi();
@@ -508,22 +526,6 @@ export function useCareActions() {
           occurrenceDate: date,
           occurrenceTime: time,
           action: "skipped",
-        }),
-      });
-    },
-    [apiFetch],
-  );
-
-  const snoozeOccurrence = useCallback(
-    async (planId: string, date: string, time: string, snoozedUntil: string) => {
-      return apiFetch("/api/care/occurrences/action", {
-        method: "POST",
-        body: JSON.stringify({
-          planId,
-          occurrenceDate: date,
-          occurrenceTime: time,
-          action: "snoozed",
-          snoozedUntil,
         }),
       });
     },
@@ -641,7 +643,6 @@ export function useCareActions() {
   return {
     completeOccurrence,
     skipOccurrence,
-    snoozeOccurrence,
     rescheduleOccurrence,
     editOccurrence,
     deleteOccurrence,

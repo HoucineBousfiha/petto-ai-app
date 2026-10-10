@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
@@ -116,8 +117,8 @@ function Fact({
     >
       <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
       <Text
-        numberOfLines={1}
-        className={`mt-1.5 text-[16px] font-bold leading-[21px] ${
+        numberOfLines={2}
+        className={`mt-1.5 text-center text-[16px] font-bold leading-[21px] ${
           value ? "text-text-primary" : "text-text-muted"
         }`}
       >

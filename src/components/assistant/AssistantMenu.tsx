@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect } from "react";
-import { BackHandler, Pressable, Text, View } from "react-native";
+import { BackHandler, Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp } from "react-native-reanimated";
 import { useT } from "@/i18n";
 import type { AssistantUsage } from "@/server/assistant/types";

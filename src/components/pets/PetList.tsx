@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { PetAvatarImage } from "@/components/AppImage";
 import { ActionRow } from "@/components/sheet";

@@ -1,4 +1,5 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { Text } from "@/components/Text";
 import { AppImage } from "@/components/AppImage";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";

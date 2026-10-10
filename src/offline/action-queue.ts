@@ -8,11 +8,14 @@ import {
 } from "./queue";
 import { userKey, type KeyValueStorage } from "./user-storage";
 
-/** A tap to queue; the queue gives it its key. */
+/**
+ * A tap to queue; the queue gives it its key. `recordedAt` is now unless the tap
+ * happened earlier (a Snooze on a reminder while the app was closed).
+ */
 export type NewQueuedAction = Pick<
   QueuedAction,
-  "petId" | "planId" | "occurrenceDate" | "occurrenceTime" | "action"
->;
+  "petId" | "planId" | "occurrenceDate" | "occurrenceTime" | "action" | "snoozeMinutes"
+> & { recordedAt?: string };
 
 export type ActionQueueDeps = {
   storage: KeyValueStorage;
@@ -39,7 +42,7 @@ const defaultTimer = (run: () => void, ms: number) => {
 };
 
 /**
- * The owner's Done and Skip taps, saved on the device and sent in order, one
+ * The owner's Done, Skip and Snooze taps, saved on the device and sent in order, one
  * at a time, each with the key it got when tapped. A send cut short (app
  * killed, network gone) is sent again with the same key, which the server
  * applies once. No React here; `use-offline-queue` connects it to the app.
@@ -118,7 +121,7 @@ export class ActionQueue {
     const item: QueuedAction = {
       ...input,
       key: this.deps.newKey(),
-      recordedAt: new Date(this.now()).toISOString(),
+      recordedAt: input.recordedAt ?? new Date(this.now()).toISOString(),
       attempts: 0,
       serverErrors: 0,
       nextAttemptAt: 0,

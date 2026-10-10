@@ -8,7 +8,7 @@ import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { CareTypeTile } from "@/components/CareTypeTile";
 import { DatePickerSheet } from "@/components/DatePickerSheet";
 import { EditOccurrenceSheet } from "@/components/EditOccurrenceSheet";
-import { ActionRow, SheetHeader } from "@/components/sheet";
+import { ActionRow, ChoicePill, SheetHeader } from "@/components/sheet";
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { useMenu } from "@/components/MenuSheet";
 import { PetTypeAvatar } from "@/components/PetPhoto";
@@ -21,12 +21,13 @@ import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
-import { queueCareAction, useCareActions, useOccurrences } from "@/hooks/use-care";
+import { queueCareAction, queueSnooze, useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets, type Pet } from "@/hooks/use-pets";
-import type { CareType, ComputedOccurrence } from "@/server/care/types";
+import { snoozeChoices } from "@/server/care/snooze";
+import type { CareType, ClassifiedOccurrence, ComputedOccurrence } from "@/server/care/types";
 import { getPetImageUrl } from "@/utils/imagekit";
 import { formatPetDetails } from "@/utils/pet-details";
 import { Ionicons } from "@expo/vector-icons";
@@ -39,9 +40,9 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text, TIGHT_FONT_SCALE } from "@/components/Text";
 import {
   Gesture,
   GestureDetector,
@@ -166,6 +167,8 @@ export default function HomeScreen() {
   const t = useT();
   const [addPetSheetVisible, setAddPetSheetVisible] = useState(false);
   const [actionSheetOcc, setActionSheetOcc] = useState<ComputedOccurrence | null>(null);
+  // The activity whose snooze choices are open in the action sheet.
+  const [snoozeOpenFor, setSnoozeOpenFor] = useState<string | null>(null);
   // Kept after the edit sheet closes, so it slides away with its content.
   const [editOcc, setEditOcc] = useState<ComputedOccurrence | null>(null);
   const [editVisible, setEditVisible] = useState(false);
@@ -313,6 +316,11 @@ export default function HomeScreen() {
 
   const handleSkip = useCallback(async (occ: ComputedOccurrence) => {
     await queueCareAction(occ, "skipped");
+  }, []);
+
+  // Snooze goes through the same queue: the activity moves at once, offline too.
+  const handleSnooze = useCallback(async (occ: ComputedOccurrence, minutes: number) => {
+    await queueSnooze(occ, minutes);
   }, []);
 
   const handleDelete = useCallback(
@@ -755,6 +763,7 @@ export default function HomeScreen() {
                           }}
                         >
                           <Text
+                            maxFontSizeMultiplier={TIGHT_FONT_SCALE}
                             style={{
                               fontSize: isTodayCell ? 11 : 12,
                               fontWeight: isTodayCell ? "700" : "500",
@@ -768,6 +777,7 @@ export default function HomeScreen() {
                             {isTodayCell ? t.dates.today : weekday}
                           </Text>
                           <Text
+                            maxFontSizeMultiplier={TIGHT_FONT_SCALE}
                             style={{
                               fontSize: isTodayCell ? 12 : 15,
                               fontWeight: "700",
@@ -808,6 +818,7 @@ export default function HomeScreen() {
                         color={colors.clay}
                       />
                       <Text
+                        maxFontSizeMultiplier={TIGHT_FONT_SCALE}
                         style={{
                           fontSize: 11,
                           fontWeight: "700",
@@ -959,7 +970,7 @@ export default function HomeScreen() {
               {visibleOverdue.length > 0 && (
                 <Animated.View layout={LinearTransition.duration(250)} className="px-5 pt-2">
                   <View className="mb-3 flex-row items-center justify-between">
-                    <Text className="text-h3 font-semibold text-danger">
+                    <Text accessibilityRole="header" className="text-h3 font-semibold text-danger">
                       {t.home.overdue}
                     </Text>
                     <Text className="text-body text-text-secondary">
@@ -992,7 +1003,7 @@ export default function HomeScreen() {
                 {!isRange && (
                   <View className="mb-3">
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-h3 font-semibold text-text-primary">
+                      <Text accessibilityRole="header" className="text-h3 font-semibold text-text-primary">
                         {isToday ? t.dates.today : formatDayHeading(selectedDate, t)}
                       </Text>
                       <Text className="text-body text-text-secondary">
@@ -1039,7 +1050,7 @@ export default function HomeScreen() {
                     >
                       <View className="mb-3">
                         <View className="flex-row items-center justify-between">
-                          <Text className="text-h3 font-semibold text-text-primary">
+                          <Text accessibilityRole="header" className="text-h3 font-semibold text-text-primary">
                             {dayGroup.date === todayStr
                               ? t.dates.today
                               : formatDayHeading(dayGroup.date, t)}
@@ -1274,7 +1285,9 @@ export default function HomeScreen() {
             <SheetHeader
               title={actionSheetOcc.title}
               subtitle={[
-                formatDueTime(actionSheetOcc, todayStr, t),
+                actionSheetOcc.status === "snoozed"
+                  ? t.home.snoozedUntil(formatDueTime(actionSheetOcc, todayStr, t))
+                  : formatDueTime(actionSheetOcc, todayStr, t),
                 !actionSheetOcc.remindersEnabled
                   ? t.home.noReminder
                   : actionSheetOcc.remindBeforeMinutes && actionSheetOcc.status !== "snoozed"
@@ -1310,6 +1323,22 @@ export default function HomeScreen() {
                   const occ = actionSheetOcc;
                   setActionSheetOcc(null);
                   void handleSkip(occ);
+                }}
+              />
+              <SnoozeRow
+                key={occKey(actionSheetOcc)}
+                occurrence={actionSheetOcc}
+                open={snoozeOpenFor === occKey(actionSheetOcc)}
+                onToggle={() =>
+                  setSnoozeOpenFor((current) =>
+                    current === occKey(actionSheetOcc) ? null : occKey(actionSheetOcc),
+                  )
+                }
+                onPick={(minutes) => {
+                  const occ = actionSheetOcc;
+                  setActionSheetOcc(null);
+                  setSnoozeOpenFor(null);
+                  void handleSnooze(occ, minutes);
                 }}
               />
               <ActionRow
@@ -1474,12 +1503,67 @@ const SWIPE_ACTION_GAP = 8;
 // Three actions, with a gap before each, so the first sits clear of the card.
 const SWIPE_OPEN = 3 * (SWIPE_ACTION_WIDTH + SWIPE_ACTION_GAP);
 
+/**
+ * Snooze in an activity's sheet: "Remind me again a little later", then 15 min,
+ * 30 min, 1 hour or 3 hours. Only for an activity due within the hour or
+ * overdue, and only the choices that move it later (snooze.ts).
+ */
+function SnoozeRow({
+  occurrence,
+  open,
+  onToggle,
+  onPick,
+}: {
+  occurrence: ComputedOccurrence;
+  open: boolean;
+  onToggle: () => void;
+  onPick: (minutes: number) => void;
+}) {
+  const t = useT();
+  const { colors } = useTheme();
+  // When the sheet opened: the choices are worked out from then.
+  const [openedAt] = useState(() => Date.now());
+  const choices =
+    "dueAt" in occurrence ? snoozeChoices(occurrence as ClassifiedOccurrence, openedAt) : [];
+  if (choices.length === 0) return null;
+
+  return (
+    <>
+      <ActionRow
+        icon="alarm-snooze"
+        iconBg={colors.accentTint}
+        iconColor={colors.accentText}
+        title={t.home.snooze}
+        description={t.home.snoozeHint}
+        trailing="none"
+        selected={open}
+        onPress={onToggle}
+      />
+      {open && (
+        <View className="flex-row gap-2">
+          {choices.map((minutes) => (
+            <ChoicePill
+              key={minutes}
+              label={t.dates.leadTime(minutes)}
+              accessibilityLabel={t.home.snoozeFor(minutes)}
+              selected={false}
+              onPress={() => onPick(minutes)}
+            />
+          ))}
+        </View>
+      )}
+    </>
+  );
+}
+
 function toCardStatus(
   occurrence: ComputedOccurrence,
   variant: "overdue" | "today",
 ): CareActivityStatus {
-  // A moved occurrence whose new time has passed is overdue like any other.
-  if (occurrence.status === "rescheduled" && variant === "overdue") return "overdue";
+  // A moved or snoozed occurrence whose new time has passed is overdue like any other.
+  if ((occurrence.status === "rescheduled" || occurrence.status === "snoozed") && variant === "overdue") {
+    return "overdue";
+  }
   if (occurrence.status !== "pending") return occurrence.status;
   return variant === "overdue" ? "overdue" : "upcoming";
 }
@@ -1581,13 +1665,13 @@ function OccurrenceRow({
           <SwipeAction
             icon="checkmark"
             label={t.home.swipeDone}
-            className="bg-success"
+            className="bg-swipe-done"
             onPress={() => runAfterClosing(onComplete)}
           />
           <SwipeAction
             icon="close"
             label={t.home.swipeSkip}
-            className="bg-[#A8A29E]"
+            className="bg-swipe-skip"
             onPress={() => runAfterClosing(onSkip)}
           />
           <SwipeAction

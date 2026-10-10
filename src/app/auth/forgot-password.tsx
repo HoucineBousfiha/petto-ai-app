@@ -1,7 +1,8 @@
 import { useSignIn } from "@clerk/expo";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { AuthInput, FieldError } from "@/components/auth/AuthFields";
 import { AuthHeading, AuthScreen } from "@/components/auth/AuthScreen";
 import { EmailCodePanel } from "@/components/auth/EmailCodePanel";

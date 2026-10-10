@@ -10,9 +10,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { getPetImageUrl } from "@/utils/imagekit";
@@ -108,7 +108,7 @@ function AiLoadingScreen({ step, onCancel }: { step: string; onCancel: () => voi
             accessibilityLabel={t.addPet.aiIllustration}
             style={{ width: 390, height: 390, marginRight: 20 }}
           />
-          <Text
+          <Text accessibilityRole="header"
             className="mt-6 text-center font-semibold"
             style={{ fontSize: 30, lineHeight: 40, letterSpacing: 0.5, color: colors.inkWarm }}
           >

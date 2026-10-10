@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { Keyboard, ScrollView, TextInput, View, type ScrollViewProps } from "react-native";
+import { useCallback, useEffect, useRef, type Ref, type RefObject } from "react";
+import { Keyboard, ScrollView, View, type ScrollViewProps } from "react-native";
+import { TextInput } from "@/components/Text";
 
 // Room kept between the field being typed in and the bottom of the form.
 const FIELD_MARGIN = 16;
@@ -9,7 +10,12 @@ const FIELD_MARGIN = 16;
  * keep its buttons above it, which can hide the field being typed in; this
  * scrolls that field back into view.
  */
-export function FormScrollView({ onScroll, onLayout, ...props }: ScrollViewProps) {
+export function FormScrollView({
+  ref,
+  onScroll,
+  onLayout,
+  ...props
+}: ScrollViewProps & { ref?: Ref<ScrollView> }) {
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
   const offset = useRef(0);
@@ -43,7 +49,11 @@ export function FormScrollView({ onScroll, onLayout, ...props }: ScrollViewProps
 
   return (
     <ScrollView
-      ref={scrollRef}
+      ref={(node) => {
+        scrollRef.current = node;
+        if (typeof ref === "function") ref(node);
+        else if (ref) ref.current = node;
+      }}
       // Typed without the null every ref starts as.
       innerViewRef={contentRef as RefObject<View>}
       keyboardShouldPersistTaps="handled"

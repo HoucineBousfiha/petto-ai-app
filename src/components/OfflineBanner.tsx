@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useSyncExternalStore } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useT } from "@/i18n";
 import { careQueue } from "@/offline/care-queue";

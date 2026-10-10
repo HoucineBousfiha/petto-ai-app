@@ -1,6 +1,8 @@
 import { type ZodSchema } from "zod";
 import { authenticateRequest, AuthError, type AuthenticatedUser } from "./auth";
 import { DEFAULT_LANGUAGE, LANGUAGE_HEADER, toLanguage, type Language } from "./language";
+import { reportServerError } from "./report-error";
+import { afterResponse, sendTransaction, startTrace } from "./tracing";
 
 type ApiContext = {
   user: AuthenticatedUser;
@@ -26,10 +28,18 @@ export function errorResponse(
   return Response.json({ error: message, code }, { status });
 }
 
+/**
+ * Authenticates the request, then runs the route. Once the answer is sent, a 500
+ * goes to Sentry with its route, and a sample of requests go as transactions.
+ */
 export function withAuth(handler: ApiHandler) {
   return async (request: Request) => {
+    const trace = startTrace(request);
+    let userId: string | undefined;
+    let response: Response;
     try {
       const user = await authenticateRequest(request);
+      userId = user.clerkId;
       let body: unknown = null;
       if (request.method !== "GET" && request.method !== "HEAD") {
         try {
@@ -38,10 +48,20 @@ export function withAuth(handler: ApiHandler) {
           body = null;
         }
       }
-      return await handler({ user, body }, request);
+      response = await handler({ user, body }, request);
     } catch (err) {
-      return handleApiError(err);
+      response = handleApiError(err);
     }
+    const end = Date.now() / 1000;
+    const failed = unexpectedErrors.has(response);
+    const failure = unexpectedErrors.get(response);
+    afterResponse(async () => {
+      if (failed) {
+        await reportServerError(`api ${trace.name}`, failure, { route: trace.name, status: response.status, userId }, trace);
+      }
+      await sendTransaction(trace, response.status, end);
+    });
+    return response;
   };
 }
 
@@ -78,6 +98,9 @@ export class ApiError extends Error {
   }
 }
 
+/** The error behind each 500 handleApiError answered, for withAuth to report. */
+const unexpectedErrors = new WeakMap<Response, unknown>();
+
 export function handleApiError(err: unknown) {
   if (err instanceof ApiError) {
     return errorResponse(err.message, err.status, err.code);
@@ -90,12 +113,17 @@ export function handleApiError(err: unknown) {
   }
   if (err instanceof SyntaxError) {
     console.error("JSON parse error in API:", err.message);
-    return errorResponse("Failed to process AI response", 502, "ai_parse_error");
+    return unexpected(err, errorResponse("Failed to process AI response", 502, "ai_parse_error"));
   }
   if (err instanceof Error) {
     console.error(`[api] Unhandled error: ${err.message}`, err.stack);
   } else {
     console.error("[api] Unhandled error:", err);
   }
-  return errorResponse("Internal server error", 500);
+  return unexpected(err, errorResponse("Internal server error", 500));
+}
+
+function unexpected(err: unknown, response: Response): Response {
+  unexpectedErrors.set(response, err);
+  return response;
 }

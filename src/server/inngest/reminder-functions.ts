@@ -18,8 +18,10 @@ import {
 } from "../care/reminders";
 import { addDaysToDate, resolveTimeZone, utcToZonedParts } from "../care/timezone";
 import { toLanguage } from "../language";
+import { reportServerError } from "../report-error";
 import type { CarePlan } from "../care/types";
 import {
+  CARE_REMINDER_CATEGORY,
   CARE_REMINDER_CHANNEL_ID,
   type CareReminderPayload,
 } from "../notifications/care-reminder-payload";
@@ -397,6 +399,8 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     threadId: plan.petId,
     relevanceScore: relevance,
     mutableContent: true,
+    // The Snooze buttons, on the reminder at the activity's time only.
+    ...(kind === "due" ? { categoryId: CARE_REMINDER_CATEGORY } : {}),
     richContent: { image: picture },
   }));
 
@@ -428,6 +432,14 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
   if (accepted === 0) {
     const error = recorded.map((t) => `${t.error}: ${describePushError(t.error)}`).join("; ");
     console.error(`[inngest:reminders] Expo rejected ${reminder.reminderKey}: ${error}`);
+    // An uninstalled app (DeviceNotRegistered) is normal; anything else means a reminder didn't go out.
+    const codes = recorded.map((t) => t.error).filter((code) => code !== "DeviceNotRegistered");
+    if (codes.length > 0) {
+      await reportServerError("deliver-care-reminder", new Error(`Expo rejected the reminder: ${codes.join(", ")}`), {
+        reminderKey: reminder.reminderKey,
+        stage: "ticket",
+      });
+    }
     await removeFromNotificationHistory(notificationId);
     await updateDelivery(delivery.id, { status: "failed", tickets: recorded, error, ...copy });
     return { status: "failed", deliveryId: delivery.id, error };
@@ -477,6 +489,16 @@ async function recordReceipts(
     .map((t) => `${t.receiptError}: ${describePushError(t.receiptError)}`);
   for (const error of errors) {
     console.error(`[inngest:reminders] Push receipt error for ${reminderKey}: ${error}`);
+  }
+  const receiptCodes = updated
+    .filter((t) => t.receiptStatus === "error" && t.receiptError !== "DeviceNotRegistered")
+    .map((t) => t.receiptError);
+  if (receiptCodes.length > 0) {
+    // FCM or APNs refused it: the reminder didn't reach that phone.
+    await reportServerError("deliver-care-reminder", new Error(`Push receipt error: ${receiptCodes.join(", ")}`), {
+      reminderKey,
+      stage: "receipt",
+    });
   }
 
   // Failed only once no device's push can still have reached FCM/APNs.

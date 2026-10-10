@@ -1,6 +1,8 @@
 # PETTO Privacy Policy: evidence, gaps and draft
 
-> **Status: DRAFT for attorney review. Not final: shown on the website only under a "Draft" notice until reviewed.**
+> **Status: FINAL. Published on the website (`public/`) as the final version, with no "Draft" notice. These notes are working material and are never deployed.**
+>
+> **Update 2026-10-10:** the live pages now also cover snooze buttons on reminders (Sections 3 and 7) and the server-side Sentry reports: failed jobs and API errors with the owner's id, timing samples of API requests, and assistant replies traced with ids, model, tokens and timings but never text (`src/server/report-error.ts`, `tracing.ts`, `agent-tracing.ts`; `docs/observability.md`) (Sections 3 and 9).
 > Prepared 2026-10-06 from the code at commit `d57df09`, alongside [terms-of-service.md](terms-of-service.md). Part C is the policy text itself; Parts A, B and D are working notes for the owner and the reviewing attorney and are not to be published.
 
 > **Published as a draft** at `public/privacy/` (and `fr/`, `ar/`), with the site's URLs filled in and the legal-bases section numbered 5 (so later sections are one higher than in Part C). Change the text here and on all three pages together.

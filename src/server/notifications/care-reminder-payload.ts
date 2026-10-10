@@ -4,6 +4,27 @@
 /** Android notification channel reminders are posted to; the app creates it at startup. */
 export const CARE_REMINDER_CHANNEL_ID = "care-reminders";
 
+/**
+ * The category of a reminder at an activity's time: its Snooze buttons (the app
+ * registers them in its language). A heads-up has none. No ":" or "-" allowed.
+ */
+export const CARE_REMINDER_CATEGORY = "careReminder";
+
+/** A Snooze button's action id carries its minutes: "snooze15". */
+export const SNOOZE_ACTION_PREFIX = "snooze";
+
+export function snoozeActionId(minutes: number): string {
+  return `${SNOOZE_ACTION_PREFIX}${minutes}`;
+}
+
+/** The minutes of a Snooze button's action id, or null for any other action. */
+export function snoozeMinutesOf(actionIdentifier: string | null | undefined): number | null {
+  const match = actionIdentifier?.match(/^snooze(\d{1,4})$/);
+  if (!match) return null;
+  const minutes = Number(match[1]);
+  return minutes > 0 ? minutes : null;
+}
+
 /** The `data` object attached to every care reminder push. */
 export type CareReminderPayload = {
   type: "care-reminder";

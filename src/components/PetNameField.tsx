@@ -1,4 +1,5 @@
-import { Text, TextInput, View } from "react-native";
+import { View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 

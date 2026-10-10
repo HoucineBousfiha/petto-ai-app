@@ -4,12 +4,22 @@ import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import { db } from "../db";
 import { assistantMessages } from "../db/schema";
-import { generateAssistantReply, type HistoryMessage } from "../ai/assistant-reply";
+import { AssistantReplyError, generateAssistantReply, type HistoryMessage } from "../ai/assistant-reply";
+import { sendAgentRun, shouldTraceAgent, type TimedStep } from "../agent-tracing";
 import { buildAssistantContext } from "../assistant/context";
 import { DEFAULT_LANGUAGE, toLanguage } from "../language";
 
 // How much of the conversation the assistant rereads with each message.
 const HISTORY_MESSAGES = 30;
+
+const now = () => Date.now() / 1000;
+
+/** Runs a step's work and says how long it took, for the reply's agent trace. */
+async function timed<T>(name: string, work: () => Promise<T>): Promise<{ value: T; step: TimedStep }> {
+  const started = now();
+  const value = await work();
+  return { value, step: { name, started, ended: now() } };
+}
 
 const OUTCOMES = {
   added: "the owner added it to the pet's care",
@@ -80,53 +90,78 @@ export const assistantReplyJob = inngest.createFunction(
       language?: string;
     };
     const language = toLanguage(event.data.language) ?? DEFAULT_LANGUAGE;
+    // When the owner sent the message: the agent run starts there (Sentry, agent-tracing.ts).
+    const runStarted = (event.ts ?? Date.now()) / 1000;
 
-    const context = await step.run("read-pet-care", async () => {
-      const built = await buildAssistantContext(userId, petId, timeZone);
-      if (!built) throw new NonRetriableError("Pet not found");
-      return built;
-    });
+    const { value: context, step: readCare } = await step.run("read-pet-care", () =>
+      timed("read pet care", async () => {
+        const built = await buildAssistantContext(userId, petId, timeZone);
+        if (!built) throw new NonRetriableError("Pet not found");
+        return built;
+      }),
+    );
 
-    const history = await step.run("read-conversation", async () => {
-      const [reply] = await db
-        .select({ createdAt: assistantMessages.createdAt })
-        .from(assistantMessages)
-        .where(and(eq(assistantMessages.id, replyId), eq(assistantMessages.userId, userId)));
-      // The conversation was cleared while the reply was on its way.
-      if (!reply) throw new NonRetriableError("Reply no longer exists");
+    const { value: history, step: readConversation } = await step.run("read-conversation", () =>
+      timed("read conversation", async () => {
+        const [reply] = await db
+          .select({ createdAt: assistantMessages.createdAt })
+          .from(assistantMessages)
+          .where(and(eq(assistantMessages.id, replyId), eq(assistantMessages.userId, userId)));
+        // The conversation was cleared while the reply was on its way.
+        if (!reply) throw new NonRetriableError("Reply no longer exists");
 
-      const rows = await db
-        .select()
-        .from(assistantMessages)
-        .where(
-          and(
-            eq(assistantMessages.petId, petId),
-            eq(assistantMessages.userId, userId),
-            eq(assistantMessages.status, "completed"),
-            lte(assistantMessages.createdAt, reply.createdAt),
-          ),
-        )
-        .orderBy(desc(assistantMessages.createdAt))
-        .limit(HISTORY_MESSAGES);
+        const rows = await db
+          .select()
+          .from(assistantMessages)
+          .where(
+            and(
+              eq(assistantMessages.petId, petId),
+              eq(assistantMessages.userId, userId),
+              eq(assistantMessages.status, "completed"),
+              lte(assistantMessages.createdAt, reply.createdAt),
+            ),
+          )
+          .orderBy(desc(assistantMessages.createdAt))
+          .limit(HISTORY_MESSAGES);
 
-      return rows.reverse().map(
-        (row): HistoryMessage => ({
-          role: row.role === "assistant" ? "assistant" : "owner",
-          content: historyContent(row),
-          imageUrl: row.imageUrl,
-        }),
-      );
-    });
+        return rows.reverse().map(
+          (row): HistoryMessage => ({
+            role: row.role === "assistant" ? "assistant" : "owner",
+            content: historyContent(row),
+            imageUrl: row.imageUrl,
+          }),
+        );
+      }),
+    );
+    const run = { conversationId: petId, replyId, userId, language, started: runStarted, historyLength: history.length };
 
     if (!history.length || history[history.length - 1].role !== "owner") {
       throw new NonRetriableError("No owner message to answer");
     }
 
-    const answer = await step.run("write-reply", () =>
-      generateAssistantReply({ context: context.text, history, language, today: context.today }),
-    );
+    const answer = await step.run("write-reply", async () => {
+      const started = now();
+      try {
+        const reply = await generateAssistantReply({ context: context.text, history, language, today: context.today });
+        return { ...reply, step: { name: "write reply", started, ended: now() } };
+      } catch (err) {
+        // This attempt's trace, marked failed; Inngest retries, and report-failed-jobs tells Sentry if all fail.
+        if (shouldTraceAgent()) {
+          const ended = now();
+          await sendAgentRun({
+            ...run,
+            ended,
+            steps: [readCare, readConversation, { name: "write reply", started, ended }],
+            call: err instanceof AssistantReplyError ? err.call : undefined,
+            errorType: err instanceof AssistantReplyError ? err.kind : err instanceof Error ? err.name : "Error",
+          });
+        }
+        throw err;
+      }
+    });
 
     await step.run("save-reply", async () => {
+      const started = now();
       await db
         .update(assistantMessages)
         .set({
@@ -145,6 +180,21 @@ export const assistantReplyJob = inngest.createFunction(
           healthReport: answer.healthReport,
         })
         .where(eq(assistantMessages.id, replyId));
+
+      if (shouldTraceAgent()) {
+        const ended = now();
+        await sendAgentRun({
+          ...run,
+          ended,
+          steps: [readCare, readConversation, answer.step, { name: "save reply", started, ended }],
+          call: answer.call,
+          offered: {
+            activities: answer.activities.length,
+            healthEntries: answer.healthEntries.length,
+            healthReport: answer.healthReport,
+          },
+        });
+      }
     });
 
     console.log(

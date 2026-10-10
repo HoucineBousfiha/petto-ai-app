@@ -6,9 +6,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -178,6 +178,7 @@ export default function NotificationsScreen() {
         {/* Header */}
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
+            hitSlop={5}
             accessibilityRole="button"
             accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}
@@ -186,7 +187,7 @@ export default function NotificationsScreen() {
             <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
           </Pressable>
           <View className="items-center">
-            <Text className="text-h1 font-bold text-text-primary">{t.notifications.title}</Text>
+            <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">{t.notifications.title}</Text>
             {hasNotifications && (
               <Text className="text-caption text-text-secondary">
                 {unreadCount > 0 ? t.notifications.unreadCount(unreadCount) : t.notifications.allRead}

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { requireOptionalNativeModule } from "expo";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
+import { MAX_FONT_SCALE, Text } from "@/components/Text";
 import Animated, {
   Easing,
   FadeIn,
@@ -278,7 +279,7 @@ export function VoiceInputSheet({
             {status}
           </Text>
           {message && (
-            <Animated.Text entering={FadeIn.duration(200)} className="mt-1 px-4 text-center text-[12px] text-error">
+            <Animated.Text maxFontSizeMultiplier={MAX_FONT_SCALE} entering={FadeIn.duration(200)} className="mt-1 px-4 text-center text-[12px] text-error">
               {message}
             </Animated.Text>
           )}

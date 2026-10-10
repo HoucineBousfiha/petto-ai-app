@@ -6,43 +6,65 @@
 // statuses as tags. Never pass a document's contents, an owner's description
 // or anything the AI read: messages here must be our own wording.
 
-const DSN = process.env.SENTRY_DSN;
+import { alertGroup, errorFingerprint } from "./alert-group";
 
 type Tags = Record<string, string | number | boolean | null | undefined>;
 
-function storeEndpoint(dsn: string): { url: string; key: string } | null {
-  const match = dsn.match(/^https:\/\/([^@]+)@([^/]+)\/(\d+)$/);
+/** Links an error to the request it happened in (see tracing.ts). */
+export type TraceLink = { traceId: string; spanId: string };
+
+/** Where events for SENTRY_DSN go; null when it's unset (local dev) or malformed. */
+export function sentryTarget(): { base: string; key: string; auth: string } | null {
+  const match = process.env.SENTRY_DSN?.match(/^https:\/\/([^@]+)@([^/]+)\/(\d+)$/);
   if (!match) return null;
   const [, key, host, project] = match;
-  return { url: `https://${host}/api/${project}/store/`, key };
+  return {
+    base: `https://${host}/api/${project}`,
+    key,
+    auth: `Sentry sentry_version=7, sentry_key=${key}, sentry_client=petto-server/1.0`,
+  };
 }
 
-/** Never throws, and never holds up the caller for long. */
-export async function reportServerError(where: string, error: unknown, tags: Tags = {}): Promise<void> {
+export function sentryEnvironment(): string {
+  return process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV ?? "development";
+}
+
+/**
+ * Never throws, and never holds up the caller for long. Every report carries an
+ * `alert` tag (reminders, ai, api, other) that Sentry's alert rules filter on.
+ */
+export async function reportServerError(
+  where: string,
+  error: unknown,
+  tags: Tags = {},
+  trace?: TraceLink,
+): Promise<void> {
   const name = error instanceof Error ? error.name : "Error";
   const message = error instanceof Error ? error.message : String(error);
   console.error(`[${where}] ${name}: ${message}`, tags);
 
-  const endpoint = DSN ? storeEndpoint(DSN) : null;
-  if (!endpoint) return;
+  const target = sentryTarget();
+  if (!target) return;
   try {
-    await fetch(endpoint.url, {
+    await fetch(`${target.base}/store/`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${endpoint.key}, sentry_client=petto-server/1.0`,
-      },
+      headers: { "Content-Type": "application/json", "X-Sentry-Auth": target.auth },
       body: JSON.stringify({
         platform: "node",
         level: "error",
         logger: where,
-        environment: process.env.NODE_ENV ?? "development",
+        environment: sentryEnvironment(),
         exception: { values: [{ type: name, value: message.slice(0, 500) }] },
+        // One issue per kind of failure, not one per id in its message.
+        fingerprint: errorFingerprint(where, name, message),
         tags: Object.fromEntries(
-          Object.entries({ where, ...tags })
+          Object.entries({ alert: alertGroup(where), where, ...tags })
             .filter(([, v]) => v != null)
             .map(([k, v]) => [k, String(v).slice(0, 200)]),
         ),
+        ...(trace
+          ? { contexts: { trace: { trace_id: trace.traceId, span_id: trace.spanId, op: "http.server" } } }
+          : {}),
       }),
       signal: AbortSignal.timeout(3_000),
     });

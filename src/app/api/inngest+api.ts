@@ -13,6 +13,7 @@ import {
   onPetsBulkDeleted,
   processImageUpload,
   processImageDelete,
+  purgeIdempotencyKeys,
 } from "@/server/inngest/functions";
 import {
   generateRoutineUnified,
@@ -39,6 +40,7 @@ import {
   buildHealthReport,
   purgeHealthReports,
 } from "@/server/inngest/health-functions";
+import { reportFailedJobs } from "@/server/inngest/monitoring-functions";
 
 const handler = serve({
   client: inngest,
@@ -46,6 +48,7 @@ const handler = serve({
     syncUser,
     updateUser,
     deleteUser,
+    purgeIdempotencyKeys,
     parsePetDescriptionJob,
     describePetPhotoJob,
     polishVoiceDescriptionJob,
@@ -74,6 +77,7 @@ const handler = serve({
     remindHealthEntry,
     buildHealthReport,
     purgeHealthReports,
+    reportFailedJobs,
   ],
 });
 

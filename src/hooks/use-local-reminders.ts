@@ -8,7 +8,10 @@ import { useApi } from "./use-api";
 import type { Pet } from "./use-pets";
 import { getLanguage, subscribeToLanguage } from "@/i18n";
 import { queryClient, queryKeys } from "@/offline/query-client";
-import { CARE_REMINDER_CHANNEL_ID } from "@/server/notifications/care-reminder-payload";
+import {
+  CARE_REMINDER_CATEGORY,
+  CARE_REMINDER_CHANNEL_ID,
+} from "@/server/notifications/care-reminder-payload";
 import {
   LOCAL_REMINDER_PREFIX,
   planLocalReminders,
@@ -47,11 +50,17 @@ function scheduledFireAt(request: Notifications.NotificationRequest): number | n
   return typeof fireAt === "number" ? fireAt : null;
 }
 
+/** The reminder at an activity's time has the Snooze buttons; a heads-up doesn't. */
+function categoryOf(reminder: LocalReminder): string | null {
+  return reminder.data.kind === "due" ? CARE_REMINDER_CATEGORY : null;
+}
+
 function isSame(request: Notifications.NotificationRequest, reminder: LocalReminder): boolean {
   return (
     scheduledFireAt(request) === reminder.fireAt &&
     request.content.title === reminder.title &&
-    request.content.body === reminder.body
+    request.content.body === reminder.body &&
+    (request.content.categoryIdentifier || null) === categoryOf(reminder)
   );
 }
 
@@ -145,6 +154,7 @@ async function syncOnce(apiFetch: ApiFetch, userId: string) {
     if (kept.has(reminder.id)) continue;
     // Signed out (or switched account) meanwhile: schedule nothing more for this one.
     if (activeUserId !== userId) return;
+    const category = categoryOf(reminder);
     await Notifications.scheduleNotificationAsync({
       identifier: reminder.id,
       content: {
@@ -152,6 +162,7 @@ async function syncOnce(apiFetch: ApiFetch, userId: string) {
         body: reminder.body,
         data: { ...reminder.data, fireAt: reminder.fireAt },
         sound: "default",
+        ...(category ? { categoryIdentifier: category } : {}),
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,

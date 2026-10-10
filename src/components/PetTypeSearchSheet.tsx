@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { BottomSheet } from "./BottomSheet";
 import { PetTypeAvatar } from "./PetPhoto";
 import { useT, type Messages } from "@/i18n";

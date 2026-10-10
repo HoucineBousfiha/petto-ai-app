@@ -2,7 +2,8 @@ import { useT, type Messages } from "@/i18n";
 import { hexToRgb, useTheme, type ThemeColors } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,

@@ -15,6 +15,7 @@ import { normalizePetInfo, synthesizeDescription, hasRoutineAnswers } from "../c
 import type { RoutinePreferences, PlanSource } from "../care/normalize";
 import { resolveTimeZone, utcToZonedParts, zonedTimeToUtc } from "../care/timezone";
 import { findMissedOccurrences, slotKey, sweepWindow } from "../care/missed";
+import { scheduledInstant } from "../care/snooze";
 import { defaultRemindBefore } from "../care/remind-before";
 import type { CarePlan, CareType } from "../care/types";
 import { DEFAULT_LANGUAGE, toLanguage } from "../language";
@@ -463,7 +464,8 @@ async function markMissed(now: Date): Promise<{ marked: number }> {
         status: "missed",
         occurrenceDate: occ.date,
         occurrenceTime: occ.time,
-        scheduledAt: occ.dueAt,
+        // A snoozed one at the time it was first due, not its snooze time.
+        scheduledAt: scheduledInstant(occ),
         recordedAt: now,
         extraDetails: occ.extraDetails,
       })),

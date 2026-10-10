@@ -326,6 +326,12 @@ export const en = {
     skipHint: "Skip it this time",
     edit: "Edit",
     editHint: "Change the time or reminder, or delete it",
+    snooze: "Snooze",
+    snoozeHint: "Remind me again a little later",
+    /** A snooze choice, on Home and on a reminder's button: "Snooze 15 min", "Snooze 1 hour". */
+    snoozeFor: (minutes: number) => `Snooze ${leadTime(minutes)}`,
+    /** The sheet's subtitle for a snoozed activity; `time` is already formatted. */
+    snoozedUntil: (time: string) => `Snoozed until ${time}`,
     swipeDone: "Done",
     swipeSkip: "Skip",
     swipeEdit: "Edit",
@@ -352,7 +358,7 @@ export const en = {
       `No completed, skipped or missed activities from ${from} to ${to}.`,
     showAll: "Show all history",
     noHistory: "No history yet",
-    noHistoryBody: "Completed, skipped and missed care\nactivities will appear here.",
+    noHistoryBody: "Completed, skipped and missed care activities will appear here.",
     /** A missed activity's sheet: changing it to done or skipped after the fact. */
     missedOn: (day: string, time: string) => `Missed · ${day}, ${time}`,
     missedHint: "Shows options to mark it done or skipped",
@@ -864,6 +870,7 @@ export const en = {
     medicationName: "Medication name",
     medicationPlaceholder: "e.g. Heartworm pill",
     medicationTime: "Medication time",
+    medicationTimeLabel: (time: string) => `Medication time: ${time}`,
     grooming: "Grooming",
     groomingFrequency: "Grooming frequency",
     vetVisit: "Vet Visit",

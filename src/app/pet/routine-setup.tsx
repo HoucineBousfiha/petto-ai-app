@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CareTypeTile } from "@/components/CareTypeTile";
 import { ScreenBackground } from "@/components/ScreenBackground";
@@ -109,7 +109,7 @@ export default function RoutineSetupScreen() {
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
         <SafeAreaView className="flex-1 items-center justify-center px-8" edges={["top", "bottom"]}>
           <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
-          <Text className="mt-4 text-h2 font-semibold text-text-primary">
+          <Text accessibilityRole="header" className="mt-4 text-h2 font-semibold text-text-primary">
             {t.common.somethingWentWrong}
           </Text>
           <Text className="mt-2 text-center text-body text-text-secondary">
@@ -140,7 +140,7 @@ export default function RoutineSetupScreen() {
         >
           {/* Header */}
           <View className="px-5 pb-2 pt-6">
-            <Text className="text-h1 font-bold text-text-primary">
+            <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
               {t.routineSetup.title(petName)}
             </Text>
             <Text className="mt-2 text-body text-text-secondary">

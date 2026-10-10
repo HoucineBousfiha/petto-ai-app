@@ -7,9 +7,9 @@ import {
   Alert,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AssistantUsageCard } from "@/components/assistant/AssistantUsageCard";
 import { ChangePasswordSheet } from "@/components/auth/ChangePasswordSheet";
@@ -87,6 +87,7 @@ export default function ProfileScreen() {
         {/* Header */}
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
+            hitSlop={5}
             accessibilityRole="button"
             accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}

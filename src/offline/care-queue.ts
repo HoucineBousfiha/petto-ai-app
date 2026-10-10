@@ -4,7 +4,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { IDEMPOTENCY_HEADER } from "@/server/idempotency-core";
 import { ActionQueue } from "./action-queue";
-import { applyPending, pendingStatuses, type QueuedAction, type SendOutcome } from "./queue";
+import { applyPending, pendingTaps, type QueuedAction, type SendOutcome } from "./queue";
 import { queryClient } from "./query-client";
 
 /** `apiFetch` from `useApi`, the one place that adds the token and the language. */
@@ -35,6 +35,7 @@ async function send(item: QueuedAction, options: { freshToken: boolean }): Promi
           occurrenceTime: item.occurrenceTime,
           action: item.action,
           recordedAt: item.recordedAt,
+          ...(item.action === "snoozed" ? { snoozeMinutes: item.snoozeMinutes } : {}),
         }),
       },
       { freshToken: options.freshToken },
@@ -64,13 +65,13 @@ type OccurrenceLike = { planId: string; date: string; time: string; status: stri
 
 /** A pet's activities with its queued taps applied. */
 export function withPendingTaps<G extends OccurrenceGroups<any>>(groups: G, petId: string): G {
-  const statuses = pendingStatuses(careQueue.getState().items, petId);
-  if (statuses.size === 0) return groups;
+  const taps = pendingTaps(careQueue.getState().items, petId);
+  if (taps.size === 0) return groups;
   return {
     ...groups,
-    overdue: applyPending(groups.overdue, statuses),
-    today: applyPending(groups.today, statuses),
-    upcoming: applyPending(groups.upcoming, statuses),
+    overdue: applyPending(groups.overdue, taps),
+    today: applyPending(groups.today, taps),
+    upcoming: applyPending(groups.upcoming, taps),
   };
 }
 

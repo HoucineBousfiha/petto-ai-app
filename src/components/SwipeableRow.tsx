@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback } from "react";
-import { Pressable, Text, View, type ViewStyle } from "react-native";
+import { Pressable, View, type ViewStyle } from "react-native";
+import { Text } from "@/components/Text";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { READING_DIRECTION } from "@/i18n/direction";
 import { useTheme } from "@/theme";

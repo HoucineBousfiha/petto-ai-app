@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { withDeadlines } from "@/server/care/missed";
+import { computeOccurrences } from "@/server/care/occurrences";
+import type { CarePlan } from "@/server/care/types";
 import {
   applyPending,
   decide,
   enqueue,
   MAX_SERVER_ATTEMPTS,
   parseQueue,
-  pendingStatuses,
+  pendingTaps,
   retryDelayMs,
   slotKey,
   type QueuedAction,
@@ -78,15 +81,15 @@ describe("enqueue", () => {
   });
 });
 
-describe("pendingStatuses and applyPending", () => {
+describe("pendingTaps and applyPending", () => {
   it("shows the final state of each queued occurrence, for one pet", () => {
     const queue = [
       tap({ key: "a" }),
       tap({ key: "b", petId: "pet-2", planId: "plan-9" }),
     ];
-    const statuses = pendingStatuses(queue, "pet-1");
-    assert.equal(statuses.size, 1);
-    assert.equal(statuses.get(slotKey(queue[0])), "completed");
+    const taps = pendingTaps(queue, "pet-1");
+    assert.equal(taps.size, 1);
+    assert.equal(taps.get(slotKey(queue[0]))?.action, "completed");
   });
 
   it("marks queued occurrences without touching the rest", () => {
@@ -94,9 +97,60 @@ describe("pendingStatuses and applyPending", () => {
       { planId: "plan-1", date: "2026-10-10", time: "09:00", status: "pending" },
       { planId: "plan-1", date: "2026-10-10", time: "18:00", status: "pending" },
     ];
-    const shown = applyPending(occurrences, pendingStatuses([tap({ action: "skipped" })]));
+    const shown = applyPending(occurrences, pendingTaps([tap({ action: "skipped" })]));
     assert.equal(shown[0].status, "skipped");
     assert.equal(shown[1], occurrences[1]);
+  });
+});
+
+describe("snoozes in the queue", () => {
+  const snooze = (key: string, minutes: number, recordedAt: string) =>
+    tap({ key, action: "snoozed", snoozeMinutes: minutes, recordedAt });
+
+  it("replaces a waiting snooze with a later one, which counts from its own tap", () => {
+    const first = snooze("a", 15, "2026-10-10T07:05:00.000Z");
+    const second = snooze("b", 60, "2026-10-10T07:21:00.000Z");
+    assert.deepEqual(enqueue([first], second), [second]);
+  });
+
+  it("collapses snooze-then-Done to the Done", () => {
+    const queue = enqueue([snooze("a", 15, "2026-10-10T07:05:00.000Z")], tap({ key: "b" }));
+    assert.deepEqual(queue.map((i) => i.action), ["completed"]);
+  });
+
+  const plan: CarePlan = {
+    id: "plan-1",
+    petId: "pet-1",
+    userId: "user-1",
+    type: "medication",
+    title: "Heart pill",
+    description: null,
+    timesOfDay: ["09:00"],
+    timezone: "Europe/Paris",
+    repeatRule: { type: "daily" },
+    startDate: "2026-10-01",
+    extraDetails: null,
+    remindBeforeMinutes: null,
+    remindersEnabled: true,
+    source: "user",
+    isActive: true,
+    createdAt: new Date("2026-10-01T00:00:00Z"),
+    updatedAt: new Date("2026-10-01T00:00:00Z"),
+  };
+  const cached = () => [withDeadlines(computeOccurrences([plan], "2026-10-10", "2026-10-10", [])[0])];
+
+  it("moves the cached activity to its snooze time at once, offline too", () => {
+    const [shown] = applyPending(cached(), pendingTaps([snooze("a", 15, "2026-10-10T07:05:20.000Z")]));
+    assert.equal(shown.status, "snoozed");
+    assert.equal(shown.dueTime, "09:20");
+    assert.equal(shown.dueAt, "2026-10-10T07:20:00.000Z");
+  });
+
+  it("doesn't snooze what the server since marked done", () => {
+    const done = cached().map((o) => ({ ...o, status: "completed" as const }));
+    const [shown] = applyPending(done, pendingTaps([snooze("a", 15, "2026-10-10T07:05:00.000Z")]));
+    assert.equal(shown.status, "completed");
+    assert.equal(shown.dueTime, "09:00");
   });
 });
 
@@ -152,5 +206,11 @@ describe("parseQueue", () => {
     assert.deepEqual(parseQueue("{not json"), []);
     assert.deepEqual(parseQueue(JSON.stringify({ items: [] })), []);
     assert.deepEqual(parseQueue(JSON.stringify([{ key: "x", action: "deleted" }])), []);
+  });
+
+  it("keeps a snooze with its minutes, and drops one without", () => {
+    const kept = tap({ action: "snoozed", snoozeMinutes: 15 });
+    const broken = tap({ key: "b", action: "snoozed" });
+    assert.deepEqual(parseQueue(JSON.stringify([kept, broken])), [kept]);
   });
 });

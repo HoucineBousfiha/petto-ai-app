@@ -1,4 +1,4 @@
-import { computeOccurrences } from "./occurrences";
+import { computeOccurrences, isMovedStatus } from "./occurrences";
 import {
   addDaysToDate,
   resolveTimeZone,
@@ -64,6 +64,10 @@ export function effectiveDue(occ: OccurrenceState): { date: string; time: string
         time: occ.rescheduledTime ?? occ.time,
       };
     case "snoozed":
+      // A snooze moves the occurrence (snooze.ts); older ones stored only a clock time.
+      if (occ.rescheduledDate && occ.rescheduledTime) {
+        return { date: occ.rescheduledDate, time: occ.rescheduledTime };
+      }
       if (!occ.snoozedUntil) return { date: occ.date, time: occ.time };
       // A snooze time earlier than the slot itself ran past midnight.
       return {
@@ -151,11 +155,11 @@ export function planReminders(
 
     const occurrences = computeOccurrences([plan], firstDate, lastDate, planOverrides);
 
-    // A reschedule can move an occurrence from outside the window into it.
+    // A reschedule or snooze can move an occurrence from outside the window into it.
     for (const override of planOverrides) {
       const slotInWindow =
         override.occurrenceDate >= firstDate && override.occurrenceDate <= lastDate;
-      if (override.status !== "rescheduled" || slotInWindow) continue;
+      if (!isMovedStatus(override.status) || slotInWindow) continue;
       const original = computeOccurrences(
         [plan],
         override.occurrenceDate,

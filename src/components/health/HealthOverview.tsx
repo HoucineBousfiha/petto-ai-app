@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { entryTitle, formatDay, KIND_ICONS } from "@/components/health/format";
@@ -259,6 +260,7 @@ export function QuickAddChips({ onAdd }: { onAdd: (kind?: HealthKind) => void })
       >
         {QUICK_KINDS.map((kind) => (
           <Pressable
+            hitSlop={3}
             key={kind}
             accessibilityRole="button"
             accessibilityLabel={copy.addTo(t.healthRecords.kinds[kind])}
@@ -272,6 +274,7 @@ export function QuickAddChips({ onAdd }: { onAdd: (kind?: HealthKind) => void })
           </Pressable>
         ))}
         <Pressable
+          hitSlop={3}
           accessibilityRole="button"
           accessibilityLabel={copy.more}
           onPress={() => onAdd()}

@@ -5,9 +5,9 @@ import {
   Alert,
   FlatList,
   Pressable,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BottomSheet } from "@/components/BottomSheet";

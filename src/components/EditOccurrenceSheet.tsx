@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { BottomSheet } from "./BottomSheet";
 import { CareTypeTile } from "./CareTypeTile";

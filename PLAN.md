@@ -5,7 +5,7 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`).
+> Last brought in line with the code: **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`. Later the same day: accessibility pass, idempotency-key cleanup, Sentry alerts and API tracing, local webhook notes, the assistant in Sentry's Agents view, snooze).
 
 ## Progress
 
@@ -19,9 +19,9 @@
 | 5 | Inngest jobs | 🟢 Mostly complete |
 | 6 | Client screens & Home | 🟢 Mostly complete (offline built; device test owed) |
 | 7 | Push notifications | 🟡 Android verified; iOS blocked on Apple account |
-| 8 | AI (pet intake, routine, assistant) | 🟢 Built; guardrail tests owed |
+| 8 | AI (pet intake, routine, assistant) | 🟢 Built; assistant monitored in Sentry Agents; guardrail tests owed |
 | 9 | Photos & app images (ImageKit) | ✅ Complete |
-| 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages done; a11y pass owed |
+| 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages + a11y code pass done; screen-reader walk owed |
 | 11 | Production deployment | ⬜ Not started |
 | 12 | Health records, vet documents & PDF export | 🟢 Built; device-verified (intake, PDF, assistant health cards); iOS walk-through and dev rebuild owed |
 
@@ -52,7 +52,7 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] Sign-in: Apple, Google, and email + password (with email code verification and password reset)
 - [x] Add a pet by plain-language description (typed or spoken), by photo, or by a short form
 - [x] AI-written pet summary + AI-proposed starter care routine (user confirms)
-- [x] Recurring and one-time care activities; complete / skip / edit one occurrence / delete
+- [x] Recurring and one-time care activities; complete / skip / snooze / edit one occurrence / delete
 - [x] Appointments as a care type, with an optional "remind me before" heads-up
 - [x] Home: selected pet's day (overdue / today / upcoming) with a pet switcher
 - [x] Care history, filterable by date range
@@ -64,7 +64,8 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] English, French and Arabic (right to left)
 - [x] Settings, Profile, Pets, Privacy Center, About; report an issue; rate the app
 - [x] Offline reads and a queued, idempotent offline completion (device walk-through owed: Phase 6 Verify)
-- [ ] Accessibility pass (dynamic type, labels, targets) on both platforms
+- [x] Accessibility pass (dynamic type, labels, targets, contrast) on both platforms (screen-reader
+      walk on devices owed: Phase 10 Verify)
 - [x] Vet documents in the first Add a pet flow (both tabs), read by AI into a reviewed health
       record and reminder proposals; a Health Records screen (Phase 12). **Deliberate scope
       change, owner, 2026-10-08:** health-record uploads were out of scope until then.
@@ -126,7 +127,9 @@ bundle. Client-side: Clerk publishable key and API base URL only.
 TypeScript ~6.0.3 · npm · NativeWind 4 · Clerk (`@clerk/expo`) · Neon + Drizzle · Inngest 4 ·
 Sentry · ImageKit · Claude (Sonnet 5.5 for every job, see below) · CodeRabbit on PRs ·
 `expo-document-picker` + `expo-image-manipulator` (vet documents) · `expo-print` + `expo-sharing`
-(health record PDF) — all four need a development build
+(health record PDF) — all four need a development build · `expo-task-manager` (Snooze on a
+reminder with the app closed, Android; development build) · `expo-server` (`deferTask`: server
+reports to Sentry after the response; pure JS)
 
 ### AI models — Sonnet 5.5 for every job
 
@@ -266,8 +269,26 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
     last changed, after the pet was archived, or more than 3 days ago (`MISSED_LOOKBACK_DAYS`).
     A moved occurrence counts at its new date and time.
   - (Before this, an untouched activity left Home at midnight and left no trace at all.)
-- **Snooze** exists in the API and `use-care` hook but isn't offered in the UI.
-- **Offline:** Done and Skip on Home work offline. Each tap is queued on the device with its own
+- **Snooze** (built 2026-10-10; rules in `src/server/care/snooze.ts`): "not now, remind me again
+  in 15 minutes".
+  - **Where:** two buttons on the reminder at an activity's time ("Snooze 15 min", "Snooze 1
+    hour"; not on a heads-up), and **Snooze** in Home's activity sheet (15 min, 30 min, 1 hour,
+    3 hours) for an activity overdue or due within the hour, offering only choices that move it
+    later.
+  - **What it does:** moves that occurrence to the minute of the tap plus the snooze, on its
+    plan's clock (status `snoozed`, the time in `rescheduledDate` / `rescheduledTime`). Home,
+    server reminders, phone reminders and the missed rules follow it like a moved activity: it
+    leaves Overdue until its new time, rings then (new reminder key, no heads-up), and is missed
+    by its new day's rules. Its edited reminder settings stay. It can be snoozed again.
+  - **History:** a snoozed activity done, skipped or missed shows at the time it was first due;
+    the snooze itself isn't an entry.
+  - **A button tap** rings again by itself: the phone schedules the snoozed reminder at once (no
+    network needed) and queues the snooze; with the app closed on Android, a background task
+    does it (`expo-task-manager`). See `src/notifications/reminder-actions.ts` and
+    `docs/push-notifications.md`.
+  - **The server** refuses a snooze on anything done, skipped, deleted or in History (409) and
+    one that wouldn't move it later (422 `snooze_too_early`).
+- **Offline:** Done, Skip and Snooze on Home (and Snooze on a reminder) work offline. Each tap is queued on the device with its own
   idempotency key and the time it was tapped, and sent once when the connection returns; History
   shows it at the time tapped (`recorded_at`), and a late one replaces a `missed` row like any
   other. Everything else (edit/delete one occurrence, plans, pets, chat, documents, health
@@ -290,7 +311,7 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | `mark-missed-care` | cron `5,35 * * * *` | Writes a `missed` `care_logs` row for each occurrence past its deadline (see Activity semantics); one row per occurrence (unique index), so reruns write nothing; no push |
 | `plan-care-reminders` | care events, `care/reminders.sync`, cron `*/30 * * * *` | Finds every reminder (and heads-up) due in the next 2 h, in the plan's time zone; emits one `care/reminder.scheduled` each |
 | `deliver-care-reminder` | `care/reminder.scheduled` (cancelled on plan delete) | Sleeps until due, re-checks Neon, claims the delivery, writes the in-app notification, sends via Expo Push to every phone that hasn't scheduled it on itself (`coveredLocally`; status `local` when none needed a push), checks receipts |
-| `assistant-reply` | `assistant/message.sent` | Builds the pet's context, calls Sonnet 5.5, writes the reply + offered activities |
+| `assistant-reply` | `assistant/message.sent` | Builds the pet's context, calls Sonnet 5.5, writes the reply + offered activities; sends the reply's agent trace to Sentry (`agent-tracing.ts`, metadata only) |
 | `pet-intake` | `pet/intake.submitted` | Shared Add a pet job for both tabs (and documents added to an existing pet, merged against its saved profile): invokes `read-pet-documents`, reads the description (Sonnet 5.5) or takes the form answers, merges (pure code), invokes `propose-document-reminders`, saves the proposal; status polled by the review |
 | `read-pet-documents` | `pet/documents.uploaded` (also invoked) | Sonnet 5.5 reads each document in its own step; one failure doesn't stop the rest |
 | `propose-document-reminders` | `pet/reminders.propose` (also invoked) | Reminder proposals from the extracted dates (pure code) |
@@ -301,6 +322,8 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | `remind-health-entry` | `health/entry.saved` (one at a time per entry) | Keeps an entry's reminders in line with its dates (upcoming vaccination / visit / surgery, next dose, follow-up, medicine course): adds missing ones, removes future ones whose date changed; past ones stay |
 | `build-health-report` | `health/report.requested` | Writes the pet's health record as printable HTML in the owner's language into `health_reports` |
 | `purge-health-reports` | cron `0 * * * *` | Deletes health reports older than a day (each is a copy of the record) |
+| `purge-idempotency-keys` | cron `0 4 * * *` | Deletes stored idempotency answers older than 30 days (`IDEMPOTENCY_KEEP_DAYS`); a key replayed after that re-applies the action, which lands on the same single `care_logs` row |
+| `report-failed-jobs` | `inngest/function.failed` | Reports every job that failed for good to Sentry, tagged `alert: reminders / ai / other` (`src/server/alert-group.ts`) with the ids its event carried |
 
 No job may double-send a reminder; the unique `reminder_key` plus Inngest idempotency guarantee it.
 
@@ -366,6 +389,11 @@ can attach photos. The model returns JSON `{ reply, careActivities[], healthEntr
 **Nothing is written to care plans or the health record without a tap.** Replies are written in
 the app's language.
 
+**Monitoring.** Each reply shows in Sentry's Explore → Agents as an `invoke_agent PETTO Assistant`
+run (its steps and its `chat claude-sonnet-5-5` call: models, effort, tokens with cache, stop
+reason, cost, errors, offered cards), grouped by pet. Metadata only (owner's decision,
+2026-10-10): no messages, context, prompts or replies, so transcripts read "<not reported>".
+
 **Health record PDF.** From the Health Records screen's export button or the assistant's card
 (`use-health-report`): `POST /api/pets/[id]/health-reports` → `build-health-report` writes HTML
 (`src/server/health/report.ts`, pure: A4, PETTO colours, the owner's language, owner/document text
@@ -408,10 +436,12 @@ not an error.
     skeleton, then refreshes in the background. Cached days are regrouped for the time that has
     passed (`groupForHome`). `use-pets` / `use-care`'s `useOccurrences` return what they did.
   - **Queue:** `ActionQueue` (`action-queue.ts`) with its rules as pure functions (`queue.ts`):
-    one item per Done/Skip tap, saved before it's sent, sent in order one at a time with a
-    device-made key in the `Idempotency-Key` header and the tapped time (`recordedAt`).
-    Complete-then-skip of one waiting occurrence collapses to the last tap; the same action
-    twice keeps the first. No answer / 5xx / 408 / 429 / 503 `user_provisioning` retry with
+    one item per Done/Skip/Snooze tap, saved before it's sent, sent in order one at a time with a
+    device-made key in the `Idempotency-Key` header and the tapped time (`recordedAt`; a snooze
+    counts from it, so it lands on the same minute however late it syncs). Complete-then-skip of
+    one waiting occurrence collapses to the last tap; the same Done or Skip twice keeps the first,
+    a second snooze replaces the first. A queued snooze moves the cached activity at once
+    (`applyPending`). No answer / 5xx / 408 / 429 / 503 `user_provisioning` retry with
     backoff (2 s → 5 min); 401 retries once with a fresh Clerk token; any other 4xx (deleted
     occurrence, changed plan, key conflict) drops the item, refreshes the day and logs ids only to
     Sentry. Queued taps are applied into the cached day, so Home shows them at once and after a
@@ -434,18 +464,39 @@ not an error.
   - **Reminders** ring offline too: the phone schedules the next 48 h of them on itself (see
     "Reminders on the phone" under Inngest jobs).
 - **Observability (Sentry):** RN SDK initialised in `src/app/_layout.tsx`, signed-in user
-  attached (`SentryUser`), in-app "Report an issue" sheet. Still owed: source maps via EAS,
-  tracing on API routes, alerts on reminder/AI failures.
+  attached (`SentryUser`), in-app "Report an issue" sheet. Server (`docs/observability.md`):
+  every job that fails for good (`report-failed-jobs`), push tickets and receipts FCM/APNs
+  refused, API 500s with their route, and the Clerk webhook's failures, each tagged
+  `alert: reminders / ai / api / other` for Sentry's alert rules; a sample of API requests sent as
+  transactions after the response (`src/server/tracing.ts`, continuing the app's `sentry-trace`);
+  each assistant reply as an agent run in Explore → Agents (`src/server/agent-tracing.ts`,
+  metadata only). Done 2026-10-10: `SENTRY_DSN` set locally, alert rules for reminders / AI /
+  API created (production), a test failure and a real assistant reply both seen in Sentry.
+  Still owed (Phase 11): the production server env, source maps via EAS, and the Slow API alert,
+  which needs Sentry's Tracing (not on the current plan; agent data doesn't need it).
 - **Privacy:** pet notes are personal data but not a regulated health record. Account deletion
   removes all pet data (FK cascades) and document files (Inngest). Vet documents are private
   ImageKit files behind 15-minute signed links; health record PDFs are deleted from Neon after 24 h. Privacy Center + published privacy policy and terms.
-- **Accessibility:** dynamic type, labelled controls, ≥44pt targets, contrast in both themes.
+- **Accessibility:** *code pass done* (2026-10-10).
+  - **Text size:** `Text` / `TextInput` come from `@/components/Text` (lint forbids React Native's),
+    which follow the phone's text size up to 1.5× (`MAX_FONT_SCALE`); fixed-size pieces (Home's date
+    strip, the Android tab bar) stop at 1.2× (`TIGHT_FONT_SCALE`). Checked at iOS's largest size:
+    Home, Assistant, History, Pets, Health Records, Settings, Account, Notifications.
+  - **Screen readers:** every control has a role and a label (icon-only ones a translated label);
+    toggles, tabs and choices report selected/checked; screen and section titles are headings;
+    sheets close with VoiceOver's escape gesture and their backdrop is a labelled "Close".
+  - **Targets:** every control is at least 44pt to touch (`hitSlop` where it's drawn smaller).
+  - **Contrast:** grey text tokens raised to 4.5:1 (`textSecondary`, `textWarm`) and 3:1
+    (`textMuted`, as icons need) on every light surface; Home's swipe actions got their own
+    tokens (`swipeDone`, `swipeSkip`; the Skip one was a hard-coded colour). The brand terracotta
+    is 4.0–4.3:1 as text and under white labels (AA for large text only) — left to the owner.
 
 ## Environments
 
 - **Local:** dev build + `npx expo start` (the owner runs it); Metro serves the API routes;
   Inngest Dev Server (`npx inngest-cli@latest dev -u http://localhost:8081/api/inngest`); Neon dev
-  branch; tunnel for the Clerk webhook. Push setup: `docs/push-notifications.md`.
+  branch; tunnel for the Clerk webhook (`docs/local-webhooks.md`). Push setup:
+  `docs/push-notifications.md`. Sentry: `docs/observability.md`.
 - **Production (Phase 11):** EAS Hosting + Inngest Cloud + Neon main + EAS Update.
 - **Website:** `legal/` (landing, about, help, contact, privacy, terms), live at
   www.petto.workers.dev.
@@ -485,7 +536,8 @@ not an error.
       writes only what changed; `owner-locale.test.ts`), sent by `useOwnerLocale` on sign-in, app
       start, foreground, reconnect and a language change, only when it differs from what this
       device last saved for the owner (`saved-locale`, cleared on sign-out)
-- [ ] Document the local webhook tunnel setup
+- [x] Document the local webhook tunnel setup: `docs/local-webhooks.md` (ngrok or the Clerk CLI
+      relay to Metro's port 8081, the endpoint and its signing secret, checks, failure table)
 
 **Verify**
 - [x] Apple and Google sign-in → one `users` row each, created by the webhook
@@ -531,7 +583,9 @@ is the biggest gap in the project.**
 
 ## Phase 4 — API routes 🟢
 
-- [x] `src/server/http.ts` — `withAuth`, JSON error envelope, Zod validation, `requestLanguage()`
+- [x] `src/server/http.ts` — `withAuth`, JSON error envelope, Zod validation, `requestLanguage()`;
+      `withAuth` reports 500s to Sentry and traces a sample of requests (`src/server/tracing.ts`,
+      `tracing.test.ts`)
 - [x] `src/server/caps.ts` (3 pets) · `src/server/idempotency.ts`
 - [x] Pets: `pets`, `pets/[id]`, `pets/[id]/image`
 - [x] Pet intake jobs: `pets/ai-parse(/[jobId])`, `pets/describe-photo(/[jobId])`,
@@ -573,6 +627,12 @@ is the biggest gap in the project.**
       otherwise have to compute occurrences over any date range
 - [ ] Apply migration 0024 in dev, then device-check History (light, dark, Arabic) and Home with a
       2-day-old medication
+- [x] `purge-idempotency-keys` (daily, 30 days kept): `idempotency_keys` no longer grows without
+      bound. Ran in the Dev Server 2026-10-10
+- [x] `report-failed-jobs`: every job that fails for good goes to Sentry with its alert group
+      (`alert-group.test.ts`); the per-job reports it replaced were removed. Push tickets Expo
+      refused and receipt errors (not `DeviceNotRegistered`) are reported from
+      `deliver-care-reminder`. Ran in the Dev Server with a reminder failure 2026-10-10
 
 **Verify**
 - [x] New pet → suggestions appear (AI path and rules path)
@@ -598,6 +658,8 @@ is the biggest gap in the project.**
 - [x] Offline cache (TanStack Query + AsyncStorage persister) for Home and pet profiles
 - [x] Offline completion queue with device-generated idempotency keys (`queue.test.ts`,
       `action-queue.test.ts`, `user-storage.test.ts`)
+- [x] Snooze in the activity sheet (`SnoozeRow` on Home), queued like Done/Skip, offline too;
+      `snooze.test.ts` (18) and the queue's snooze tests (6)
 - [x] Remove `zustand` (unused) or put it to use: removed (re-checked 2026-10-10: no imports,
       not in package.json; the lockfile copy is a nested dependency of `@base-org/account`)
 
@@ -629,6 +691,14 @@ Guide: `docs/push-notifications.md`.
       have them (see [Inngest jobs](#inngest-jobs-as-built)); `local-reminders.test.ts` (9),
       `local-coverage.test.ts` (7)
 - [x] Android "Alarms & reminders" offered after turning reminders on and in Settings
+- [x] Snooze buttons on the reminder at an activity's time (category `careReminder`, registered
+      in the app's language; `categoryId` on the push, `categoryIdentifier` on the phone's own):
+      the tap reschedules the reminder on the phone and queues the snooze; Android background
+      task for a closed app (`expo-task-manager`)
+- [ ] Rebuild the dev clients (`expo-task-manager`), then walk Snooze: from a reminder with the app
+      open, in the background, closed (both platforms) and in airplane mode → it rings again at
+      the new time, once; Home shows "Snoozed" at the new time; from Home's sheet; a snoozed
+      activity then done shows in History at its first time; dark mode and Arabic
 - [ ] Apply migration 0025, rebuild the dev clients (new local module), then walk: airplane mode →
       a reminder rings on time; Done offline → its reminder doesn't ring; online → the phone gets
       one ring per reminder, not two; Android with and without "Alarms & reminders"
@@ -656,11 +726,20 @@ Guide: `docs/push-notifications.md`.
 - [x] Replies and suggestions in the owner's language
 - [x] Health record in the assistant's context; offered health-entry cards; PDF card on request
       (see Phase 12)
+- [x] Assistant in Sentry's Explore → Agents (`src/server/agent-tracing.ts`, `agent-tracing.test.ts`):
+      each reply an `invoke_agent PETTO Assistant` run with its steps and its `chat` model call
+      (models, effort, tokens with cache, stop reason, errors, offered cards), grouped by pet;
+      **metadata only, no conversation text** (owner's decision, 2026-10-10). See
+      `docs/observability.md`. Checked 2026-10-10 with a real reply: its conversation showed in
+      Explore → Agents (1 LLM call, 5.5K tokens, $0.0145, the same as `costOf` gives) after a
+      delay of a few minutes
 - [ ] Tests: guardrail — **a real set of adversarial prompts** (diagnosis, dosage, human
       medicines, emergencies, in all three languages), not one happy path
 - [ ] Tests: output schema validation for every AI job
 - [ ] Measure cost per assistant conversation (Sonnet 5.5) and per pet intake, and check the
-      25/day cap against it
+      25/day cap against it. Each reply's tokens and cost now show in Sentry's Explore → Agents
+      (first real reply: 5.5K tokens, $0.0145, most of it the one-time cache write of the rules);
+      intakes keep theirs in `pet_intakes.usage`
 - [x] Re-check the text jobs on Sonnet 5.5 (moved from Haiku 2026-10-10): description parsing,
       routine, voice tidying and summary rewrite in English, French and Arabic, 12/12 passed
       (`scripts/eval-text-jobs.mts`, 2026-10-10). Per call: 1.3–2.9 s; description ≈ $0.005,
@@ -700,7 +779,11 @@ Guide: `docs/push-notifications.md`.
 - [x] Empty and error states on main screens
 - [x] Android parity: custom tab bar instead of `@expo/ui` / glass
 - [x] Offline banner (with the Phase 6 offline work); dark mode and Arabic still to be walked on a device
-- [ ] Dynamic type + a11y labels + ≥44pt targets audit
+- [x] Dynamic type + a11y labels + ≥44pt targets audit, and contrast (see
+      [Non-functional requirements](#non-functional-requirements)): capped `Text`/`TextInput` with
+      a lint rule, labels on the last unlabelled controls, heading roles, sheet escape gesture,
+      `hitSlop` on 33 undersized controls, contrast tokens. Checked on the iOS simulator at the
+      largest text size; Android and screen readers not yet walked
 - [x] Paginate History for long ranges: 50 per page, more as the owner scrolls (`FlatList`
       `onEndReached`), a loading footer and a retry footer; date range, missed entries and late
       fixes (updated in place) kept
@@ -734,7 +817,7 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
 - [x] Deletion: document files go with a pet, all pets, or the account (Inngest, retry-safe);
       intakes cascade with the pet; nightly orphan cleanup
 - [x] Server-side Sentry reporter (`src/server/report-error.ts`, ids and statuses only) —
-      set `SENTRY_DSN` in the server env for it to send
+      sends once `SENTRY_DSN` is in the server env (set locally 2026-10-10; production in Phase 11)
 - [x] Token counts and cost recorded per intake (`pet_intakes.usage`)
 - [x] Readings validated field by field (2026-10-09 fix): a real vaccine card was lost whole
       because empty fields came back with a null confidence; now odd values fall back to the
@@ -808,12 +891,21 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
 
 ## Phase 11 — Production deployment ⬜
 
+- [ ] Fix `npx expo export --platform web`: it fails with "window is not defined" while rendering
+      the static pages (found 2026-10-10; fails on `main` too, before the snooze work). The server
+      bundle for EAS Hosting comes from this export
 - [ ] `eas.json` with development / preview / production profiles
 - [ ] EAS Hosting deploy + production env vars
 - [ ] Inngest Cloud app + signing key
 - [ ] Neon main branch + migration run
 - [ ] Clerk production instance + real webhook URL; Apple/Google/email configured in production
-- [ ] Sentry source maps via EAS
+- [ ] Sentry source maps via EAS (`SENTRY_AUTH_TOKEN` as an EAS secret; see `docs/observability.md`)
+- [x] Sentry alert rules for `alert` = `reminders` / `ai` / `api` (production; new issue, escalates,
+      regresses), created 2026-10-10 (`docs/observability.md`). `SENTRY_DSN` set locally; a test job
+      failure reached Sentry as PETTO-AI-APP-1P with its tags (environment `development`)
+- [ ] `SENTRY_DSN` and `SENTRY_ENVIRONMENT=production` in the production server env; the Slow API
+      alert (needs Sentry's Tracing, not on the current plan); consider lowering the app's
+      `tracesSampleRate` from 1.0
 - [ ] APNs key (paid Apple Developer account) + Android FCM via EAS
 - [ ] Measure cold-start latency on first Home load
 - [ ] Store listings (privacy policy and terms URLs from the website)
@@ -863,7 +955,8 @@ Then on **both** an iOS and an Android build:
    switcher. It's kept on the device per owner across launches.
 3. Reminders planned every **30 min** for a **2 h** window; each delivered by a sleeping Inngest run.
 4. Caps: **3 pets, 25 assistant messages per local day**.
-5. Snooze is not offered in the UI; editing one occurrence covers "later".
+5. Snooze moves one occurrence to "in N minutes" (15 min / 1 h on a reminder; up to 3 h on Home);
+   editing one occurrence covers any other "later". (Until 2026-10-10 snooze wasn't offered.)
 6. Notification permission asked on the "You're all set" screen, not at launch.
 7. Three languages: English, French, Arabic.
 8. iOS + Android only; no web UI target.
@@ -877,7 +970,8 @@ Then on **both** an iOS and an Android build:
    and the assistant guardrail is untested.
    This is the top risk to the "reminders fire on time" promise.
 2. **Assistant cost on Sonnet 5.5** — much higher per message than Haiku; 25/day per user with no
-   billing is bounded but not cheap. Measure before launch.
+   billing is bounded but not cheap. Measure before launch: Sentry's Agents view now shows each
+   reply's tokens and cost (first one $0.0145, mostly a cache write that later messages reuse).
 3. **Guardrail reliability** — the vet-friend persona explains symptoms, which sits close to
    diagnosis. Needs adversarial tests in all three languages.
 4. **iOS push untested** — needs the paid Apple Developer account (APNs) before any iOS release.
@@ -885,8 +979,8 @@ Then on **both** an iOS and an Android build:
    signed-in owner (`PATCH /api/me`, Phase 1).
 6. **Offline is built but not yet walked on a device.** The queue, account clearing and the
    server's key replay are unit-tested; the cache restore, Clerk's experimental resource cache and
-   expo-network's reachability on each platform still need the device script. Only Done/Skip
-   work offline; a pet's day never opened on this device can't be shown offline. Two requests
+   expo-network's reachability on each platform still need the device script. Only Done, Skip
+   and Snooze work offline; a pet's day never opened on this device can't be shown offline. Two requests
    with one key arriving at the same instant could both run before either is stored; the action
    converges (same row, same tapped time), but `care/occurrence.acted` would be sent twice. The
    app sends one item at a time, so only a server-side retry could do this.
@@ -904,8 +998,8 @@ Then on **both** an iOS and an Android build:
     cancelled at the tap and the server doesn't push what the phone covers. A push can still come
     to a phone that hasn't reported its reminders (never loaded every pet, or nothing reported
     yet), until the tap syncs.
-14. **`idempotency_keys` grows without bound** (one row per queued tap); add a cleanup (e.g. an
-    Inngest cron deleting rows older than 30 days) before launch.
+14. ~~**`idempotency_keys` grows without bound**~~ — closed 2026-10-10: `purge-idempotency-keys`
+    deletes rows older than 30 days, daily.
 15. **Phone reminders can be silenced by Android.** Force-stopping the app, and some makers'
     battery savers (Xiaomi, Huawei, some Samsung modes), cancel scheduled alarms until the app
     next opens, while the server thinks the phone has them. The window is at most 48 h (the

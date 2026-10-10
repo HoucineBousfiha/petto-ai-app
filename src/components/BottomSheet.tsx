@@ -24,6 +24,7 @@ import {
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
+import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
@@ -86,6 +87,7 @@ export function BottomSheet({
   header,
 }: BottomSheetProps) {
   const { backdrop } = useTheme();
+  const t = useT();
   const [showModal, setShowModal] = useState(false);
   const translateY = useSharedValue(SCREEN_HEIGHT);
   const backdropOpacity = useSharedValue(0);
@@ -289,6 +291,8 @@ export function BottomSheet({
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View
           className="flex-1 justify-end"
+          // VoiceOver's two-finger scrub closes the sheet, like Android's back.
+          onAccessibilityEscape={animateClose}
           onLayout={(e) => {
             const height = e.nativeEvent.layout.height;
             windowHeight.value = height;
@@ -299,7 +303,12 @@ export function BottomSheet({
             className="absolute inset-0"
             style={[{ backgroundColor: backdrop }, backdropAnimStyle]}
           >
-            <Pressable className="flex-1" onPress={animateClose} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.common.close}
+              className="flex-1"
+              onPress={animateClose}
+            />
           </Animated.View>
 
           {expandable && !fullScreen ? (

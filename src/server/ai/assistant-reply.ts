@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { anthropic, ASSISTANT_MODEL_ID } from "./client";
+import { anthropic, ASSISTANT_MODEL_ID, type TokenUsage } from "./client";
 import { fetchPetPhoto } from "./describe-pet-photo";
 import type { AssistantSuggestion } from "../assistant/types";
 import { rawHealthEntrySchema, toHealthEntry } from "../assistant/health-offers";
@@ -49,7 +49,43 @@ export type AssistantReply = {
   activities: AssistantSuggestion[];
   healthEntries: HealthEntryInput[];
   healthReport: boolean;
+  call: ModelCallInfo;
 };
+
+/** How hard the assistant thinks, and its token ceiling (thinking included). */
+const EFFORT = "medium" as const;
+const MAX_TOKENS = 8000;
+
+/**
+ * The model call, for Sentry's agent monitoring (agent-tracing.ts): names,
+ * numbers and timings only, never the conversation's text.
+ */
+export type ModelCallInfo = {
+  requestModel: string;
+  /** The model that answered; another one when the API fell back. */
+  responseModel?: string;
+  responseId?: string;
+  stopReason?: string | null;
+  usage?: TokenUsage;
+  effort: string;
+  maxTokens: number;
+  photos: number;
+  /** Seconds since the epoch. */
+  started: number;
+  ended: number;
+};
+
+/** The model answered, but with nothing the app can use (declined, or empty). */
+export class AssistantReplyError extends Error {
+  constructor(
+    message: string,
+    public kind: "refusal" | "no_answer",
+    public call: ModelCallInfo,
+  ) {
+    super(message);
+    this.name = "AssistantReplyError";
+  }
+}
 
 /** One earlier message of the conversation, oldest first; the owner's may have a photo. */
 export type HistoryMessage = { role: "owner" | "assistant"; content: string; imageUrl?: string | null };
@@ -210,11 +246,12 @@ export async function generateAssistantReply({
     };
   });
 
+  const started = Date.now() / 1000;
   const response = await anthropic.beta.messages.parse({
     model: ASSISTANT_MODEL_ID,
-    max_tokens: 8000,
+    max_tokens: MAX_TOKENS,
     // Enough thought for sound care advice while keeping the chat quick.
-    output_config: { effort: "medium", format: zodOutputFormat(replySchema) },
+    output_config: { effort: EFFORT, format: zodOutputFormat(replySchema) },
     // If a question is ever declined, the API retries it on another model.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -226,12 +263,29 @@ export async function generateAssistantReply({
     messages,
   });
 
+  const call: ModelCallInfo = {
+    requestModel: ASSISTANT_MODEL_ID,
+    responseModel: response.model,
+    responseId: response.id,
+    stopReason: response.stop_reason,
+    usage: response.usage,
+    effort: EFFORT,
+    maxTokens: MAX_TOKENS,
+    photos: [...photos.values()].filter(Boolean).length,
+    started,
+    ended: Date.now() / 1000,
+  };
+
   if (response.stop_reason === "refusal") {
-    throw new Error(`Assistant declined: ${response.stop_details?.category ?? "unknown"}`);
+    throw new AssistantReplyError(
+      `Assistant declined: ${response.stop_details?.category ?? "unknown"}`,
+      "refusal",
+      call,
+    );
   }
   const parsed = response.parsed_output;
   if (!parsed || !parsed.reply.trim()) {
-    throw new Error(`Assistant gave no usable answer (stop: ${response.stop_reason})`);
+    throw new AssistantReplyError(`Assistant gave no usable answer (stop: ${response.stop_reason})`, "no_answer", call);
   }
 
   return {
@@ -245,5 +299,6 @@ export async function generateAssistantReply({
       .filter((e): e is HealthEntryInput => e !== null)
       .slice(0, MAX_HEALTH_ENTRIES),
     healthReport: parsed.healthReport,
+    call,
   };
 }

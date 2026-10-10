@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApi } from "@/hooks/use-api";
 import { getT, useT } from "@/i18n";
@@ -67,6 +68,7 @@ function DocumentViewerModal({ viewing, onClose }: { viewing: Viewing; onClose: 
             {viewing?.name}
           </Text>
           <Pressable
+            hitSlop={3}
             accessibilityRole="button"
             accessibilityLabel={t.common.close}
             onPress={onClose}

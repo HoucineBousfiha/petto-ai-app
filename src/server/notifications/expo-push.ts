@@ -27,6 +27,8 @@ export type ExpoPushMessage = {
   relevanceScore?: number;
   /** iOS: lets the app's notification service extension change it before it shows, e.g. to attach `richContent.image`. */
   mutableContent?: boolean;
+  /** The notification category, whose buttons the app registered (setNotificationCategoryAsync). */
+  categoryId?: string;
   /**
    * A picture (JPEG or PNG URL) shown with the notification. Android shows it by itself;
    * iOS through the app's notification service extension (targets/notification-service).

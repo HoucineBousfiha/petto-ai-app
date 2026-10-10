@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/Text";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { useHealthReport } from "@/hooks/use-health-report";
 import { useT } from "@/i18n";

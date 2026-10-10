@@ -1,7 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { AppImage } from "../AppImage";
 import { ImageSourceSheet } from "../ImageSourceSheet";
@@ -187,6 +188,7 @@ function DocumentTile({
       </View>
       {canRetry && (
         <Pressable
+          hitSlop={3}
           accessibilityRole="button"
           accessibilityLabel={copy.retryLabel(item.name)}
           onPress={onRetry}

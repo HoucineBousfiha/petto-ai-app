@@ -1,7 +1,8 @@
 import { useSignUp } from "@clerk/expo";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { AuthInput, FieldError } from "@/components/auth/AuthFields";
 import { AuthHeading, AuthScreen, TermsNote } from "@/components/auth/AuthScreen";
 import { goBackOr } from "@/components/auth/finish-auth";

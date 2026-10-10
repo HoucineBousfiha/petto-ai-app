@@ -4,10 +4,13 @@
  * network, so they're tested on their own (`queue.test.ts`).
  */
 
-/** The only care actions that work offline. */
-export type QueuedActionType = "completed" | "skipped";
+import { applySnooze, isSnoozable } from "@/server/care/snooze";
+import type { ClassifiedOccurrence } from "@/server/care/types";
 
-/** One tap on Done or Skip, waiting to reach the server. */
+/** The care actions that work offline: Done, Skip and Snooze. */
+export type QueuedActionType = "completed" | "skipped" | "snoozed";
+
+/** One tap on Done, Skip or Snooze, waiting to reach the server. */
 export type QueuedAction = {
   /** Made on the device per tap; the server's idempotency key, so it's applied once. */
   key: string;
@@ -16,6 +19,8 @@ export type QueuedAction = {
   occurrenceDate: string;
   occurrenceTime: string;
   action: QueuedActionType;
+  /** A snooze's length; it counts from recordedAt, so a late sync rings at the same minute. */
+  snoozeMinutes?: number;
   /** When the owner tapped it (ISO); the server records this, not the time it syncs. */
   recordedAt: string;
   /** Failed sends of any kind; spaces the next try. */
@@ -53,8 +58,9 @@ export function slotKey(item: Pick<QueuedAction, "planId" | "occurrenceDate" | "
 /**
  * Adds a tap to the queue. Taps on one occurrence collapse to its final state:
  * a waiting item for the same occurrence is replaced (or kept, if it's the same
- * action, with its original tap time). An item already being sent can't be
- * taken back, so a different action is queued after it, in order.
+ * Done or Skip, with its original tap time; a second snooze replaces the first,
+ * since it counts from its own tap). An item already being sent can't be taken
+ * back, so a different action is queued after it, in order.
  */
 export function enqueue(
   queue: readonly QueuedAction[],
@@ -72,7 +78,7 @@ export function enqueue(
   if (lastIndex === -1) return [...queue, item];
 
   const last = queue[lastIndex];
-  if (last.action === item.action) return [...queue];
+  if (last.action === item.action && item.action !== "snoozed") return [...queue];
   if (last.key === inFlightKey) return [...queue, item];
 
   const next = [...queue];
@@ -80,33 +86,41 @@ export function enqueue(
   return next;
 }
 
+/** The last tap queued on an occurrence. */
+export type PendingTap = Pick<QueuedAction, "action" | "recordedAt" | "snoozeMinutes">;
+
 /** What each queued occurrence will be once sent, by slot: Home shows it straight away. */
-export function pendingStatuses(
-  queue: readonly QueuedAction[],
-  petId?: string,
-): Map<string, QueuedActionType> {
-  const statuses = new Map<string, QueuedActionType>();
+export function pendingTaps(queue: readonly QueuedAction[], petId?: string): Map<string, PendingTap> {
+  const taps = new Map<string, PendingTap>();
   for (const item of queue) {
     if (petId && item.petId !== petId) continue;
-    statuses.set(slotKey(item), item.action);
+    taps.set(slotKey(item), { action: item.action, recordedAt: item.recordedAt, snoozeMinutes: item.snoozeMinutes });
   }
-  return statuses;
+  return taps;
+}
+
+type OccurrenceLike = { planId: string; date: string; time: string; status: string };
+
+function isClassified(o: OccurrenceLike): o is OccurrenceLike & ClassifiedOccurrence {
+  return "dueAt" in o && "missedAt" in o && "timeZone" in o;
 }
 
 /**
  * Occurrences as they'll be once the queue is sent: Home shows a tap straight
- * away, also after a refetch that started before it, and after a restart.
+ * away, also after a refetch that started before it, and after a restart. A
+ * snooze moves the occurrence the way the server will (snooze.ts), unless it's
+ * since been done or skipped.
  */
-export function applyPending<T extends { planId: string; date: string; time: string; status: string }>(
-  occurrences: readonly T[],
-  statuses: ReadonlyMap<string, QueuedActionType>,
-): T[] {
-  if (statuses.size === 0) return [...occurrences];
+export function applyPending<T extends OccurrenceLike>(occurrences: readonly T[], taps: ReadonlyMap<string, PendingTap>): T[] {
+  if (taps.size === 0) return [...occurrences];
   return occurrences.map((o) => {
-    const status = statuses.get(
-      slotKey({ planId: o.planId, occurrenceDate: o.date, occurrenceTime: o.time }),
-    );
-    return status && status !== o.status ? { ...o, status } : o;
+    const tap = taps.get(slotKey({ planId: o.planId, occurrenceDate: o.date, occurrenceTime: o.time }));
+    if (!tap) return o;
+    if (tap.action === "snoozed") {
+      if (!tap.snoozeMinutes || !isClassified(o) || !isSnoozable(o)) return o;
+      return applySnooze(o, Date.parse(tap.recordedAt), tap.snoozeMinutes) as T;
+    }
+    return tap.action !== o.status ? { ...o, status: tap.action } : o;
   });
 }
 
@@ -143,7 +157,9 @@ export function parseQueue(raw: string | null): QueuedAction[] {
         typeof i.planId === "string" &&
         typeof i.occurrenceDate === "string" &&
         typeof i.occurrenceTime === "string" &&
-        (i.action === "completed" || i.action === "skipped") &&
+        (i.action === "completed" ||
+          i.action === "skipped" ||
+          (i.action === "snoozed" && typeof i.snoozeMinutes === "number" && i.snoozeMinutes > 0)) &&
         typeof i.recordedAt === "string",
     ).map((i) => ({
       ...i,

@@ -6,10 +6,9 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -1208,6 +1207,11 @@ function CompactFormTab({
                   <CompactFormLabel label={t.addPet.medicationTime} />
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={
+                      routineFields.medicationTime
+                        ? t.addPet.medicationTimeLabel(routineFields.medicationTime)
+                        : t.addPet.medicationTime
+                    }
                     onPress={() => setShowMedTimePicker(true)}
                     className="flex-row items-center rounded-input bg-card px-3"
                     style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1598,6 +1602,7 @@ function CompactFormTab({
               />
               {otherSpeciesText.length > 0 && (
                 <Pressable
+                  hitSlop={14}
                   accessibilityRole="button"
                   accessibilityLabel={t.addPet.clearSearch}
                   onPress={() => setOtherSpeciesText("")}

@@ -2,7 +2,8 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, AppState, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, AppState, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import type { SheetIconName } from "@/components/sheet";
@@ -59,6 +60,7 @@ export default function SettingsScreen() {
       <SafeAreaView className="flex-1" edges={["top"]}>
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
+            hitSlop={5}
             accessibilityRole="button"
             accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}

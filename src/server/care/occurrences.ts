@@ -19,6 +19,14 @@ export type Override = {
 /** Statuses an occurrence can't be edited or deleted from. */
 export const FINAL_STATUSES: ReadonlySet<string> = new Set(["completed", "skipped", "deleted"]);
 
+/**
+ * Statuses that move an occurrence to its override's rescheduledDate / Time: an
+ * edit or reschedule, and a snooze (snooze.ts), which is a move to "in 15 minutes".
+ */
+export function isMovedStatus(status: string): boolean {
+  return status === "rescheduled" || status === "snoozed";
+}
+
 /** An occurrence's heads-up lead: its own when it was edited (0 meaning none), else the plan's. */
 function headsUpLead(plan: CarePlan, override: Override | undefined): number | null {
   const own = override?.remindBeforeMinutes;
@@ -116,7 +124,7 @@ export function computeOccurrences(
           // A deleted occurrence is off the schedule.
           if (override?.status === "deleted") continue;
           const status = (override?.status as ComputedOccurrence["status"]) ?? "pending";
-          const moved = status === "rescheduled";
+          const moved = isMovedStatus(status);
 
           results.push({
             planId: plan.id,
@@ -170,7 +178,7 @@ export function computeOccurrencesDueIn(
   );
 
   for (const override of overrides) {
-    if (override.status !== "rescheduled" || inRange(override.occurrenceDate)) continue;
+    if (!isMovedStatus(override.status) || inRange(override.occurrenceDate)) continue;
     const plan = plans.find((p) => p.id === override.planId);
     if (!plan) continue;
     const moved = computeOccurrences(
@@ -225,9 +233,9 @@ export function groupForHome<T extends ClassifiedOccurrence>(
     }
 
     if (occ.dueDate === todayStr) {
-      // One moved to a new time is overdue once that time passes, like any other.
+      // One moved or snoozed to a new time is overdue once that time passes, like any other.
       const pastDue = Date.parse(occ.dueAt) <= nowMs;
-      if (pastDue && (occ.status === "pending" || occ.status === "rescheduled")) {
+      if (pastDue && (occ.status === "pending" || isMovedStatus(occ.status))) {
         overdue.push(occ);
       } else {
         today.push(occ);

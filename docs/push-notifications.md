@@ -315,6 +315,35 @@ To check it:
 3. Five minutes later, "🔔 … is in 15 min" arrives. At the activity's time, the regular reminder
    replaces it.
 
+## Snooze
+
+A reminder at an activity's time has two buttons: **Snooze 15 min** and **Snooze 1 hour**
+(in the app's language). Home's activity sheet has **Snooze** too, with 15 min, 30 min,
+1 hour and 3 hours, for an activity that's overdue or due within the hour. A heads-up has no
+buttons.
+
+- **What a snooze is.** The occurrence moves to the minute of the tap plus the snooze, on its
+  plan's clock: status `snoozed`, the time in `rescheduledDate` / `rescheduledTime` (see
+  `src/server/care/snooze.ts`). Home, the reminders and the missed rules follow it like any
+  moved activity. History shows it at the time it was first due; the snooze isn't an entry.
+- **A button tap rings again by itself.** The phone schedules the snoozed reminder on its own
+  clock at once (no network needed), under the same id its reminders use, and dismisses the
+  one tapped. The snooze then goes to the offline queue like Done and Skip, which sends
+  `{ action: "snoozed", snoozeMinutes, recordedAt }`; the server counts from `recordedAt`, so
+  a snooze that syncs late lands on the same minute.
+- **However the tap arrives** (`src/notifications/reminder-actions.ts`, loaded first by the root
+  layout): the response listener while the app runs (in the background too); the last
+  response when the tap launched the app; on Android with the app in the background or closed,
+  a background task (`expo-task-manager`, so the dev client needs a rebuild). A snooze tapped
+  while nobody's signed in to the queue waits in `petto:snooze-inbox` until the next start.
+- **The server** refuses a snooze for an activity that's done, skipped, deleted or in History
+  (409 `occurrence_closed`), and one that wouldn't move it later (422 `snooze_too_early`). The
+  push of a due reminder carries `categoryId: "careReminder"`, the category the app registers.
+
+To check it: let a reminder arrive, tap **Snooze 15 min** without opening the app, and the
+same reminder comes back 15 minutes later; Home shows the activity at its new time with a
+"Snoozed" chip. Repeat with the app closed, in airplane mode, and on Android after the rebuild.
+
 ## Notification history
 
 Every reminder that goes out is also kept in the app, so the user can always find it again:

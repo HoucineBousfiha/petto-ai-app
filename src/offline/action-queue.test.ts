@@ -102,6 +102,18 @@ describe("ActionQueue", () => {
     assert.equal(saved[0].recordedAt, "2026-10-10T07:00:00.000Z");
   });
 
+  it("keeps the time of a snooze tapped earlier, on a reminder while the app was closed", async () => {
+    const t = setup();
+    await t.queue.setUser("user-a");
+    t.setOnline(false);
+    await t.queue.add(
+      action({ action: "snoozed", snoozeMinutes: 15, recordedAt: "2026-10-10T06:58:00.000Z" }),
+    );
+    const [saved] = JSON.parse(t.storage.data.get(userKey("user-a", "queue"))!);
+    assert.equal(saved.recordedAt, "2026-10-10T06:58:00.000Z");
+    assert.equal(saved.snoozeMinutes, 15);
+  });
+
   it("reloads the queue after a restart and sends it, keeping the time tapped", async () => {
     const first = setup();
     await first.queue.setUser("user-a");

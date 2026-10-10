@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";

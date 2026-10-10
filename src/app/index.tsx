@@ -6,9 +6,9 @@ import {
   ActivityIndicator,
   Image,
   Pressable,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";

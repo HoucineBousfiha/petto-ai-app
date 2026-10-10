@@ -31,6 +31,9 @@ const light = {
   missedTint: "#EEF0F4", // its chip and status circle
   missedText: "#5B6577", // its chip label and icon
   missedLine: "#D3D8E0", // its card's dashed border
+  // Home's swipe actions on an activity: white labels on them hold 4.5:1.
+  swipeDone: "#5E7E63",
+  swipeSkip: "#7A7573",
 
   // Surfaces, back to front
   drawer: "#f8f3ec", // the side menu, behind the app
@@ -42,10 +45,10 @@ const light = {
 
   // Text
   textPrimary: "#1F2937",
-  textSecondary: "#6B7280",
-  textMuted: "#9CA3AF", // placeholders, chevrons, inactive tabs
+  textSecondary: "#69707E", // 4.5:1 on every light surface
+  textMuted: "#898F9A", // placeholders, chevrons, inactive tabs; 3:1, as icons need
   textFaint: "#C0C4CC", // disabled, and the faintest hints
-  textWarm: "#b0a79f", // quiet warm labels, e.g. Home's Morning / Afternoon
+  textWarm: "#76706B", // quiet warm labels, e.g. Home's Morning / Afternoon; 4.5:1
   textSoft: "#585E6A", // the Add a pet description as it's typed
   inkWarm: "#3D3024", // headings set against the warm illustrations
   inkWarmSoft: "#A0917F",
@@ -97,6 +100,8 @@ const dark = {
   missedTint: "#262A30",
   missedText: "#A7B1C2",
   missedLine: "#434852",
+  swipeDone: "#617D66",
+  swipeSkip: "#7A7573",
 
   drawer: "#0E0B09",
   backgroundWarm: "#13100E",

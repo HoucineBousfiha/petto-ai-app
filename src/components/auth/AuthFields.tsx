@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, View, type TextInputProps } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { FieldLabel, SheetTextField, type SheetIconName } from "@/components/sheet";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";

@@ -1,4 +1,4 @@
-import { eq, and, isNotNull } from "drizzle-orm";
+import { eq, and, isNotNull, lt } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import { db } from "../db";
@@ -147,6 +147,28 @@ export const deleteUser = inngest.createFunction(
 
     return { success: true, clerkId: id, deletedCount: deleted.length };
   },
+);
+
+/**
+ * How long a stored answer to an idempotent request is kept. Replays come from
+ * the device's queue, which sends as soon as it's back online; a tap more than a
+ * week old is already recorded at the server's time. Should a key come back after
+ * this, the action is applied again and lands on the same single care_logs row.
+ */
+export const IDEMPOTENCY_KEEP_DAYS = 30;
+
+/** Deletes stored idempotency answers past IDEMPOTENCY_KEEP_DAYS (one row per queued tap). Daily. */
+export const purgeIdempotencyKeys = inngest.createFunction(
+  { id: "purge-idempotency-keys", name: "Purge old idempotency keys", triggers: [{ cron: "0 4 * * *" }] },
+  async ({ step }) =>
+    step.run("purge", async () => {
+      const cutoff = new Date(Date.now() - IDEMPOTENCY_KEEP_DAYS * 24 * 60 * 60 * 1000);
+      const deleted = await db
+        .delete(idempotencyKeys)
+        .where(lt(idempotencyKeys.createdAt, cutoff))
+        .returning({ key: idempotencyKeys.key });
+      return { deleted: deleted.length };
+    }),
 );
 
 export const onPetCreated = inngest.createFunction(

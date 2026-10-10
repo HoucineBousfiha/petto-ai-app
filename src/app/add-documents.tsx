@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PettoLoader } from "@/components/PettoLoader";
 import { PrimaryButton } from "@/components/PrimaryButton";
@@ -65,6 +66,7 @@ export default function AddDocumentsScreen() {
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <View className="flex-row items-center px-5 pb-3 pt-3">
           <Pressable
+            hitSlop={3}
             accessibilityRole="button"
             accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}

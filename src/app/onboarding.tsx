@@ -8,9 +8,9 @@ import {
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { AppImage } from "@/components/AppImage";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { useT, type Messages } from "@/i18n";
@@ -129,7 +129,7 @@ function OnboardingPage({
           zIndex: 15,
         }}
       >
-        <Text
+        <Text accessibilityRole="header"
           className="font-bold text-text-primary"
           style={{ fontSize: 28, lineHeight: 36 }}
           maxFontSizeMultiplier={1.2}
@@ -245,6 +245,7 @@ export default function OnboardingScreen() {
 
           {!isLastStep ? (
             <Pressable
+              hitSlop={5}
               accessibilityRole="button"
               accessibilityLabel={t.onboarding.skipLabel}
               onPress={handleComplete}

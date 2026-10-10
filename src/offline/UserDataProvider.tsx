@@ -10,6 +10,7 @@ import { AppState } from "react-native";
 import { useApi } from "@/hooks/use-api";
 import { cancelLocalReminders } from "@/hooks/use-local-reminders";
 import { careQueue, setCareQueueFetch, showPendingTaps } from "./care-queue";
+import { takeInSnoozeInbox } from "@/notifications/reminder-actions";
 import { startNetworkTracking } from "./network";
 import {
   CACHE_BUSTER,
@@ -69,7 +70,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
       .finally(() => {
         if (cancelled) return;
-        void careQueue.setUser(owner).then(showPendingTaps);
+        // Snoozes tapped on a reminder while the app was closed join the queue before Home shows.
+        void careQueue.setUser(owner).then(takeInSnoozeInbox).then(showPendingTaps);
         unsubscribe = persistQueryClientSubscribe(options);
         setRestoredFor(owner);
       });
@@ -85,7 +87,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       if (online) void careQueue.retryNow();
     });
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") void careQueue.retryNow();
+      if (state === "active") void takeInSnoozeInbox().then(() => careQueue.retryNow());
     });
     return () => {
       offOnline();

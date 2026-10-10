@@ -6,9 +6,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, useAnimatedRef, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AddPetSheet } from "@/components/AddPetSheet";
@@ -164,6 +164,7 @@ export default function MyPetsScreen() {
           {/* Both sides share a width, so the title stays centred. */}
           <View className="w-[76px] items-start">
             <Pressable
+              hitSlop={5}
               accessibilityRole="button"
               accessibilityLabel={t.common.goBack}
               onPress={() => router.back()}
@@ -321,6 +322,7 @@ function ViewModeToggle({
         const selected = option.mode === mode;
         return (
           <Pressable
+            hitSlop={{ top: 6, bottom: 6 }}
             key={option.mode}
             accessibilityRole="button"
             accessibilityLabel={t.pets[option.label]}

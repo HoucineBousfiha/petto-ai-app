@@ -5,9 +5,9 @@ import {
   Linking,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
@@ -51,6 +51,7 @@ export default function PrivacyCenterScreen() {
       <SafeAreaView className="flex-1" edges={["top"]}>
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
+            hitSlop={5}
             accessibilityRole="button"
             accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}

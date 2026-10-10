@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { BackHandler, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { BackHandler, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { Easing, FadeIn, FadeInDown, Keyframe } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
@@ -198,7 +199,7 @@ export default function PetCreatedDoneScreen() {
   }, [hasRoutine, hasGeneratedRoutine, refetchOccurrences]);
   const upNextPlanId = useMemo(() => {
     const open = [...today, ...upcoming].filter(
-      (o) => o.status === "pending" || o.status === "rescheduled",
+      (o) => o.status === "pending" || o.status === "rescheduled" || o.status === "snoozed",
     );
     open.sort((a, b) => `${a.dueDate} ${a.dueTime}`.localeCompare(`${b.dueDate} ${b.dueTime}`));
     return open[0]?.planId ?? null;

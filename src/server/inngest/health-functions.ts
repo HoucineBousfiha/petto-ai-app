@@ -201,13 +201,13 @@ export const petIntake = inngest.createFunction(
     triggers: [{ event: "pet/intake.submitted" }],
     retries: 2,
     idempotency: "event.data.intakeId",
-    onFailure: async ({ event, error }) => {
+    onFailure: async ({ event }) => {
       const { intakeId } = event.data.event.data as { intakeId: string };
       await db
         .update(petIntakes)
         .set({ status: "failed", errorCode: "intake_failed", updatedAt: new Date() })
         .where(and(eq(petIntakes.id, intakeId), inArray(petIntakes.status, ["pending", "reading"])));
-      await reportServerError("pet-intake", error, { intakeId });
+      // Sentry hears of it from report-failed-jobs.
     },
   },
   async ({ event, step }) => {
@@ -413,10 +413,6 @@ export const applyPetIntake = inngest.createFunction(
     triggers: [{ event: "pet/intake.confirmed" }],
     retries: 3,
     idempotency: "event.data.intakeId",
-    onFailure: async ({ event, error }) => {
-      const { intakeId } = event.data.event.data as { intakeId: string };
-      await reportServerError("apply-pet-intake", error, { intakeId });
-    },
   },
   async ({ event, step }) => {
     const { intakeId, userId } = event.data as { intakeId: string; userId: string };
@@ -479,10 +475,6 @@ export const removePetDocument = inngest.createFunction(
     triggers: [{ event: "pet/document.removed" }],
     retries: 4,
     idempotency: "event.data.documentId",
-    onFailure: async ({ event, error }) => {
-      const { documentId } = event.data.event.data as { documentId: string };
-      await reportServerError("remove-pet-document", error, { documentId });
-    },
   },
   async ({ event, step }) => {
     const { documentId, userId } = event.data as { documentId: string; userId: string };
@@ -515,10 +507,6 @@ export const cleanupPetDocuments = inngest.createFunction(
     name: "Delete pet documents",
     triggers: [{ event: "pet/documents.cleanup" }],
     retries: 4,
-    onFailure: async ({ event, error }) => {
-      const { userId } = event.data.event.data as { userId: string };
-      await reportServerError("cleanup-pet-documents", error, { userId });
-    },
   },
   async ({ event, step }) => {
     const { userId, petIds } = event.data as { userId: string; petIds?: string[] };
@@ -559,9 +547,6 @@ export const cleanupOrphanDocuments = inngest.createFunction(
     name: "Clean up orphan documents",
     triggers: [{ cron: "0 3 * * *" }],
     retries: 2,
-    onFailure: async ({ error }) => {
-      await reportServerError("cleanup-orphan-documents", error);
-    },
   },
   async ({ step }) => {
     const orphans = await step.run("find-orphans", async () => {

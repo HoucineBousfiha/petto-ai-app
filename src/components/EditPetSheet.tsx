@@ -6,9 +6,9 @@ import {
   Alert,
   Platform,
   Pressable,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { PetAvatarImage } from "./AppImage";
 import { BottomSheet } from "./BottomSheet";
@@ -614,6 +614,7 @@ function BirthdayField({
   return (
     <>
       <Pressable
+        hitSlop={3}
         accessibilityRole="button"
         accessibilityLabel={shown ? t.editPet.birthdayLabel(shown) : t.editPet.birthday}
         accessibilityHint={t.editPet.birthdayHint}

@@ -15,6 +15,13 @@ import { dueInstant } from "@/server/care/missed";
 import { MAX_REMIND_BEFORE_MINUTES } from "@/server/care/remind-before";
 import { resolveRecordedAt } from "@/server/care/recorded-at";
 import {
+  MAX_SNOOZE_MINUTES,
+  isSnoozable,
+  scheduledInstant,
+  snoozeSlot,
+  snoozeTargetMs,
+} from "@/server/care/snooze";
+import {
   IDEMPOTENCY_HEADER,
   isValidIdempotencyKey,
   runIdempotent,
@@ -30,7 +37,8 @@ const actionSchema = z.object({
   action: z.enum(["completed", "skipped", "snoozed", "rescheduled"]),
   rescheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   rescheduledTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
-  snoozedUntil: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  // "snoozed": remind again this many minutes after the tap (recordedAt).
+  snoozeMinutes: z.number().int().min(1).max(MAX_SNOOZE_MINUTES).optional(),
   notes: z.string().max(500).optional(),
   // When the owner tapped it on the device; an action queued offline arrives later.
   recordedAt: z.iso.datetime().optional(),
@@ -100,6 +108,7 @@ async function act(user: AuthenticatedUser, body: unknown): Promise<Response> {
 
     if (data.action === "edited") return await editOccurrence(plan, data);
     if (data.action === "deleted") return await deleteOccurrence(plan, data);
+    if (data.action === "snoozed") return await snoozeOccurrence(plan, user, data);
 
     // Where it's due before this action: completing a moved one resets its slot below.
     let logged: { action: "completed" | "skipped"; dueAt: Date; recordedAt: Date } | null = null;
@@ -127,7 +136,7 @@ async function act(user: AuthenticatedUser, body: unknown): Promise<Response> {
         completedBy: data.action === "completed" ? user.clerkId : null,
         rescheduledDate: data.rescheduledDate ?? null,
         rescheduledTime: data.rescheduledTime ?? null,
-        snoozedUntil: data.snoozedUntil ?? null,
+        snoozedUntil: null,
         notes: data.notes ?? null,
       })
       .onConflictDoUpdate({
@@ -139,7 +148,7 @@ async function act(user: AuthenticatedUser, body: unknown): Promise<Response> {
           completedBy: data.action === "completed" ? user.clerkId : null,
           rescheduledDate: data.rescheduledDate ?? null,
           rescheduledTime: data.rescheduledTime ?? null,
-          snoozedUntil: data.snoozedUntil ?? null,
+          snoozedUntil: null,
           notes: data.notes ?? null,
         },
       })
@@ -152,7 +161,6 @@ async function act(user: AuthenticatedUser, body: unknown): Promise<Response> {
     await sendActed(plan, data, data.action, {
       rescheduledDate: data.rescheduledDate,
       rescheduledTime: data.rescheduledTime,
-      snoozedUntil: data.snoozedUntil,
       notes: data.notes,
     });
 
@@ -160,6 +168,93 @@ async function act(user: AuthenticatedUser, body: unknown): Promise<Response> {
   } catch (err) {
     return handleApiError(err);
   }
+}
+
+/**
+ * "Remind me again in 15 minutes", from Home or the reminder's button (snooze.ts):
+ * the occurrence moves to the minute of the tap plus the snooze, on its plan's
+ * clock, and its reminders follow. Its edited reminder settings stay. A snooze
+ * queued offline counts from the tap, not from when it arrives.
+ */
+async function snoozeOccurrence(
+  plan: Plan,
+  user: AuthenticatedUser,
+  data: z.infer<typeof actionSchema>,
+): Promise<Response> {
+  if (!data.snoozeMinutes) {
+    return errorResponse("snoozeMinutes is required to snooze", 400, "validation_error");
+  }
+
+  const existing = await db
+    .select()
+    .from(careOccurrenceOverrides)
+    .where(
+      and(
+        eq(careOccurrenceOverrides.planId, plan.id),
+        eq(careOccurrenceOverrides.occurrenceDate, data.occurrenceDate),
+        eq(careOccurrenceOverrides.occurrenceTime, data.occurrenceTime),
+      ),
+    );
+  if (existing[0] && FINAL_STATUSES.has(existing[0].status)) return closedResponse(existing[0].status);
+
+  const occurrence = computeOccurrences(
+    [plan as unknown as CarePlan],
+    data.occurrenceDate,
+    data.occurrenceDate,
+    existing,
+  ).find((o) => o.time === data.occurrenceTime);
+  if (!occurrence) return errorResponse("Occurrence not found", 404);
+  if (!isSnoozable(occurrence)) return closedResponse(occurrence.status);
+
+  // Already in History (missed, or done from History): nothing left to remind about.
+  const [log] = await db
+    .select({ status: careLogs.status })
+    .from(careLogs)
+    .where(
+      and(
+        eq(careLogs.planId, plan.id),
+        eq(careLogs.occurrenceDate, data.occurrenceDate),
+        eq(careLogs.occurrenceTime, data.occurrenceTime),
+      ),
+    )
+    .limit(1);
+  if (log) return closedResponse(log.status);
+
+  const tapped = resolveRecordedAt(data.recordedAt, data.occurrenceDate, new Date());
+  const target = snoozeSlot(tapped.getTime(), data.snoozeMinutes, plan.timezone);
+  // A snooze is for later: one that would bring the activity forward is refused.
+  if (snoozeTargetMs(tapped.getTime(), data.snoozeMinutes) <= dueInstant(occurrence).getTime()) {
+    return errorResponse("A snooze has to move the activity later", 422, "snooze_too_early");
+  }
+
+  const moved = {
+    status: "snoozed",
+    rescheduledDate: target.date,
+    rescheduledTime: target.time,
+    snoozedUntil: target.time,
+    completedAt: null,
+    completedBy: null,
+  };
+  const [override] = await db
+    .insert(careOccurrenceOverrides)
+    .values({
+      planId: plan.id,
+      petId: plan.petId,
+      userId: user.clerkId,
+      occurrenceDate: data.occurrenceDate,
+      occurrenceTime: data.occurrenceTime,
+      ...moved,
+    })
+    .onConflictDoUpdate({ target: slotTarget, set: { ...moved, updatedAt: new Date() } })
+    .returning();
+
+  await sendActed(plan, data, "snoozed", {
+    snoozedUntil: target.time,
+    rescheduledDate: target.date,
+    rescheduledTime: target.time,
+  });
+
+  return jsonResponse({ override });
 }
 
 /**
@@ -207,9 +302,11 @@ async function loadForLog(
     if (!log) return { error: errorResponse("Occurrence not found", 404) };
   }
 
+  // A snoozed one is logged at the time it was first due (snooze.ts).
+  if (occurrence) return { dueAt: scheduledInstant(occurrence) };
   return {
     dueAt: dueInstant(
-      occurrence ?? {
+      {
         type: plan.type as CarePlan["type"],
         dueDate: slot.occurrenceDate,
         dueTime: slot.occurrenceTime,

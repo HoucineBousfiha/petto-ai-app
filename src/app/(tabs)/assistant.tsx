@@ -10,9 +10,9 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from "react-native";
+import { Text } from "@/components/Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ANDROID_TAB_BAR_RADIUS } from "@/components/AndroidTabBar";
 import { AssistantMenu } from "@/components/assistant/AssistantMenu";

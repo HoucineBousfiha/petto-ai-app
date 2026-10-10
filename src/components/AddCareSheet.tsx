@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { CareIllustration } from "./AppImage";
 import { BottomSheet } from "./BottomSheet";
@@ -37,6 +38,9 @@ const CARE_TYPES: CareType[] = [
 ];
 
 const REPEAT_OPTIONS = ["daily", "weekdays", "once"] as const;
+
+// Space left above the Time card once it has scrolled to the top (the form's top padding).
+const TIME_CARD_GAP = 4;
 
 function todayStr(): string {
   const d = new Date();
@@ -109,6 +113,14 @@ export function AddCareForm({
   const [remindersOn, setRemindersOn] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  // When the iOS time wheel opens, the Time card moves to the top of the sheet,
+  // so the rest of the form (and what Save will keep) stays in sight on small phones.
+  const scrollRef = useRef<ScrollView>(null);
+  const timeCardY = useRef(0);
+  const showTimeCard = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, timeCardY.current - TIME_CARD_GAP), animated: true });
+  }, []);
+
   const toggleWeekday = useCallback((day: number) => {
     setWeekdays((prev) =>
       prev.includes(day)
@@ -160,6 +172,7 @@ export function AddCareForm({
       <SheetHeader title={t.care.newActivity} onBack={onClose} onClose={onClose} />
 
       <FormScrollView
+        ref={scrollRef}
         className="flex-1"
         contentContainerClassName="gap-2.5 px-4 pb-4 pt-1"
         showsVerticalScrollIndicator={false}
@@ -197,20 +210,22 @@ export function AddCareForm({
           />
         </SheetCard>
 
-        <SheetCard
-          icon="clock-outline"
-          title={t.care.time}
-          subtitle={t.care.timeHint}
-          accessory={
-            <View className="rounded-full border border-line px-2.5 py-1">
-              <Text className="text-caption font-medium text-text-secondary">
-                {t.common.hours24}
-              </Text>
-            </View>
-          }
-        >
-          <TimeStepper value={time} onChange={setTime} />
-        </SheetCard>
+        <View onLayout={(e) => (timeCardY.current = e.nativeEvent.layout.y)}>
+          <SheetCard
+            icon="clock-outline"
+            title={t.care.time}
+            subtitle={t.care.timeHint}
+            accessory={
+              <View className="rounded-full border border-line px-2.5 py-1">
+                <Text className="text-caption font-medium text-text-secondary">
+                  {t.common.hours24}
+                </Text>
+              </View>
+            }
+          >
+            <TimeStepper value={time} onChange={setTime} onPickerShown={showTimeCard} />
+          </SheetCard>
+        </View>
 
         <SheetCard icon="calendar-sync-outline" title={t.care.repeat} subtitle={t.care.repeatHint}>
           <View className="flex-row gap-2.5">

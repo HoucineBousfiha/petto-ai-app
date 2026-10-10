@@ -2,7 +2,8 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
 import { ScreenBackground } from "@/components/ScreenBackground";
@@ -51,6 +52,7 @@ export default function HealthRecordsScreen() {
       <SafeAreaView className="flex-1" edges={["top"]}>
         <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
           <Pressable
+            hitSlop={3}
             accessibilityRole="button"
             accessibilityLabel={t.common.goBack}
             onPress={() => router.back()}
@@ -65,6 +67,7 @@ export default function HealthRecordsScreen() {
           </View>
           {pet ? (
             <Pressable
+              hitSlop={3}
               accessibilityRole="button"
               accessibilityLabel={report.exporting ? t.healthRecords.report.preparing : t.healthRecords.report.export}
               accessibilityState={{ busy: report.exporting, disabled: report.exporting }}
@@ -600,6 +603,7 @@ function EntryRow({
         <View className="flex-row flex-wrap items-center gap-2 px-3 pb-3">
           {fromDocument && (
             <Pressable
+              hitSlop={6}
               accessibilityRole={onOpenSource ? "button" : "text"}
               accessibilityLabel={onOpenSource ? copy.screen.openSource : copy.screen.fromDocument}
               disabled={!onOpenSource}
@@ -618,6 +622,7 @@ function EntryRow({
               </View>
             ) : (
               <Pressable
+                hitSlop={3}
                 accessibilityRole="button"
                 onPress={reminder.onPress}
                 disabled={reminder.busy}

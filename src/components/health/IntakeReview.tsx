@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import { BottomSheet } from "../BottomSheet";
 import { CareTypeTile } from "../CareTypeTile";
 import { PrimaryButton } from "../PrimaryButton";
@@ -337,6 +338,7 @@ export function HealthReviewSection({
             >
               <View className="flex-row items-start">
                 <Pressable
+                  hitSlop={3}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: choice.included }}
                   accessibilityLabel={copy.include(t.healthRecords.kinds[entry.kind], title)}
@@ -387,6 +389,7 @@ export function HealthReviewSection({
                   ) : null}
                 </View>
                 <Pressable
+                  hitSlop={3}
                   accessibilityRole="button"
                   accessibilityLabel={copy.editItem(title)}
                   onPress={() => onEdit(item.key)}
@@ -449,6 +452,7 @@ export function RemindersReviewSection({
             >
               <View className="flex-row items-start">
                 <Pressable
+                  hitSlop={3}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: choice.included, disabled: needsDate }}
                   accessibilityLabel={copy.includeReminder(choice.title)}
@@ -494,6 +498,7 @@ export function RemindersReviewSection({
                   ) : null}
                 </View>
                 <Pressable
+                  hitSlop={3}
                   accessibilityRole="button"
                   accessibilityLabel={copy.editItem(choice.title)}
                   onPress={() => setEditing(r.key)}

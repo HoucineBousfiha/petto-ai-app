@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { getBlurPlaceholder, getOptimizedImageUrl } from "@/utils/imagekit";

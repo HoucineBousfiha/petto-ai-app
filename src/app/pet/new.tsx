@@ -43,10 +43,9 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -185,6 +184,7 @@ export default function NewPetScreen() {
           {/* Header */}
           <View className="flex-row items-center px-5 pb-4 pt-2">
             <Pressable
+              hitSlop={5}
               accessibilityRole="button"
               accessibilityLabel={t.common.goBack}
               onPress={() => router.canGoBack() ? router.back() : null}
@@ -192,10 +192,11 @@ export default function NewPetScreen() {
             >
               <Ionicons name={BACK_CHEVRON} size={24} color={colors.textPrimary} />
             </Pressable>
-            <Text className="flex-1 text-center text-h2 font-bold text-text-primary">
+            <Text accessibilityRole="header" className="flex-1 text-center text-h2 font-bold text-text-primary">
               {t.addPet.title}
             </Text>
             <Pressable
+              hitSlop={5}
               accessibilityRole="button"
               accessibilityLabel={t.addPet.info}
               className="h-10 w-10 items-center justify-center"
@@ -1143,6 +1144,11 @@ function FormTab({
                   <FormFieldLabel label={t.addPet.medicationTime} />
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={
+                      routineFields.medicationTime
+                        ? t.addPet.medicationTimeLabel(routineFields.medicationTime)
+                        : t.addPet.medicationTime
+                    }
                     onPress={() => setShowMedTimePicker(true)}
                     className="flex-row items-center rounded-input bg-card px-3"
                     style={{ borderWidth: 1, borderColor: colors.border, height: 48 }}
@@ -1548,6 +1554,7 @@ function FormTab({
               />
               {otherSpeciesText.length > 0 && (
                 <Pressable
+                  hitSlop={12}
                   accessibilityRole="button"
                   accessibilityLabel={t.addPet.clearSearch}
                   onPress={() => setOtherSpeciesText("")}

@@ -1,6 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import { SheetSelectField } from "../sheet";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -73,6 +74,7 @@ export function DateInput({
           <View className="flex-row justify-end gap-2">
             {clearable && value ? (
               <Pressable
+                hitSlop={3}
                 accessibilityRole="button"
                 onPress={() => {
                   onChange(null);
@@ -84,6 +86,7 @@ export function DateInput({
               </Pressable>
             ) : null}
             <Pressable
+              hitSlop={3}
               accessibilityRole="button"
               onPress={() => setOpen(false)}
               className="h-11 justify-center rounded-full bg-primary px-5 active:opacity-80"
@@ -147,6 +150,7 @@ export function TimeInput({
             onChange={(_e, date) => set(date)}
           />
           <Pressable
+            hitSlop={3}
             accessibilityRole="button"
             onPress={() => setOpen(false)}
             className="h-11 justify-center rounded-full bg-primary px-5 active:opacity-80"

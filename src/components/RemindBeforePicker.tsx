@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/Text";
 import { useT, type Messages } from "@/i18n";
 import { remindBeforeOptions, suggestedRemindBefore } from "@/server/care/remind-before";
 import type { CareType, RepeatRule } from "@/server/care/types";

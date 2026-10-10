@@ -1,6 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform, View } from "react-native";
+import { Text } from "@/components/Text";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Stepper } from "./sheet";
 import { useT, type Messages } from "@/i18n";
@@ -68,9 +69,12 @@ export function relativeDay(dateStr: string): "today" | "tomorrow" | null {
 export function TimeStepper({
   value,
   onChange,
+  onPickerShown,
 }: {
   value: string;
   onChange: (time: string) => void;
+  /** Called once the iOS wheel has opened and taken its space, e.g. to scroll it into view. */
+  onPickerShown?: () => void;
 }) {
   const [showIosPicker, setShowIosPicker] = useState(false);
   const [hours, minutes] = value.split(":");
@@ -125,7 +129,11 @@ export function TimeStepper({
         </View>
       </Stepper>
       {Platform.OS === "ios" && showIosPicker && (
-        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)}>
+        <Animated.View
+          entering={FadeIn.duration(180)}
+          exiting={FadeOut.duration(120)}
+          onLayout={onPickerShown}
+        >
           <DateTimePicker
             value={timeToDate(value)}
             mode="time"

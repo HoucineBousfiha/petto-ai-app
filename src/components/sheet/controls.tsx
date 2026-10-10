@@ -1,6 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
-import { Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, View, type TextInputProps } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import type { SheetIconName } from "./SheetLayout";
 import { useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
@@ -107,6 +108,8 @@ export function ChoicePill({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       onPress={onPress}
+      // A short pill is 31.5pt tall; this makes its touch area 44pt.
+      hitSlop={tall ? undefined : { top: 7, bottom: 7 }}
       className={`${tall ? "h-[50px] rounded-2xl" : "h-9 rounded-full"} flex-1 items-center justify-center border px-2 ${
         selected ? "border-primary bg-primary" : "border-line bg-field"
       }`}
@@ -244,6 +247,7 @@ export function SheetSelectField({
   const { colors } = useTheme();
   return (
     <Pressable
+      hitSlop={3}
       accessibilityRole="button"
       accessibilityLabel={value ? `${accessibilityLabel}: ${value}` : accessibilityLabel}
       onPress={onPress}

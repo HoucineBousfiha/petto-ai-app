@@ -1,4 +1,5 @@
-import { Text, TextInput, View } from "react-native";
+import { View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
 import { BottomSheet } from "@/components/BottomSheet";
 import { DESCRIPTION_MAX } from "@/components/DescriptionBox";
 import { PhotoDescriptionHint } from "@/components/PhotoDescriptionHint";

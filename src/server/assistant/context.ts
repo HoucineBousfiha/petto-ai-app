@@ -62,11 +62,12 @@ function describePlan(plan: CarePlan): string {
 
 function describeOccurrence(occ: ComputedOccurrence, today: string, now: string): string {
   let status: string = occ.status;
-  if (status === "pending" || status === "rescheduled") {
+  if (status === "pending" || status === "rescheduled" || status === "snoozed") {
     const isPast = occ.dueDate < today || (occ.dueDate === today && occ.dueTime <= now);
     status = isPast ? "not done (overdue)" : "to do";
   }
   if (occ.status === "rescheduled") status += `, moved from ${occ.date} ${occ.time}`;
+  if (occ.status === "snoozed") status += `, snoozed from ${occ.date} ${occ.time}`;
   const notes = occ.notes ? ` Note: ${occ.notes}` : "";
   return `- ${occ.dueDate} ${occ.dueTime} ${occ.title} [${occ.type}]: ${status}${notes}`;
 }

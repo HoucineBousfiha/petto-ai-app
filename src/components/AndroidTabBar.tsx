@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { TabTriggerSlotProps } from "expo-router/ui";
-import { Pressable, Text, View, type ViewProps } from "react-native";
+import { Pressable, View, type ViewProps } from "react-native";
+import { Text, TIGHT_FONT_SCALE } from "@/components/Text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme";
 
@@ -87,6 +88,7 @@ export function AndroidTabButton({
         <Ionicons name={isFocused ? activeIcon : icon} size={22} color={color} />
       </View>
       <Text
+        maxFontSizeMultiplier={TIGHT_FONT_SCALE}
         style={{
           marginTop: 4,
           fontSize: 12,

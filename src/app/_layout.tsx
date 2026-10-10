@@ -1,4 +1,6 @@
 import "../../global.css";
+// The reminder's Snooze buttons: registered, and their taps handled, from the first moment.
+import "@/notifications/reminder-actions";
 
 import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
 import { resourceCache } from "@clerk/expo/resource-cache";

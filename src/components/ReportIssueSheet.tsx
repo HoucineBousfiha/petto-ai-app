@@ -5,7 +5,8 @@ import { File } from "expo-file-system";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import { getLanguage, getT, useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { BottomSheet } from "./BottomSheet";
@@ -199,6 +200,7 @@ function ReportForm({ onClose }: { onClose: () => void }) {
                 />
               </View>
               <Pressable
+                hitSlop={5}
                 accessibilityRole="button"
                 accessibilityLabel={t.reportIssue.removeScreenshot}
                 onPress={() => setScreenshot(null)}

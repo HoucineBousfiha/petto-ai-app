@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { MAX_FONT_SCALE } from "@/components/Text";
 import Animated, {
   Easing,
   FadeIn,
@@ -70,6 +71,7 @@ export function PhotoDescriptionHint({
       </View>
       {!photoAi.busy && (
         <Animated.Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           entering={FadeIn.delay(150).duration(250)}
           className={`mt-1 text-[12px] leading-[17px] text-text-secondary ${belowPhoto ? "text-center" : ""}`}
         >
@@ -96,6 +98,7 @@ function ReadingSteps({ steps, centered }: { steps: readonly string[]; centered:
 function HintLine({ text, working, centered }: { text: string; working: boolean; centered: boolean }) {
   return (
     <Animated.Text
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       key={text}
       entering={working ? FadeInDown.duration(250) : FadeIn.duration(200)}
       exiting={working ? FadeOutUp.duration(200) : undefined}

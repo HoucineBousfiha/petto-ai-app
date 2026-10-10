@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 import { SheetCard } from "@/components/sheet";
 import { useT } from "@/i18n";
 import { FORWARD_CHEVRON } from "@/i18n/direction";
@@ -47,8 +48,9 @@ export function AssistantUsageCard({
       >
         <View className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
       </View>
-      <View className="mt-3 min-h-[18px] flex-row items-center justify-between">
-        <Text className="text-caption text-text-secondary">
+      {/* Wraps at large text sizes, so the link never runs into the count. */}
+      <View className="mt-3 min-h-[18px] flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <Text className="shrink text-caption text-text-secondary">
           {usage ? t.profile.messagesLeft(usage.remaining) : ""}
         </Text>
         {showAskLink && (

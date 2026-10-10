@@ -10,7 +10,8 @@ import {
 import { useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/Text";
 
 function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -185,6 +186,7 @@ export function DatePickerSheet({
                       />
                       <View className="items-center justify-center">
                         <Pressable
+                          hitSlop={7}
                           accessibilityRole="button"
                           accessibilityLabel={t.dates.weekdayDayMonth(parseDateStr(cell.dateStr), true)}
                           accessibilityState={{ selected: isEndpoint }}
