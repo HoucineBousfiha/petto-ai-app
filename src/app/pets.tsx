@@ -30,6 +30,8 @@ import { PettoLoader } from "@/components/PettoLoader";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { usePets, type Pet } from "@/hooks/use-pets";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { requireOnline } from "@/offline/require-online";
 import { setPetsViewMode, usePetsViewMode, type PetsViewMode } from "@/hooks/use-pets-view-mode";
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
@@ -56,7 +58,7 @@ export default function MyPetsScreen() {
   const [addPetVisible, setAddPetVisible] = useState(false);
 
   const openAddPet = useCallback(() => {
-    if (canAddPet(pets.length)) setAddPetVisible(true);
+    if (requireOnline() && canAddPet(pets.length)) setAddPetVisible(true);
   }, [pets.length]);
 
   const scrollX = useSharedValue(0);
@@ -91,6 +93,7 @@ export default function MyPetsScreen() {
   };
 
   const openEdit = (pet: Pet) => {
+    if (!requireOnline()) return;
     setEditedPet(pet);
     setEditVisible(true);
   };
@@ -136,6 +139,7 @@ export default function MyPetsScreen() {
   };
 
   const confirmDelete = (pet: Pet) => {
+    if (!requireOnline()) return;
     Alert.alert(
       t.pets.deleteTitle(pet.name),
       t.pets.deleteBody(pet.name),
@@ -181,8 +185,20 @@ export default function MyPetsScreen() {
           </View>
         </View>
 
+        <OfflineBanner className="mb-2" />
+
         {loading ? (
           <PettoLoader inline />
+        ) : error === "offline" && count === 0 ? (
+          <View className="flex-1 items-center justify-center px-8">
+            <Ionicons name="cloud-offline-outline" size={48} color={colors.tipIcon} />
+            <Text className="mt-4 text-h2 font-semibold text-text-primary">
+              {t.offline.noPetsTitle}
+            </Text>
+            <Text className="mt-2 text-center text-body text-text-secondary">
+              {t.offline.noPetsBody}
+            </Text>
+          </View>
         ) : error && count === 0 ? (
           <View className="flex-1 items-center justify-center px-8">
             <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
@@ -192,7 +208,7 @@ export default function MyPetsScreen() {
             <PrimaryButton label={t.common.tryAgain} onPress={() => void refetch()} className="mt-6 px-8" />
           </View>
         ) : count === 0 ? (
-          <EmptyPack onAdd={() => setAddPetVisible(true)} />
+          <EmptyPack onAdd={() => requireOnline() && setAddPetVisible(true)} />
         ) : (
           <ScrollView
             className="flex-1"

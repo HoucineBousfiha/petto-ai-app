@@ -20,6 +20,10 @@ export const GET = withAuth(async ({ user }, request) => {
     const endDate = url.searchParams.get("endDate");
     const classify = url.searchParams.get("classify") === "true";
 
+    // The server's time as the data is read: the app tells the server which
+    // reminders it scheduled on the phone from data as of this moment.
+    const asOf = new Date().toISOString();
+
     if (!petId || !requestedStart || !endDate) {
       return errorResponse("petId, startDate, and endDate are required", 400);
     }
@@ -63,10 +67,10 @@ export const GET = withAuth(async ({ user }, request) => {
     if (classify) {
       // Each in its plan's time zone, never the server's.
       const classified = classifyOccurrences(occurrences, new Date());
-      return jsonResponse({ ...classified, total: occurrences.length });
+      return jsonResponse({ ...classified, total: occurrences.length, asOf });
     }
 
-    return jsonResponse({ occurrences });
+    return jsonResponse({ occurrences, asOf });
   } catch (err) {
     return handleApiError(err);
   }

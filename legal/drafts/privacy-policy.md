@@ -61,7 +61,7 @@ Every finding below is backed by the cited file and lines. "Not found" means a r
 | Apple / Google | Sign-in (they authenticate you); push delivery (notification title/body, token) | n/a | `src/app/index.tsx:18`; `src/server/notifications/expo-push.ts:1-3` |
 | Neon (Postgres) | All app data in A1 marked "Neon" | AWS `us-east-2` (current `DATABASE_URL` host) | `src/server/db/index.ts`; `.env` host |
 | Inngest | Event payloads: Clerk user records, pet descriptions, routine answers, IDs | not determinable | `clerk+api.ts:40-49`; `ai-parse+api.ts:35-43`; `pets+api.ts:177-194` |
-| Anthropic (Claude Haiku 4.5) | Pet description, pet details, routine answers, app language | not determinable | `src/server/ai/client.ts:3`; `parse-pet.ts:64-78`; `generate-routine.ts:62-78, 130-140` |
+| Anthropic (Claude Sonnet 5.5) | Pet description, pet details, routine answers, app language | not determinable | `src/server/ai/client.ts:3`; `parse-pet.ts:64-78`; `generate-routine.ts:62-78, 130-140` |
 | ImageKit | Pet photos, copied profile pictures | not determinable | `src/server/imagekit.ts`; `src/utils/imagekit.ts` |
 | Expo (push service) | Push tokens; notification title (pet name + activity), body, IDs | not determinable | `expo-push.ts:5-6`; `reminder-functions.ts:335-347`; `reminder-copy.ts:55-70` |
 | Sentry | Diagnostics, replays, issue reports, user ID/email/name, IP | US (`ingest.us.sentry.io` in DSN) | `_layout.tsx:38-55, 89` |

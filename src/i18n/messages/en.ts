@@ -361,6 +361,8 @@ export const en = {
     markSkipped: "It was skipped",
     markSkippedHint: "It didn't happen, on purpose",
     updateFailed: "Couldn't update this activity. Please try again.",
+    loadingMore: "Loading earlier activities",
+    loadMoreFailed: "Couldn't load earlier activities.",
   },
 
   assistant: {
@@ -614,14 +616,14 @@ export const en = {
       "Your messages and photos for the assistant, and its replies, until you clear them.",
     keepDevice: "Your phone",
     keepDeviceBody:
-      "A notification token, the phone's model, your time zone and language, so reminders arrive on time.",
+      "A notification token, the phone's model, your time zone and language, so reminders arrive on time. Your phone also keeps a copy of your pets and their week, and the next two days' reminders, so PETTO works offline. Signing out removes it.",
     keepDiagnostics: "Diagnostics",
     keepDiagnosticsBody:
       "Error reports, to fix problems. Some sessions are recorded with all text and pictures hidden.",
     aiSection: "PETTO AI",
     aiTitle: "How the AI uses what you share",
     aiBody:
-      "Your pet descriptions, the photos you ask it to look at, the vet papers you add and your assistant messages go to Anthropic (Claude), with your pet's profile, schedule and health record. Nothing read from your papers is saved until you've checked it. Anthropic may not train its models on any of it.",
+      "Your pet descriptions, the photos you ask it to look at, the vet papers you add and your assistant messages go to Anthropic (Claude), with your pet's profile, schedule and health record. Nothing read from your papers is saved until you've checked it, and if they change a detail of your pet's summary, the AI writes it again. Anthropic may not train its models on any of it.",
     aiVoice: "Your voice",
     aiVoiceBody:
       "Your phone turns what you say into text. PETTO only receives the text, never the recording.",
@@ -633,7 +635,7 @@ export const en = {
     controlPets: "Pets and photos",
     controlPetsHint: "Edit or delete a pet, or change its photo",
     controlHealth: "Health records",
-    controlHealthHint: "Edit entries, delete vet papers or export a PDF",
+    controlHealthHint: "Add or delete vet papers, edit entries or export a PDF",
     controlChats: "Assistant conversations",
     controlChatsHint: "Clear a conversation from the chat's menu",
     controlNotifications: "Notification history",
@@ -1086,6 +1088,9 @@ export const en = {
     photosNeededBody: "Please enable photo library access in your device settings.",
     uploadFailed: "Upload failed",
     uploadFailedBody: "Could not upload the image. Please try again.",
+    tooLargeTitle: "Photo too large",
+    tooLargeBody: (mb: number) =>
+      `This photo is still over ${mb} MB after shrinking it, so it can't be uploaded. Please choose another one.`,
     stages: {
       reading: "Preparing…",
       uploading: "Uploading…",
@@ -1188,6 +1193,14 @@ export const en = {
       `We'll let you know when it's time to feed ${name}, head out for a walk, or give medication, even when PETTO is closed.`,
     notNow: "Not now",
     turnOn: "Turn on",
+    /** Android: asking for "Alarms & reminders", so reminders ring on the minute. */
+    exactTitle: "Ring reminders right on time?",
+    exactBody:
+      "To ring each reminder on the minute, even while your phone sleeps, Android needs PETTO allowed under \"Alarms & reminders\". Without it, a reminder can arrive a few minutes late.",
+    openSettings: "Open settings",
+    /** The Settings row offering it until it's allowed. */
+    onTimeLabel: "Reminders on time",
+    onTimeAllow: "Allow",
     channelName: "Care reminders",
     channelDescription:
       "Feeding, walks, medication and appointments when they're due, and any heads-ups you set",
@@ -1322,6 +1335,41 @@ export const en = {
       readingDescription: "Reading your description…",
       checkingAnswers: "Checking your answers…",
       puttingTogether: "Putting it all together…",
+    },
+    /** Vet documents added to a pet that already exists (Health Records → Add documents). */
+    addDocuments: {
+      title: "Add documents",
+      addFirst: "Add vet documents",
+      intro: (name: string) =>
+        `Add ${name}'s vaccine cards, vet notes or prescriptions. PETTO reads them and shows you what it found.`,
+      read: "Read documents",
+      reviewFirstTitle: "You check everything first",
+      reviewFirstBody: "Nothing is added to the health record, the profile or the reminders until you confirm it.",
+      reviewIntro: "Here's what your documents say. Untick or change anything that isn't right.",
+      profileHint: "Your documents say something about these. Choose what to keep.",
+      documentAdds: "Your document gives this. Add it?",
+      leaveEmpty: "Leave it empty",
+      notSet: "Not set",
+      fieldLabels: {
+        name: "Name",
+        species: "Species",
+        breed: "Breed",
+        birthdate: "Date of birth",
+        sex: "Sex",
+        weightKg: "Weight",
+        activityLevel: "Activity level",
+        diet: "Diet",
+        allergies: "Allergies",
+        notes: "Notes",
+      },
+      save: "Add to health record",
+      nothingNew:
+        "We didn't find anything new in these documents. They'll still be kept in the health record.",
+      readFailed: "We couldn't read these documents. Please try again in a moment.",
+      saveFailed: "We couldn't save this. Please try again.",
+      reminderInPast: "One of the reminders is on a day that has passed. Change its date or untick it.",
+      limitTitle: "That's all for today",
+      dailyLimit: (n: number) => `PETTO reads up to ${n} documents a day. Please try again tomorrow.`,
     },
     sections: {
       profile: "Profile",
@@ -1511,7 +1559,7 @@ export const en = {
       vetVisits: "Vet visits",
       emptyVisits: "No vet visits recorded yet.",
       documents: "Documents",
-      emptyDocuments: "Documents you add when creating a pet are kept here.",
+      emptyDocuments: "Vaccine cards, vet notes, prescriptions: PETTO reads them for you.",
       add: "Add",
       addTo: (section: string) => `Add to ${section}`,
       editHint: "Opens it to edit",
@@ -1582,6 +1630,20 @@ export const en = {
     freeRoam: "Free roam time",
     cageSpotClean: "Cage spot clean",
     medication: "Medication",
+  },
+
+  offline: {
+    /** The small banner while the device has no connection. */
+    banner: "You're offline. Your changes will sync later.",
+    /** The banner while queued Done/Skip taps are being sent. */
+    syncing: "Back online, syncing…",
+    needsConnectionTitle: "You're offline",
+    needsConnectionBody: "This needs a connection. You can still mark activities done or skip them.",
+    noPetsTitle: "You're offline",
+    noPetsBody: "Connect to the internet to load your pets. After that, PETTO works offline too.",
+    noDayBody: "Connect to the internet to load this pet's day. After that, it stays here offline.",
+    historyOffline: "History needs a connection. What you mark on Home syncs when you're back online.",
+    assistantOffline: "The assistant needs a connection.",
   },
 };
 

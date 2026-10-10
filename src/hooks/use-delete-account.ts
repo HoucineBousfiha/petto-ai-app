@@ -2,6 +2,7 @@ import { useClerk, useUser } from "@clerk/expo";
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { getT } from "@/i18n";
+import { requireOnline } from "@/offline/require-online";
 
 /**
  * Deletes the signed-in account after asking twice. Account and the Privacy
@@ -14,6 +15,7 @@ export function useDeleteAccount(): { deleteAccount: () => void; deleting: boole
   const [deleting, setDeleting] = useState(false);
 
   const deleteAccount = useCallback(() => {
+    if (!requireOnline()) return;
     const t = getT();
     Alert.alert(
       t.profile.deleteTitle,

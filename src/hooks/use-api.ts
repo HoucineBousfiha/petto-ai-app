@@ -11,7 +11,12 @@ export function useApi() {
   }, [session]);
 
   const apiFetch = useCallback(
-    async (path: string, options: RequestInit = {}, retries = 0) => {
+    async (
+      path: string,
+      options: RequestInit = {},
+      config: { freshToken?: boolean; retries?: number } = {},
+    ): Promise<any> => {
+      const retries = config.retries ?? 0;
       const hasAuth = !!(options.headers as Record<string, string>)
         ?.Authorization;
 
@@ -19,7 +24,10 @@ export function useApi() {
       if (hasAuth) {
         authHeader = (options.headers as Record<string, string>).Authorization;
       } else {
-        const token = await sessionRef.current?.getToken();
+        // A fresh token skips Clerk's cached one, e.g. after a long time offline.
+        const token = await sessionRef.current?.getToken(
+          config.freshToken ? { skipCache: true } : undefined,
+        );
         if (!token) throw new Error("Not authenticated");
         authHeader = `Bearer ${token}`;
       }
@@ -53,8 +61,12 @@ export function useApi() {
         if (res.status === 503 && d.code === "user_provisioning") {
           if (retries < 3) {
             await new Promise((r) => setTimeout(r, 2000));
-            return apiFetch(path, options, retries + 1);
+            return apiFetch(path, options, { ...config, retries: retries + 1 });
           }
+        }
+        // A token that expired on the way: once more with a new one.
+        if (res.status === 401 && !hasAuth && !config.freshToken) {
+          return apiFetch(path, options, { ...config, freshToken: true });
         }
         // The pet limit and the assistant's daily allowance are expected
         // refusals the screens explain themselves.

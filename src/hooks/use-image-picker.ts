@@ -1,8 +1,11 @@
+import { requireOptionalNativeModule } from "expo";
+import * as FileSystem from "expo-file-system/legacy";
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { getT } from "@/i18n";
 import { useApi } from "./use-api";
 import { uploadImageToImageKit } from "@/utils/imagekit";
+import { MAX_PHOTO_BYTES, PHOTO_COMPRESS, photoFits, photoResize } from "@/utils/photo-limits";
 
 type UploadStage = "idle" | "reading" | "uploading" | "finalizing" | "done";
 
@@ -15,6 +18,61 @@ type ImagePickerState = {
 
 async function getImagePicker() {
   return await import("expo-image-picker");
+}
+
+// A native module: a build made before it was added doesn't have it, and then
+// photos go up as the picker gives them (still checked for size).
+const HAS_IMAGE_MANIPULATOR = !!requireOptionalNativeModule("ExpoImageManipulator");
+
+/** A photo still too big to upload after shrinking: refused, with a calm message. */
+export class PhotoTooLargeError extends Error {
+  code = "photo_too_large" as const;
+  constructor() {
+    super("Photo too large to upload");
+    this.name = "PhotoTooLargeError";
+  }
+}
+
+async function fileSize(uri: string): Promise<number | null> {
+  try {
+    const info = await FileSystem.getInfoAsync(uri);
+    return info.exists && "size" in info ? info.size : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The photo as it's uploaded: its long edge shrunk to PHOTO_MAX_EDGE and saved
+ * as a JPEG. One that couldn't be shrunk goes as it is. Either way, one still
+ * over MAX_PHOTO_BYTES is refused.
+ */
+async function preparePhoto(uri: string): Promise<string> {
+  let ready = uri;
+  if (HAS_IMAGE_MANIPULATOR) {
+    try {
+      const { ImageManipulator, SaveFormat } = await import("expo-image-manipulator");
+      const context = ImageManipulator.manipulate(uri);
+      const original = await context.renderAsync();
+      const resize = photoResize(original.width, original.height);
+      const image = resize ? await context.resize(resize).renderAsync() : original;
+      ready = (await image.saveAsync({ compress: PHOTO_COMPRESS, format: SaveFormat.JPEG })).uri;
+    } catch (err) {
+      console.warn("[image-picker] Couldn't shrink the photo:", (err as Error).message);
+    }
+  }
+  if (!photoFits(await fileSize(ready))) throw new PhotoTooLargeError();
+  return ready;
+}
+
+/** The alert for a photo that couldn't be uploaded: "too large", or the caller's own message. */
+export function alertPhotoUploadFailed(err: unknown, title?: string, body?: string) {
+  const t = getT();
+  if (err instanceof PhotoTooLargeError) {
+    Alert.alert(t.photo.tooLargeTitle, t.photo.tooLargeBody(MAX_PHOTO_BYTES / 1024 / 1024));
+    return;
+  }
+  Alert.alert(title ?? t.photo.uploadFailed, body ?? t.photo.uploadFailedBody);
 }
 
 export function useImagePicker() {
@@ -88,10 +146,12 @@ export function useImagePicker() {
     async (uri: string, folder = "/pets") => {
       setState((prev) => ({ ...prev, uploading: true, uploadStage: "reading" }));
       try {
+        // Shrunk on the phone first: a 12 MP photo never goes up whole.
+        const photo = await preparePhoto(uri);
         const authParams = await apiFetch("/api/imagekit/auth");
         const fileName = `pet-${Date.now()}.jpg`;
         const result = await uploadImageToImageKit(
-          uri,
+          photo,
           fileName,
           folder,
           authParams,
@@ -114,7 +174,7 @@ export function useImagePicker() {
         }, 1500);
         return { fileId: result.fileId, url: result.url };
       } catch (err) {
-        console.error("[image-picker] Upload error:", err);
+        if (!(err instanceof PhotoTooLargeError)) console.error("[image-picker] Upload error:", err);
         setState((prev) => ({ ...prev, uploading: false, uploadStage: "idle" }));
         throw err;
       }
@@ -129,9 +189,8 @@ export function useImagePicker() {
 
       try {
         return await uploadImage(uri, folder);
-      } catch {
-        const t = getT();
-        Alert.alert(t.photo.uploadFailed, t.photo.uploadFailedBody);
+      } catch (err) {
+        alertPhotoUploadFailed(err);
         return null;
       }
     },

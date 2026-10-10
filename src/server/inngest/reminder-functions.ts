@@ -30,11 +30,13 @@ import {
   sendExpoPushMessages,
   type ExpoPushMessage,
 } from "../notifications/expo-push";
+import { coveredLocally } from "../notifications/local-coverage";
 import { reminderPictureUrl } from "../notifications/pet-picture";
 import {
   buildReminderCopy,
   buildReminderHeadline,
   REMINDER_RELEVANCE,
+  SAY_TOMORROW_AFTER_MINUTES,
   type ReminderCopyInput,
 } from "../notifications/reminder-copy";
 
@@ -47,6 +49,9 @@ import {
 //      it through Expo Push, which hands it to FCM (Android) or APNs (iOS).
 // Each occurrence gets a reminder at its time and, when the plan asks for one
 // (remindBeforeMinutes), a heads-up ahead of it.
+// Phones also schedule these reminders on themselves, so they ring offline; a
+// phone that has this one already isn't pushed it again (local-coverage.ts).
+// It still goes into the in-app notification history.
 // A reminder that went stale while sleeping is dropped; its replacement was
 // already scheduled by the planner run that the change triggered.
 
@@ -58,8 +63,6 @@ type PlannerScope = { planId?: string; petId?: string; userId?: string };
 
 // A "sending" row older than this belongs to an attempt that died mid-send.
 const STALE_CLAIM_MS = 2 * 60 * 1000;
-// A heads-up this far ahead of an activity on the next day says "tomorrow" rather than "in 13 hours".
-const SAY_TOMORROW_AFTER_MINUTES = 6 * 60;
 
 async function findRemindersToSchedule(scope: PlannerScope): Promise<PlannedReminder[]> {
   const now = new Date();
@@ -263,6 +266,7 @@ async function removeUnregisteredTokens(tokens: string[]): Promise<void> {
 type SendResult =
   | { status: "skipped"; reason: string }
   | { status: "no_devices"; deliveryId: string }
+  | { status: "local"; deliveryId: string; devices: number }
   | { status: "failed"; deliveryId: string; error: string }
   | { status: "sent"; deliveryId: string; devices: number; accepted: number };
 
@@ -327,14 +331,25 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
   };
   const copy = buildReminderCopy(copyInput);
 
-  const devices = await db
-    .select({ token: pushTokens.token })
+  const registered = await db
+    .select({
+      token: pushTokens.token,
+      from: pushTokens.localRemindersFrom,
+      until: pushTokens.localRemindersUntil,
+      asOf: pushTokens.localRemindersAsOf,
+    })
     .from(pushTokens)
     .where(eq(pushTokens.userId, plan.userId));
-  if (devices.length === 0) {
+  if (registered.length === 0) {
     await updateDelivery(delivery.id, { status: "no_devices", ...copy });
     return { status: "no_devices", deliveryId: delivery.id };
   }
+  // Phones that scheduled this reminder on themselves ring on their own.
+  const changed = {
+    planUpdatedAt: new Date(row.plan.updatedAt),
+    overrideUpdatedAt: overrides[0]?.updatedAt ?? null,
+  };
+  const devices = registered.filter((d) => !coveredLocally(d, reminder, changed));
 
   const target: CareReminderPayload = {
     type: "care-reminder",
@@ -348,6 +363,10 @@ async function sendReminder(reminder: PlannedReminder, isRetry: boolean): Promis
     title: buildReminderHeadline(copyInput),
     body: copy.body,
   });
+  if (devices.length === 0) {
+    await updateDelivery(delivery.id, { status: "local", sentAt: new Date(), ...copy });
+    return { status: "local", deliveryId: delivery.id, devices: registered.length };
+  }
   const data: CareReminderPayload = { ...target, notificationId };
   // One notification per occurrence on the device: the reminder at the
   // activity's time replaces its heads-up, a snoozed reminder replaces the

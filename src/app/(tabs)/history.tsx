@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  FlatList,
   Pressable,
-  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -17,6 +18,8 @@ import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
 import { ActionRow, SheetHeader } from "@/components/sheet";
 import { usePets } from "@/hooks/use-pets";
+import { useIsOnline } from "@/offline/network";
+import { requireOnline } from "@/offline/require-online";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import {
   useCareActions,
@@ -74,27 +77,24 @@ function formatRange(range: DateRange, t: Messages): string {
     : t.dates.range(formatShortDate(range.from, t), formatShortDate(range.to, t));
 }
 
-function groupByDate(
-  logs: CareLogData[],
-  t: Messages,
-): { date: string; label: string; logs: CareLogData[] }[] {
-  const groups = new Map<string, CareLogData[]>();
+/** One row of the list: a day's heading, or an entry under it. */
+type HistoryRow =
+  | { kind: "day"; key: string; label: string }
+  | { kind: "log"; key: string; log: CareLogData };
 
+/** The entries (newest first) with a heading before each new day. */
+function rowsByDate(logs: CareLogData[], t: Messages): HistoryRow[] {
+  const rows: HistoryRow[] = [];
+  let day: string | null = null;
   for (const log of logs) {
     const key = toDateKey(new Date(log.scheduledAt));
-    const existing = groups.get(key);
-    if (existing) {
-      existing.push(log);
-    } else {
-      groups.set(key, [log]);
+    if (key !== day) {
+      day = key;
+      rows.push({ kind: "day", key: `day-${key}`, label: formatFullDate(key, t) });
     }
+    rows.push({ kind: "log", key: log.id, log });
   }
-
-  return Array.from(groups.entries()).map(([date, items]) => ({
-    date,
-    label: formatFullDate(date, t),
-    logs: items,
-  }));
+  return rows;
 }
 
 export default function HistoryScreen() {
@@ -115,7 +115,11 @@ export default function HistoryScreen() {
     [range, todayKey],
   );
 
-  const { logs, loading, error, refetch } = useCareLogs(currentPet?.id ?? null, range);
+  const { logs, loading, loadingMore, hasMore, moreFailed, error, refetch, loadMore, updateLog } = useCareLogs(
+    currentPet?.id ?? null,
+    range,
+  );
+  const online = useIsOnline();
   const { completeOccurrence, skipOccurrence } = useCareActions();
 
   // The missed entry whose sheet is open, and late fixes on their way to the server.
@@ -125,11 +129,13 @@ export default function HistoryScreen() {
   // Done or skipped after the fact: the server replaces the missed entry with it.
   async function fixMissed(log: FixableLog, status: "completed" | "skipped") {
     setFixing(null);
+    if (!requireOnline()) return;
     setFixes((prev) => new Map(prev).set(log.id, status));
     try {
       const act = status === "completed" ? completeOccurrence : skipOccurrence;
       await act(log.planId, log.occurrenceDate, log.occurrenceTime);
-      await refetch();
+      // In place, so the pages already scrolled through stay.
+      updateLog(log.id, { status });
     } catch {
       const t = getT();
       Alert.alert(t.common.error, t.history.updateFailed);
@@ -142,7 +148,7 @@ export default function HistoryScreen() {
     }
   }
 
-  const grouped = useMemo(() => groupByDate(logs, t), [logs, t]);
+  const rows = useMemo(() => rowsByDate(logs, t), [logs, t]);
 
   const hasLogs = logs.length > 0;
   const rangeLabel = range ? formatRange(range, t) : "";
@@ -200,6 +206,13 @@ export default function HistoryScreen() {
           >
           {loading ? (
             <PettoLoader inline />
+          ) : error && !online ? (
+            <View className="flex-1 items-center justify-center px-8">
+              <Ionicons name="cloud-offline-outline" size={48} color={colors.tipIcon} />
+              <Text className="mt-4 text-center text-body text-text-secondary">
+                {t.offline.historyOffline}
+              </Text>
+            </View>
           ) : error ? (
             <View className="flex-1 items-center justify-center px-8">
               <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
@@ -251,37 +264,69 @@ export default function HistoryScreen() {
               </Text>
             </View>
           ) : (
-            <ScrollView
+            <FlatList
               className="flex-1"
+              data={rows}
+              keyExtractor={(row) => row.key}
               contentContainerStyle={{ paddingBottom: 100 }}
               showsVerticalScrollIndicator={false}
-            >
-              {grouped.map((group) => (
-                <View key={group.date} className="px-5">
-                  <Text className="mb-2 mt-5 text-caption font-semibold uppercase text-text-secondary">
-                    {group.label}
-                  </Text>
-                  {group.logs.map((log) => {
-                    const status = fixes.get(log.id) ?? log.status;
-                    const fixable = !fixes.has(log.id) && isFixable(log);
-                    return (
-                      <View key={log.id} className="mb-2.5">
-                        <CareActivityCard
-                          type={log.type}
-                          title={log.title}
-                          time={formatTime(log.scheduledAt, t)}
-                          status={toCardStatus(status)}
-                          note={log.notes}
-                          dimFinished={false}
-                          onPress={fixable ? () => setFixing(log) : undefined}
-                          accessibilityHint={fixable ? t.history.missedHint : undefined}
-                        />
-                      </View>
-                    );
-                  })}
-                </View>
-              ))}
-            </ScrollView>
+              // The next page loads as the owner nears the end of this one.
+              onEndReached={hasMore && !moreFailed ? () => void loadMore() : undefined}
+              onEndReachedThreshold={0.6}
+              renderItem={({ item: row }) => {
+                if (row.kind === "day") {
+                  return (
+                    <Text
+                      accessibilityRole="header"
+                      className="mb-2 mt-5 px-5 text-caption font-semibold uppercase text-text-secondary"
+                    >
+                      {row.label}
+                    </Text>
+                  );
+                }
+                const log = row.log;
+                const status = fixes.get(log.id) ?? log.status;
+                const fixable = !fixes.has(log.id) && isFixable(log);
+                return (
+                  <View className="mb-2.5 px-5">
+                    <CareActivityCard
+                      type={log.type}
+                      title={log.title}
+                      time={formatTime(log.scheduledAt, t)}
+                      status={toCardStatus(status)}
+                      note={log.notes}
+                      dimFinished={false}
+                      onPress={fixable ? () => setFixing(log) : undefined}
+                      accessibilityHint={fixable ? t.history.missedHint : undefined}
+                    />
+                  </View>
+                );
+              }}
+              ListFooterComponent={
+                loadingMore ? (
+                  <View
+                    accessible
+                    accessibilityLabel={t.history.loadingMore}
+                    className="items-center py-5"
+                  >
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  </View>
+                ) : moreFailed ? (
+                  <View className="items-center gap-2 px-8 py-5">
+                    <Text className="text-center text-caption text-text-secondary">
+                      {online ? t.history.loadMoreFailed : t.offline.historyOffline}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void loadMore()}
+                      className="min-h-[44px] justify-center rounded-full border border-primary-light bg-card px-5 active:opacity-80"
+                    >
+                      <Text className="text-[13px] font-semibold text-primary">{t.common.retry}</Text>
+                    </Pressable>
+                  </View>
+                ) : null
+              }
+            />
           )}
           </Animated.View>
         </SafeAreaView>

@@ -1,6 +1,7 @@
 import "../../global.css";
 
 import { ClerkProvider, useAuth, useUser } from "@clerk/expo";
+import { resourceCache } from "@clerk/expo/resource-cache";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { ErrorBoundary, Redirect, Stack, ThemeProvider, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -11,7 +12,10 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PettoLoader } from "@/components/PettoLoader";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
+import { UserDataProvider } from "@/offline/UserDataProvider";
+import { useLocalReminders } from "@/hooks/use-local-reminders";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { useOwnerLocale } from "@/hooks/use-owner-locale";
 import { restoreLanguagePreference } from "@/i18n";
 import { useTheme } from "@/theme";
 import { restoreAppearancePreference } from "@/theme/appearance";
@@ -94,6 +98,10 @@ function SentryUser() {
 
 function PushNotifications() {
   usePushNotifications();
+  // Reminders scheduled on the phone too, so they ring with no network.
+  useLocalReminders();
+  // The owner's zone and language on the server, with or without notifications.
+  useOwnerLocale();
   return null;
 }
 
@@ -144,6 +152,7 @@ function RootNavigation() {
         <Stack.Screen name="profile" redirect={!isSignedIn} />
         <Stack.Screen name="pets" redirect={!isSignedIn} />
         <Stack.Screen name="health-records" redirect={!isSignedIn} />
+        <Stack.Screen name="add-documents" redirect={!isSignedIn} />
         <Stack.Screen name="notifications" redirect={!isSignedIn} />
         <Stack.Screen name="settings" redirect={!isSignedIn} />
         <Stack.Screen name="about" redirect={!isSignedIn} />
@@ -159,10 +168,17 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={navigationTheme}>
         <SystemChrome />
-        <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-          <ActivePetProvider>
-            <RootNavigation />
-          </ActivePetProvider>
+        {/* The resource cache lets Clerk start signed in with no network, so Home opens offline. */}
+        <ClerkProvider
+          publishableKey={publishableKey}
+          tokenCache={tokenCache}
+          __experimental_resourceCache={resourceCache}
+        >
+          <UserDataProvider>
+            <ActivePetProvider>
+              <RootNavigation />
+            </ActivePetProvider>
+          </UserDataProvider>
         </ClerkProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

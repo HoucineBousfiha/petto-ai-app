@@ -7,7 +7,7 @@ export type IntakeStatus = "pending" | "reading" | "ready" | "failed" | "confirm
 export type IntakeView = {
   id: string;
   status: IntakeStatus;
-  source: "describe" | "form";
+  source: "describe" | "form" | "documents";
   errorCode: string | null;
   documents: IntakeDocumentStatus[];
   proposal: IntakeProposal | null;

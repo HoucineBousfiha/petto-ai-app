@@ -15,11 +15,13 @@ import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { requireOnline } from "@/offline/require-online";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
-import { useCareActions, useOccurrences } from "@/hooks/use-care";
+import { queueCareAction, useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
@@ -168,6 +170,8 @@ export default function HomeScreen() {
   const [editOcc, setEditOcc] = useState<ComputedOccurrence | null>(null);
   const [editVisible, setEditVisible] = useState(false);
   const openEdit = useCallback((occ: ComputedOccurrence) => {
+    // Editing or deleting one occurrence needs the server; Done and Skip work offline.
+    if (!requireOnline()) return;
     setEditOcc(occ);
     setEditVisible(true);
   }, []);
@@ -277,23 +281,16 @@ export default function HomeScreen() {
     today,
     upcoming,
     loading: careLoading,
+    unavailable: careUnavailable,
     refetch: refetchCare,
   } = useOccurrences(currentPet?.id ?? null);
 
-  const { completeOccurrence, skipOccurrence, deleteOccurrence } = useCareActions();
+  const { deleteOccurrence } = useCareActions();
   const { unreadCount } = useNotifications();
   const hasUnreadNotifications = unreadCount > 0;
-  const [optimisticStatuses, setOptimisticStatuses] = useState<
-    Map<string, "completed" | "skipped">
-  >(new Map());
 
   const occKey = (occ: ComputedOccurrence) =>
     `${occ.planId}-${occ.date}-${occ.time}`;
-
-  const applyOptimistic = (occ: ComputedOccurrence): ComputedOccurrence => {
-    const status = optimisticStatuses.get(occKey(occ));
-    return status ? { ...occ, status } : occ;
-  };
 
   // Deleted occurrences leave the list straight away, before the server confirms.
   const [deletedKeys, setDeletedKeys] = useState<Set<string>>(new Set());
@@ -304,62 +301,19 @@ export default function HomeScreen() {
 
   const handleSelectPet = useCallback((petId: string) => {
     setActivePetId(petId);
-    setOptimisticStatuses(new Map());
     setSelectedDate(toDateStr(new Date()));
     setSheetVisible(false);
   }, [setActivePetId]);
 
-  const handleComplete = useCallback(
-    async (occ: ComputedOccurrence) => {
-      const key = occKey(occ);
-      setOptimisticStatuses((prev) => new Map(prev).set(key, "completed"));
-      try {
-        await completeOccurrence(occ.planId, occ.date, occ.time);
-        void refetchCare().then(() => {
-          setOptimisticStatuses((prev) => {
-            const next = new Map(prev);
-            next.delete(key);
-            return next;
-          });
-        });
-      } catch {
-        setOptimisticStatuses((prev) => {
-          const next = new Map(prev);
-          next.delete(key);
-          return next;
-        });
-        const t = getT();
-        Alert.alert(t.common.error, t.home.failedComplete);
-      }
-    },
-    [completeOccurrence, refetchCare],
-  );
+  // Done and Skip show at once and go through the device's queue, so they work
+  // offline and reach the server once, whenever there's a connection.
+  const handleComplete = useCallback(async (occ: ComputedOccurrence) => {
+    await queueCareAction(occ, "completed");
+  }, []);
 
-  const handleSkip = useCallback(
-    async (occ: ComputedOccurrence) => {
-      const key = occKey(occ);
-      setOptimisticStatuses((prev) => new Map(prev).set(key, "skipped"));
-      try {
-        await skipOccurrence(occ.planId, occ.date, occ.time);
-        void refetchCare().then(() => {
-          setOptimisticStatuses((prev) => {
-            const next = new Map(prev);
-            next.delete(key);
-            return next;
-          });
-        });
-      } catch {
-        setOptimisticStatuses((prev) => {
-          const next = new Map(prev);
-          next.delete(key);
-          return next;
-        });
-        const t = getT();
-        Alert.alert(t.common.error, t.home.failedSkip);
-      }
-    },
-    [skipOccurrence, refetchCare],
-  );
+  const handleSkip = useCallback(async (occ: ComputedOccurrence) => {
+    await queueCareAction(occ, "skipped");
+  }, []);
 
   const handleDelete = useCallback(
     async (occ: ComputedOccurrence) => {
@@ -385,7 +339,7 @@ export default function HomeScreen() {
 
   const handleQuickAdd = useCallback(
     (type: CareType) => {
-      if (!currentPet) return;
+      if (!currentPet || !requireOnline()) return;
       setAddCareType(type);
       setAddCareVisible(true);
     },
@@ -448,6 +402,20 @@ export default function HomeScreen() {
     return <PettoLoader />;
   }
 
+  if (error === "offline") {
+    return (
+      <ScreenBackground className="items-center justify-center px-8">
+        <Ionicons name="cloud-offline-outline" size={48} color={colors.tipIcon} />
+        <Text className="mt-4 text-h2 font-semibold text-text-primary">
+          {t.offline.noPetsTitle}
+        </Text>
+        <Text className="mt-2 text-center text-body text-text-secondary">
+          {t.offline.noPetsBody}
+        </Text>
+      </ScreenBackground>
+    );
+  }
+
   if (error === "provisioning") {
     return (
       <ScreenBackground className="items-center justify-center px-8">
@@ -507,7 +475,6 @@ export default function HomeScreen() {
   const hasTypeFilter = typeFilters.size > 0;
   const allOccurrences = [...overdue, ...today, ...upcoming]
     .filter((o) => !deletedKeys.has(occKey(o)))
-    .map(applyOptimistic)
     .filter((o) => !hasTypeFilter || typeFilters.has(o.type));
   const isRange = selectedRange.from !== selectedRange.to;
   const isToday =
@@ -526,7 +493,8 @@ export default function HomeScreen() {
     : dateFiltered;
   const completedToday = visibleToday.filter((t) => t.status === "completed").length;
   const totalToday = visibleToday.length;
-  const hasNoCarePlans = today.length === 0 && overdue.length === 0 && upcoming.length === 0 && !careLoading;
+  const hasNoCarePlans =
+    today.length === 0 && overdue.length === 0 && upcoming.length === 0 && !careLoading && !careUnavailable;
 
   const groupedByPeriod: Record<TimePeriod, typeof visibleToday> = {
     morning: [],
@@ -679,6 +647,8 @@ export default function HomeScreen() {
             </View>
           </Pressable>
         </View>
+
+        <OfflineBanner className="mb-1 mt-0.5" />
 
         <View className="flex-1">
         <Animated.ScrollView
@@ -946,6 +916,14 @@ export default function HomeScreen() {
             <View className="px-5 pt-5">
               <CareActivitySkeleton count={4} variant="home" />
             </View>
+          ) : careUnavailable ? (
+            /* Offline, and this pet's day was never loaded on this device */
+            <View className="items-center px-8 py-12">
+              <Ionicons name="cloud-offline-outline" size={40} color={colors.tipIcon} />
+              <Text className="mt-4 text-center text-body text-text-secondary">
+                {t.offline.noDayBody}
+              </Text>
+            </View>
           ) : hasNoCarePlans ? (
             /* Empty state */
             <View className="items-center px-8 py-12">
@@ -1200,6 +1178,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={t.home.addCareActivity}
             onPress={() => {
+              if (!requireOnline()) return;
               setAddCareType("feeding");
               setAddCareVisible(true);
             }}
@@ -1276,7 +1255,7 @@ export default function HomeScreen() {
             icon="plus"
             title={t.home.addNewPet}
             onPress={() => {
-              if (!canAddPet(pets.length)) return;
+              if (!requireOnline() || !canAddPet(pets.length)) return;
               setSheetVisible(false);
               setTimeout(() => setAddPetSheetVisible(true), 400);
             }}

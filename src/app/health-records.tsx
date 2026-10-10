@@ -1,7 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { router } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CareActivitySkeleton } from "@/components/CareActivitySkeleton";
@@ -28,6 +28,8 @@ import { BACK_CHEVRON } from "@/i18n/direction";
 import type { HealthEntryInput, HealthKind } from "@/server/health/types";
 import { useTheme } from "@/theme";
 import { latestDoseIds } from "@/utils/health-status";
+import { requireOnline } from "@/offline/require-online";
+import { MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function todayIso(): string {
@@ -66,7 +68,7 @@ export default function HealthRecordsScreen() {
               accessibilityRole="button"
               accessibilityLabel={report.exporting ? t.healthRecords.report.preparing : t.healthRecords.report.export}
               accessibilityState={{ busy: report.exporting, disabled: report.exporting }}
-              onPress={() => void report.exportPdf()}
+              onPress={() => requireOnline() && void report.exportPdf()}
               disabled={report.exporting}
               className="h-11 w-11 items-center justify-center rounded-full border border-card-line bg-card active:opacity-70"
               style={shadows.card}
@@ -109,6 +111,16 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
   const [busyEntry, setBusyEntry] = useState<string | null>(null);
   const today = todayIso();
 
+  // Back from adding documents (or anything else): what they added shows.
+  const focusedBefore = useRef(false);
+  const { refetch } = health;
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedBefore.current) void refetch();
+      focusedBefore.current = true;
+    }, [refetch]),
+  );
+
   const entries = health.record?.entries ?? [];
   const documents = health.record?.documents ?? [];
   const byKind = (...kinds: HealthKind[]) => entries.filter((e) => kinds.includes(e.kind));
@@ -120,9 +132,12 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
     else Alert.alert(t.common.couldntSave, t.healthRecords.screen.saveFailed);
   };
 
+  // Health records change on the server only: offline, the screen says so instead.
   const openAdd = (kind?: HealthKind) =>
+    requireOnline() &&
     setSheet({ entry: null, draft: kind ? emptyEntry(kind) : null, chooseKind: !kind });
-  const openEdit = (entry: HealthRecordEntry) => setSheet({ entry, draft: asInput(entry), chooseKind: false });
+  const openEdit = (entry: HealthRecordEntry) =>
+    requireOnline() && setSheet({ entry, draft: asInput(entry), chooseKind: false });
 
   const save = async (input: HealthEntryInput) => {
     setSaving(true);
@@ -154,6 +169,7 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
   };
 
   const remove = (entry: HealthRecordEntry) => {
+    if (!requireOnline()) return;
     const t = getT();
     Alert.alert(t.healthRecords.screen.deleteEntryTitle, t.healthRecords.screen.deleteEntryBody, [
       { text: t.common.cancel, style: "cancel" },
@@ -183,6 +199,7 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
   };
 
   const remind = async (entry: HealthRecordEntry) => {
+    if (!requireOnline()) return;
     setBusyEntry(entry.id);
     try {
       await health.remind(entry.id);
@@ -193,7 +210,12 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
     }
   };
 
+  // Vet documents for this pet, read and reviewed on their own screen.
+  const addDocuments = () =>
+    requireOnline() && router.push({ pathname: "/add-documents", params: { petId: pet.id } });
+
   const removeDocument = (doc: HealthRecordDocument) => {
+    if (!requireOnline()) return;
     const t = getT();
     Alert.alert(t.healthRecords.screen.deleteDocumentTitle, t.healthRecords.screen.deleteDocumentBody(doc.displayName), [
       { text: t.common.cancel, style: "cancel" },
@@ -397,7 +419,12 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
           )}
         </Section>
 
-        <Section icon="file-document-multiple-outline" title={copy.screen.documents} count={documents.length}>
+        <Section
+          icon="file-document-multiple-outline"
+          title={copy.screen.documents}
+          count={documents.length}
+          onAdd={documents.length && documents.length < MAX_DOCUMENTS_PER_PET ? addDocuments : undefined}
+        >
           {documents.length ? (
             <ScrollView
               horizontal
@@ -417,7 +444,11 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
               ))}
             </ScrollView>
           ) : (
-            <SectionEmpty text={copy.screen.emptyDocuments} />
+            <AddFirst
+              title={copy.addDocuments.addFirst}
+              description={copy.screen.emptyDocuments}
+              onPress={addDocuments}
+            />
           )}
         </Section>
       </ScrollView>
@@ -491,10 +522,6 @@ function Section({
 /** An empty section's way in: a dashed row that opens the right form. */
 function AddFirst({ title, description, onPress }: { title: string; description?: string; onPress: () => void }) {
   return <ActionRow dashed compact icon="plus" title={title} description={description} onPress={onPress} />;
-}
-
-function SectionEmpty({ text }: { text: string }) {
-  return <Text className="py-1 text-caption text-text-secondary">{text}</Text>;
 }
 
 function InfoRow({ icon, label, value }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; label: string; value: string }) {

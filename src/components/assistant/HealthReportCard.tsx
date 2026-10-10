@@ -4,6 +4,7 @@ import { PrimaryButton } from "@/components/PrimaryButton";
 import { useHealthReport } from "@/hooks/use-health-report";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
+import { requireOnline } from "@/offline/require-online";
 
 /**
  * The health record as a PDF, offered under a reply when the owner asks for
@@ -33,7 +34,7 @@ export function HealthReportCard({ pet }: { pet: { id: string; name: string } })
       <View className="mt-4">
         <PrimaryButton
           label={report.exporting ? t.healthRecords.report.preparing : copy.download}
-          onPress={() => void report.exportPdf()}
+          onPress={() => requireOnline() && void report.exportPdf()}
           loading={report.exporting}
         />
       </View>

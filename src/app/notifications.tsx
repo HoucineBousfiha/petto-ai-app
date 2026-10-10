@@ -28,6 +28,7 @@ import { getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
 import { useTheme } from "@/theme";
+import { requireOnline } from "@/offline/require-online";
 
 /** The action bar rises this far over the list, so its rounded corners show the list beneath. */
 const ACTION_BAR_RADIUS = 24;
@@ -128,6 +129,7 @@ export default function NotificationsScreen() {
 
   const handleToggleRead = useCallback(
     (notification: AppNotification) => {
+      if (!requireOnline()) return;
       setRead(notification.id, !notification.readAt).catch(() => {
         const t = getT();
         Alert.alert(t.common.error, t.notifications.updateFailed);
@@ -138,6 +140,7 @@ export default function NotificationsScreen() {
 
   const handleClear = useCallback(
     (notification: AppNotification) => {
+      if (!requireOnline()) return;
       remove(notification.id).catch(() => {
         const t = getT();
         Alert.alert(t.common.error, t.notifications.clearFailed);
@@ -147,6 +150,7 @@ export default function NotificationsScreen() {
   );
 
   const handleReadAll = useCallback(() => {
+    if (!requireOnline()) return;
     readAll().catch(() => {
       const t = getT();
       Alert.alert(t.common.error, t.notifications.readAllFailed);
@@ -154,6 +158,7 @@ export default function NotificationsScreen() {
   }, [readAll]);
 
   const handleClearAll = useCallback(() => {
+    if (!requireOnline()) return;
     const t = getT();
     Alert.alert(t.notifications.clearAllTitle, t.notifications.clearAllBody, [
       { text: t.common.cancel, style: "cancel" },

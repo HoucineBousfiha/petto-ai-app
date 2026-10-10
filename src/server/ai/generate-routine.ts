@@ -134,9 +134,14 @@ export async function generateRoutine(
 ): Promise<GeneratedPlan[]> {
   const userMessage = buildUserMessage(info, description);
 
-  const response = await anthropic.messages.create({
+  const response = await anthropic.beta.messages.create({
     model: MODEL_ID,
-    max_tokens: 2048,
+    // Room for its thinking; medium effort, since it sets feeding and medicine times.
+    max_tokens: 16000,
+    output_config: { effort: "medium" },
+    // If a request is ever declined, the API retries it on another model.
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
     system: SYSTEM_PROMPT + languageRules(language),
     messages: [{ role: "user", content: userMessage }],
   });

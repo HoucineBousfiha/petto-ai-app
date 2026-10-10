@@ -2,7 +2,7 @@ import { eq, and, isNotNull } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import { db } from "../db";
-import { users, pets, petAiJobs } from "../db/schema";
+import { users, pets, petAiJobs, idempotencyKeys } from "../db/schema";
 import { cleanupPetDocuments } from "./health-functions";
 import { parsePetDescription } from "../ai/parse-pet";
 import { describePetPhoto, fetchPetPhoto } from "../ai/describe-pet-photo";
@@ -134,6 +134,12 @@ export const deleteUser = inngest.createFunction(
       data: { userId: id },
       timeout: "30m",
     });
+
+    // Stored answers to replayed requests (queued Done/Skip taps, a new pet's profile): the only
+    // rows of the owner's that aren't tied to the user row, so they don't go with it by themselves.
+    await step.run("delete-idempotency-keys", () =>
+      db.delete(idempotencyKeys).where(eq(idempotencyKeys.userId, id)),
+    );
 
     const deleted = await step.run("delete-user", () =>
       db.delete(users).where(eq(users.clerkId, id)).returning({ clerkId: users.clerkId }),

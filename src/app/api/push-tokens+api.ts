@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { pushTokens, users } from "@/server/db/schema";
@@ -43,6 +43,11 @@ export const POST = withAuth(async ({ user, body }) => {
       timezone,
       lastSeenAt: now,
     };
+    // A token moving to another account forgets what it had scheduled for the last one.
+    await db
+      .update(pushTokens)
+      .set({ localRemindersFrom: null, localRemindersUntil: null, localRemindersAsOf: null })
+      .where(and(eq(pushTokens.token, data.token), ne(pushTokens.userId, user.clerkId)));
     await db
       .insert(pushTokens)
       .values({ ...device, token: data.token })

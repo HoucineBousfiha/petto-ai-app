@@ -176,6 +176,13 @@
       "when": 1791594233740,
       "tag": "0024_care_log_occurrence",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791598214746,
+      "tag": "0025_local_reminders",
+      "breakpoints": true
     }
   ]
 }

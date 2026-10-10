@@ -1,9 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-export const MODEL_ID = "claude-haiku-4-5-20251001" as const;
+// The text jobs: reading a description, the starter routine, tidying a spoken
+// description, rewriting the summary. Moved from Haiku 4.5 to Sonnet 5.5 by the
+// owner's choice, 2026-10-10. Sonnet 5.5 thinks by default; each call sets its
+// effort, and its max_tokens leaves room for the thinking.
+export const MODEL_ID = "claude-sonnet-5-5" as const;
 
-// Reading a pet's photo (type, breed, age, sex) needs sharper eyes than Haiku's:
-// it took a 3-month-old puppy for an adult. Owner's choice, 2026-10-07.
+// Reading a pet's photo (type, breed, age, sex) needs sharper eyes than Haiku
+// had: it took a 3-month-old puppy for an adult. Owner's choice, 2026-10-07.
 export const PHOTO_MODEL_ID = "claude-sonnet-5-5" as const;
 
 // The assistant chat answers health and care questions as a vet would, so it
@@ -21,8 +25,9 @@ export const DOCUMENT_EFFORT = "high" as const;
 // US dollars per million tokens, for the cost recorded with each pet intake.
 // Cache writes are the 5-minute kind (1.25× input).
 const PRICING: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }> = {
-  [MODEL_ID]: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
+  // Older intakes' records still name it.
+  "claude-haiku-4-5-20251001": { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
 };
 
 export type TokenUsage = {

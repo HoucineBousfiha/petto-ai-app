@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import type { AgeEstimate } from "@/utils/pet-age";
+import type { SummaryBasis } from "./summary";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -260,7 +261,8 @@ export const formFieldsSchema = z.object(
   >,
 );
 
-export type IntakeSource = "describe" | "form";
+/** "documents": vet documents added later to a pet that already exists (Health Records). */
+export type IntakeSource = "describe" | "form" | "documents";
 
 export type IntakeInput = {
   description?: string;
@@ -374,6 +376,8 @@ export type IntakeProposal = {
   documents: IntakeDocumentStatus[];
   /** The description couldn't be read; the profile holds only what the documents gave. */
   descriptionFailed: boolean;
+  /** The summary and the facts it was written from, to write it again if the confirmed profile differs. */
+  summaryBasis?: SummaryBasis | null;
 };
 
 export const confirmationSchema = z.object({
@@ -397,7 +401,7 @@ export type IntakeConfirmation = Omit<z.infer<typeof confirmationSchema>, "id">;
 
 export type ModelCall = {
   model: string;
-  purpose: "read_document" | "parse_description";
+  purpose: "read_document" | "parse_description" | "rewrite_summary";
   documentId?: string;
   inputTokens: number;
   outputTokens: number;

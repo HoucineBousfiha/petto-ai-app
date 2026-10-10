@@ -5,12 +5,14 @@
 
 import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { db } from "../db";
-import { careSuggestions, petDocuments, petHealthEntries, petIntakes } from "../db/schema";
+import { careSuggestions, petDocuments, petHealthEntries, petIntakes, pets } from "../db/schema";
 import { createCarePlan } from "../care/create-plan";
 import type { CareType, RepeatRule } from "../care/types";
 import { ApiError } from "../http";
 import type { Language } from "../language";
-import { takeDocumentReads } from "./caps";
+import { countPetDocuments, fitsPetDocuments, takeDocumentReads } from "./caps";
+import { checkProfileChoices, petProfileBase } from "./existing-pet";
+import { birthColumns } from "../pet-birth";
 import { todayIn } from "./dates";
 import { isSettledReading } from "./types";
 import type {
@@ -19,6 +21,7 @@ import type {
   IntakeInput,
   IntakeProposal,
   IntakeSource,
+  ProfileField,
 } from "./types";
 import { MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
 
@@ -33,15 +36,19 @@ export async function submitIntake({
   input,
   language,
   timeZone,
+  petId = null,
 }: {
   userId: string;
   source: IntakeSource;
   input: IntakeInput;
   language: Language;
   timeZone: string;
+  /** For documents added to a pet that already exists (checked as the owner's by the route). */
+  petId?: string | null;
 }): Promise<IntakeRow> {
   const ids = [...new Set(input.documentIds)];
-  if (ids.length > MAX_DOCUMENTS_PER_PET) {
+  const held = petId ? await countPetDocuments(petId) : 0;
+  if (!fitsPetDocuments(held, ids.length)) {
     throw new ApiError(422, "too_many", `A pet can have up to ${MAX_DOCUMENTS_PER_PET} documents.`);
   }
 
@@ -64,7 +71,7 @@ export async function submitIntake({
   try {
     const [intake] = await db
       .insert(petIntakes)
-      .values({ userId, source, input: { ...input, documentIds: ids }, language, status: "pending" })
+      .values({ userId, petId, source, input: { ...input, documentIds: ids }, language, status: "pending" })
       .returning();
     if (ids.length) {
       await db
@@ -165,6 +172,57 @@ export async function confirmIntake(
     .where(and(eq(petIntakes.id, intake.id), eq(petIntakes.status, "ready")))
     .returning({ id: petIntakes.id });
   return claimed.length > 0;
+}
+
+/**
+ * Confirms the review of documents added to an existing pet: the profile
+ * fields the owner chose from a document are saved, then the intake is
+ * confirmed, and apply-pet-intake writes the health entries and reminders
+ * they ticked. Nothing reaches the pet before this. Returns whether this call
+ * confirmed it (false when a double tap already had).
+ */
+export async function confirmDocumentsIntake({
+  intake,
+  confirmation,
+  profile,
+  today,
+}: {
+  intake: IntakeRow;
+  confirmation: IntakeConfirmation;
+  profile: Partial<Record<ProfileField, string>>;
+  today: string;
+}): Promise<{ confirmed: boolean; profileChanged: string[] }> {
+  if (intake.source !== "documents" || !intake.petId) {
+    throw new ApiError(409, "not_documents_intake", "This review isn't for a pet's documents.");
+  }
+  if (intake.status === "confirmed" || intake.status === "applied") return { confirmed: false, profileChanged: [] };
+  if (intake.status !== "ready" || !intake.proposal) {
+    throw new ApiError(409, "intake_not_ready", "These documents aren't read yet.");
+  }
+  const [pet] = await db
+    .select()
+    .from(pets)
+    .where(and(eq(pets.id, intake.petId), eq(pets.userId, intake.userId), isNull(pets.archivedAt)))
+    .limit(1);
+  if (!pet) throw new ApiError(404, "not_found", "Pet not found");
+
+  const kept = checkConfirmation(intake.proposal, confirmation, today);
+  const changes = checkProfileChoices(intake.proposal.profile, petProfileBase(pet).base, profile);
+  if (!changes) throw new ApiError(400, "validation_error", "Unknown profile choice.");
+
+  const values: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(changes) as [ProfileField, string][]) {
+    if (field === "birthdate") Object.assign(values, birthColumns({ birthdate: value || null }, changes.species ?? pet.species, today));
+    else if (field === "weightKg") values.weightKg = value ? String(Number(value)) : null;
+    else values[field] = value || null;
+  }
+  if (Object.keys(values).length) {
+    await db
+      .update(pets)
+      .set({ ...values, updatedAt: new Date() })
+      .where(and(eq(pets.id, pet.id), eq(pets.userId, intake.userId)));
+  }
+  return { confirmed: await confirmIntake(intake, pet.id, kept), profileChanged: Object.keys(changes) };
 }
 
 /**
