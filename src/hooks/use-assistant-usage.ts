@@ -2,11 +2,12 @@ import { useAuth } from "@clerk/expo";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useSyncExternalStore } from "react";
 import type { AssistantUsage } from "@/server/assistant/types";
-import { DAILY_ASSISTANT_MESSAGES } from "@/utils/assistant-limit";
+import { PLAN_LIMITS } from "@/server/plan/limits";
 import { useApi } from "./use-api";
 
-// Today's assistant allowance, shared by the chat and the account screen. It
-// lives outside React so a sent message updates both at once.
+// Today's assistant allowance (the owner's plan's), shared by the chat and the
+// account screen. It lives outside React so a sent message updates both at
+// once; the plan's fetch (use-entitlement) updates it too.
 let current: { userId: string; usage: AssistantUsage } | null = null;
 const listeners = new Set<() => void>();
 
@@ -23,13 +24,15 @@ export function setAssistantUsage(userId: string, usage: AssistantUsage) {
   for (const listener of listeners) listener();
 }
 
-/** Records that today's allowance is all used. */
-export function markAssistantLimitReached(userId: string) {
-  const limit = current?.usage.limit ?? DAILY_ASSISTANT_MESSAGES;
-  setAssistantUsage(userId, { used: limit, limit, remaining: 0 });
+/** Records that today's allowance is all used, on the plan the server named. */
+export function markAssistantLimitReached(userId: string, plan?: "free" | "plus") {
+  const known = current?.userId === userId ? current.usage : null;
+  const onPlan = plan ?? known?.plan ?? "free";
+  const limit = known && known.plan === onPlan ? known.limit : PLAN_LIMITS[onPlan].assistantMessagesPerDay;
+  setAssistantUsage(userId, { used: limit, limit, remaining: 0, plan: onPlan });
 }
 
-/** Today's assistant messages against the daily allowance; null until first loaded. Refreshes on focus. */
+/** Today's assistant messages against the plan's daily allowance; null until first loaded. Refreshes on focus. */
 export function useAssistantUsage() {
   const { apiFetch } = useApi();
   const { userId } = useAuth();

@@ -36,7 +36,7 @@ const HEALTH_OUTCOMES = {
 /** An earlier reply as the assistant reads it back, with what became of its cards. */
 function historyContent(row: typeof assistantMessages.$inferSelect): string {
   const healthEntries = row.healthEntries ?? [];
-  if (row.role !== "assistant" || (row.activities.length === 0 && healthEntries.length === 0 && !row.healthReport)) {
+  if (row.role !== "assistant" || (row.activities.length === 0 && healthEntries.length === 0 && !row.healthReport && !row.plusOffer)) {
     return row.content;
   }
   const notes: string[] = [];
@@ -56,6 +56,7 @@ function historyContent(row: typeof assistantMessages.$inferSelect): string {
     notes.push(`[Health record entries you offered:\n${offered}]`);
   }
   if (row.healthReport) notes.push("[You offered the health record as a PDF to download.]");
+  if (row.plusOffer) notes.push("[You showed the PETTO Plus card.]");
   return `${row.content}\n\n${notes.join("\n")}`;
 }
 
@@ -178,6 +179,7 @@ export const assistantReplyJob = inngest.createFunction(
             status: "pending" as const,
           })),
           healthReport: answer.healthReport,
+          plusOffer: answer.plusOffer,
         })
         .where(eq(assistantMessages.id, replyId));
 
@@ -192,13 +194,14 @@ export const assistantReplyJob = inngest.createFunction(
             activities: answer.activities.length,
             healthEntries: answer.healthEntries.length,
             healthReport: answer.healthReport,
+            plusOffer: answer.plusOffer,
           },
         });
       }
     });
 
     console.log(
-      `[inngest:assistant] Reply ${replyId}: activities=${answer.activities.length} healthEntries=${answer.healthEntries.length} healthReport=${answer.healthReport}`,
+      `[inngest:assistant] Reply ${replyId}: activities=${answer.activities.length} healthEntries=${answer.healthEntries.length} healthReport=${answer.healthReport} plusOffer=${answer.plusOffer}`,
     );
     return { replyId, activities: answer.activities.length, healthEntries: answer.healthEntries.length };
   },

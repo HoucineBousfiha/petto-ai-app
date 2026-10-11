@@ -25,6 +25,7 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
   "ai-loading-illustration": 390,
   "app-logo": 32,
   "app-logo-text": 84,
+  "logo-petto-plus": 96,
   "assistant-chat-bg": "screen",
   "auth-screen-bg": "screen",
   "onboarding-ai-history": "screen",
@@ -33,10 +34,13 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
   "onboarding-reminders": "screen",
   "onboarding-welcome": "screen",
   "pet-done-decoration": 300,
+  "petto-plus-bg-img": "screen",
+  "petto-plus-main-bg-img": "screen",
   "screen-bg-shapes": "screen",
   "upload-pet-photo": 54,
   "verify-email-illustration": 220,
   "vet-papers": 46,
+  "wlc-pluse-bg-img": "screen",
 };
 
 /** Pet avatars are shown at most this wide, in points: on My Pets' cards. */

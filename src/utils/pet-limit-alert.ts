@@ -1,16 +1,9 @@
 import { Alert } from "react-native";
 import { getT } from "@/i18n";
-import { MAX_PETS } from "@/utils/pet-limit";
+import { PLAN_LIMITS } from "@/server/plan/limits";
 
-/** Tells the owner they're at the free plan's pet limit. */
-export function alertPetLimit() {
+/** Tells a Plus owner they hold as many pets as PETTO keeps (Free owners get the paywall instead). */
+export function alertPetLimit(limit = PLAN_LIMITS.plus.pets) {
   const t = getT();
-  Alert.alert(t.common.petLimitTitle, t.common.petLimitBody(MAX_PETS));
-}
-
-/** True when another pet still fits; otherwise says so and returns false. */
-export function canAddPet(petCount: number): boolean {
-  if (petCount < MAX_PETS) return true;
-  alertPetLimit();
-  return false;
+  Alert.alert(t.common.petLimitTitle, t.common.petLimitBody(limit));
 }

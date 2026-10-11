@@ -6,7 +6,7 @@ const SELF = "report-failed-jobs";
 
 /**
  * Every job that fails for good (its retries used up) goes to Sentry, tagged
- * with its alert group (reminders, ai, other; see alert-group.ts) and the ids its
+ * with its alert group (reminders, ai, billing, other; see alert-group.ts) and the ids its
  * event carried. One place, so a new job is covered without doing anything.
  */
 export const reportFailedJobs = inngest.createFunction(

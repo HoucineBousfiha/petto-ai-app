@@ -19,7 +19,8 @@ export function useDeleteAccount(): { deleteAccount: () => void; deleting: boole
     const t = getT();
     Alert.alert(
       t.profile.deleteTitle,
-      t.profile.deleteBody,
+      // A subscription bought in a store isn't cancelled with the account: say where to cancel it.
+      `${t.profile.deleteBody}\n\n${t.plus.deleteNote}`,
       [
         { text: t.common.cancel, style: "cancel" },
         {

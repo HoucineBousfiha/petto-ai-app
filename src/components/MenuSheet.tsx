@@ -1,6 +1,7 @@
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ReportIssueSheet } from "@/components/ReportIssueSheet";
+import { PlusMenuRow } from "@/components/plus/PlusMenuRow";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { useOpenWebsitePage, type WebsitePage } from "@/hooks/use-open-website";
@@ -29,6 +30,7 @@ import { QuestionIcon } from "phosphor-react-native/src/icons/Question";
 import { ShieldCheckIcon } from "phosphor-react-native/src/icons/ShieldCheck";
 import { SignOutIcon } from "phosphor-react-native/src/icons/SignOut";
 import { StarIcon } from "phosphor-react-native/src/icons/Star";
+import { UserCircleIcon } from "phosphor-react-native/src/icons/UserCircle";
 import { router, type Href } from "expo-router";
 import {
   createContext,
@@ -417,55 +419,71 @@ function DrawerBody({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
       >
-        <Text className="mb-2 mt-3 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary">
-          {t.menu.account}
-        </Text>
+        {/* Who's signed in, at the top; their account's rows are grouped below like every section. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.menu.openProfile}
           onPress={handleProfilePress}
-          className="mb-2.5 flex-row items-center rounded-card border border-card-line bg-card px-4 py-4 active:opacity-90"
+          className="mb-5 mt-2 items-center active:opacity-80"
         >
-          <View className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full bg-primary-light">
+          <View className="h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border-2 border-card bg-primary-light">
             {user?.imageUrl ? (
               <Image
                 source={{
                   uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl,
                 }}
-                style={{ width: 52, height: 52, borderRadius: 26 }}
+                style={{ width: 76, height: 76, borderRadius: 38 }}
               />
             ) : (
-              <Ionicons name="person" size={26} color={colors.primary} />
+              <Ionicons name="person" size={36} color={colors.primary} />
             )}
           </View>
-          <View className="ml-3 flex-1">
-            <Text
-              className="text-h3 font-semibold text-text-primary"
-              numberOfLines={1}
-            >
-              {displayName}
-            </Text>
-            {email ? (
-              <Text
-                className="mt-0.5 text-caption text-text-secondary"
-                numberOfLines={1}
-              >
-                {email}
-              </Text>
-            ) : null}
-          </View>
-          <Ionicons name={FORWARD_CHEVRON} size={20} color={colors.textMuted} />
+          <Text className="mt-2.5 text-center text-h3 font-semibold text-text-primary" numberOfLines={1}>
+            {displayName}
+          </Text>
         </Pressable>
 
-        {activePet ? (
-          <ActivePetCard
-            key={openCount}
-            pets={pets}
-            activePet={activePet}
-            onSwitch={handleSwitchPet}
-          />
-        ) : null}
-        <View className="mb-6" />
+        <View className="mb-5">
+          <Text className="mb-2 px-1 text-caption font-semibold uppercase tracking-wide text-text-secondary">
+            {t.menu.account}
+          </Text>
+          <View className="overflow-hidden rounded-card border border-card-line bg-card">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.menu.openProfile}
+              onPress={handleProfilePress}
+              className="flex-row items-center px-4 py-3.5 active:opacity-80"
+            >
+              <View className="h-9 w-9 items-center justify-center rounded-full bg-primary-soft">
+                <UserCircleIcon size={20} color={colors.primary} />
+              </View>
+              <View className="ml-3 flex-1">
+                <Text className="text-body font-medium text-text-primary">{t.menu.yourProfile}</Text>
+                {email ? (
+                  <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary">
+                    {email}
+                  </Text>
+                ) : null}
+              </View>
+              <Ionicons name={FORWARD_CHEVRON} size={18} color={colors.textMuted} />
+            </Pressable>
+
+            <View className="ml-[60px] h-px bg-card-line" />
+            <PlusMenuRow onNavigate={handleActionPress} />
+
+            {activePet ? (
+              <>
+                <View className="ml-[60px] h-px bg-card-line" />
+                <ActivePetCard
+                  key={openCount}
+                  pets={pets}
+                  activePet={activePet}
+                  onSwitch={handleSwitchPet}
+                />
+              </>
+            ) : null}
+          </View>
+        </View>
 
         {SECTIONS.map((section) => (
           <View key={section.title} className="mb-5">
@@ -623,10 +641,7 @@ function ActivePetCard({
   const details = formatPetDetails(activePet, t);
 
   return (
-    <Animated.View
-      layout={LinearTransition.duration(220)}
-      className="overflow-hidden rounded-card border border-primary-light bg-primary-soft"
-    >
+    <Animated.View layout={LinearTransition.duration(220)}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t.menu.activePetLabel([activePet.name, details].filter(Boolean).join(", "))}
@@ -636,22 +651,22 @@ function ActivePetCard({
         onPress={() => setExpanded((v) => !v)}
         className="flex-row items-center px-4 py-3.5 active:opacity-90"
       >
-        <PetAvatar pet={activePet} size={48} active />
+        <PetAvatar pet={activePet} size={32} active />
         <View className="ml-3 flex-1">
-          <Text className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+          <Text className="text-[11px] font-semibold uppercase leading-[14px] tracking-wide text-primary">
             {t.menu.activePet}
           </Text>
-          <Text numberOfLines={1} className="text-h3 font-semibold text-text-primary">
+          <Text numberOfLines={1} className="text-body font-medium text-text-primary">
             {activePet.name}
           </Text>
           {details ? (
-            <Text numberOfLines={1} className="text-caption text-text-secondary">
+            <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary">
               {details}
             </Text>
           ) : null}
         </View>
         {canSwitch && (
-          <View className="ml-2 flex-row items-center gap-1 rounded-full bg-card px-2.5 py-1.5">
+          <View className="ml-2 flex-row items-center gap-1 rounded-full bg-tint px-2.5 py-1.5">
             <Text className="text-[12px] font-semibold text-primary">{t.menu.switch}</Text>
             <Ionicons
               name={expanded ? "chevron-up" : "chevron-down"}
@@ -667,26 +682,29 @@ function ActivePetCard({
           {otherPets.map((pet) => {
             const petDetails = formatPetDetails(pet, t);
             return (
-              <Pressable
-                key={pet.id}
-                accessibilityRole="button"
-                accessibilityLabel={t.menu.switchTo(pet.name)}
-                onPress={() => onSwitch(pet.id)}
-                className="flex-row items-center border-t border-primary-light px-4 py-3 active:opacity-80"
-              >
-                <PetAvatar pet={pet} size={36} />
-                <View className="ml-3 flex-1">
-                  <Text numberOfLines={1} className="text-body font-medium text-text-primary">
-                    {pet.name}
-                  </Text>
-                  {petDetails ? (
-                    <Text numberOfLines={1} className="text-caption text-text-secondary">
-                      {petDetails}
+              <View key={pet.id}>
+                {/* Lines up with the text, past the avatar, like the menu's other rows. */}
+                <View className="ml-[60px] h-px bg-card-line" />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.menu.switchTo(pet.name)}
+                  onPress={() => onSwitch(pet.id)}
+                  className="flex-row items-center px-4 py-3 active:opacity-80"
+                >
+                  <PetAvatar pet={pet} size={32} />
+                  <View className="ml-3 flex-1">
+                    <Text numberOfLines={1} className="text-body font-medium text-text-primary">
+                      {pet.name}
                     </Text>
-                  ) : null}
-                </View>
-                <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
-              </Pressable>
+                    {petDetails ? (
+                      <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary">
+                        {petDetails}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
+                </Pressable>
+              </View>
             );
           })}
         </Animated.View>

@@ -13,7 +13,9 @@ import {
   jsonResponse,
   errorResponse,
   requestLanguage,
+  ApiError,
 } from "@/server/http";
+import { planLimitError } from "@/server/plan/entitlement";
 
 // The most of a conversation the app loads.
 const MAX_MESSAGES = 200;
@@ -70,7 +72,8 @@ export const GET = withAuth(async ({ user }, request) => {
  * Sends the owner's message. It returns at once with the message and the
  * assistant's pending reply, which Inngest writes ("Assistant reply"); the app
  * polls GET /api/assistant/messages/:id for it. Each message counts against
- * the owner's daily allowance; once it's used, the answer is 429 "daily_limit".
+ * the owner's daily allowance (their plan's); once it's used, the answer is
+ * 403 "plan_limit" on Free (the app offers Plus) or 429 "daily_limit" on Plus.
  */
 export const POST = withAuth(async ({ user, body }, request) => {
   try {
@@ -80,9 +83,15 @@ export const POST = withAuth(async ({ user, body }, request) => {
     }
 
     const timeZone = resolveTimeZone(data.timezone, user.timezone);
-    const taken = await takeAssistantMessage(user.clerkId, timeZone);
+    // Taken before the model is called; the allowance is the owner's plan's.
+    const { plan, limit, taken } = await takeAssistantMessage(user.clerkId, timeZone);
     if (!taken) {
-      return errorResponse("Today's assistant messages are used up", 429, "daily_limit");
+      throw planLimitError(
+        "assistantMessagesPerDay",
+        plan,
+        `The free plan includes ${limit} assistant messages a day.`,
+        new ApiError(429, "daily_limit", "Today's assistant messages are used up"),
+      );
     }
 
     // The reply sorts after the message even within the same millisecond.

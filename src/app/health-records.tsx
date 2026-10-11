@@ -30,7 +30,9 @@ import type { HealthEntryInput, HealthKind } from "@/server/health/types";
 import { useTheme } from "@/theme";
 import { latestDoseIds } from "@/utils/health-status";
 import { requireOnline } from "@/offline/require-online";
-import { MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
+import { PlusBadge } from "@/components/plus/PlusBadge";
+import { useEntitlement } from "@/hooks/use-entitlement";
+import { openPaywall } from "@/utils/paywall";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function todayIso(): string {
@@ -69,7 +71,13 @@ export default function HealthRecordsScreen() {
             <Pressable
               hitSlop={3}
               accessibilityRole="button"
-              accessibilityLabel={report.exporting ? t.healthRecords.report.preparing : t.healthRecords.report.export}
+              accessibilityLabel={
+                report.exporting
+                  ? t.healthRecords.report.preparing
+                  : report.needsPlus
+                    ? t.plus.withPlus(t.healthRecords.report.export)
+                    : t.healthRecords.report.export
+              }
               accessibilityState={{ busy: report.exporting, disabled: report.exporting }}
               onPress={() => requireOnline() && void report.exportPdf()}
               disabled={report.exporting}
@@ -80,6 +88,12 @@ export default function HealthRecordsScreen() {
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : (
                 <MaterialCommunityIcons name="file-download-outline" size={22} color={colors.primary} />
+              )}
+              {/* The PDF is part of Plus: a small mark, not a lock. */}
+              {report.needsPlus && (
+                <View className="absolute -right-1 -top-1">
+                  <PlusBadge compact />
+                </View>
               )}
             </Pressable>
           ) : (
@@ -126,6 +140,9 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
 
   const entries = health.record?.entries ?? [];
   const documents = health.record?.documents ?? [];
+  // How many documents a pet holds comes from the owner's plan; at Free's, the + offers Plus.
+  const { plan, limits } = useEntitlement();
+  const documentsFull = documents.length >= limits.documentsPerPet;
   const byKind = (...kinds: HealthKind[]) => entries.filter((e) => kinds.includes(e.kind));
   const asInput = (e: HealthRecordEntry) => ({ kind: e.kind, data: e.data }) as HealthEntryInput;
 
@@ -426,7 +443,15 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
           icon="file-document-multiple-outline"
           title={copy.screen.documents}
           count={documents.length}
-          onAdd={documents.length && documents.length < MAX_DOCUMENTS_PER_PET ? addDocuments : undefined}
+          onAdd={
+            !documents.length
+              ? undefined
+              : !documentsFull
+                ? addDocuments
+                : plan === "free"
+                  ? () => openPaywall("documentsPerPet")
+                  : undefined
+          }
         >
           {documents.length ? (
             <ScrollView

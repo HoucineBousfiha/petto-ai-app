@@ -92,7 +92,7 @@ export const en = {
     labelValue: (label: string, value: string) => `${label}, ${value}`,
     hours24: "24h",
     petLimitTitle: "Pet limit reached",
-    petLimitBody: (limit: number) => `You've reached the limit of ${limit} pets on the free plan.`,
+    petLimitBody: (limit: number) => `PETTO holds up to ${limit} pets for now.`,
   },
 
   dates: {
@@ -472,6 +472,7 @@ export const en = {
     free: "Free",
     billingHistory: "Billing history",
     noPayments: "No payments yet",
+    plusPlan: "PETTO Plus",
     accountSection: "Account",
     name: "Name",
     addName: "Add your name",
@@ -546,6 +547,12 @@ export const en = {
     rateUnavailableMessage: "Petto isn't available in the store yet. You'll be able to rate it here once it is.",
     about: "About",
     aboutHint: "Terms, privacy and app version",
+    /** The PETTO Plus row under the profile. */
+    plus: "PETTO Plus",
+    plusHint: "More for every pet",
+    /** The badge on a feature the owner hasn't opened yet. */
+    newBadge: "New",
+    withNew: (label: string) => `${label}, new`,
     unreadLabel: (label: string, count: string) => `${label}, ${count} unread`,
     signOut: "Sign out",
     signOutConfirm: "Are you sure you want to sign out?",
@@ -620,6 +627,9 @@ export const en = {
     keepChats: "Assistant chats",
     keepChatsBody:
       "Your messages and photos for the assistant, and its replies, until you clear them.",
+    keepPlus: "PETTO Plus",
+    keepPlusBody:
+      "If you subscribe, your plan, its dates and each change to it. Apple or Google takes the payment: PETTO never sees your card.",
     keepDevice: "Your phone",
     keepDeviceBody:
       "A notification token, the phone's model, your time zone and language, so reminders arrive on time. Your phone also keeps a copy of your pets and their week, and the next two days' reminders, so PETTO works offline. Signing out removes it.",
@@ -629,7 +639,7 @@ export const en = {
     aiSection: "PETTO AI",
     aiTitle: "How the AI uses what you share",
     aiBody:
-      "Your pet descriptions, the photos you ask it to look at, the vet papers you add and your assistant messages go to Anthropic (Claude), with your pet's profile, schedule and health record. Nothing read from your papers is saved until you've checked it, and if they change a detail of your pet's summary, the AI writes it again. Anthropic may not train its models on any of it.",
+      "Your pet descriptions, the photos you ask it to look at, the vet papers you add and your assistant messages go to Anthropic (Claude), with your pet's profile, schedule and health record, and your plan and what you've used of it today. Nothing read from your papers is saved until you've checked it, and if they change a detail of your pet's summary, the AI writes it again. Anthropic may not train its models on any of it.",
     aiVoice: "Your voice",
     aiVoiceBody:
       "Your phone turns what you say into text. PETTO only receives the text, never the recording.",
@@ -648,6 +658,8 @@ export const en = {
     controlNotificationsHint: "Clear the notifications you've received",
     controlPermissions: "Phone permissions",
     controlPermissionsHint: "Notifications, camera, photos and microphone",
+    controlPlus: "PETTO Plus",
+    controlPlusHint: "See your plan, manage or cancel it",
     controlDelete: "Delete account",
     controlDeleteHint: "Deletes your account, your pets' information, health records and chats",
     requests: "Ask us",
@@ -1616,26 +1628,84 @@ export const en = {
     },
   },
 
-  /** Care activities PETTO suggests for a new pet. */
+  /** Titles of the starter routine's activities (src/server/care/species-care.ts). */
   suggestions: {
     breakfast: "Breakfast",
+    lunch: "Lunch",
     dinner: "Dinner",
     morningWalk: "Morning walk",
-    eveningWalk: "Evening walk",
     middayWalk: "Midday walk",
+    eveningWalk: "Evening walk",
+    trainingSession: "Training session",
     playSession: "Play session",
-    litterCheck: "Litter check",
+    playTime: "Play time",
+    playAttention: "Play & attention",
+    brushing: "Brushing",
+    teethBrushing: "Teeth brushing",
+    nailTrim: "Nail trim",
+    bath: "Bath",
+    earCheck: "Ear cleaning",
+    fleaTickCheck: "Flea & tick check",
+    healthCheck: "Health check",
+    weighIn: "Weigh-in",
     morningFeed: "Morning feed",
     eveningFeed: "Evening feed",
-    freshWater: "Fresh water",
-    cageCleaning: "Cage cleaning",
+    morningFeeding: "Morning feeding",
+    eveningFeeding: "Evening feeding",
     feeding: "Feeding",
+    freshWater: "Fresh water",
     waterCheck: "Water check",
-    tankCleaning: "Tank cleaning",
+    litterBoxClean: "Litter box clean",
+    litterDeepClean: "Litter box full change",
+    freshVegetables: "Fresh vegetables",
+    outOfCageTime: "Time out of the cage",
+    bedtimeCageCover: "Bedtime: cover the cage",
+    birdBath: "Bath time",
+    foragingTraining: "Foraging & training",
+    cageCleaning: "Cage cleaning",
+    tankCheck: "Tank check",
+    partialWaterChange: "Partial water change",
+    waterTest: "Water test",
+    filterClean: "Filter cleaning",
     morningHay: "Morning hay & pellets",
+    hayFeeding: "Hay feeding",
     eveningVegetables: "Evening vegetables",
+    morningVeggies: "Morning veggies & pellets",
+    eveningHayVeggies: "Evening hay & veggies",
+    pelletsHay: "Pellets & hay",
     freeRoam: "Free roam time",
+    floorTime: "Floor time",
     cageSpotClean: "Cage spot clean",
+    cageDeepClean: "Cage deep clean",
+    enclosureCheck: "Temperature & humidity check",
+    spotClean: "Spot clean",
+    enclosureDeepClean: "Enclosure deep clean",
+    freshGreens: "Fresh greens",
+    insectFeeding: "Insect feeding",
+    warmBath: "Warm bath",
+    mistingFreshWater: "Misting & fresh water",
+    beddingClean: "Bedding wash",
+    dustBath: "Dust bath",
+    wheelSpotClean: "Wheel & cage spot clean",
+    hoofPicking: "Hoof picking",
+    turnout: "Turnout & exercise",
+    muckOut: "Muck out the stall",
+    groomingSession: "Grooming",
+    farrierVisit: "Farrier visit",
+    outdoorRooting: "Outdoor rooting time",
+    skinCare: "Skin care & brushing",
+    hoofTrim: "Hoof trim",
+    browseTime: "Browsing & pasture time",
+    stallCleaning: "Shelter cleaning",
+    mineralCheck: "Mineral top-up",
+    openCoop: "Open the coop",
+    closeCoop: "Lock up for the night",
+    collectEggs: "Collect eggs",
+    scratchTreats: "Scratch & treats",
+    coopClean: "Coop cleaning",
+    poolRefresh: "Pool refresh",
+    shelterClean: "Shelter cleaning",
+    habitatClean: "Habitat cleaning",
     medication: "Medication",
   },
 
@@ -1651,6 +1721,269 @@ export const en = {
     noDayBody: "Connect to the internet to load this pet's day. After that, it stays here offline.",
     historyOffline: "History needs a connection. What you mark on Home syncs when you're back online.",
     assistantOffline: "The assistant needs a connection.",
+  },
+
+  /** PETTO Plus: the paywall, the purchase, Manage subscription and the plan card. */
+  plus: {
+    name: "PETTO Plus",
+    /** The small mark on what Plus adds. */
+    badge: "Plus",
+    /** For screen readers, on a control that's part of Plus: "Export PDF, part of Plus". */
+    withPlus: (label: string) => `${label}, part of Plus`,
+    seePlus: "See Plus",
+    upgrade: "Upgrade to Plus",
+    /** The list prices in US dollars, shown when the store's own can't load (src/utils/plus-prices.ts). */
+    price: (amount: number) => `$${amount.toFixed(2)}`,
+
+    paywall: {
+      title: "PETTO Plus",
+      subtitle: "More room for every pet you care for",
+      close: "Close Plus",
+      /** Why the owner is here, when a limit brought them. */
+      reasons: {
+        pets: (free: number, plus: number) =>
+          `The free plan holds ${englishCount(free, "1 pet", "# pets")}. With Plus, add up to ${plus}.`,
+        assistantMessagesPerDay: (free: number, plus: number) =>
+          `That's today's ${free} free messages. Plus gives you ${plus} a day.`,
+        documentsPerPet: (free: number, plus: number) =>
+          `The free plan keeps ${free} documents per pet. Plus keeps up to ${plus}.`,
+        documentReadsPerDay: (free: number, plus: number) =>
+          `The free plan reads ${free} documents a day. Plus reads up to ${plus}.`,
+        healthReportExport: () => "Sharing the health record as a PDF is part of Plus.",
+      },
+      benefitsTitle: "What Plus adds",
+      benefits: {
+        pets: (n: number) => `Up to ${n} pets`,
+        petsDetail: (free: number) => `The free plan holds ${englishCount(free, "1 pet", "# pets")}`,
+        assistant: (n: number) => `${n} assistant messages a day`,
+        assistantDetail: (free: number) => `Instead of ${free}`,
+        documents: (perPet: number) => `${perPet} vet documents per pet`,
+        documentsDetail: (reads: number) => `And up to ${reads} read for you each day`,
+        pdf: "Health record as a PDF",
+        pdfDetail: "To share with a vet, a sitter or a kennel",
+      },
+      alwaysFreeTitle: "Always free",
+      alwaysFreeBody:
+        "Care plans, reminders, snooze, Done and Skip, History and your health records stay free on every plan.",
+      choosePlan: "Choose your plan",
+      annual: "Annual",
+      monthly: "Monthly",
+      perMonth: (price: string) => `${price}/month`,
+      perYear: (price: string) => `${price}/year`,
+      save: (percent: number) => `Save ${percent}%`,
+      freeTrial: (days: number) => `${days}-day free trial`,
+      startTrial: "Start free trial",
+      subscribe: "Subscribe",
+      renewalTrial: (days: number, price: string) =>
+        `Free for ${days} days, then ${price} a year. Cancel before the trial ends and you won't be charged.`,
+      renewalAnnual: (price: string) => `${price} a year. Renews automatically until you cancel.`,
+      renewalMonthly: (price: string) => `${price} a month. Renews automatically until you cancel.`,
+      restore: "Restore purchases",
+      mockTitle: "Test purchase",
+      mockBody: "Development build: no payment is taken. Plus goes through the real pipeline.",
+    },
+
+    /** The full-screen Plus page. */
+    screen: {
+      headline: "More room for every pet",
+      intro: "Plus gives your whole pack more of the assistant, more vet papers, and a health record you can share.",
+      compareTitle: "Free and Plus, side by side",
+      free: "Free",
+      plus: "Plus",
+      included: "Included",
+      notIncluded: "Not included",
+      compare: {
+        pets: "Pets",
+        assistant: "Assistant messages a day",
+        documents: "Vet documents per pet",
+        reads: "Documents read a day",
+        pdf: "Health record as a PDF",
+        care: "Care plans and reminders",
+      },
+      /** For screen readers, one row of the comparison. */
+      compareRow: (feature: string, free: string, plus: string) => `${feature}: Free, ${free}. Plus, ${plus}.`,
+      perYearShort: "per year",
+      perMonthShort: "per month",
+      bestValue: "Best value",
+      billedYearly: (perMonth: string) => `Just ${perMonth} a month, billed once a year`,
+      billedMonthly: "Billed every month",
+      saveLong: (percent: number) => `Save ${percent}% compared with monthly`,
+      everythingInPlus: "Everything in Plus",
+      cancelAnytime: "Cancel anytime",
+      noCommitment: "No long commitment",
+      trialTitle: "How your free trial works",
+      payTitle: "How you'll pay",
+      today: "Today",
+      anytime: "Anytime",
+      trialToday: "Plus unlocks",
+      trialTodayBody: "Nothing to pay today.",
+      trialEnds: "Your trial ends",
+      trialEndsBody: (price: string) => `Then ${price} for the year, unless you cancel before.`,
+      payToday: (price: string) => `You pay ${price}`,
+      payTodayBody: "Plus unlocks straight away.",
+      everyYear: "Every year",
+      everyMonth: "Every month",
+      renewsBody: (price: string) => `Renews at ${price} until you cancel.`,
+      cancelTitle: "Cancel in a few taps",
+      cancelBody: "From Account → Manage subscription. Your pets and reminders always stay.",
+      ctaNoteTrial: (days: number, price: string) => `${days} days free, then ${price}/year. Cancel anytime.`,
+      ctaNoteAnnual: (price: string) => `${price}/year. Cancel anytime.`,
+      ctaNoteMonthly: (price: string) => `${price}/month. Cancel anytime.`,
+      restore: "Restore",
+      /** Under what Plus adds: what never needs it. */
+      careStaysFree: "Care plans and reminders stay free, always.",
+      /** For screen readers, the dots between the two Plus screens. */
+      stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+    },
+
+    /** The card under a reply about PETTO Plus. */
+    chatCard: {
+      detail: "More room for all your pets",
+      seePlans: "See plans and prices",
+      activeTitle: "You have PETTO Plus",
+      /** The two prices, as the store writes them. */
+      prices: (annual: string, monthly: string) => `${annual} a year or ${monthly} a month`,
+    },
+    flow: {
+      submitting: "One moment…",
+      activatingTitle: "Activating Plus…",
+      activatingBody: "This takes a few seconds.",
+      updatingTitle: "Updating your plan…",
+      welcomeTitle: "Welcome to Plus",
+      welcomeTrial: (date: string) => `Your free trial runs until ${date}. Everything Plus adds is ready now.`,
+      welcome: (date: string) => `Plus renews on ${date}. Everything it adds is ready now.`,
+      continue: "Continue",
+      slowTitle: "Taking longer than usual",
+      slowBody: "Your change is on its way. Check again in a moment; it will also show on your Account.",
+      checkAgain: "Check again",
+      failedTitle: "Plus isn't active yet",
+      failedOffline: "Check your connection and try again. Nothing was charged.",
+      failedUnavailable: "Something got in the way. Please try again in a moment. Nothing was charged.",
+      failedNotApplied: "We couldn't activate Plus this time. Nothing was charged.",
+      restoreTitle: "Restore purchases",
+      restoredPlus: (date: string) => `Your Plus subscription is active until ${date}.`,
+      restoredNone: "There's no Plus subscription on this account. If you bought one with another account, sign in with it.",
+      resetTitle: "Back to Free",
+      resetBody: "Your plan is Free again. Your pets, plans and reminders are all still here.",
+    },
+
+    manage: {
+      title: "Manage subscription",
+      currentPlan: "Current plan",
+      plan: (annual: boolean): string => (annual ? "Plus, yearly" : "Plus, monthly"),
+      trialUntil: (date: string) => `Free trial until ${date}`,
+      renewsOn: (date: string) => `Renews on ${date}`,
+      plusUntil: (date: string) => `Plus until ${date}`,
+      cancel: "Cancel subscription",
+      cancelTitle: "Cancel Plus?",
+      cancelBody: (date: string) =>
+        `You keep Plus until ${date}. After that, every pet, plan and reminder stays; only Plus's extras go back to the free plan.`,
+      keep: "Keep Plus",
+      canceledTitle: "Subscription canceled",
+      canceledBody: (date: string) => `Renewal is off. You have Plus until ${date}.`,
+      subscribeAgain: "Subscribe again",
+      /** Where a real subscription is managed; the mock is managed here. */
+      mockNote: "Test subscription: while billing is in development, it's managed here.",
+      storeNote: "Your subscription is managed in your App Store or Google Play account.",
+      /** Opens the store's own subscription page, where renewal is turned off. */
+      openStore: (ios: boolean): string => (ios ? "Manage in the App Store" : "Manage in Google Play"),
+    },
+
+    card: {
+      title: "Your plan",
+      free: "Free plan",
+      freeSummary: (pets: number, messages: number) =>
+        `${englishCount(pets, "1 pet", "# pets")} and ${messages} assistant messages a day`,
+      plusSummary: (pets: number, messages: number) =>
+        `Up to ${pets} pets and ${messages} assistant messages a day`,
+      seePlus: "See what Plus adds",
+      manage: "Manage subscription",
+      restore: "Restore purchases",
+      devReset: "Reset to Free (development)",
+    },
+
+    settingsRow: "PETTO Plus",
+    free: "Free",
+    active: "Active",
+
+    /** Under the assistant's field, when Free's messages for today are used. */
+    assistantLimitNote: (plus: number) => `That's today's free messages. Plus gives you ${plus} a day.`,
+    documentsWithPlus: (n: number) => `Up to ${n} documents with Plus`,
+    documentsFreeNote: (n: number) => `The free plan keeps ${n} per pet`,
+    limits: {
+      documentsPerPet: (n: number) => `The free plan keeps ${n} documents per pet. Plus keeps more.`,
+    },
+
+    /** Deleting the account: a store subscription isn't cancelled with it. */
+    deleteNote:
+      "Deleting your account doesn't cancel a subscription bought in the App Store or Google Play. Cancel it there first: Account → Manage subscription shows where.",
+    deleteNoteShort: "Doesn't cancel a store subscription: cancel it first in Account.",
+  },
+
+  /** Emails PETTO sends (Resend), in the owner's app language. Server-side only. */
+  emails: {
+    hello: (name: string | null) => (name ? `Hi ${name},` : "Hi,"),
+    tagline: "Know what your pet needs today",
+    signOff: "The PETTO team",
+    footer: "You're receiving this because you have a PETTO account. Questions? Just reply to this email.",
+    plan: (annual: boolean): string => (annual ? "PETTO Plus, annual" : "PETTO Plus, monthly"),
+    whatPlusAdds: "What Plus adds",
+    benefits: {
+      pets: (n: number) => `Up to ${n} pets`,
+      assistant: (n: number) => `${n} assistant messages a day`,
+      documents: (perPet: number, reads: number) => `${perPet} vet documents per pet, ${reads} read a day`,
+      pdf: "Your pet's health record as a PDF to share",
+    },
+    receipt: {
+      title: "Your receipt",
+      number: "Receipt number",
+      date: "Date",
+      plan: "Plan",
+      period: "Billing period",
+      amount: "Amount",
+      payment: "Payment",
+      range: (from: string, to: string) => `${from} – ${to}`,
+      trialAmount: (price: string, date: string) => `$0.00 today, then ${price} on ${date}`,
+      mockPayment: "Test purchase: no payment was taken",
+      storePayment: "Charged through your App Store or Google Play account",
+      mockNote: "PETTO is still testing payments, so nothing was charged. This receipt shows what a real purchase would look like.",
+    },
+    manageHint: "You can manage or cancel your subscription anytime in the app: Account → Manage subscription.",
+    welcome: {
+      subject: "Welcome to PETTO Plus",
+      title: "Welcome to PETTO Plus",
+      body: "Thank you for choosing Plus. Everything it adds is ready in the app now, for every pet you care for.",
+    },
+    trialStarted: {
+      subject: "Your PETTO Plus free trial has started",
+      title: "Your free trial has started",
+      body: (until: string, price: string) =>
+        `Enjoy everything Plus adds, free until ${until}. If you keep it, it's ${price} for the year from then. Cancel anytime before that and you won't be charged.`,
+    },
+    resubscribed: {
+      subject: "Welcome back to PETTO Plus",
+      title: "Welcome back to Plus",
+      body: "Plus is on again. Your pets, care plans and reminders were all here waiting for you.",
+    },
+    renewed: {
+      subject: "Your PETTO Plus renewal receipt",
+      title: "Plus renewed",
+      body: (annual: boolean) =>
+        `Your Plus subscription renewed for another ${annual ? "year" : "month"}. Thank you for staying with PETTO.`,
+    },
+    canceled: {
+      subject: "Your PETTO Plus subscription is cancelled",
+      title: "Your subscription is cancelled",
+      body: (until: string) =>
+        `Renewal is off, and you won't be charged again. You keep Plus until ${until}. After that, every pet, care plan and reminder stays; only Plus's extras go back to the free plan.`,
+      comeBack: "Changed your mind? You can subscribe again anytime from Account in the app.",
+    },
+    ended: {
+      subject: "Your PETTO Plus has ended",
+      title: "Plus has ended",
+      body: "Your account is on the free plan now. Every pet, care plan and reminder is still here, and reminders keep ringing as before.",
+      comeBack: "Whenever you'd like Plus again, it's one tap away in the app.",
+    },
   },
 };
 

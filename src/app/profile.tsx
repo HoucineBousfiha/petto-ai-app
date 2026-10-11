@@ -17,8 +17,10 @@ import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import { PettoLoader } from "@/components/PettoLoader";
+import { PlusPlanCard } from "@/components/plus/PlusPlanCard";
 import { useApi } from "@/hooks/use-api";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
+import { useEntitlement } from "@/hooks/use-entitlement";
 import { useDeleteAccount } from "@/hooks/use-delete-account";
 import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getT, useT } from "@/i18n";
@@ -45,6 +47,7 @@ export default function ProfileScreen() {
   const t = useT();
   const { deleteAccount, deleting: deletingAccount } = useDeleteAccount();
   const { usage } = useAssistantUsage();
+  const { plan } = useEntitlement();
   const [editNameVisible, setEditNameVisible] = useState(false);
   const [changePasswordVisible, setChangePasswordVisible] = useState(false);
 
@@ -138,30 +141,28 @@ export default function ProfileScreen() {
                 {email}
               </Text>
             ) : null}
-            <View className="mt-3 flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint px-3 py-1.5">
-              <MaterialCommunityIcons name="gift-outline" size={14} color={colors.primary} />
-              <Text className="text-[12px] font-semibold leading-4 text-primary">
-                {t.profile.freePlan}
-              </Text>
-            </View>
+            {plan === "plus" ? (
+              <View className="mt-3 flex-row items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1.5">
+                <MaterialCommunityIcons name="star-four-points" size={14} color={colors.accentText} />
+                <Text className="text-[12px] font-semibold leading-4 text-accent-text">
+                  {t.profile.plusPlan}
+                </Text>
+              </View>
+            ) : (
+              <View className="mt-3 flex-row items-center gap-1.5 rounded-full border border-tint-line bg-tint px-3 py-1.5">
+                <MaterialCommunityIcons name="gift-outline" size={14} color={colors.primary} />
+                <Text className="text-[12px] font-semibold leading-4 text-primary">
+                  {t.profile.freePlan}
+                </Text>
+              </View>
+            )}
           </View>
 
           <SectionLabel>{t.profile.today}</SectionLabel>
           <AssistantUsageCard usage={usage} showAskLink />
 
           <SectionLabel>{t.profile.billingSection}</SectionLabel>
-          <View
-            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
-            style={shadows.card}
-          >
-            <DetailRow icon="gift-outline" label={t.profile.subscription} value={t.profile.free} />
-            <RowDivider />
-            <DetailRow
-              icon="receipt-text-outline"
-              label={t.profile.billingHistory}
-              value={t.profile.noPayments}
-            />
-          </View>
+          <PlusPlanCard />
 
           <SectionLabel>{t.profile.accountSection}</SectionLabel>
           <View

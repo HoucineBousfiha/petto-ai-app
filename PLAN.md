@@ -5,7 +5,9 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`. Later the same day: accessibility pass, idempotency-key cleanup, Sentry alerts and API tracing, local webhook notes, the assistant in Sentry's Agents view, snooze).
+> Last brought in line with the code: **2026-10-11** (RevenueCat as the Plus provider, Phase 13;
+> branch `revenuecat-billing`). Earlier that day: Free / Plus with a mock purchase (branch
+> `free-plus-billing`). Before that, **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`. Later the same day: accessibility pass, idempotency-key cleanup, Sentry alerts and API tracing, local webhook notes, the assistant in Sentry's Agents view, snooze).
 
 ## Progress
 
@@ -24,9 +26,12 @@
 | 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages + a11y code pass done; screen-reader walk owed |
 | 11 | Production deployment | ⬜ Not started |
 | 12 | Health records, vet documents & PDF export | 🟢 Built; device-verified (intake, PDF, assistant health cards); iOS walk-through and dev rebuild owed |
+| 13 | Free / Plus (mock billing) | 🟡 Built and unit-tested; migration 0026, Inngest walk-through and device check owed; no provider yet |
 
 **Biggest gaps right now:** care engine mostly untested (only its overdue/missed rules have tests) and
-assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed.
+assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed ·
+Plus (Phase 13) sold through RevenueCat in code (Test Store in development, the stores later),
+not yet run in a development build; no Apple or Google developer account yet.
 
 ---
 
@@ -59,7 +64,12 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] Push reminders driven from the server, plus an in-app notifications list
 - [x] Pet-aware AI assistant (text + photos) that offers care activities for confirmation
 - [x] Pet photos, and type-based avatars for pets without one
-- [x] Free tier with hard caps (3 pets, 25 assistant messages/day)
+- [x] Free tier with hard caps (**1 pet, 5 assistant messages/day**, 3 documents per pet, 5 read a
+      day, no PDF) and **PETTO Plus** (5 pets, 25 messages/day, 5 documents per pet, 20 read a
+      day, PDF), sold through RevenueCat (App Store, Google Play; the Test Store and a mock in
+      development) (Phase 13). **Scope
+      change (owner, 2026-10-11):** the free tier was 3 pets and 25 messages a day, and payments
+      were out of scope.
 - [x] Light / Dark / System appearance
 - [x] English, French and Arabic (right to left)
 - [x] Settings, Profile, Pets, Privacy Center, About; report an issue; rate the app
@@ -79,7 +89,7 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 
 **Explicitly OUT of scope for v1** — do not build these, do not design around them beyond the
 notes in [Future-proofing](#future-proofing):
-household / multi-caregiver sharing · payments, subscriptions, paywall, RevenueCat · web app UI
+household / multi-caregiver sharing · web app UI
 (web export exists only to produce the server bundle; the marketing site lives separately in
 `legal/`) · vet directory or booking · a hosted, link-shareable pet passport (the PDF export is the v1 answer) · weight charting, symptom tracking, lab-result
 interpretation · vet clinic integrations · offline document upload · phone/SMS sign-in · social
@@ -114,7 +124,7 @@ until the result lands in Neon. Nothing streams; this also sidesteps the old "do
 survive EAS Hosting" risk.
 
 **Non-negotiable:** every secret (Neon connection string, Claude key, ImageKit private key,
-Clerk secret key, Inngest signing key) lives only in server env. Nothing secret enters the app
+Clerk secret key, Inngest signing key, Resend key) lives only in server env. Nothing secret enters the app
 bundle. Client-side: Clerk publishable key and API base URL only.
 
 **Constraints confirmed against the SDK 57 docs**
@@ -226,7 +236,7 @@ and `care_logs` (what was done). Neon is always the source of truth.
 | `push_tokens` | Expo push token per device, platform, timezone; deleted on `DeviceNotRegistered` |
 | `care_reminder_deliveries` | one row per reminder push; unique `reminder_key` = at-most-once guard; tickets + receipts |
 | `notifications` | in-app notification history; unique `dedupe_key`; `read_at` |
-| `assistant_messages` | one chat per pet: role, content, optional photo, status (pending/completed/failed), offered activities and offered health entries (jsonb), `health_report` flag (shows the PDF card) |
+| `assistant_messages` | one chat per pet: role, content, optional photo, status (pending/completed/failed), offered activities and offered health entries (jsonb), `health_report` flag (shows the PDF card), `plus_offer` flag (shows the PETTO Plus card, Phase 13) |
 | `assistant_usage` | messages sent per user per local day — the daily cap; survives clearing a chat |
 | `idempotency_keys` | stored responses for replayed mutations |
 | `pet_intakes` | one per Continue in Add a pet: input, status, the proposal reviewed, what was confirmed, model usage + cost; deleted with its pet |
@@ -234,12 +244,16 @@ and `care_logs` (what was done). Neon is always the source of truth.
 | `pet_health_entries` | the health record: kind, data, origin (document/owner), source document, confidence, linked care plan; unique `(intake_id, item_key)` |
 | `document_reading_usage` | documents read per owner per local day (the daily cap) |
 | `health_reports` | a health record rendered as HTML in the owner's language for the app to print to PDF; status; deleted after 24 h |
+| `owner_entitlements` | one row per owner: `plan` (free/plus), `period` (monthly/annual), `status` (active/trialing/canceled/expired), `trial_ends_at`, `current_period_end`, `has_used_trial`, `source` (`revenuecat`, or `mock` in development), `last_event_at`; written only by `apply-billing-event`; no row = Free (Phase 13) |
+| `billing_events` | every normalized billing event: unique `id` (applied once), owner, type, payload, `outcome` (applied / ignored:reason), `received_at`, `applied_at` (null = still pending); the audit trail (Phase 13) |
 
 `care_suggestions` gained `start_date`, `times_of_day`, `source_key` (unique) and `health_entry_id`.
 `care_plans` gained `health_entry_id` (set null on delete): every reminder made from a health entry
 points back to it, so editing the entry's date moves or removes its reminders.
 
-26 migrations in `drizzle/` (0000 → 0025). **0025 (`local_reminders`)** adds
+28 migrations in `drizzle/` (0000 → 0027). **0027 (`assistant_plus_offer`)** adds
+`assistant_messages.plus_offer` — **not yet applied**. **0026 (`plus_entitlements`)** adds `owner_entitlements`
+and `billing_events` — **not yet applied**. **0025 (`local_reminders`)** adds
 `care_occurrence_overrides.updated_at` and `push_tokens.local_reminders_from/until/as_of` — **not
 yet applied**. **0024 (`care_log_occurrence`)** adds
 `care_logs.occurrence_date` / `occurrence_time` and the unique index `care_logs_occurrence_idx`
@@ -323,7 +337,10 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | `build-health-report` | `health/report.requested` | Writes the pet's health record as printable HTML in the owner's language into `health_reports` |
 | `purge-health-reports` | cron `0 * * * *` | Deletes health reports older than a day (each is a copy of the record) |
 | `purge-idempotency-keys` | cron `0 4 * * *` | Deletes stored idempotency answers older than 30 days (`IDEMPOTENCY_KEEP_DAYS`); a key replayed after that re-applies the action, which lands on the same single `care_logs` row |
-| `report-failed-jobs` | `inngest/function.failed` | Reports every job that failed for good to Sentry, tagged `alert: reminders / ai / other` (`src/server/alert-group.ts`) with the ids its event carried |
+| `apply-billing-event` | `billing/event.received` (one owner at a time) | The only writer of `owner_entitlements`: in one transaction, claims the event id in `billing_events` (applied once), applies the pure reducer (`src/server/billing/events.ts`: trial once, stale events ignored), saves; then sends `billing/entitlement.changed` (Phase 13) |
+| `expire-entitlements` | cron `*/30 * * * *` | Trials and paid periods that ended: one `expired` event each through the same path, id fixed by owner + end so reruns send nothing; a store's period gets an hour for a late renewal (Phase 13) |
+| `sync-billing-customer` | `billing/sync.requested` (one owner at a time) | After a purchase or restore (`POST /api/billing/sync`), a TRANSFER or a product change: reads the owner's subscriptions from RevenueCat's REST API v2 and emits one `synced` event; never writes the plan itself (Phase 13) |
+| `report-failed-jobs` | `inngest/function.failed` | Reports every job that failed for good to Sentry, tagged `alert: reminders / ai / billing / other` (`src/server/alert-group.ts`) with the ids its event carried |
 
 No job may double-send a reminder; the unique `reminder_key` plus Inngest idempotency guarantee it.
 
@@ -407,11 +424,14 @@ doses beyond what the owner's vet prescribed; never human medicines; urgent sign
 trouble, collapse, seizures, poisoning, bloat, etc.) → "contact a vet or emergency clinic now"
 first. A photo is not an examination. **Not yet covered by tests.**
 
-**Caps (server-side, before the model is called):** 3 pets (`src/server/caps.ts`), 25
-assistant messages per owner per local day (`src/server/assistant/usage.ts`, atomic
-take-one; given back if the message can't be saved). Shared constants in
-`src/utils/pet-limit.ts` and `src/utils/assistant-limit.ts`. The cap shows as a calm usage card,
-not an error.
+**Caps (server-side, before the model is called):** from the owner's plan (Phase 13,
+`PLAN_LIMITS` in `src/server/plan/limits.ts`, shared with the app): pets 1 / 5
+(`src/server/caps.ts`), assistant messages per owner per local day 5 / 25
+(`src/server/assistant/usage.ts`, atomic take-one; given back if the message can't be saved),
+documents 3 / 5 per pet and 5 / 20 read a day (`src/server/health/caps.ts`), PDF Plus only.
+On Free a limit answers `plan_limit` and the app offers Plus; the usage card stays a calm state,
+not an error. (Until 2026-10-11: 3 pets and 25 messages for everyone, in `src/utils/pet-limit.ts`
+and `src/utils/assistant-limit.ts`, now removed.)
 
 ---
 
@@ -586,7 +606,7 @@ is the biggest gap in the project.**
 - [x] `src/server/http.ts` — `withAuth`, JSON error envelope, Zod validation, `requestLanguage()`;
       `withAuth` reports 500s to Sentry and traces a sample of requests (`src/server/tracing.ts`,
       `tracing.test.ts`)
-- [x] `src/server/caps.ts` (3 pets) · `src/server/idempotency.ts`
+- [x] `src/server/caps.ts` (pets by plan since Phase 13; was 3) · `src/server/idempotency.ts`
 - [x] Pets: `pets`, `pets/[id]`, `pets/[id]/image`
 - [x] Pet intake jobs: `pets/ai-parse(/[jobId])`, `pets/describe-photo(/[jobId])`,
       `pets/voice-description(/[jobId])`
@@ -604,6 +624,9 @@ is the biggest gap in the project.**
       answers as before
 - [x] Documents for an existing pet: `pets/[id]/documents` (submit), `pets/intake/[id]/confirm`
 - [x] `imagekit/auth`, `webhooks/clerk`, `inngest`, `health`
+- [ ] Billing (Phase 13): `billing/entitlement` (read), and MOCK `billing/mock/subscribe`,
+      `billing/mock/cancel`, `billing/mock/reset` (404 unless `ENABLE_MOCK_PURCHASES=true`;
+      `Idempotency-Key` required; emit an event, answer 202). Not yet run against Neon
 
 **Verify**
 - [x] Pet routes with a real Clerk token; 4th pet returns `cap_reached`
@@ -752,7 +775,7 @@ Guide: `docs/push-notifications.md`.
 - [ ] A diagnosis or dosage request is declined with a vet referral
 - [ ] An emergency description leads with "contact a vet now"
 - [ ] "Remind me to give his pill at 9pm" → activity card, **nothing written until tapped**
-- [ ] 26th message in a day hits the cap calmly
+- [ ] The message past the plan's daily cap (6th on Free, 26th on Plus) hits it calmly
 
 ## Phase 9 — Photos & app images (ImageKit) ✅
 
@@ -889,6 +912,142 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
       document; editing a pet with an estimated age (verified with the real models and tests,
       not yet on screen)
 
+## Phase 13 — Free / Plus (RevenueCat, mock in development) 🟡
+
+**Scope change (owner, 2026-10-11):** PETTO gets a Free plan and a Plus subscription. No
+payment provider is chosen yet, so the purchase is a mock: no money moves, but the owner
+becomes Plus through the same server pipeline a real provider will use. Design and the steps
+for a real provider: `docs/billing.md`.
+
+Decisions (owner): Free 1 pet, 5 assistant messages a day, 3 documents per pet, 5 read a day,
+no PDF; Plus 5 pets, 25 messages, 5 documents, 20 reads, PDF. Monthly $3.99, Annual $29.99
+(~$2.50/month, save 37%), 7-day free trial on Annual once per owner, no regional pricing. Care
+plans, reminders, snooze, Done/Skip, the offline queue, History, missed tracking, manual health
+records and notifications are always free and never read the plan. When Plus ends, everything is
+kept; only new pets past the free count are refused and the AI and document limits drop. AI
+models unchanged.
+
+- [x] Pure limits module (`src/server/plan/limits.ts`): the one table, `effectivePlan` (trial and
+      period end honoured, canceled stays Plus until the end, anything unknown is Free),
+      `limitsFor`, `canAddPet` and the other checks; `limits.test.ts`
+- [x] Provider-neutral events (`src/server/billing/`): `subscription.started`, `trial.started`,
+      `renewed`, `canceled`, `expired`, `reset`; a pure reducer (idempotent, stale events
+      ignored, trial once); a `BillingProvider` interface and the mock; `events.test.ts`,
+      `apply.test.ts` (in-memory store)
+- [x] The reminder path never imports the plan or billing code: `reminder-path.test.ts` walks
+      every import of `plan-care-reminders`, `deliver-care-reminder`, `mark-missed-care`,
+      `local-reminders`, the reminder Snooze, the offline queue and the care routes
+- [ ] Tables `owner_entitlements`, `billing_events`; migration **0026 generated, not applied**
+- [ ] Inngest `apply-billing-event` (one transaction, once per event id, `billing/entitlement.changed`)
+      and `expire-entitlements` (cron, every 30 min); `billing` alert group (`alert-group.test.ts`)
+- [ ] Routes: `GET /api/billing/entitlement` (plan, status, dates, limits, usage, `pending`);
+      MOCK `subscribe` / `cancel` / `reset` (404 without `ENABLE_MOCK_PURCHASES=true`,
+      `Idempotency-Key`, emit and 202); `/api/assistant/usage` returns the plan and its limits
+- [ ] Enforcement from the plan: pets at the start of Add a pet (intake, photo, voice,
+      description, before any AI job) and at creation; assistant take-one; documents per pet at
+      submit and reads before reading; PDF refused on Free. Free gets `403 plan_limit` with the
+      limit and plan; Plus keeps the old calm codes. Owners over the count keep every pet
+- [ ] App: `use-entitlement` (per-owner query, refetched on foreground and after a purchase, in
+      the per-owner device cache so sign-out and account switches clear it); a full-screen Plus
+      page (`src/app/plus.tsx`: the pack hero, Free vs Plus comparison, Annual and Monthly cards
+      saying what each includes, the trial or billing timeline, a fixed button with its price,
+      Restore, terms and privacy, renewal note, MOCK note in `__DEV__`); purchase flow (submitting → "Activating Plus…" polling `pending`, 30 s then
+      "Taking longer than usual" / Check again → welcome); Manage subscription (cancel → "Plus
+      until…", store seam marked); Plus card on Account (Manage, Restore, `__DEV__` Reset to Free)
+      and a Plus row in Settings
+- [ ] Entry points, never at sign-up or launch: Add a pet past the limit (checked before
+      intake), the assistant usage card and the chat's limit note, the Health Records PDF button
+      and the assistant's PDF card, the document limit in the upload area and Add documents
+- [ ] Delete account and Privacy Center say a store subscription isn't cancelled with the account
+- [x] The assistant knows PETTO Plus (owner's request, 2026-10-11): its prompt states the plans,
+      prices, trial and what stays free, built from `PLAN_LIMITS` and `plus-prices.ts`
+      (`src/server/assistant/plus-facts.ts`, `plus-facts.test.ts`), and its context gives the
+      owner's own plan and today's use. Asked about Plus, it lists the benefits and sets
+      `plusOffer`; the chat shows `PlusOfferCard` ("See plans and prices" → the Plus page, or
+      Manage subscription for a Plus owner). Never offered unprompted or in an urgent reply. Real
+      model, 8/8 (`scripts/eval-assistant-plus.mts`, 2026-10-11: en/fr/ar Plus questions, an
+      ordinary question, chocolate poisoning). Migration **0027** (`assistant_messages.plus_offer`)
+      generated, not applied; the card not yet seen on a device
+- [x] English, French and Arabic strings (Arabic counts with the dual after prepositions); light
+      and dark tokens only; RTL-aware chevrons
+- [x] Subscription emails with Resend (owner's request, 2026-10-11): welcome, welcome back, free
+      trial, renewal (each with a receipt), cancellation and end of Plus, in the owner's app
+      language (Arabic right to left), from `send-billing-email` on `billing/entitlement.changed`;
+      one per event (Resend idempotency key). `billing-email.test.ts` (13: every kind × language,
+      RTL, receipts, time zones, escaping). Checked 2026-10-11: the key works and a real send
+      reached Resend's test inbox; the owner's own inbox not yet (`docs/billing.md`, Emails)
+- [ ] Verify a sending domain in Resend and set `EMAIL_FROM` (a gmail.com sender can't be
+      verified; until then only the Resend account's own email receives them); rename
+      `RESEND-KEY` to `RESEND_API_KEY`; production env (Phase 11)
+- [x] Payment provider: **RevenueCat** (owner, 2026-10-11), for purchase, trial, renewal, cancel,
+      restore, refund and expiry. Same prices, page, flow, emails; PETTO's own Plus page, not
+      RevenueCat's paywall. Design, mapping, env and setup: `docs/billing.md`, RevenueCat
+- [x] Provider selection (`src/server/billing/config.ts`): `BILLING_PROVIDER` (`revenuecat` by
+      default; `mock` only with `ENABLE_MOCK_PURCHASES=true`, never when `APP_ENV`/`NODE_ENV` is
+      production), reported to the app as `provider`; `config.test.ts`
+- [x] Event model for stores: `uncanceled`, `extended` (grace period), `synced` (REST read),
+      authoritative `expired` (refund, revoke, transfer); a store's trial applies even for an owner
+      who had one (the store decides; the mock's still once); `events.test.ts`
+- [x] RevenueCat adapter (`revenuecat-provider.ts`, pure): every webhook type, sandbox vs
+      production, anonymous users, other products, malformed bodies, a full lifecycle through the
+      reducer; `revenuecat-provider.test.ts` (18)
+- [x] Webhook `POST /api/webhooks/revenuecat` (Authorization checked in constant time,
+      `revenuecat-webhook.test.ts`; emit only; sandbox refused in production unless
+      `REVENUECAT_ALLOW_SANDBOX=true`; `billing` alert group) and `docs/local-webhooks.md`
+- [x] Sync: `POST /api/billing/sync` → `sync-billing-customer` → REST API v2 → one `synced`
+      event (`revenuecat-sync.test.ts`, including webhook and sync both arriving); the expiry job
+      waits an hour past a store period's end for a late renewal
+- [ ] App wired to the SDK (`react-native-purchases` 10.12.2, `src/billing/purchases.ts`): configure
+      and `logIn` with the Clerk id, `logOut` on sign-out; Subscribe → store sheet → sync →
+      polling; Restore → SDK restore → sync; Manage → `managementURL` (fallback: store pages);
+      store prices and trial on the Plus page and the chat card (`use-plus-offer.ts`, list prices
+      as fallback, `plus-prices.test.ts`); receipts with the store's charged amount. **Code done,
+      typecheck/tests green; not yet run in a development build** (needs the owner's RevenueCat
+      setup and a new dev build)
+- [ ] Owner's RevenueCat setup now (`docs/billing.md`, Setting it up now): project, Test Store,
+      products `petto_plus_monthly` / `petto_plus_annual`, entitlement `plus`, offering
+      `default`, v2 secret key + project id, `.env`, webhook through the tunnel, a new
+      development build
+- [ ] Test Store pass in the development build: buy Monthly and Annual, cancel the sheet, a
+      failed purchase, renewals (5 min / 1 h), restore on the same and another account, and
+      cancel / uncancel / refund / grace / trial with `scripts/send-revenuecat-event.mjs`
+- [ ] **When the store accounts exist** (no code changes; `docs/billing.md`, Going live):
+  - [ ] Apple Developer Program (paid; also owed for push, Phase 7)
+  - [ ] App Store Connect: the app (`com.houcinebousfiha.petto`), a subscription group
+        "PETTO Plus", `petto_plus_monthly` ($3.99, 1 month) and `petto_plus_annual` ($29.99,
+        1 year), a 7-day free introductory offer on Annual, localizations, review screenshot
+  - [ ] RevenueCat: add the App Store app, its In-App Purchase key (.p8, key id, issuer id) and
+        App Store Connect API key; App Store Server Notifications V2 URL from RevenueCat pasted in
+        App Store Connect (production and sandbox); attach the products to `plus` and `default`
+  - [ ] App Store Small Business Program (15%)
+  - [ ] Google Play Console: the app, subscriptions `petto_plus_monthly` and `petto_plus_annual`
+        with base plans, a free-trial offer (7 days) on the annual base plan
+  - [ ] Google Cloud service account with Play Console access (view financial data, manage
+        orders and subscriptions), its JSON key uploaded to RevenueCat; Real-time Developer
+        Notifications (Pub/Sub topic from RevenueCat) set in Play Console
+  - [ ] Google Play's 15% service fee tier enrollment
+  - [ ] Store sandbox pass on both stores: buy, trial, renewal, cancel, uncancel, restore, refund
+        (Apple sandbox tester, Play license testers)
+- [ ] Privacy policy and terms updated for subscriptions (auto-renewal, trial, cancellation,
+      refunds) on the website (`legal/`)
+- [ ] Sentry alert rule for `alert: billing` (`docs/observability.md`)
+
+**Verify**
+- [x] `npm test` green (366, 2026-10-11) · `npx tsc --noEmit` (only the pre-existing `pet-art.ts`
+      error) · `npx expo lint` (no new problems; the 6 errors and 2 warnings are the existing ones
+      in `use-care`, `use-api`, `DatePickerSheet`, Home and `TabTransitionView`)
+- [x] `npx expo export --platform web` fails as on `main` (Phase 11, same place); an Android
+      export's client bundle holds no server secret and none of the billing server code
+- [ ] Apply 0026, set `ENABLE_MOCK_PURCHASES=true`, then with Metro and the Inngest Dev Server:
+      Free owner taps Add a pet with one pet → paywall before any AI job; Subscribe annual →
+      "Activating Plus…" → welcome, through `apply-billing-event`; a second pet then works;
+      replaying the same key changes nothing; assistant shows 5 then Upgrade, Plus shows 25; PDF
+      blocked then allowed; Cancel keeps Plus until the end date; the expire cron downgrades
+      after the end; Reset returns to Free with every pet and reminder intact
+- [ ] Light, dark and Arabic (RTL) on the Plus page, Manage subscription, Account and Settings
+- [ ] Offline: the paywall and Manage say a connection is needed; Done/Skip still work
+- [ ] Physical devices (iOS and Android)
+
 ## Phase 11 — Production deployment ⬜
 
 - [ ] Fix `npx expo export --platform web`: it fails with "window is not defined" while rendering
@@ -909,6 +1068,17 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
 - [ ] APNs key (paid Apple Developer account) + Android FCM via EAS
 - [ ] Measure cold-start latency on first Home load
 - [ ] Store listings (privacy policy and terms URLs from the website)
+- [ ] Mock purchases disabled in production: `ENABLE_MOCK_PURCHASES` unset in the production
+      server env, and `POST /api/billing/mock/subscribe` answers 404 on the deployed server
+      (Phase 13). (`config.ts` refuses the mock with `APP_ENV=production` anyway.)
+- [ ] Billing production env (`docs/billing.md`, Configuration): server `APP_ENV=production`,
+      `BILLING_PROVIDER=revenuecat`, `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_PROJECT_ID`,
+      `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_ALLOW_SANDBOX=true` while in App Review; EAS
+      production profile with `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` and
+      `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` and **no** Test Store key; a production
+      RevenueCat webhook to the deployed `/api/webhooks/revenuecat`
+- [ ] Store accounts and products (Phase 13, "When the store accounts exist"), then a production
+      build and a store-sandbox pass: buy, trial, renew, cancel, restore, refund
 
 **Verify**
 - [ ] A preview build against deployed infrastructure passes the acceptance pass below
@@ -936,7 +1106,7 @@ Then on **both** an iOS and an Android build:
 - [ ] 6. Activity minutes out → lock-screen notification with the pet's picture → tap opens it
 - [ ] 7. Assistant: cites real activities; declines a diagnosis; adds a reminder only on tap;
       reads a photo
-- [ ] 8. Hit the 25-message cap → calm cap state
+- [ ] 8. Hit the assistant cap (5 on Free → Upgrade to Plus, 25 on Plus) → calm cap state
 - [ ] 9. Second pet → switcher appears → Home, History and Assistant all follow it
 - [ ] 10. Switch to Dark and to Arabic → every screen reads correctly
 - [ ] 11. Delete a pet, then the account → no orphaned rows, no orphaned Clerk user, no
@@ -954,7 +1124,8 @@ Then on **both** an iOS and an Android build:
 2. **Selected pet** falls back to a remaining pet if it's deleted; single-pet users never see the
    switcher. It's kept on the device per owner across launches.
 3. Reminders planned every **30 min** for a **2 h** window; each delivered by a sleeping Inngest run.
-4. Caps: **3 pets, 25 assistant messages per local day**.
+4. Caps by plan (Phase 13): **Free 1 pet, 5 assistant messages per local day; Plus 5 pets, 25**
+   (until 2026-10-11: 3 pets and 25 messages for everyone).
 5. Snooze moves one occurrence to "in N minutes" (15 min / 1 h on a reminder; up to 3 h on Home);
    editing one occurrence covers any other "later". (Until 2026-10-10 snooze wasn't offered.)
 6. Notification permission asked on the "You're all set" screen, not at launch.
@@ -1012,12 +1183,27 @@ Then on **both** an iOS and an Android build:
     feature needs on-time alarms; medication reminders should qualify, but check the Play Console
     declaration before release.
 
+18. **Assistant cost on Plus.** 25 messages a day on Sonnet 5.5 per Plus owner, for $3.99 a
+    month (or $2.50 on annual): an owner at the cap every day costs about 25 × $0.0145 ≈ $0.36 a
+    day, far more than the price. Measure real use per Plus owner before launch (Sentry's Agents
+    view has per-reply cost) and decide whether 25 holds (Phase 13).
+19. **Trial cost.** A 7-day annual trial gives Plus's AI limits for free (up to 175 messages and
+    140 document reads), once per owner, but a new account gets a new trial: watch for repeat
+    sign-ups. Stores enforce trials per store account once a real provider is in.
+20. **Store requirements.** Apple and Google require their own billing for a digital
+    subscription, a working Restore, price and renewal terms next to the button, and links to
+    the terms and privacy policy; both stores review the paywall. Small-business programmes cut
+    the fee to 15%. Not checked against a real review yet (Phase 13).
+21. **Mock endpoints in production.** `ENABLE_MOCK_PURCHASES=true` on a deployed server would
+    give Plus away for free. They answer 404 without it; Phase 11 checks it's unset.
+
 ## Future-proofing
 
 Likely in v2. Don't build them, but don't paint into a corner:
 
 - **Household sharing** — `pets.user_id` → a `pet_members` join table is the biggest v2
   migration. Keep ownership checks in one server-side helper.
-- **Paid tier** — `assistant_usage` and `src/server/caps.ts` are where entitlements would plug in.
+- **Real payments** — built as a mock (Phase 13); a provider plugs in by one adapter and one
+  webhook (`docs/billing.md`).
 - **Multi-device sync** — server is already the source of truth.
 - **More assistant actions** — the offer-then-confirm card pattern extends without rework.

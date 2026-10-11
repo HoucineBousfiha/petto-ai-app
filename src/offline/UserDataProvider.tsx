@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query-persist-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
+import { identifyPurchaser } from "@/billing/purchases";
 import { useApi } from "@/hooks/use-api";
 import { cancelLocalReminders } from "@/hooks/use-local-reminders";
 import { careQueue, setCareQueueFetch, showPendingTaps } from "./care-queue";
@@ -32,7 +33,9 @@ let currentUserId: string | null | undefined = undefined;
  * Holds the signed-in owner's data on the device: the cached pets and days
  * (restored before the screens ask for them, so offline Home has them), and
  * the queue of Done/Skip taps. Signing out or switching account clears the
- * memory copies and removes every other owner's data from the device.
+ * memory copies and removes every other owner's data from the device, and
+ * moves RevenueCat to the new owner (or logs it out), so purchases follow the
+ * account.
  */
 export function UserDataProvider({ children }: { children: ReactNode }) {
   const { isLoaded, userId } = useAuth();
@@ -55,6 +58,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     void careQueue.setUser(owner).then(() => careQueue.retryNow());
     void clearOtherUsersData(AsyncStorage, owner).catch(() => {});
+    void identifyPurchaser(owner);
     if (!owner) return;
 
     let unsubscribe: (() => void) | null = null;

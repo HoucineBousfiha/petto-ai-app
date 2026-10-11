@@ -24,8 +24,9 @@ export function errorResponse(
   message: string,
   status: number,
   code?: string,
+  details?: Record<string, unknown>,
 ) {
-  return Response.json({ error: message, code }, { status });
+  return Response.json({ ...details, error: message, code }, { status });
 }
 
 /**
@@ -86,12 +87,14 @@ export class ValidationError extends Error {
 /**
  * An expected refusal a route explains to the app: a missing pet (404), a cap
  * reached (422, "cap_reached"), a file that isn't allowed. The message is ours.
+ * `details` go into the JSON beside it, e.g. a plan limit's `limit` and `plan`.
  */
 export class ApiError extends Error {
   constructor(
     public status: number,
     public code: string,
     message: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -103,7 +106,7 @@ const unexpectedErrors = new WeakMap<Response, unknown>();
 
 export function handleApiError(err: unknown) {
   if (err instanceof ApiError) {
-    return errorResponse(err.message, err.status, err.code);
+    return errorResponse(err.message, err.status, err.code, err.details);
   }
   if (err instanceof ValidationError) {
     return errorResponse(err.message, 400, "validation_error");

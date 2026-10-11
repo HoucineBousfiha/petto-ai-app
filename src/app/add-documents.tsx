@@ -32,7 +32,8 @@ import { requireOnline } from "@/offline/require-online";
 import { petProfileBase, profileChanges } from "@/server/health/existing-pet";
 import type { IntakeProposal, ProfileField } from "@/server/health/types";
 import { useTheme } from "@/theme";
-import { DAILY_DOCUMENT_READS, MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
+import { PLAN_LIMITS } from "@/server/plan/limits";
+import { handlePlanLimit } from "@/utils/paywall";
 
 /** After confirming, how long to wait for the record to be written before going back anyway. */
 const APPLY_WAIT_MS = 20_000;
@@ -157,8 +158,10 @@ function AddDocumentsFlow({ pet }: { pet: Pet }) {
       const e = err as Error & { code?: string };
       const t = getT();
       if (/network/i.test(e.message)) Alert.alert(t.healthRecords.offline.title, t.healthRecords.offline.body);
-      else if (e.code === "daily_document_limit") Alert.alert(copy.limitTitle, copy.dailyLimit(DAILY_DOCUMENT_READS));
-      else if (e.code === "too_many") Alert.alert(t.healthRecords.upload.limitTitle, t.healthRecords.upload.errors.too_many(MAX_DOCUMENTS_PER_PET));
+      // Free's documents or reads are used: the paywall explains.
+      else if (handlePlanLimit(e)) return;
+      else if (e.code === "daily_document_limit") Alert.alert(copy.limitTitle, copy.dailyLimit(PLAN_LIMITS.plus.documentReadsPerDay));
+      else if (e.code === "too_many") Alert.alert(t.healthRecords.upload.limitTitle, t.healthRecords.upload.errors.too_many(documents.limit));
       else Alert.alert(t.common.somethingWentWrong, copy.readFailed);
     } finally {
       setSubmitting(false);

@@ -13,6 +13,7 @@ import * as Sentry from "@sentry/react-native";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PettoLoader } from "@/components/PettoLoader";
+import { PlusSheets } from "@/components/plus/PlusSheets";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { UserDataProvider } from "@/offline/UserDataProvider";
 import { useLocalReminders } from "@/hooks/use-local-reminders";
@@ -159,7 +160,17 @@ function RootNavigation() {
         <Stack.Screen name="settings" redirect={!isSignedIn} />
         <Stack.Screen name="about" redirect={!isSignedIn} />
         <Stack.Screen name="privacy-center" redirect={!isSignedIn} />
+        {/* PETTO Plus covers the screen it was opened from, and closes back to it. */}
+        <Stack.Screen
+          name="plus"
+          redirect={!isSignedIn}
+          // A plain screen sliding up, not a native modal: an iOS full-screen modal reports no
+          // top safe area, and the close button ended up under the Dynamic Island.
+          options={{ animation: "slide_from_bottom" }}
+        />
       </Stack>
+      {/* Manage subscription, opened from any screen. */}
+      {isSignedIn && <PlusSheets />}
     </>
   );
 }

@@ -2,7 +2,7 @@
 // Pure, so the rules are tested (alert-group.test.ts). The alert rules in Sentry
 // match the `alert` tag: see docs/observability.md.
 
-export type AlertGroup = "reminders" | "ai" | "api" | "other";
+export type AlertGroup = "reminders" | "ai" | "billing" | "api" | "other";
 
 /** Jobs whose failure can mean a care reminder doesn't ring, or rings wrong. */
 const REMINDER_JOBS = new Set([
@@ -24,12 +24,25 @@ const AI_JOBS = new Set([
   "apply-pet-intake",
 ]);
 
+/** Jobs that change an owner's plan: a failure can leave someone who paid on Free. */
+const BILLING_JOBS = new Set([
+  "apply-billing-event",
+  "expire-entitlements",
+  "send-billing-email",
+  "sync-billing-customer",
+]);
+
+/** Routes that sell or check Plus: RevenueCat's webhook and /api/billing/*. */
+const BILLING_ROUTE = /^api \S+ \/api\/(billing\/|webhooks\/revenuecat\b)/;
+
 /** `where` is a job's id (without the app's "petto-" prefix) or "api …" for a route. */
 export function alertGroup(where: string): AlertGroup {
+  if (BILLING_ROUTE.test(where)) return "billing";
   if (where === "api" || where.startsWith("api ")) return "api";
   const job = where.replace(/^petto-/, "").replace(/-failure$/, "");
   if (REMINDER_JOBS.has(job)) return "reminders";
   if (AI_JOBS.has(job)) return "ai";
+  if (BILLING_JOBS.has(job)) return "billing";
   return "other";
 }
 

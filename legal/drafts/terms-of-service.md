@@ -2,6 +2,8 @@
 
 > **Status: FINAL. Published on the website (`public/`) as the final version, with no "Draft" notice. These notes are working material and are never deployed.**
 >
+> **Update 2026-10-11: PETTO Plus.** Section 6 is now "Plans, PETTO Plus and limits": both plans' limits (`src/server/plan/limits.ts`), price and payment through the App Store or Google Play, automatic renewal and the 24-hour rule, the 7-day trial once per person, cancelling in the store, refunds from Apple or Google, what happens when Plus ends, price changes and restoring purchases; Section 13 adds that deleting the account doesn't cancel a subscription, and that PETTO Plus stops renewing if the Service ends. For the reviewer: the auto-renewal and consumer-law wording for each market (EU withdrawal right for digital content, US state auto-renewal laws), and Apple's and Google's required disclosures.
+>
 > **Update 2026-10-10:** the live pages now also cover snooze buttons on reminders (Sections 2 and 9).
 > Prepared 2026-10-06 from the code at commit `d57df09`. Part C is the Terms text itself; Parts A, B and D are working notes for the owner and the reviewing attorney and are not to be published.
 

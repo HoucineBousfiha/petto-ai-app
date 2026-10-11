@@ -41,7 +41,7 @@ export type AgentRun = {
   errorType?: string;
   /** Messages the model saw (owner's and assistant's). */
   historyLength?: number;
-  offered?: { activities: number; healthEntries: number; healthReport: boolean };
+  offered?: { activities: number; healthEntries: number; healthReport: boolean; plusOffer?: boolean };
 };
 
 /**
@@ -148,6 +148,7 @@ export function buildAgentTransaction(run: AgentRun, ids = { traceId: hex(16), s
                 "petto.offered.activities": run.offered.activities,
                 "petto.offered.health_entries": run.offered.healthEntries,
                 "petto.offered.health_report": run.offered.healthReport,
+                "petto.offered.plus": run.offered.plusOffer ?? false,
               }
             : {}),
           ...(failed ? { "error.type": run.errorType } : {}),

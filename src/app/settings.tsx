@@ -6,6 +6,9 @@ import { Alert, AppState, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import { PlusBadge } from "@/components/plus/PlusBadge";
+import { useEntitlement } from "@/hooks/use-entitlement";
+import { openManageSubscription, openPaywall } from "@/utils/paywall";
 import type { SheetIconName } from "@/components/sheet";
 import {
   languageNeedsRestart,
@@ -14,7 +17,7 @@ import {
   useT,
   type Language,
 } from "@/i18n";
-import { BACK_CHEVRON } from "@/i18n/direction";
+import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { MESSAGES } from "@/i18n/messages";
 import { LANGUAGES } from "@/server/language";
 import { getThemeColors, useTheme, type ColorSchemeName } from "@/theme";
@@ -127,6 +130,14 @@ export default function SettingsScreen() {
                 {t.settings.languageHint}
               </Text>
             </View>
+          </View>
+
+          <SectionLabel>{t.plus.settingsRow}</SectionLabel>
+          <View
+            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
+            style={shadows.card}
+          >
+            <PlusRow />
           </View>
 
           <SectionLabel>{t.settings.preferences}</SectionLabel>
@@ -339,6 +350,34 @@ function AppPreview({ scheme }: { scheme: ColorSchemeName }) {
         style={{ backgroundColor: c.primary }}
       />
     </View>
+  );
+}
+
+/** The owner's plan: Free opens what Plus adds, Plus opens Manage subscription. */
+function PlusRow() {
+  const { colors } = useTheme();
+  const t = useT();
+  const { plan } = useEntitlement();
+  const plus = plan === "plus";
+  const value = plus ? t.plus.active : t.plus.free;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t.common.labelValue(t.plus.settingsRow, value)}
+      onPress={() => (plus ? openManageSubscription() : openPaywall())}
+      className="min-h-[48px] flex-row items-center py-3 active:opacity-70"
+    >
+      <View className={`h-9 w-9 items-center justify-center rounded-full ${plus ? "bg-accent-tint" : "bg-tint"}`}>
+        <MaterialCommunityIcons
+          name={plus ? "star-four-points" : "star-four-points-outline"}
+          size={18}
+          color={plus ? colors.accentText : colors.primary}
+        />
+      </View>
+      <Text className="ml-3 flex-1 text-body font-medium text-text-primary">{t.plus.name}</Text>
+      {plus ? <PlusBadge /> : <Text className="text-body text-text-secondary">{value}</Text>}
+      <Ionicons name={FORWARD_CHEVRON} size={18} color={colors.textMuted} style={{ marginLeft: 4 }} />
+    </Pressable>
   );
 }
 

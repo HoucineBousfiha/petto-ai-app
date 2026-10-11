@@ -19,6 +19,7 @@ export function toAssistantMessage(row: Row): AssistantMessage {
     activities: row.activities ?? [],
     healthEntries: row.healthEntries ?? [],
     healthReport: row.healthReport ?? false,
+    plusOffer: row.plusOffer ?? false,
     createdAt: row.createdAt.toISOString(),
   };
 }

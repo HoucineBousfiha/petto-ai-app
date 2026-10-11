@@ -8,12 +8,28 @@ The app and the server report to the same Sentry project: `hcn-jf / petto-ai-app
 the signed-in owner's id, traces of the app's requests, session replays with all text and
 images masked, and "Report an issue" from the menu.
 
+The app also reports a PETTO Plus purchase that went wrong on the phone, tagged `alert: billing`
+with a `billing_problem` tag (`src/billing/report-billing-problem.ts`):
+
+| `billing_problem` | When |
+|---|---|
+| `store_error` | The store answered a purchase or restore with an unexpected error (`store_code` says which) |
+| `identify_failed` | RevenueCat couldn't be pointed at the signed-in owner |
+| `plans_unavailable` | The store's plans didn't load when the owner tapped Subscribe |
+| `not_confirmed` | The store took the payment, but Plus wasn't applied after 30 s |
+| `not_applied` | The store took the payment, but the server's plan didn't change |
+
+| `test_store_failure` | "Failed purchase" chosen on the Test Store's sheet (development builds only), to try the alert |
+
+A closed sheet, a payment waiting for approval (Ask to Buy) and no connection are normal and
+aren't sent.
+
 **From the server** (plain HTTP calls, no SDK, because the server bundle can't take a native
 module: `src/server/report-error.ts`, `src/server/tracing.ts`):
 
 | What | When | `alert` tag |
 |---|---|---|
-| A job that failed for good (retries used up) | Every Inngest function, through `report-failed-jobs` (`src/server/inngest/monitoring-functions.ts`) | `reminders`, `ai` or `other` |
+| A job that failed for good (retries used up) | Every Inngest function, through `report-failed-jobs` (`src/server/inngest/monitoring-functions.ts`) | `reminders`, `ai`, `billing` or `other` |
 | A push Expo refused, or a receipt error from FCM/APNs | `deliver-care-reminder`; an uninstalled app (`DeviceNotRegistered`) isn't reported | `reminders` |
 | A document the AI couldn't read, a description it couldn't read, a summary rewrite that failed | Inside the intake jobs; the job itself carries on | `ai` |
 | An API route that answered 500 (or 502 for an unreadable AI answer) | `withAuth` in `src/server/http.ts`, with the route and the owner's id | `api` |
@@ -21,7 +37,9 @@ module: `src/server/report-error.ts`, `src/server/tracing.ts`):
 | A sample of API requests as transactions: route, duration, status | `withAuth`, sent after the response | (performance) |
 
 Which job belongs to which group is in `src/server/alert-group.ts`. A new job is reported
-without doing anything; add it to `REMINDER_JOBS` or `AI_JOBS` there if its failure should page.
+without doing anything; add it to `REMINDER_JOBS`, `AI_JOBS` or `BILLING_JOBS` there if its failure should page.
+`billing` is `apply-billing-event` and `expire-entitlements` (Plus, `docs/billing.md`): a failure there
+can leave an owner who paid on Free.
 
 Reports carry ids only (`intakeId`, `reminderKey`, `runId`…), never what an owner typed, a
 document's text or what the AI read. Reports of one kind of failure group into one issue
@@ -100,7 +118,12 @@ Sentry → Alerts → Create Alert → **Issues**, project `petto-ai-app`, envir
    - When: *A new issue is created*, or *The issue is seen more than 10 times in 1 hour*
    - If: `alert` equals `api`
    - Then: email; action interval **1 hour**
-4. **Slow API** (Alerts → Create Alert → **Performance → Transaction duration**).
+4. **Billing failing** (added with Plus, 2026-10-11): the server's billing jobs and routes, and
+   purchases that failed on the phone.
+   - When: *A new issue is created*, or *The issue is seen more than 3 times in 1 hour*
+   - If: `alert` equals `billing`
+   - Then: email; action interval **1 hour**
+5. **Slow API** (Alerts → Create Alert → **Performance → Transaction duration**).
    - p95 of `transaction.duration` for `transaction.op:http.server` above **2 s** for 10 minutes.
 
 Everything tagged `other` (cleanup jobs, account sync) shows in Issues without paging.

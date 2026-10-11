@@ -1,0 +1,1 @@
+ALTER TABLE "assistant_messages" ADD COLUMN "plus_offer" boolean DEFAULT false NOT NULL;

@@ -1,6 +1,6 @@
 import { AddCareSheet } from "@/components/AddCareSheet";
 import { AddPetSheet } from "@/components/AddPetSheet";
-import { canAddPet } from "@/utils/pet-limit-alert";
+import { useCanAddPet } from "@/hooks/use-entitlement";
 import { ANDROID_TAB_BAR_RADIUS } from "@/components/AndroidTabBar";
 import { BottomSheet } from "@/components/BottomSheet";
 import { CareActivityCard, type CareActivityStatus } from "@/components/CareActivityCard";
@@ -159,6 +159,7 @@ function getTimelineDays() {
 
 export default function HomeScreen() {
   const { pets, loading, error, refetch, hasPets } = usePets();
+  const canAddPet = useCanAddPet();
   const { isCompleted: onboardingCompleted, complete: completeOnboarding } = useOnboarding();
   const { activePetId, setActivePetId } = useActivePet();
   const [sheetVisible, setSheetVisible] = useState(false);
@@ -1266,9 +1267,13 @@ export default function HomeScreen() {
             icon="plus"
             title={t.home.addNewPet}
             onPress={() => {
-              if (!requireOnline() || !canAddPet(pets.length)) return;
+              if (!requireOnline()) return;
               setSheetVisible(false);
-              setTimeout(() => setAddPetSheetVisible(true), 400);
+              const closedAt = Date.now();
+              // Checked against the owner's plan before Add a pet opens: past it, Free sees Plus.
+              void canAddPet(pets.length, { afterSheet: true }).then((fits) => {
+                if (fits) setTimeout(() => setAddPetSheetVisible(true), Math.max(0, 400 - (Date.now() - closedAt)));
+              });
             }}
           />
         </View>
