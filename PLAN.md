@@ -5,8 +5,11 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-11** (RevenueCat as the Plus provider, Phase 13;
-> branch `revenuecat-billing`). Earlier that day: Free / Plus with a mock purchase (branch
+> Last brought in line with the code: **2026-10-11**, evening (after PR #24, `revenuecat-billing`,
+> merged to `main`: the Plus page in two screens, the welcome screen, PETTO Plus in the menu,
+> purchase failures from the phone in Sentry, the website and Privacy Center covering Plus, and
+> the care guide behind starter routines). Earlier that day: RevenueCat as the Plus provider
+> (Phase 13). Before that: Free / Plus with a mock purchase (branch
 > `free-plus-billing`). Before that, **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`. Later the same day: accessibility pass, idempotency-key cleanup, Sentry alerts and API tracing, local webhook notes, the assistant in Sentry's Agents view, snooze).
 
 ## Progress
@@ -26,7 +29,7 @@
 | 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages + a11y code pass done; screen-reader walk owed |
 | 11 | Production deployment | ⬜ Not started |
 | 12 | Health records, vet documents & PDF export | 🟢 Built; device-verified (intake, PDF, assistant health cards); iOS walk-through and dev rebuild owed |
-| 13 | Free / Plus (mock billing) | 🟡 Built and unit-tested; migration 0026, Inngest walk-through and device check owed; no provider yet |
+| 13 | Free / Plus (RevenueCat) | 🟡 Built and unit-tested on RevenueCat; migrations 0026–0027, the Test Store pass in a dev build and store accounts owed |
 
 **Biggest gaps right now:** care engine mostly untested (only its overdue/missed rules have tests) and
 assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed ·
@@ -378,6 +381,15 @@ as `care_suggestions`, accepted on `pet/routine-setup.tsx`. Rule-based `suggesti
 fallback when the AI fails. (Corrected 2026-10-09: an earlier version of this plan said form pets
 only ever got rules.)
 
+**Care guide (2026-10-11).** `src/server/care/species-care.ts` holds one page per pet type in
+`ALL_PET_TYPES` (keeper's notes and a baseline routine adjusted for life stage, e.g. a puppy eats
+more often and trains, a young snake eats weekly), plus common names and basics for unknown kinds.
+It is the single source for: the core routine set up at once when a pet is created (`source
+"default"`), the page the AI gets as its reference (`careGuideFor`; the owner's own words still
+win, and no medicine or vet visit is ever invented), and the rules fallback (`starterRoutine`).
+Accepting the AI's or the rules' routine replaces the `"default"` plans and cancels their
+reminders. `species-care.test.ts` (10).
+
 **Vet documents (Phase 12).** One shared intake job for both Add a pet tabs reads the documents
 (Sonnet 5.5), the description (Sonnet 5.5) or the typed form answers, and merges them in plain code:
 a document beats a guess from the description and says what it replaced; a typed form value is
@@ -585,6 +597,9 @@ is the biggest gap in the project.**
       into Overdue / Today / Upcoming
 - [x] `normalize.ts`, `types.ts`, `timezone.ts` (zone-aware date math), `remind-before.ts`,
       `reminders.ts`, `create-plan.ts`, `suggestion-rules.ts`
+- [x] `species-care.ts`: the care guide per pet type behind the starter routine, the AI's
+      reference page and the rules fallback (2026-10-11; `species-care.test.ts`, 10). Not yet
+      walked on a device: add a pet of a few kinds and check the routine offered
 - [ ] Tests: daily plan · weekdays plan with several times · interval plan
 - [ ] Tests: DST spring-forward and fall-back days
 - [ ] Tests: plan starting mid-week · `endDate` respected · `once` plans
@@ -958,7 +973,9 @@ models unchanged.
 - [ ] Entry points, never at sign-up or launch: Add a pet past the limit (checked before
       intake), the assistant usage card and the chat's limit note, the Health Records PDF button
       and the assistant's PDF card, the document limit in the upload area and Add documents
-- [ ] Delete account and Privacy Center say a store subscription isn't cancelled with the account
+- [x] Delete account and Privacy Center say a store subscription isn't cancelled with the account
+      (`t.plus.deleteNote` in `use-delete-account.ts`, `deleteNoteShort` on the Privacy Center's
+      Delete row); in code, not yet seen on a device
 - [x] The assistant knows PETTO Plus (owner's request, 2026-10-11): its prompt states the plans,
       prices, trial and what stays free, built from `PLAN_LIMITS` and `plus-prices.ts`
       (`src/server/assistant/plus-facts.ts`, `plus-facts.test.ts`), and its context gives the
@@ -1028,12 +1045,43 @@ models unchanged.
   - [ ] Google Play's 15% service fee tier enrollment
   - [ ] Store sandbox pass on both stores: buy, trial, renewal, cancel, uncancel, restore, refund
         (Apple sandbox tester, Play license testers)
-- [ ] Privacy policy and terms updated for subscriptions (auto-renewal, trial, cancellation,
-      refunds) on the website (`legal/`)
-- [ ] Sentry alert rule for `alert: billing` (`docs/observability.md`)
+- [x] Privacy policy and terms updated for subscriptions on the website (`legal/`, 2026-10-11,
+      English, French and Arabic): Privacy covers the subscription data the store and RevenueCat
+      report, no card details, emails through Resend, the two new providers, plan limits, the plan
+      in the assistant's context, retention, managing and cancelling; Terms section 6 is plans,
+      PETTO Plus and limits (renewal, trial, cancelling, refunds, price changes, restore, deleting
+      an account doesn't cancel); Help gets a PETTO Plus group; landing and About say Free and
+      Plus. The in-app Privacy Center matches (a PETTO Plus row under what's kept, and a control
+      row to the Plus page or Manage subscription). Not yet deployed to www.petto.workers.dev
+- [x] The Plus page redesigned (owner, 2026-10-11, `src/app/plus.tsx`): two screens that fit
+      without scrolling: why Plus (the pack photo, the PETTO Plus logo, the trial, what Plus adds),
+      then the plan (how the trial or paying goes, Annual and Monthly, the button, the terms).
+      `?step=plans` opens the second screen (Subscribe again uses it). Switching Annual and
+      Monthly keeps the page's height. Photos and logo from ImageKit. Purchase flow unchanged
+- [x] Welcome screen after a purchase: the PETTO Plus logo on the welcome photo's glowing tile
+      (placed for any screen size), confetti, the welcome and the trial or renewal date. Kept
+      simple by the owner (logo still, no unlocked list)
+- [x] PETTO Plus in the menu (`PlusMenuRow`): in the menu's Account section with Your profile
+      and the active pet; Free owners go to the Plus page, Plus owners to Manage subscription;
+      the line under it is what Plus adds or the plan's date; a **New** badge until opened
+      (remembered per owner, cleared on sign-out). The active pet card restyled to match the rows.
+      A Plus+ ribbon on the owner's photo was tried and removed (owner's choice)
+- [x] US-dollar prices show just `$` (stores outside the US write "US$29.99" or "29,99 $US");
+      other currencies as the store writes them (`plus-prices.test.ts`)
+- [x] Upgrade emails show PETTO → PETTO Plus logos in the header (arrow follows the reading
+      direction): welcome, free trial, welcome back
+- [x] RevenueCat's store-outcome logs go to Metro's terminal, not red error screens; the app
+      handles each outcome
+- [x] Purchases that fail on the phone reported to Sentry with `alert: billing` and a
+      `billing_problem` tag (`src/billing/report-billing-problem.ts`): `store_error`,
+      `identify_failed`, `plans_unavailable`, `not_confirmed`, `not_applied`; a closed sheet, Ask
+      to Buy and no connection aren't sent. In development builds the Test Store's "Failed
+      purchase" is sent as `test_store_failure` to try the alert (`docs/observability.md`)
+- [ ] Sentry alert rule for `alert: billing` (written up in `docs/observability.md`, rule 4; not
+      yet created in Sentry), then try it with the Test Store's failed purchase
 
 **Verify**
-- [x] `npm test` green (366, 2026-10-11) · `npx tsc --noEmit` (only the pre-existing `pet-art.ts`
+- [x] `npm test` green (449, 2026-10-11 evening; 366 before RevenueCat) · `npx tsc --noEmit` (only the pre-existing `pet-art.ts`
       error) · `npx expo lint` (no new problems; the 6 errors and 2 warnings are the existing ones
       in `use-care`, `use-api`, `DatePickerSheet`, Home and `TabTransitionView`)
 - [x] `npx expo export --platform web` fails as on `main` (Phase 11, same place); an Android
