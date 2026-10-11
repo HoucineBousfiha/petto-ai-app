@@ -364,12 +364,15 @@ function ChoosePlan({
   const trial = period === "annual" && trialDays != null;
   const { annual, monthly } = prices;
   const submitting = purchase.state.step === "submitting";
+  const PERIODS: BillingPeriod[] = ["annual", "monthly"];
+  const active = PERIODS.indexOf(period);
 
-  const renewal = trial
-    ? copy.renewalTrial(trialDays, annual)
-    : period === "annual"
-      ? copy.renewalAnnual(annual)
-      : copy.renewalMonthly(monthly);
+  // Each plan's wording, so both can be laid out and the page keeps one size.
+  const trialFor = (p: BillingPeriod) => (p === "annual" ? trialDays : null);
+  const renewalFor = (p: BillingPeriod) => {
+    const days = trialFor(p);
+    return days != null ? copy.renewalTrial(days, annual) : p === "annual" ? copy.renewalAnnual(annual) : copy.renewalMonthly(monthly);
+  };
 
   return (
     <PhotoPage
@@ -378,10 +381,17 @@ function ChoosePlan({
       topLeft={<PhotoButton icon={BACK_CHEVRON} label={t.common.back} onPress={onBack} />}
       topRight={<PhotoButton icon="close" label={copy.close} onPress={close} />}
     >
-      <Text accessibilityRole="header" className="text-h2 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
-        {trial ? screen.trialTitle : screen.payTitle}
-      </Text>
-      <Timeline period={period} trialDays={trial ? trialDays : null} prices={prices} />
+      <SameHeight
+        active={active}
+        variants={PERIODS.map((p) => (
+          <View key={p}>
+            <Text accessibilityRole="header" className="text-h2 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
+              {trialFor(p) != null ? screen.trialTitle : screen.payTitle}
+            </Text>
+            <Timeline period={p} trialDays={trialFor(p)} prices={prices} />
+          </View>
+        ))}
+      />
 
       <View accessibilityRole="radiogroup" className="mt-5 gap-3.5">
         <PlanOption
@@ -418,7 +428,14 @@ function ChoosePlan({
         className="mt-3"
         onPress={() => void purchase.subscribe(period)}
       />
-      <Text className="mt-2 text-center text-[12px] leading-4 text-text-secondary">{renewal}</Text>
+      <SameHeight
+        active={active}
+        variants={PERIODS.map((p) => (
+          <Text key={p} className="mt-2 text-center text-[12px] leading-4 text-text-secondary">
+            {renewalFor(p)}
+          </Text>
+        ))}
+      />
       <View className="flex-row flex-wrap items-center justify-center">
         <LinkButton label={t.about.termsOfUse} onPress={() => openWebsitePage("terms")} />
         <Dot />
@@ -427,6 +444,36 @@ function ChoosePlan({
         <LinkButton label={screen.restore} accessibilityLabel={copy.restore} onPress={() => void purchase.restore()} />
       </View>
     </PhotoPage>
+  );
+}
+
+/**
+ * Shows one of its variants, sized to the tallest of them: the others are laid
+ * out unseen, so switching between them never changes the page's size.
+ */
+function SameHeight({ active, variants }: { active: number; variants: ReactNode[] }) {
+  const [heights, setHeights] = useState<number[]>([]);
+  return (
+    <View style={{ minHeight: Math.max(0, ...heights.filter(Boolean)) }}>
+      {variants.map((variant, i) => {
+        const shown = i === active;
+        return (
+          <View
+            key={i}
+            onLayout={(e) => {
+              const h = e.nativeEvent.layout.height;
+              setHeights((prev) => (prev[i] === h ? prev : Object.assign([...prev], { [i]: h })));
+            }}
+            pointerEvents={shown ? "auto" : "none"}
+            accessibilityElementsHidden={!shown}
+            importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
+            style={shown ? undefined : { position: "absolute", top: 0, left: 0, right: 0, opacity: 0 }}
+          >
+            {variant}
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
