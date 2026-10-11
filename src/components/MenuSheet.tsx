@@ -629,7 +629,7 @@ function ActivePetCard({
   return (
     <Animated.View
       layout={LinearTransition.duration(220)}
-      className="overflow-hidden rounded-card border border-primary-light bg-primary-soft"
+      className="overflow-hidden rounded-card border border-card-line bg-card"
     >
       <Pressable
         accessibilityRole="button"
@@ -640,22 +640,22 @@ function ActivePetCard({
         onPress={() => setExpanded((v) => !v)}
         className="flex-row items-center px-4 py-3.5 active:opacity-90"
       >
-        <PetAvatar pet={activePet} size={48} active />
+        <PetAvatar pet={activePet} size={40} active />
         <View className="ml-3 flex-1">
-          <Text className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+          <Text className="text-[11px] font-semibold uppercase leading-[14px] tracking-wide text-primary">
             {t.menu.activePet}
           </Text>
-          <Text numberOfLines={1} className="text-h3 font-semibold text-text-primary">
+          <Text numberOfLines={1} className="text-body font-medium text-text-primary">
             {activePet.name}
           </Text>
           {details ? (
-            <Text numberOfLines={1} className="text-caption text-text-secondary">
+            <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary">
               {details}
             </Text>
           ) : null}
         </View>
         {canSwitch && (
-          <View className="ml-2 flex-row items-center gap-1 rounded-full bg-card px-2.5 py-1.5">
+          <View className="ml-2 flex-row items-center gap-1 rounded-full bg-tint px-2.5 py-1.5">
             <Text className="text-[12px] font-semibold text-primary">{t.menu.switch}</Text>
             <Ionicons
               name={expanded ? "chevron-up" : "chevron-down"}
@@ -671,26 +671,29 @@ function ActivePetCard({
           {otherPets.map((pet) => {
             const petDetails = formatPetDetails(pet, t);
             return (
-              <Pressable
-                key={pet.id}
-                accessibilityRole="button"
-                accessibilityLabel={t.menu.switchTo(pet.name)}
-                onPress={() => onSwitch(pet.id)}
-                className="flex-row items-center border-t border-primary-light px-4 py-3 active:opacity-80"
-              >
-                <PetAvatar pet={pet} size={36} />
-                <View className="ml-3 flex-1">
-                  <Text numberOfLines={1} className="text-body font-medium text-text-primary">
-                    {pet.name}
-                  </Text>
-                  {petDetails ? (
-                    <Text numberOfLines={1} className="text-caption text-text-secondary">
-                      {petDetails}
+              <View key={pet.id}>
+                {/* Lines up with the text, past the avatar, like the menu's other rows. */}
+                <View className="ml-[68px] h-px bg-card-line" />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.menu.switchTo(pet.name)}
+                  onPress={() => onSwitch(pet.id)}
+                  className="flex-row items-center px-4 py-3 active:opacity-80"
+                >
+                  <PetAvatar pet={pet} size={40} />
+                  <View className="ml-3 flex-1">
+                    <Text numberOfLines={1} className="text-body font-medium text-text-primary">
+                      {pet.name}
                     </Text>
-                  ) : null}
-                </View>
-                <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
-              </Pressable>
+                    {petDetails ? (
+                      <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary">
+                        {petDetails}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Ionicons name="swap-horizontal" size={18} color={colors.primary} />
+                </Pressable>
+              </View>
             );
           })}
         </Animated.View>
