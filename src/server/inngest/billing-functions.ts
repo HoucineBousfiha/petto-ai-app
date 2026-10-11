@@ -12,10 +12,29 @@ import {
 } from "../billing/events";
 import { emitBillingEvent } from "../billing/emit";
 import { neonBillingStore } from "../billing/neon-store";
+import { billingConfig } from "../billing/config";
+import {
+  fetchRevenueCatSubscriptions,
+  RevenueCatApiError,
+  revenueCatApiConfig,
+  syncedEvent,
+} from "../billing/revenuecat-sync";
+import { BILLING_SYNC_REQUESTED, finishBillingSync, type SyncRequest } from "../billing/sync";
 import { billingEmailKind, renderBillingEmail } from "../email/billing-email";
 import { EmailError, resendApiKey, sendEmail } from "../email/resend";
 import { DEFAULT_LANGUAGE, toLanguage } from "../language";
 import { resolveTimeZone } from "../care/timezone";
+
+/** How long after a store period's end the expiry job waits for a late renewal. */
+const STORE_RENEWAL_GRACE_MS = 60 * 60 * 1000;
+
+/** Rows whose trial or period ended by `cutoff`. */
+function endedBy(cutoff: Date) {
+  return or(
+    and(eq(ownerEntitlements.status, "trialing"), lte(ownerEntitlements.trialEndsAt, cutoff)),
+    and(inArray(ownerEntitlements.status, ["active", "canceled"]), lte(ownerEntitlements.currentPeriodEnd, cutoff)),
+  );
+}
 
 function isBillingEvent(data: unknown): data is BillingEvent {
   const e = data as Partial<BillingEvent> | null;
@@ -31,7 +50,7 @@ function isBillingEvent(data: unknown): data is BillingEvent {
 
 /**
  * The only writer of owner_entitlements. Applies one normalized billing event
- * (from a mock route today, a provider's webhook later) in one transaction:
+ * (from RevenueCat's webhook, a sync, the expiry job or a mock route) in one transaction:
  * once per event id, ignoring events older than the last one applied and a
  * second trial. Then tells whoever listens that the plan changed.
  */
@@ -80,9 +99,54 @@ export const applyBillingEventJob = inngest.createFunction(
 );
 
 /**
+ * Reads an owner's subscription from RevenueCat's API and emits what it found
+ * (one `synced` event), so a purchase or a restore lands without waiting for
+ * the webhook. Then marks the request done, and the app stops showing
+ * "Activating Plus…". Never writes the plan itself.
+ */
+export const syncBillingCustomer = inngest.createFunction(
+  {
+    id: "sync-billing-customer",
+    name: "Read an owner's subscription from RevenueCat",
+    triggers: [{ event: BILLING_SYNC_REQUESTED }],
+    retries: 4,
+    concurrency: { key: "event.data.userId", limit: 1 },
+  },
+  async ({ event, step }) => {
+    const { userId, requestId } = event.data as SyncRequest;
+    if (typeof userId !== "string" || typeof requestId !== "string") throw new NonRetriableError("Not a sync request");
+
+    const found = await step.run("read-revenuecat", async () => {
+      const api = revenueCatApiConfig();
+      if (!api) return { skipped: "not_configured" as const };
+      try {
+        const subscriptions = await fetchRevenueCatSubscriptions(userId, api);
+        return { event: syncedEvent(userId, subscriptions, { allowSandbox: billingConfig().allowSandbox }) };
+      } catch (err) {
+        // A wrong key or project won't get better by retrying.
+        if (err instanceof RevenueCatApiError && !err.retryable) {
+          await finishBillingSync(requestId, `failed:${err.status}`);
+          throw new NonRetriableError(err.message);
+        }
+        throw err;
+      }
+    });
+
+    const synced = "event" in found ? found.event : null;
+    if (synced) await step.run("emit", () => emitBillingEvent(synced));
+    await step.run("finish", () =>
+      finishBillingSync(requestId, "skipped" in found ? `skipped:${found.skipped}` : synced ? `synced:${synced.status}` : "synced:none"),
+    );
+    return { userId, requestId, status: synced?.status ?? null };
+  },
+);
+
+/**
  * Trials and paid periods that have ended without a renewal go back to Free,
  * through the same path as any other change: one "expired" event each, its id
- * fixed by the owner and the end, so a rerun sends nothing new.
+ * fixed by the owner and the end, so a rerun sends nothing new. With RevenueCat,
+ * whose own EXPIRATION normally comes first, it's the safety net: a store's
+ * renewal can land a little after the period's end, so those wait an hour.
  */
 export const expireEntitlements = inngest.createFunction(
   {
@@ -93,6 +157,7 @@ export const expireEntitlements = inngest.createFunction(
   async ({ step }) => {
     const ended = await step.run("find-ended", async () => {
       const now = new Date();
+      const storeCutoff = new Date(now.getTime() - STORE_RENEWAL_GRACE_MS);
       const rows = await db
         .select({
           userId: ownerEntitlements.userId,
@@ -106,11 +171,8 @@ export const expireEntitlements = inngest.createFunction(
           and(
             eq(ownerEntitlements.plan, "plus"),
             or(
-              and(eq(ownerEntitlements.status, "trialing"), lte(ownerEntitlements.trialEndsAt, now)),
-              and(
-                inArray(ownerEntitlements.status, ["active", "canceled"]),
-                lte(ownerEntitlements.currentPeriodEnd, now),
-              ),
+              and(eq(ownerEntitlements.source, "mock"), endedBy(now)),
+              and(ne(ownerEntitlements.source, "mock"), endedBy(storeCutoff)),
             ),
           ),
         )
@@ -205,6 +267,7 @@ export const sendBillingEmail = inngest.createFunction(
           periodEnd,
           receiptId: eventId,
           mock: (billing?.source ?? row?.source) === "mock",
+          price: billing?.price ?? null,
         }),
       };
     });

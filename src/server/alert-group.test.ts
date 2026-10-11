@@ -27,6 +27,14 @@ describe("alertGroup", () => {
   it("puts the jobs that change an owner's plan under billing", () => {
     assert.equal(alertGroup("apply-billing-event"), "billing");
     assert.equal(alertGroup("petto-expire-entitlements"), "billing");
+    assert.equal(alertGroup("sync-billing-customer"), "billing");
+  });
+
+  it("puts RevenueCat's webhook and the billing routes under billing", () => {
+    assert.equal(alertGroup("api POST /api/webhooks/revenuecat"), "billing");
+    assert.equal(alertGroup("api POST /api/billing/sync"), "billing");
+    assert.equal(alertGroup("api GET /api/billing/entitlement"), "billing");
+    assert.equal(alertGroup("api POST /api/webhooks/clerk"), "api");
   });
 
   it("reads Inngest's function ids and failure handlers too", () => {

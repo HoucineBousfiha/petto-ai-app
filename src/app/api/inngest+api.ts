@@ -41,7 +41,7 @@ import {
   purgeHealthReports,
 } from "@/server/inngest/health-functions";
 import { reportFailedJobs } from "@/server/inngest/monitoring-functions";
-import { applyBillingEventJob, expireEntitlements, sendBillingEmail } from "@/server/inngest/billing-functions";
+import { applyBillingEventJob, expireEntitlements, sendBillingEmail, syncBillingCustomer } from "@/server/inngest/billing-functions";
 
 const handler = serve({
   client: inngest,
@@ -81,6 +81,7 @@ const handler = serve({
     applyBillingEventJob,
     expireEntitlements,
     sendBillingEmail,
+    syncBillingCustomer,
     reportFailedJobs,
   ],
 });
