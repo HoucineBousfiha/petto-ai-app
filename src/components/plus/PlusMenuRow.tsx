@@ -1,9 +1,9 @@
 import { useAuth } from "@clerk/expo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { SparkleIcon } from "phosphor-react-native/src/icons/Sparkle";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
+import { AppImage } from "@/components/AppImage";
 import { Text } from "@/components/Text";
 import { useEntitlement } from "@/hooks/use-entitlement";
 import { useT } from "@/i18n";
@@ -14,9 +14,10 @@ import { openManageSubscription, openPaywall } from "@/utils/paywall";
 import { planDateLine } from "./ManageSubscriptionSheet";
 
 /**
- * PETTO Plus in the side menu, under the profile: what Plus adds (on Free) or
- * the plan's date (on Plus), with a "New" badge until the owner has opened
- * it once. `onNavigate` closes the menu, then runs what it's given.
+ * PETTO Plus, a row of the side menu's Account group, with its logo: what
+ * Plus adds (on Free) or the plan's date (on Plus), with a "New" badge until
+ * the owner has opened it once. `onNavigate` closes the menu, then runs what
+ * it's given.
  */
 export function PlusMenuRow({ onNavigate }: { onNavigate: (open: () => void) => void }) {
   const t = useT();
@@ -55,11 +56,9 @@ export function PlusMenuRow({ onNavigate }: { onNavigate: (open: () => void) => 
       accessibilityRole="button"
       accessibilityLabel={`${isNew ? t.menu.withNew(label) : label}, ${detail}`}
       onPress={onPress}
-      className="mb-2.5 flex-row items-center overflow-hidden rounded-card border border-card-line bg-card px-4 py-3.5 active:opacity-80"
+      className="flex-row items-center px-4 py-3.5 active:opacity-80"
     >
-      <View className="h-9 w-9 items-center justify-center rounded-full bg-accent-tint">
-        <SparkleIcon size={20} color={colors.accentText} weight="fill" />
-      </View>
+      <AppImage name="logo-petto-plus" className="h-9 w-9" contentFit="contain" />
       <View className="ml-3 flex-1">
         <Text className="text-body font-medium text-text-primary">{label}</Text>
         <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary">
