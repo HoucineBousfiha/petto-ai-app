@@ -219,11 +219,18 @@ export const sendBillingEmail = inngest.createFunction(
           tags: { category: "billing", kind: prepared.kind },
         });
       } catch (err) {
+        // No verified domain yet: Resend only delivers to its own account's address. A setup
+        // state (docs/billing.md, Emails), not a failure to page about.
+        if (err instanceof EmailError && err.testModeOnly) {
+          console.warn(`[billing-email] Not sent (${prepared.kind}): Resend is in test mode. Verify a domain, or set EMAIL_TEST_RECIPIENT in development.`);
+          return null;
+        }
         // A bad address or key won't get better by retrying.
         if (err instanceof EmailError && !err.retryable) throw new NonRetriableError(err.message);
         throw err;
       }
     });
-    return { kind: prepared.kind, emailId: sent.id };
+    if (!sent) return { kind: prepared.kind, skipped: "resend_test_mode" };
+    return { kind: prepared.kind, emailId: sent.id, redirected: sent.to !== prepared.to };
   },
 );

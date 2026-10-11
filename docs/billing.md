@@ -146,6 +146,11 @@ French or Arabic, right to left), with a receipt for purchases:
 - **Env:** `RESEND_API_KEY` (a send-only key is enough; `RESEND-KEY` is read too),
   `EMAIL_FROM` (default `PETTO <onboarding@resend.dev>`), `EMAIL_REPLY_TO` (default
   `petto.ai.contact@gmail.com`). Without a key the job skips sending.
+  `EMAIL_TEST_RECIPIENT` (development only, **never in production**) sends every email to that
+  one address instead of the owner's, to try the flow before a domain is verified.
+- **Test mode:** with no verified domain, Resend refuses any recipient but its account's own
+  address (403 "only send testing emails"). The job logs a warning and skips; it isn't reported
+  to Sentry as a failure.
 - **Sender:** Resend only sends from a domain verified in its dashboard, and a gmail.com address
   can't be verified. Until PETTO has its own domain, mail goes from `onboarding@resend.dev`
   (Resend's test sender, which only delivers to the Resend account's own email), with replies

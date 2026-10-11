@@ -30,15 +30,30 @@ export class EmailError extends Error {
     message: string,
     public status: number,
     public retryable: boolean,
+    /**
+     * Resend is still in test mode (no verified domain): it only delivers to the
+     * Resend account's own address. A setup state, not a failure.
+     */
+    public testModeOnly = false,
   ) {
     super(message);
     this.name = "EmailError";
   }
 }
 
-export async function sendEmail(email: OutgoingEmail): Promise<{ id: string }> {
+/**
+ * Development only: every email goes to this address instead of the owner's,
+ * so the flow can be tried before a domain is verified (Resend then only
+ * delivers to its account's own address). Never set in production.
+ */
+export function testRecipient(): string | null {
+  return process.env.EMAIL_TEST_RECIPIENT?.trim() || null;
+}
+
+export async function sendEmail(email: OutgoingEmail): Promise<{ id: string; to: string }> {
   const key = resendApiKey();
   if (!key) throw new EmailError("No Resend API key in the server env", 0, false);
+  const to = testRecipient() ?? email.to;
 
   const response = await fetch(RESEND_URL, {
     method: "POST",
@@ -49,7 +64,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<{ id: string }> {
     },
     body: JSON.stringify({
       from: process.env.EMAIL_FROM || DEFAULT_FROM,
-      to: [email.to],
+      to: [to],
       reply_to: process.env.EMAIL_REPLY_TO || DEFAULT_REPLY_TO,
       subject: email.subject,
       html: email.html,
@@ -66,7 +81,13 @@ export async function sendEmail(email: OutgoingEmail): Promise<{ id: string }> {
   if (!response.ok || !body?.id) {
     // Rate limits and Resend's own errors pass; a bad request or key won't get better by retrying.
     const retryable = response.status === 429 || response.status >= 500;
-    throw new EmailError(`Resend ${response.status}: ${body?.name ?? ""} ${body?.message ?? ""}`.trim(), response.status, retryable);
+    const testModeOnly = response.status === 403 && /only send testing emails/i.test(body?.message ?? "");
+    throw new EmailError(
+      `Resend ${response.status}: ${body?.name ?? ""} ${body?.message ?? ""}`.trim(),
+      response.status,
+      retryable,
+      testModeOnly,
+    );
   }
-  return { id: body.id };
+  return { id: body.id, to };
 }
