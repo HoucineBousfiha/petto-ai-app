@@ -2,7 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { BackHandler, Pressable, ScrollView, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppImage } from "@/components/AppImage";
 import { Confetti } from "@/components/Confetti";
@@ -706,12 +706,11 @@ const WELCOME_PHOTO = { width: 852, height: 1846, tile: { x: 316, y: 749, size: 
 /**
  * Plus has just started: the PETTO Plus logo lands on the glowing tile at the
  * heart of the welcome photo, ringed by the care icons, with confetti; below,
- * the welcome, the trial or renewal date and what's now unlocked.
+ * the welcome and the trial or renewal date.
  */
 function WelcomeToPlus({ view }: { view: EntitlementView }) {
   const t = useT();
   const flow = t.plus.flow;
-  const benefits = t.plus.paywall.benefits;
   const { colors, isDark, shadows } = useTheme();
   const insets = useSafeAreaInsets();
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
@@ -727,8 +726,6 @@ function WelcomeToPlus({ view }: { view: EntitlementView }) {
         return { left, top, size: WELCOME_PHOTO.tile.size * scale };
       })()
     : null;
-
-  const unlocked = [benefits.pets(PLUS.pets), benefits.assistant(PLUS.assistantMessagesPerDay), benefits.pdf];
 
   return (
     <View className="flex-1" onLayout={(e) => setBox(e.nativeEvent.layout)}>
@@ -749,40 +746,24 @@ function WelcomeToPlus({ view }: { view: EntitlementView }) {
       />
 
       {tile ? (
-        <Animated.View
-          entering={ZoomIn.springify().damping(14).delay(120)}
-          style={{ position: "absolute", left: tile.left, top: tile.top, width: tile.size, height: tile.size }}
+        <View
+          className="rounded-[32px]"
+          style={[shadows.hero, { position: "absolute", left: tile.left, top: tile.top, width: tile.size, height: tile.size }]}
         >
-          <View className="flex-1 rounded-[32px]" style={shadows.hero}>
-            <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-full w-full" contentFit="contain" />
-          </View>
-        </Animated.View>
+          <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-full w-full" contentFit="contain" />
+        </View>
       ) : null}
 
       <View className="flex-1" />
-      <Animated.View
-        entering={FadeInDown.duration(420).delay(350)}
-        className="px-6"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}
-      >
+      <View className="px-6" style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
         <Text accessibilityRole="header" className="text-center text-h1 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
           {done.title}
         </Text>
         <Text className="mt-2 text-center text-body text-text-secondary" maxFontSizeMultiplier={1.3}>
           {done.body}
         </Text>
-        <View className="mt-4 gap-2 self-center">
-          {unlocked.map((line) => (
-            <View key={line} className="flex-row items-center gap-2.5">
-              <View className="h-6 w-6 items-center justify-center rounded-full bg-success-light">
-                <Ionicons name="checkmark" size={15} color={colors.success} />
-              </View>
-              <Text className="text-body font-medium text-text-primary">{line}</Text>
-            </View>
-          ))}
-        </View>
         <PrimaryButton label={flow.continue} className="mt-6" onPress={close} />
-      </Animated.View>
+      </View>
 
       {tile && box ? (
         <Confetti originX={tile.left + tile.size / 2} originY={tile.top + tile.size / 2} radius={tile.size / 2} delay={450} />
