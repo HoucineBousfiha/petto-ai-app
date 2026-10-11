@@ -1,8 +1,8 @@
-import { and, eq, inArray, lte, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, lt, lte, ne, or } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
 import { db } from "../db";
-import { ownerEntitlements, users } from "../db/schema";
+import { billingEvents, ownerEntitlements, users } from "../db/schema";
 import { applyBillingEvent } from "../billing/apply";
 import {
   BILLING_EVENT_RECEIVED,
@@ -12,6 +12,10 @@ import {
 } from "../billing/events";
 import { emitBillingEvent } from "../billing/emit";
 import { neonBillingStore } from "../billing/neon-store";
+import { billingEmailKind, renderBillingEmail } from "../email/billing-email";
+import { EmailError, resendApiKey, sendEmail } from "../email/resend";
+import { DEFAULT_LANGUAGE, toLanguage } from "../language";
+import { resolveTimeZone } from "../care/timezone";
 
 function isBillingEvent(data: unknown): data is BillingEvent {
   const e = data as Partial<BillingEvent> | null;
@@ -130,5 +134,96 @@ export const expireEntitlements = inngest.createFunction(
       );
     }
     return { expired: ended.length };
+  },
+);
+
+/**
+ * Emails the owner about each change to their Plus subscription, in the app's
+ * language: welcome (first time) or welcome back, the free trial, a renewal
+ * (each with its receipt), a cancellation and the end of Plus. One email per
+ * event: Resend's idempotency key is the event id, so a retry never sends twice.
+ */
+export const sendBillingEmail = inngest.createFunction(
+  {
+    id: "send-billing-email",
+    name: "Email a Plus change",
+    triggers: [{ event: ENTITLEMENT_CHANGED }],
+    retries: 4,
+  },
+  async ({ event, step }) => {
+    const { userId, eventId, type } = event.data as { userId: string; eventId: string; type: BillingEvent["type"] };
+    if (!resendApiKey()) return { skipped: "no_resend_key" };
+
+    const prepared = await step.run("prepare", async () => {
+      const [owner] = await db
+        .select({ email: users.email, firstName: users.firstName, language: users.language, timezone: users.timezone })
+        .from(users)
+        .where(eq(users.clerkId, userId))
+        .limit(1);
+      if (!owner?.email) return null;
+
+      const [applied] = await db
+        .select({ payload: billingEvents.payload, appliedAt: billingEvents.appliedAt })
+        .from(billingEvents)
+        .where(eq(billingEvents.id, eventId))
+        .limit(1);
+      // Had Plus started before this event? Then a new start is a welcome back.
+      const earlier = applied?.appliedAt
+        ? await db
+            .select({ id: billingEvents.id })
+            .from(billingEvents)
+            .where(
+              and(
+                eq(billingEvents.userId, userId),
+                ne(billingEvents.id, eventId),
+                eq(billingEvents.outcome, "applied"),
+                inArray(billingEvents.type, ["subscription.started", "trial.started", "renewed"]),
+                isNotNull(billingEvents.appliedAt),
+                lt(billingEvents.appliedAt, applied.appliedAt),
+              ),
+            )
+            .limit(1)
+        : [];
+      const kind = billingEmailKind(type, earlier.length > 0);
+      if (!kind) return null;
+
+      const [row] = await db.select().from(ownerEntitlements).where(eq(ownerEntitlements.userId, userId)).limit(1);
+      const billing = applied?.payload as BillingEvent | undefined;
+      const periodEnd =
+        billing?.trialEnd ?? billing?.periodEnd ?? (row?.status === "trialing" ? row?.trialEndsAt : row?.currentPeriodEnd)?.toISOString() ?? null;
+
+      return {
+        to: owner.email,
+        kind,
+        email: renderBillingEmail({
+          kind,
+          language: toLanguage(owner.language) ?? DEFAULT_LANGUAGE,
+          firstName: owner.firstName,
+          timeZone: resolveTimeZone(owner.timezone, null),
+          period: billing?.period ?? row?.period ?? null,
+          occurredAt: billing?.occurredAt ?? new Date().toISOString(),
+          periodEnd,
+          receiptId: eventId,
+          mock: (billing?.source ?? row?.source) === "mock",
+        }),
+      };
+    });
+    if (!prepared) return { skipped: "nothing_to_send" };
+
+    const sent = await step.run("send", async () => {
+      try {
+        return await sendEmail({
+          to: prepared.to,
+          ...prepared.email,
+          idempotencyKey: `billing-email/${eventId}`,
+          tags: { category: "billing", kind: prepared.kind },
+        });
+      } catch (err) {
+        // A bad address or key won't get better by retrying.
+        if (err instanceof EmailError && !err.retryable) throw new NonRetriableError(err.message);
+        throw err;
+      }
+    });
+    return { kind: prepared.kind, emailId: sent.id };
   },
 );

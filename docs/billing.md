@@ -119,6 +119,39 @@ involved says MOCK at the top (`mock-provider.ts`, `mock-route.ts`, the three ro
 In a development build (`__DEV__`), the Plus page (`src/app/plus.tsx`) shows a "Test purchase" note and Account shows
 "Reset to Free (development)". Both appear only when the server reports `mock: true`.
 
+## Emails (Resend)
+
+Every applied plan change emails the owner, in their app language (`users.language`: English,
+French or Arabic, right to left), with a receipt for purchases:
+
+| Event | Email | Receipt |
+|---|---|---|
+| `subscription.started`, first time | Welcome to PETTO Plus | Yes |
+| `subscription.started`, after an earlier Plus | Welcome back to PETTO Plus | Yes |
+| `trial.started` | Your free trial has started (ends on…, then the price) | Yes, $0.00 today |
+| `renewed` | Renewal receipt | Yes |
+| `canceled` | Cancelled: Plus until…, everything stays | No |
+| `expired` | Plus has ended: on Free, everything kept | No |
+| `reset` (development) | None | |
+
+- **Flow:** `apply-billing-event` sends `billing/entitlement.changed`; the `send-billing-email`
+  job (`src/server/inngest/billing-functions.ts`) reads the owner and the event, renders the
+  email (`src/server/email/billing-email.ts`, pure, `billing-email.test.ts`) and sends it with
+  Resend's API (`src/server/email/resend.ts`, plain HTTPS, no SDK). Resend's idempotency key is
+  `billing-email/<event id>`, so a retried job never sends twice. A bad address or key isn't
+  retried; rate limits and Resend errors are. Failures are in the `billing` alert group.
+- **Receipts** show a receipt number (from the event id), the date and billing period in the
+  owner's time zone, the plan, the amount, and how it was paid. A mock purchase says "Test
+  purchase: no payment was taken"; a real one will say it was charged through the store.
+- **Env:** `RESEND_API_KEY` (a send-only key is enough; `RESEND-KEY` is read too),
+  `EMAIL_FROM` (default `PETTO <onboarding@resend.dev>`), `EMAIL_REPLY_TO` (default
+  `petto.ai.contact@gmail.com`). Without a key the job skips sending.
+- **Sender:** Resend only sends from a domain verified in its dashboard, and a gmail.com address
+  can't be verified. Until PETTO has its own domain, mail goes from `onboarding@resend.dev`
+  (Resend's test sender, which only delivers to the Resend account's own email), with replies
+  going to `petto.ai.contact@gmail.com`. For real users: verify a domain (e.g.
+  `mail.petto.app`), then set `EMAIL_FROM="PETTO <hello@mail.petto.app>"`.
+
 ## In the assistant
 
 The assistant knows Plus. Its system prompt states the plans, prices, trial and what stays

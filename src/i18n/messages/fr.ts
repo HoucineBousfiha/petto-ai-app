@@ -1778,4 +1778,69 @@ export const fr: Messages = {
       "Supprimer votre compte n'annule pas un abonnement souscrit sur l'App Store ou Google Play. Annulez-le d'abord : Compte → Gérer l'abonnement vous indique où.",
     deleteNoteShort: "N'annule pas un abonnement de la boutique : annulez-le d'abord dans Compte.",
   },
+
+  emails: {
+    hello: (name: string | null) => (name ? `Bonjour ${name},` : "Bonjour,"),
+    tagline: "Ce dont votre animal a besoin aujourd'hui",
+    signOff: "L'équipe PETTO",
+    footer: "Vous recevez cet e-mail car vous avez un compte PETTO. Une question ? Répondez simplement à cet e-mail.",
+    plan: (annual: boolean) => (annual ? "PETTO Plus, annuel" : "PETTO Plus, mensuel"),
+    whatPlusAdds: "Ce que Plus ajoute",
+    benefits: {
+      pets: (n: number) => `Jusqu'à ${n} animaux`,
+      assistant: (n: number) => `${n} messages à l'assistant par jour`,
+      documents: (perPet: number, reads: number) => `${perPet} documents vétérinaires par animal, ${reads} lus par jour`,
+      pdf: "Le carnet de santé de votre animal en PDF, à partager",
+    },
+    receipt: {
+      title: "Votre reçu",
+      number: "Numéro de reçu",
+      date: "Date",
+      plan: "Offre",
+      period: "Période de facturation",
+      amount: "Montant",
+      payment: "Paiement",
+      range: (from: string, to: string) => `du ${from} au ${to}`,
+      trialAmount: (price: string, date: string) => `0,00 $ aujourd'hui, puis ${price} le ${date}`,
+      mockPayment: "Achat de test : aucun paiement n'a été effectué",
+      storePayment: "Débité via votre compte App Store ou Google Play",
+      mockNote: "PETTO teste encore les paiements : rien n'a été débité. Ce reçu montre à quoi ressemblerait un véritable achat.",
+    },
+    manageHint: "Vous pouvez gérer ou annuler votre abonnement à tout moment dans l'application : Compte → Gérer l'abonnement.",
+    welcome: {
+      subject: "Bienvenue dans PETTO Plus",
+      title: "Bienvenue dans PETTO Plus",
+      body: "Merci d'avoir choisi Plus. Tout ce qu'il ajoute est déjà disponible dans l'application, pour chacun de vos animaux.",
+    },
+    trialStarted: {
+      subject: "Votre essai gratuit de PETTO Plus a commencé",
+      title: "Votre essai gratuit a commencé",
+      body: (until: string, price: string) =>
+        `Profitez de tout ce que Plus ajoute, gratuitement jusqu'au ${until}. Si vous le gardez, ce sera ensuite ${price} pour l'année. Annulez avant cette date et vous ne serez pas débité.`,
+    },
+    resubscribed: {
+      subject: "Bon retour dans PETTO Plus",
+      title: "Bon retour dans Plus",
+      body: "Plus est de nouveau actif. Vos animaux, vos soins et vos rappels vous attendaient.",
+    },
+    renewed: {
+      subject: "Votre reçu de renouvellement PETTO Plus",
+      title: "Plus a été renouvelé",
+      body: (annual: boolean) =>
+        `Votre abonnement Plus a été renouvelé pour ${annual ? "une année" : "un mois"} de plus. Merci de votre fidélité.`,
+    },
+    canceled: {
+      subject: "Votre abonnement PETTO Plus est annulé",
+      title: "Votre abonnement est annulé",
+      body: (until: string) =>
+        `Le renouvellement est désactivé et vous ne serez plus débité. Vous gardez Plus jusqu'au ${until}. Ensuite, chaque animal, soin et rappel reste ; seuls les avantages de Plus reviennent à l'offre gratuite.`,
+      comeBack: "Vous changez d'avis ? Vous pouvez vous réabonner à tout moment depuis Compte dans l'application.",
+    },
+    ended: {
+      subject: "Votre PETTO Plus a pris fin",
+      title: "Plus a pris fin",
+      body: "Votre compte est maintenant sur l'offre gratuite. Chaque animal, soin et rappel est toujours là, et vos rappels continuent de sonner comme avant.",
+      comeBack: "Quand vous voudrez retrouver Plus, il est à un geste dans l'application.",
+    },
+  },
 };

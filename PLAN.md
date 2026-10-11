@@ -122,7 +122,7 @@ until the result lands in Neon. Nothing streams; this also sidesteps the old "do
 survive EAS Hosting" risk.
 
 **Non-negotiable:** every secret (Neon connection string, Claude key, ImageKit private key,
-Clerk secret key, Inngest signing key) lives only in server env. Nothing secret enters the app
+Clerk secret key, Inngest signing key, Resend key) lives only in server env. Nothing secret enters the app
 bundle. Client-side: Clerk publishable key and API base URL only.
 
 **Constraints confirmed against the SDK 57 docs**
@@ -967,6 +967,15 @@ models unchanged.
       generated, not applied; the card not yet seen on a device
 - [x] English, French and Arabic strings (Arabic counts with the dual after prepositions); light
       and dark tokens only; RTL-aware chevrons
+- [x] Subscription emails with Resend (owner's request, 2026-10-11): welcome, welcome back, free
+      trial, renewal (each with a receipt), cancellation and end of Plus, in the owner's app
+      language (Arabic right to left), from `send-billing-email` on `billing/entitlement.changed`;
+      one per event (Resend idempotency key). `billing-email.test.ts` (13: every kind × language,
+      RTL, receipts, time zones, escaping). Checked 2026-10-11: the key works and a real send
+      reached Resend's test inbox; the owner's own inbox not yet (`docs/billing.md`, Emails)
+- [ ] Verify a sending domain in Resend and set `EMAIL_FROM` (a gmail.com sender can't be
+      verified; until then only the Resend account's own email receives them); rename
+      `RESEND-KEY` to `RESEND_API_KEY`; production env (Phase 11)
 - [ ] Choose a payment provider (RevenueCat or the stores directly)
 - [ ] Store products: Plus monthly and annual, the 7-day introductory offer on annual
 - [ ] Sandbox testing on both stores (purchase, trial, renewal, cancel, restore, refund)

@@ -1842,6 +1842,72 @@ export const en = {
       "Deleting your account doesn't cancel a subscription bought in the App Store or Google Play. Cancel it there first: Account → Manage subscription shows where.",
     deleteNoteShort: "Doesn't cancel a store subscription: cancel it first in Account.",
   },
+
+  /** Emails PETTO sends (Resend), in the owner's app language. Server-side only. */
+  emails: {
+    hello: (name: string | null) => (name ? `Hi ${name},` : "Hi,"),
+    tagline: "Know what your pet needs today",
+    signOff: "The PETTO team",
+    footer: "You're receiving this because you have a PETTO account. Questions? Just reply to this email.",
+    plan: (annual: boolean): string => (annual ? "PETTO Plus, annual" : "PETTO Plus, monthly"),
+    whatPlusAdds: "What Plus adds",
+    benefits: {
+      pets: (n: number) => `Up to ${n} pets`,
+      assistant: (n: number) => `${n} assistant messages a day`,
+      documents: (perPet: number, reads: number) => `${perPet} vet documents per pet, ${reads} read a day`,
+      pdf: "Your pet's health record as a PDF to share",
+    },
+    receipt: {
+      title: "Your receipt",
+      number: "Receipt number",
+      date: "Date",
+      plan: "Plan",
+      period: "Billing period",
+      amount: "Amount",
+      payment: "Payment",
+      range: (from: string, to: string) => `${from} – ${to}`,
+      trialAmount: (price: string, date: string) => `$0.00 today, then ${price} on ${date}`,
+      mockPayment: "Test purchase: no payment was taken",
+      storePayment: "Charged through your App Store or Google Play account",
+      mockNote: "PETTO is still testing payments, so nothing was charged. This receipt shows what a real purchase would look like.",
+    },
+    manageHint: "You can manage or cancel your subscription anytime in the app: Account → Manage subscription.",
+    welcome: {
+      subject: "Welcome to PETTO Plus",
+      title: "Welcome to PETTO Plus",
+      body: "Thank you for choosing Plus. Everything it adds is ready in the app now, for every pet you care for.",
+    },
+    trialStarted: {
+      subject: "Your PETTO Plus free trial has started",
+      title: "Your free trial has started",
+      body: (until: string, price: string) =>
+        `Enjoy everything Plus adds, free until ${until}. If you keep it, it's ${price} for the year from then. Cancel anytime before that and you won't be charged.`,
+    },
+    resubscribed: {
+      subject: "Welcome back to PETTO Plus",
+      title: "Welcome back to Plus",
+      body: "Plus is on again. Your pets, care plans and reminders were all here waiting for you.",
+    },
+    renewed: {
+      subject: "Your PETTO Plus renewal receipt",
+      title: "Plus renewed",
+      body: (annual: boolean) =>
+        `Your Plus subscription renewed for another ${annual ? "year" : "month"}. Thank you for staying with PETTO.`,
+    },
+    canceled: {
+      subject: "Your PETTO Plus subscription is cancelled",
+      title: "Your subscription is cancelled",
+      body: (until: string) =>
+        `Renewal is off, and you won't be charged again. You keep Plus until ${until}. After that, every pet, care plan and reminder stays; only Plus's extras go back to the free plan.`,
+      comeBack: "Changed your mind? You can subscribe again anytime from Account in the app.",
+    },
+    ended: {
+      subject: "Your PETTO Plus has ended",
+      title: "Plus has ended",
+      body: "Your account is on the free plan now. Every pet, care plan and reminder is still here, and reminders keep ringing as before.",
+      comeBack: "Whenever you'd like Plus again, it's one tap away in the app.",
+    },
+  },
 };
 
 export type Messages = typeof en;

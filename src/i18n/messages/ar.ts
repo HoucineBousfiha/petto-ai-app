@@ -2009,4 +2009,70 @@ export const ar: Messages = {
       "حذف حسابك لا يلغي اشتراكًا اشتريته من App Store أو Google Play. ألغِه من هناك أولًا، وستجد في الحساب ← إدارة الاشتراك أين تفعل ذلك.",
     deleteNoteShort: "لا يلغي اشتراك المتجر: ألغِه أولًا من الحساب.",
   },
+
+  emails: {
+    hello: (name: string | null) => (name ? `مرحبًا ${name}،` : "مرحبًا،"),
+    tagline: "اعرف ما يحتاجه حيوانك الأليف اليوم",
+    signOff: "فريق PETTO",
+    footer: "تصلك هذه الرسالة لأن لديك حسابًا في PETTO. لديك سؤال؟ ما عليك إلا الرد على هذه الرسالة.",
+    plan: (annual: boolean) => (annual ? "PETTO Plus، سنوي" : "PETTO Plus، شهري"),
+    whatPlusAdds: "ما يضيفه Plus",
+    benefits: {
+      pets: (n: number) => `ما يصل إلى ${petsCount(n, true)}`,
+      assistant: (n: number) => `${messagesCount(n)} إلى المساعد يوميًا`,
+      documents: (perPet: number, reads: number) =>
+        `${documentsCount(perPet)} بيطرية لكل حيوان، ويُقرأ منها ما يصل إلى ${documentsCount(reads, true)} يوميًا`,
+      pdf: "السجل الصحي لحيوانك الأليف بصيغة PDF لمشاركته",
+    },
+    receipt: {
+      title: "إيصالك",
+      number: "رقم الإيصال",
+      date: "التاريخ",
+      plan: "الخطة",
+      period: "فترة الفوترة",
+      amount: "المبلغ",
+      payment: "الدفع",
+      range: (from: string, to: string) => `من ${from} إلى ${to}`,
+      trialAmount: (price: string, date: string) => `0.00 دولار اليوم، ثم ${price} في ${date}`,
+      mockPayment: "شراء تجريبي: لم يُدفع أي مبلغ",
+      storePayment: "يُخصم عبر حسابك في App Store أو Google Play",
+      mockNote: "لا يزال PETTO يختبر عمليات الدفع، لذلك لم يُخصم أي مبلغ. يُظهر هذا الإيصال شكل عملية الشراء الحقيقية.",
+    },
+    manageHint: "يمكنك إدارة اشتراكك أو إلغاؤه في أي وقت من التطبيق: الحساب ← إدارة الاشتراك.",
+    welcome: {
+      subject: "مرحبًا بك في PETTO Plus",
+      title: "مرحبًا بك في PETTO Plus",
+      body: "شكرًا لاختيارك Plus. كل ما يضيفه جاهز الآن في التطبيق، لكل حيوان أليف ترعاه.",
+    },
+    trialStarted: {
+      subject: "بدأت تجربتك المجانية لـ PETTO Plus",
+      title: "بدأت تجربتك المجانية",
+      body: (until: string, price: string) =>
+        `استمتع بكل ما يضيفه Plus مجانًا حتى ${until}. إن أبقيت عليه، فسيكلّف ${price} للسنة بعد ذلك. ألغِه قبل هذا التاريخ ولن يُخصم منك أي مبلغ.`,
+    },
+    resubscribed: {
+      subject: "مرحبًا بعودتك إلى PETTO Plus",
+      title: "مرحبًا بعودتك إلى Plus",
+      body: "عاد Plus مفعّلًا. حيواناتك الأليفة وخطط رعايتها وتذكيراتها كانت كلها في انتظارك.",
+    },
+    renewed: {
+      subject: "إيصال تجديد PETTO Plus",
+      title: "تجدّد Plus",
+      body: (annual: boolean) =>
+        `تجدّد اشتراكك في Plus ${annual ? "لسنة أخرى" : "لشهر آخر"}. شكرًا لبقائك مع PETTO.`,
+    },
+    canceled: {
+      subject: "أُلغي اشتراكك في PETTO Plus",
+      title: "أُلغي اشتراكك",
+      body: (until: string) =>
+        `أُوقف التجديد التلقائي ولن يُخصم منك أي مبلغ بعد الآن. ستحتفظ بـ Plus حتى ${until}. بعد ذلك تبقى حيواناتك الأليفة وخطط رعايتها وتذكيراتها كلها، ولا يعود إلى الخطة المجانية إلا ما يضيفه Plus.`,
+      comeBack: "غيّرت رأيك؟ يمكنك الاشتراك من جديد في أي وقت من الحساب في التطبيق.",
+    },
+    ended: {
+      subject: "انتهى اشتراكك في PETTO Plus",
+      title: "انتهى Plus",
+      body: "حسابك الآن على الخطة المجانية. كل حيواناتك الأليفة وخطط رعايتها وتذكيراتها ما زالت هنا، وتستمر التذكيرات كما كانت.",
+      comeBack: "متى أردت Plus من جديد، فهو على بُعد نقرة واحدة في التطبيق.",
+    },
+  },
 };

@@ -25,7 +25,7 @@ const AI_JOBS = new Set([
 ]);
 
 /** Jobs that change an owner's plan: a failure can leave someone who paid on Free. */
-const BILLING_JOBS = new Set(["apply-billing-event", "expire-entitlements"]);
+const BILLING_JOBS = new Set(["apply-billing-event", "expire-entitlements", "send-billing-email"]);
 
 /** `where` is a job's id (without the app's "petto-" prefix) or "api …" for a route. */
 export function alertGroup(where: string): AlertGroup {
