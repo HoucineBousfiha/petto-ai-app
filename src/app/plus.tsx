@@ -287,7 +287,7 @@ function WhyPlus({
       topLeft={<PhotoButton icon="close" label={copy.close} onPress={close} />}
       topRight={<PhotoTextButton label={screen.restore} accessibilityLabel={copy.restore} onPress={onRestore} />}
     >
-      <View className="items-center" style={{ marginTop: -72 }}>
+      <View className="items-center" style={{ marginTop: -84 }}>
         <View className="rounded-[22px]" style={shadows.hero}>
           <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-[76px] w-[76px]" contentFit="contain" />
         </View>
@@ -311,7 +311,7 @@ function WhyPlus({
 
       <View className="mt-3 rounded-[22px] border border-card-line bg-card px-4 py-0.5" style={shadows.card}>
         {rows.map((row, i) => (
-          <View key={row.title} accessible className={`flex-row items-center py-2 ${i > 0 ? "border-t border-card-line" : ""}`}>
+          <View key={row.title} accessible className={`flex-row items-center py-[5px] ${i > 0 ? "border-t border-card-line" : ""}`}>
             <View className="h-8 w-8 items-center justify-center rounded-full bg-accent-tint">
               <MaterialCommunityIcons name={row.icon} size={17} color={colors.accentText} />
             </View>
