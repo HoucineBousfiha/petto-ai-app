@@ -1,10 +1,10 @@
-// The provider-neutral billing events: whatever sells Plus (the mock today, a
-// store or RevenueCat later) is translated into these, and only these change
+// The provider-neutral billing events: whatever sells Plus (the mock in
+// development, RevenueCat for the stores) is translated into these, and only these change
 // an owner's entitlement. Pure: `reduceEntitlement` is the whole rule set, and
 // it's tested (events.test.ts). The apply-billing-event job runs it in a
 // transaction (apply.ts); docs/billing.md explains the flow.
 
-import type { BillingPeriod, EntitlementState } from "../plan/limits";
+import type { BillingPeriod, EntitlementState, EntitlementStatus } from "../plan/limits";
 
 export type BillingEventType =
   /** A paid subscription began (no trial, or the trial was already used). */
@@ -15,6 +15,12 @@ export type BillingEventType =
   | "renewed"
   /** The owner turned renewal off: Plus stays until the period's end. */
   | "canceled"
+  /** The owner turned renewal back on before the period ended. */
+  | "uncanceled"
+  /** The period's end moved later with nothing paid (a billing grace period, a store extension). */
+  | "extended"
+  /** The provider's current state of the subscription, read from its API (a purchase, a restore). */
+  | "synced"
   /** The period or trial ended without a renewal: back to Free. */
   | "expired"
   /** Development only: back to Free, as if Plus had never been bought. */
@@ -25,6 +31,9 @@ export const BILLING_EVENT_TYPES: readonly BillingEventType[] = [
   "trial.started",
   "renewed",
   "canceled",
+  "uncanceled",
+  "extended",
+  "synced",
   "expired",
   "reset",
 ];
@@ -46,8 +55,18 @@ export type BillingEvent = {
   period?: BillingPeriod;
   /** ISO: when the paid period (or, for trial.started, the trial) ends. */
   periodEnd?: string;
-  /** ISO: trial.started only, when the trial ends. */
+  /** ISO: trial.started (and a trialing `synced`), when the trial ends. */
   trialEnd?: string;
+  /** synced only: the state the provider reports. */
+  status?: EntitlementStatus;
+  /**
+   * expired only: the provider says Plus has ended (its own expiry, a refund,
+   * a move to another account), so it applies even if the stored period
+   * hasn't ended. Without it, an expiry for a period renewed since is ignored.
+   */
+  authoritative?: boolean;
+  /** What was charged, as the store charged it, for the receipt. Absent for the mock and a free trial. */
+  price?: { amount: number; currency: string };
 };
 
 /** The stored row the reducer works on: the entitlement plus where it came from. */
@@ -61,8 +80,10 @@ export type IgnoreReason =
   | "stale"
   /** trial.started for an owner who has had their trial. */
   | "trial_already_used"
-  /** canceled with no Plus to cancel. */
+  /** canceled, uncanceled or extended with no Plus to change. */
   | "not_subscribed"
+  /** uncanceled for a subscription that wasn't canceled. */
+  | "not_canceled"
   /** expired for a period that has since been renewed. */
   | "renewed_since"
   /** Missing the dates its type needs. */
@@ -123,7 +144,9 @@ export function reduceEntitlement(
       };
     }
     case "trial.started": {
-      if (hasUsedTrial) return { outcome: "ignored", reason: "trial_already_used" };
+      // PETTO decides the mock's trial. A store's trial is the store's decision: the owner is in
+      // it whatever we say, so it applies even for an owner who had one before.
+      if (hasUsedTrial && event.source === "mock") return { outcome: "ignored", reason: "trial_already_used" };
       const end = ms(event.trialEnd ?? event.periodEnd);
       if (end == null || end <= at) return { outcome: "ignored", reason: "invalid" };
       const trialEnd = new Date(end).toISOString();
@@ -150,10 +173,62 @@ export function reduceEntitlement(
         next: { ...current, ...base, status: "canceled" },
       };
     }
+    case "uncanceled": {
+      if (!current || current.plan !== "plus" || current.status === "expired") {
+        return { outcome: "ignored", reason: "not_subscribed" };
+      }
+      if (current.status !== "canceled") return { outcome: "ignored", reason: "not_canceled" };
+      // A trial canceled and turned back on is still the trial.
+      const trialEnd = ms(current.trialEndsAt);
+      const trialing = trialEnd != null && trialEnd > at && trialEnd === ms(current.currentPeriodEnd);
+      return {
+        outcome: "applied",
+        next: { ...current, ...base, status: trialing ? "trialing" : "active" },
+      };
+    }
+    case "extended": {
+      if (!current || current.plan !== "plus" || current.status === "expired") {
+        return { outcome: "ignored", reason: "not_subscribed" };
+      }
+      const end = ms(event.periodEnd);
+      if (end == null || end <= at) return { outcome: "ignored", reason: "invalid" };
+      const periodEnd = new Date(end).toISOString();
+      return {
+        outcome: "applied",
+        next: {
+          ...current,
+          ...base,
+          trialEndsAt: current.status === "trialing" ? periodEnd : current.trialEndsAt,
+          currentPeriodEnd: periodEnd,
+        },
+      };
+    }
+    case "synced": {
+      if (event.status === "expired") return { outcome: "applied", next: { ...base, ...FREE } };
+      const end = ms(event.periodEnd);
+      if (!event.status || end == null || end <= at) return { outcome: "ignored", reason: "invalid" };
+      const period = event.period ?? current?.period ?? null;
+      if (!period) return { outcome: "ignored", reason: "invalid" };
+      const periodEnd = new Date(end).toISOString();
+      const trialEnd = event.status === "trialing" || event.trialEnd ? (event.trialEnd ?? periodEnd) : null;
+      return {
+        outcome: "applied",
+        next: {
+          ...base,
+          hasUsedTrial: hasUsedTrial || trialEnd != null,
+          plan: "plus",
+          period,
+          status: event.status,
+          trialEndsAt: trialEnd,
+          currentPeriodEnd: periodEnd,
+        },
+      };
+    }
     case "expired": {
-      // An expiry for a period that was renewed since (the renewal moved the end later).
+      // An expiry for a period that was renewed since (the renewal moved the end later),
+      // unless the provider itself says Plus has ended.
       const end = ms(current?.status === "trialing" ? current?.trialEndsAt : current?.currentPeriodEnd);
-      if (current?.plan === "plus" && end != null && end > at) {
+      if (!event.authoritative && current?.plan === "plus" && end != null && end > at) {
         return { outcome: "ignored", reason: "renewed_since" };
       }
       return { outcome: "applied", next: { ...base, ...FREE } };

@@ -195,3 +195,65 @@ describe("the mock provider", () => {
     assert.ok(canMockPurchase({ ...active, status: "canceled" }, "plus"));
   });
 });
+
+describe("reduceEntitlement, store events", () => {
+  const store = (overrides: Partial<BillingEvent> & Pick<BillingEvent, "type">) => event({ source: "revenuecat", ...overrides });
+  const active = () =>
+    applied(reduceEntitlement(null, store({ type: "subscription.started", period: "annual", periodEnd: at(365).toISOString() })));
+
+  it("applies a store's trial even for an owner who had one: the store decided", () => {
+    const used = { ...active(), plan: "free" as const, status: "expired" as const, hasUsedTrial: true };
+    const row = applied(reduceEntitlement(used, store({ type: "trial.started", occurredAt: at(1).toISOString(), trialEnd: at(8).toISOString() })));
+    assert.equal(row.status, "trialing");
+  });
+
+  it("uncanceled turns renewal back on, a trial back to trialing", () => {
+    const canceled = applied(reduceEntitlement(active(), store({ type: "canceled", occurredAt: at(1).toISOString() })));
+    const back = applied(reduceEntitlement(canceled, store({ type: "uncanceled", occurredAt: at(2).toISOString() })));
+    assert.equal(back.status, "active");
+    assert.equal(back.currentPeriodEnd, canceled.currentPeriodEnd);
+
+    const trial = applied(reduceEntitlement(null, store({ type: "trial.started", trialEnd: at(7).toISOString() })));
+    const trialCanceled = applied(reduceEntitlement(trial, store({ type: "canceled", occurredAt: at(1).toISOString() })));
+    assert.equal(applied(reduceEntitlement(trialCanceled, store({ type: "uncanceled", occurredAt: at(2).toISOString() }))).status, "trialing");
+  });
+
+  it("ignores uncanceled with nothing canceled", () => {
+    assert.deepEqual(reduceEntitlement(active(), store({ type: "uncanceled", occurredAt: at(1).toISOString() })), {
+      outcome: "ignored",
+      reason: "not_canceled",
+    });
+    assert.deepEqual(reduceEntitlement(null, store({ type: "uncanceled" })), { outcome: "ignored", reason: "not_subscribed" });
+  });
+
+  it("extended keeps Plus through a grace period past the period's end", () => {
+    const monthly = applied(reduceEntitlement(null, store({ type: "subscription.started", period: "monthly", periodEnd: at(30).toISOString() })));
+    const grace = applied(reduceEntitlement(monthly, store({ type: "extended", occurredAt: at(30).toISOString(), periodEnd: at(46).toISOString() })));
+    assert.equal(effectivePlan(grace, at(40)), "plus");
+    assert.equal(effectivePlan(grace, at(47)), "free");
+    assert.deepEqual(reduceEntitlement(null, store({ type: "extended", periodEnd: at(5).toISOString() })), {
+      outcome: "ignored",
+      reason: "not_subscribed",
+    });
+  });
+
+  it("an authoritative expiry ends Plus before the period's end (a refund); the expiry job's doesn't", () => {
+    const row = active();
+    assert.deepEqual(reduceEntitlement(row, store({ type: "expired", occurredAt: at(10).toISOString() })), {
+      outcome: "ignored",
+      reason: "renewed_since",
+    });
+    const refunded = applied(reduceEntitlement(row, store({ type: "expired", occurredAt: at(10).toISOString(), authoritative: true })));
+    assert.equal(effectivePlan(refunded, at(11)), "free");
+  });
+
+  it("synced sets the state the provider reports, and expired takes Plus away", () => {
+    const synced = applied(
+      reduceEntitlement(null, store({ type: "synced", status: "canceled", period: "monthly", periodEnd: at(20).toISOString() })),
+    );
+    assert.deepEqual([synced.plan, synced.status, synced.period], ["plus", "canceled", "monthly"]);
+    const gone = applied(reduceEntitlement(synced, store({ type: "synced", status: "expired", occurredAt: at(20).toISOString() })));
+    assert.equal(gone.plan, "free");
+    assert.deepEqual(reduceEntitlement(null, store({ type: "synced", status: "active" })), { outcome: "ignored", reason: "invalid" });
+  });
+});
