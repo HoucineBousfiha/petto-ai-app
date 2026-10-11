@@ -1934,6 +1934,8 @@ export const ar: Messages = {
       ctaNoteAnnual: (price: string) => `${price} سنويًا. يمكنك الإلغاء في أي وقت.`,
       ctaNoteMonthly: (price: string) => `${price} شهريًا. يمكنك الإلغاء في أي وقت.`,
       restore: "استعادة",
+      careStaysFree: "خطط الرعاية والتذكيرات مجانية دائمًا.",
+      stepOf: (step: number, total: number) => `الخطوة ${step} من ${total}`,
     },
 
     chatCard: {

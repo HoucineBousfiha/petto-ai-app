@@ -40,13 +40,17 @@ export function setPaywallOpen(open: boolean) {
  * `afterSheet` waits for a sheet the caller just closed. Never at sign-up or
  * launch: only from a limit or a Plus row the owner tapped.
  */
-export function openPaywall(reason: LimitName | null = null, options: { afterSheet?: boolean } = {}) {
+export function openPaywall(
+  reason: LimitName | null = null,
+  options: { afterSheet?: boolean; /** Straight to the plans, past "why Plus". */ plans?: boolean } = {},
+) {
   // Buying needs a connection: offline, a calm note instead.
   if (!requireOnline()) return;
   const open = () => {
     if (paywallOpen) return;
     // Typed routes list /plus once Metro has seen it.
-    router.push({ pathname: "/plus", params: reason ? { reason } : {} } as never);
+    const params = { ...(reason ? { reason } : {}), ...(options.plans ? { step: "plans" } : {}) };
+    router.push({ pathname: "/plus", params } as never);
   };
   if (options.afterSheet) setTimeout(open, AFTER_SHEET_MS);
   else open();

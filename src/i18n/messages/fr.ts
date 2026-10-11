@@ -1703,6 +1703,8 @@ export const fr: Messages = {
       ctaNoteAnnual: (price: string) => `${price}/an. Annulable à tout moment.`,
       ctaNoteMonthly: (price: string) => `${price}/mois. Annulable à tout moment.`,
       restore: "Restaurer",
+      careStaysFree: "Les soins et les rappels restent gratuits, toujours.",
+      stepOf: (step: number, total: number) => `Étape ${step} sur ${total}`,
     },
 
     chatCard: {

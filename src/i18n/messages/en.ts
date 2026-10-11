@@ -1767,6 +1767,10 @@ export const en = {
       ctaNoteAnnual: (price: string) => `${price}/year. Cancel anytime.`,
       ctaNoteMonthly: (price: string) => `${price}/month. Cancel anytime.`,
       restore: "Restore",
+      /** Under what Plus adds: what never needs it. */
+      careStaysFree: "Care plans and reminders stay free, always.",
+      /** For screen readers, the dots between the two Plus screens. */
+      stepOf: (step: number, total: number) => `Step ${step} of ${total}`,
     },
 
     /** The card under a reply about PETTO Plus. */

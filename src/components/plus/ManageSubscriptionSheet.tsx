@@ -134,7 +134,8 @@ function Manage({ onClose }: { onClose: () => void }) {
             className="flex-1"
             onPress={() => {
               onClose();
-              openPaywall(null, { afterSheet: true });
+              // Someone subscribing again knows what Plus adds: straight to the plans.
+              openPaywall(null, { afterSheet: true, plans: plus });
             }}
           />
         ) : fromStore ? (

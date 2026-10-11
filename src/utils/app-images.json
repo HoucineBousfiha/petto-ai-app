@@ -43,6 +43,13 @@
       "height": 1671,
       "placeholder": "data:image/webp;base64,UklGRmABAABXRUJQVlA4IFQBAADwBwCdASogADkAPtFep0+oJKMiKAgBABoJQBUk+tDwM9LGsgMT9QKFptVwHnxhOhjFtfo/rex9unD1j5cmno/+15jn5DTGJ0AA/vzbGiE9q+Y7Z7vnUsrBu3eNo9PaiPgKJKurL8ffLDfRyXOocYLMLMmwukRpmsDxuVxckvwIYWxice4mBB8KNYY8BxUsCu49uVf47ERQvZ98cPwnFko0Cn8NXXa2sSLPbFzg91ngzo6AysFd6lijccx+OLVGEjDcbXQkVREHmeZlBLpIWXUTMg/XlPkygJgD04b4ZXmUYwMq+X9lRuqtuAl6rix5fEDpNu8Dfd1XCAS7S2fao6M+MTWroUtrfka2UwkguUB82EwyuZTazVguZ1Um3SgGY2vVrVc1bOvvFdXzoozF/cG6GEKcELZ67bNo1heoLVqZiAQvWl5Iu8uS7XqpAwv77GYFq0AA"
     },
+    "logo-petto-plus": {
+      "path": "/app-images/logo-petto-plus_a57c0e9e0d.png",
+      "hash": "a57c0e9e0d",
+      "width": 967,
+      "height": 953,
+      "placeholder": "data:image/webp;base64,UklGRlIDAABXRUJQVlA4WAoAAAAQAAAAHwAAHwAAQUxQSGYBAAABBjna/imS8u/aI2y6QErmLhlkbpG7phq6O70xbkeAmIeruDv/6qr+ByXTe4PfLyImAIBrZHzJhp2792AXdu/kLu7g1nWLx6VxkjqZee9ttJHD28ezZAwAsfuX9VF9vfrY29/D4sTJPosaGOsJsFPaURnDrJ+9jwMGAD7+mSd4YhqHgtoLmfbVwiDZzj7O2GJdnEJv606ZTs2xy3WBAAgwQ3o7f6sumzAB1a7eKQSWkDCB2vUBSIIgE2837tYxgzShtxttITua2p2qQFQSubtVqMpSrb1bVQxkhgmhMTBhCTkmk3dN4+hVbV0gSAAgS5NtFQJLBDPtrToEFEs3ztr/qvrM6QPmC4GD7J3rI4BAZEmyQLIL3fzmtflYW0GSam8aWWc+RLBQJolObaM4uWFeQxyRJLr/ajfFSYNrhr7zteoVYA+75hpB42Tly682IF+tkgRwgokVazZsAjYTIAlg9YoJgWsEVlA4IMYBAAAQCQCdASogACAAPslQoUunpKMht/VYAPAZCWwAnSCKSXVkzL8Fa2gBDKfGP9B+wL+sfpM+w0zudEGowdSFRNVzZY9Il6w9t7wtmnu+5Nq/mAAA/tTKuoRaAgyMTYT7pTzL8F/y+ynixOQIEW1DFJKnGKprx4BKqeHWxmMxE4UlDDONrpXGNLTugDTT43nxrmzRChf+whirY25PTg6vvIeLih5mLtDFfyNMagPvpUH638/LEGDJlNDAHn4UJWW69pqMNVXoytV537UsgCg5121bFp6yeNAbD6hK71QLlKo9XPy+KIsyO/Vz0gANURekuRKYDcysh+F+pkPO6VawerrR5uYoeEDQFhfgikVuY8qbMq2xxP0G8P8J8ShqPT5OJ0D02gIlzsY+/vdY/mZUXwKmbRouwWVVz6xdvQ/HPuDu8NA9cMKRGPchlf1yD4o+YH1iWF7o6dQOtrK8pZe6gB2UU7Jh3mSr655b5145sJ0hoJvC6r4HE55bZbghOMUecQJ5ziLYzVYxX8O+bzdtDcRYhJEFGG1XPcVE19OaSdDppE5RBHvbQhftMbeEOMUaNpW0vF5CcCvfHYPrZw8Qf39++U2MF+AA"
+    },
     "onboarding-ai-history": {
       "path": "/app-images/onboarding-ai-history_63de12cec1.png",
       "hash": "63de12cec1",
@@ -84,6 +91,20 @@
       "width": 1565,
       "height": 1005,
       "placeholder": "data:image/webp;base64,UklGRvYCAABXRUJQVlA4WAoAAAAQAAAAHwAAFAAAQUxQSG4BAAABkCvbtmlbfc658Wzbtm3bts3Itm3btm37hS9/mc119r2fEBETQEQVCLNlDUCV+DT89rvOHT1xaUdTEY0Ho8LFXY0yJ06arcOZY9nQKKKA0eVpbQTn0BcFUUD0P1BRWjzNjqciIubR9WFSBBVAKNAEJf2Tsni4xWf5YkwoWg0RMp5cmYKFs/CILWS+nwXaXa+JItikCv71PEgElC2DSDI9DwKIKjXOIkT1GLEOQxRnwMCVaCSj+UHEU4Bih08uZ8xcLJJS5yj0P3OuHSTKnS0zQ1ehkYy2+5FUWXOm4H+lzgUkkseUJXg4RalRNLxXBI1gcLUBxRuhAsLAE3mZvR4vlig9T0CGg+MAIdHA1JD0SQd8cShNbn6fhpGkXxKcKkrZt01R9cwCcr37/eNLOUxxm4BR8c38FAgoY39/+Py7NybmchrpNz7dNLpr31mXrr///ftjCZQ4qpJz5Lrtm2fVos+bp+0R4ixG7MBHcANWUDggYgEAANAHAJ0BKiAAFQA+0VKhS6gkoyGwCAEAGglsAKw5wEgC7AXZBz2nsX/7VHghDOUJzmfGb0QBfub2jL6USk8HJzasaRo6rC3MAP3a49wkrv2riEOPs05XS7LxCcamaYjtFdQ46Ds4ELBuoskgHKuE88ARAFNfPS7S4i39PiWdkRY1uiOAvFuuQLwUD8pIj1eX/zrpS92cmoJYQchbSDaRdrw5qgcUMadYpFxWZww7pYH7HJ1JGwKZlAdGtEaus5VAw5cle4EqQ8/su50qxXDXnKH8W4OIgQ92Igx/KZSqGHK+DtGVZmD7BbydNbSZ57vKPVHv4iI/BLPEf8XjqExtNIxmw+9NiBnODrfek9bvpELs73DKnPTHlxh3r/LN7nKdmMkxyZBWf6AYkM2effRVSIIdLyOgoRJUZ+qdtoFgEzRLByVMXxcI0JJuKW535ULP4eXcoPHZxGId63k/zBbiuIBgAA=="
+    },
+    "petto-plus-bg-img": {
+      "path": "/app-images/petto-plus-bg-img_8d2f972136.png",
+      "hash": "8d2f972136",
+      "width": 853,
+      "height": 1844,
+      "placeholder": "data:image/webp;base64,UklGRgwCAABXRUJQVlA4IAACAAAwCwCdASogAEUAPtFUo0woJKMiLNgNUQAaCUAXDGePY9dNeoRGhQNxSplqniwxIbuPSvh6JJWQxWc9BESHdEjHmIb8XCQEWXoqfZJxvVVMuuCDHS2Z8Lodc3u6t32pr9FAAAD+4kMp9JoS+B6F3yy/TZLVm6TBp+eiTKciVdPFr1wlreB+4gv2qWA/luP8kaPru81wmjxhMwiKAiAWCKC96lBBydu/Da61Xh80Drrg/HHO6vNBWHSgU0rt5fjLXc+PARpIE4E411bT92zZ8OS7I3I8efom3Q4T+tj8N5qWWtAqDlTBFRbC2iU8ydkqxcX2pnkpn5VIt/qtLyWkHc8fVn9WBy2fuHvJ+2Bf1vQAADrlHdb/hKGHmczFsHgRNOiNVYWJm3ZN6sURTmyQd++FbS2etCg9oWp1Nvotqo/SXem/lPr3RfJwYfUbxvQABUdbHxkrVqxCVgQfcNhaibwfyXXYTjIcznGT0+9R+93WDPdFkWlTO4dAn0LrYsmcY9nBHWbBWx6CLrHJBAADuV7Y3n2p3l7bl4MiX1FcRpBqMC4FTwY93BbqPivesr3vTFyRjTQpHOMXHmzJk538yiIB8K8ozX6iiS0gYlz11VsVa0/BIsrdAkcEoMlbMxiQAxOJpmjQ1C+bsbnKBgnw4YlkwzXGtJz1EFpCzyqVNwAAAA=="
+    },
+    "petto-plus-main-bg-img": {
+      "path": "/app-images/petto-plus-main-bg-img_d5af23d07f.png",
+      "hash": "d5af23d07f",
+      "width": 852,
+      "height": 1846,
+      "placeholder": "data:image/webp;base64,UklGRnYCAABXRUJQVlA4IGoCAADQCwCdASogAEUAPtFWpEwoJKOiMBmZmQAaCWQArDO0jCjhvlm5saKb3LU02bRyekgV4Gdr9wX68ufkesP2Vk36+QzXZfB6zcgxy+BpxnJii2mFW3yGrwccAtwn4GWrJd6oim51SbpAAP7+QEf5EYMfoqLTJYu9HAK8XjdjL0eAvbR98UfgA7IOP1NLxYLmBZnxVwihdva8CvzF8/atVoztGM0xwm6xBJlKuZabfnYil8UC4Ne/6H6WJIPVtw1Pj66opRgHPsha1+GSoEoO3rzdIc0ddFUkVRazNOGipKkZRwxFx+wJj9tzdNeipyeZ2CI7mO8rInMSOLDPmQifJ0TzHGIvN/15bI9J3Dg9IQ5tqj3CrCoEM63S3MbR/RLwc5KKpnzPHQbysoDDPp5yaaVd+vqkJ1+GAROiiEXNkUVEZKmA0q//tdIxNWDihoKQXPU3FF5xIMat4ga/8cvi8z3k+LD7epNfezovGDQAGZ2jeJLcvC72L9j5Y8ZW1YcEGv0QMrYITupHieZd2Fzkd9OCVNR+rISwz2knY5/55cpoZMcDf7lZbQ45prBzl8H9nMBs5y0bgQHHTpvxZAqDgkMbK2KE07snCN4JNHZ0ydmuQY3I+FgfXjWzg+YuK4Y0RfxZQMS+a8MY7ydfTl8sjxRmufWxrT24e/c/4FZ7XYv5XRGSEF28l0ppioHqUR6uXnU8FfyHQTTc6mvkZJ+SymwpdX7zUnR+n8oFjNbDDsV7LyG1ISDtP/pQvNmVpufGiWwhkH6K81IIo+F8MmGehHPMLadOxia7v3ABapMaMdbTEUxpgk7OEJoAAAA="
     },
     "screen-bg-shapes": {
       "path": "/app-images/screen-bg-shapes_5104729514.png",

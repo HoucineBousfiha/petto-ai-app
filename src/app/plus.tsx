@@ -1,24 +1,26 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { BackHandler, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppImage } from "@/components/AppImage";
 import { Confetti } from "@/components/Confetti";
-import { PetTypeAvatar } from "@/components/PetPhoto";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { Text } from "@/components/Text";
-import { PlusBadge } from "@/components/plus/PlusBadge";
 import { PlusFlowStatus } from "@/components/plus/PlusFlowStatus";
-import { SecondaryButton, TipCard, type SheetIconName } from "@/components/sheet";
+import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import { useEntitlement } from "@/hooks/use-entitlement";
 import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { usePlusOffer } from "@/hooks/use-plus-offer";
 import { usePlusPurchase, type PurchaseState } from "@/hooks/use-plus-purchase";
 import { useT, type Messages } from "@/i18n";
+import { BACK_CHEVRON } from "@/i18n/direction";
 import { PLAN_LIMITS, type BillingPeriod, type LimitName } from "@/server/plan/limits";
 import type { EntitlementView } from "@/server/plan/types";
-import { useTheme } from "@/theme";
+import { ON_PHOTO, useTheme, withAlpha } from "@/theme";
+import type { AppImageName } from "@/utils/app-images";
 import { setPaywallOpen } from "@/utils/paywall";
 import type { PlusPriceView } from "@/utils/plus-prices";
 
@@ -27,8 +29,10 @@ const PLUS = PLAN_LIMITS.plus;
 const LIMIT_NAMES: LimitName[] = ["pets", "assistantMessagesPerDay", "documentsPerPet", "documentReadsPerDay", "healthReportExport"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The pack on the hero: five pet types, for Plus's five pets. */
-const PACK = ["cat", "rabbit", "dog", "bird", "hamster"] as const;
+/** How far the photo runs under the page before it has faded into it. */
+const FEATHER = 96;
+/** The photo never gets smaller than this, however tall the page is. */
+const MIN_PHOTO = 120;
 
 /**
  * Room for the status bar and the notch or Dynamic Island. A screen shown over
@@ -49,8 +53,8 @@ function dateOf(t: Messages, iso: string | null): string {
 }
 
 /**
- * PETTO Plus, full screen: what Plus adds next to Free, Annual and Monthly
- * with what each one means, how the trial and the billing go, and the button
+ * PETTO Plus, in two screens that each fit without scrolling: why Plus (what
+ * it adds, the trial), then the plan and how paying works, with the button
  * that buys it. Opened only from a limit the owner reached or a Plus row they
  * tapped (src/utils/paywall.ts), never at sign-up or launch.
  * Prices and the trial are the store's (RevenueCat's offerings), or the list
@@ -59,7 +63,7 @@ function dateOf(t: Messages, iso: string | null): string {
  * (development): Subscribe takes no payment.
  */
 export default function PlusScreen() {
-  const { reason: reasonParam } = useLocalSearchParams<{ reason?: string }>();
+  const { reason: reasonParam, step: stepParam } = useLocalSearchParams<{ reason?: string; step?: string }>();
   const reason = LIMIT_NAMES.includes(reasonParam as LimitName) ? (reasonParam as LimitName) : null;
   const purchase = usePlusPurchase();
 
@@ -73,7 +77,8 @@ export default function PlusScreen() {
   return (
     <ScreenBackground>
       {state.step === "idle" || state.step === "submitting" ? (
-        <Offer reason={reason} purchase={purchase} />
+        // A new link to this page (e.g. ?step=plans) starts it again on that screen.
+        <Offer key={stepParam ?? "why"} reason={reason} purchase={purchase} initialStep={stepParam === "plans" ? "plans" : "why"} />
       ) : (
         <Outcome state={state} onRetry={purchase.dismiss} onCheckAgain={purchase.checkAgain} />
       )}
@@ -81,29 +86,285 @@ export default function PlusScreen() {
   );
 }
 
-function Offer({ reason, purchase }: { reason: LimitName | null; purchase: ReturnType<typeof usePlusPurchase> }) {
+type OfferStep = "why" | "plans";
+
+function Offer({
+  reason,
+  purchase,
+  initialStep,
+}: {
+  reason: LimitName | null;
+  purchase: ReturnType<typeof usePlusPurchase>;
+  /** "plans" skips the first screen, e.g. for an owner subscribing again. */
+  initialStep: OfferStep;
+}) {
+  const [step, setStep] = useState<OfferStep>(initialStep);
+  const [period, setPeriod] = useState<BillingPeriod>("annual");
+  const { entitlement } = useEntitlement();
+  const { prices } = usePlusOffer();
+  // The trial the store would give (its intro offer), if the owner hasn't had one.
+  const trialDays = (entitlement?.trialAvailable ?? true) ? prices.trialDays : null;
+
+  // Android's back button goes back to the first screen before it closes Plus.
+  useEffect(() => {
+    if (step !== "plans") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setStep("why");
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]);
+
+  return step === "why" ? (
+    <WhyPlus key="why" reason={reason} trialDays={trialDays} onContinue={() => setStep("plans")} onRestore={purchase.restore} />
+  ) : (
+    <ChoosePlan
+      key="plans"
+      purchase={purchase}
+      prices={prices}
+      period={period}
+      onPeriod={setPeriod}
+      trialDays={trialDays}
+      onBack={() => setStep("why")}
+    />
+  );
+}
+
+/**
+ * One screen of the offer: a photo across the top that fades into the page,
+ * buttons floating on it, and the content below. The photo takes whatever
+ * room the content leaves, so the page doesn't scroll; on a very small phone
+ * it can, rather than cut anything off.
+ */
+function PhotoPage({
+  image,
+  focus,
+  topLeft,
+  topRight,
+  children,
+}: {
+  image: AppImageName;
+  /** Where the photo's subject sits, from its top: what stays in view as it's cropped. */
+  focus: `${number}%`;
+  topLeft: ReactNode;
+  topRight?: ReactNode;
+  children: ReactNode;
+}) {
+  const { colors, isDark } = useTheme();
+  const topInset = useTopInset();
+  const insets = useSafeAreaInsets();
+  const bg = colors.backgroundWarm;
+
+  return (
+    <Animated.View entering={FadeIn.duration(220)} className="flex-1">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1 }}
+        bounces={false}
+        alwaysBounceVertical={false}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="flex-1" style={{ minHeight: MIN_PHOTO + topInset }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <AppImage
+            name={image}
+            contentFit="cover"
+            contentPosition={{ top: focus, left: "50%" }}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: -FEATHER }}
+          />
+          {/* The status bar stays readable over the photo; dark mode also dims the photo. */}
+          <View
+            pointerEvents="none"
+            className="absolute inset-0"
+            style={{
+              bottom: -FEATHER,
+              experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(bg, isDark ? 0.75 : 0.45)} 0%, ${withAlpha(bg, 0)} ${topInset + 70}px${isDark ? `, ${withAlpha(bg, 0.25)} 100%` : ""})`,
+            }}
+          />
+        </View>
+
+        <View className="bg-background-warm px-5" style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
+          {/* Where the photo melts into the page. */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: -FEATHER,
+              left: 0,
+              right: 0,
+              height: FEATHER,
+              experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(bg, 0)} 0%, ${withAlpha(bg, 0.85)} 65%, ${bg} 100%)`,
+            }}
+          />
+          {children}
+        </View>
+      </ScrollView>
+
+      <View className="absolute left-0 right-0 flex-row items-center justify-between px-4" style={{ top: topInset + 6 }}>
+        {topLeft}
+        {topRight ?? <View />}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** A round button floating on the photo: the same in both schemes, like the photo. */
+function PhotoButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      className="h-11 w-11 items-center justify-center rounded-full active:opacity-70"
+      style={{ backgroundColor: ON_PHOTO.glass }}
+    >
+      <Ionicons name={icon} size={22} color={ON_PHOTO.text} />
+    </Pressable>
+  );
+}
+
+function PhotoTextButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      className="min-h-[44px] justify-center rounded-full px-4 active:opacity-70"
+      style={{ backgroundColor: ON_PHOTO.glass }}
+    >
+      <Text className="text-caption font-semibold" style={{ color: ON_PHOTO.text }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Two dots: which of the offer's two screens this is. */
+function StepDots({ current }: { current: 1 | 2 }) {
+  const t = useT();
+  return (
+    <View accessible accessibilityLabel={t.plus.screen.stepOf(current, 2)} className="flex-row items-center justify-center gap-1.5">
+      {[1, 2].map((n) => (
+        <View key={n} className={`h-1.5 rounded-full ${n === current ? "w-5 bg-primary" : "w-1.5 bg-tint-line"}`} />
+      ))}
+    </View>
+  );
+}
+
+/** The first screen: the pack, the logo, what Plus adds and why the owner is here. */
+function WhyPlus({
+  reason,
+  trialDays,
+  onContinue,
+  onRestore,
+}: {
+  reason: LimitName | null;
+  trialDays: number | null;
+  onContinue: () => void;
+  onRestore: () => void;
+}) {
   const t = useT();
   const copy = t.plus.paywall;
   const screen = t.plus.screen;
+  const benefits = copy.benefits;
   const { colors, shadows } = useTheme();
-  const insets = useSafeAreaInsets();
-  const topInset = useTopInset();
+  const reasonText = !reason
+    ? null
+    : reason === "healthReportExport"
+      ? copy.reasons.healthReportExport()
+      : copy.reasons[reason](FREE[reason], PLUS[reason]);
+
+  const rows: { icon: SheetIconName; title: string; detail: string }[] = [
+    { icon: "paw", title: benefits.pets(PLUS.pets), detail: benefits.petsDetail(FREE.pets) },
+    { icon: "chat-processing-outline", title: benefits.assistant(PLUS.assistantMessagesPerDay), detail: benefits.assistantDetail(FREE.assistantMessagesPerDay) },
+    { icon: "file-document-multiple-outline", title: benefits.documents(PLUS.documentsPerPet), detail: benefits.documentsDetail(PLUS.documentReadsPerDay) },
+    { icon: "file-pdf-box", title: benefits.pdf, detail: benefits.pdfDetail },
+  ];
+
+  return (
+    <PhotoPage
+      image="petto-plus-main-bg-img"
+      focus="52%"
+      topLeft={<PhotoButton icon="close" label={copy.close} onPress={close} />}
+      topRight={<PhotoTextButton label={screen.restore} accessibilityLabel={copy.restore} onPress={onRestore} />}
+    >
+      <View className="items-center" style={{ marginTop: -52 }}>
+        <View className="rounded-[26px]" style={shadows.hero}>
+          <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-[88px] w-[88px]" contentFit="contain" />
+        </View>
+        {trialDays != null ? (
+          <View className="mt-3 flex-row items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1">
+            <Ionicons name="gift-outline" size={13} color={colors.accentText} />
+            <Text className="text-[12px] font-bold uppercase tracking-wide text-accent-text">{copy.freeTrial(trialDays)}</Text>
+          </View>
+        ) : null}
+        <Text accessibilityRole="header" className="mt-2.5 text-center text-h1 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
+          {screen.headline}
+        </Text>
+      </View>
+
+      {reasonText ? (
+        <View className="mt-3 flex-row items-center gap-2.5 rounded-[16px] border border-tint-line bg-tint px-3.5 py-2.5">
+          <MaterialCommunityIcons name="information-outline" size={18} color={colors.primary} />
+          <Text className="flex-1 text-caption font-medium text-text-primary">{reasonText}</Text>
+        </View>
+      ) : null}
+
+      <View className="mt-4 rounded-[22px] border border-card-line bg-card px-4 py-1" style={shadows.card}>
+        {rows.map((row, i) => (
+          <View key={row.title} accessible className={`flex-row items-center py-2.5 ${i > 0 ? "border-t border-card-line" : ""}`}>
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-accent-tint">
+              <MaterialCommunityIcons name={row.icon} size={18} color={colors.accentText} />
+            </View>
+            <View className="ml-3 flex-1">
+              <Text className="text-body font-semibold text-text-primary" maxFontSizeMultiplier={1.3}>
+                {row.title}
+              </Text>
+              <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary" maxFontSizeMultiplier={1.3}>
+                {row.detail}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View className="mt-3 flex-row items-center justify-center gap-1.5">
+        <Ionicons name="heart" size={14} color={colors.success} />
+        <Text className="text-caption text-text-secondary">{screen.careStaysFree}</Text>
+      </View>
+
+      <View className="mt-4">
+        <StepDots current={1} />
+      </View>
+      <PrimaryButton label={t.plus.flow.continue} className="mt-3" onPress={onContinue} />
+    </PhotoPage>
+  );
+}
+
+/** The second screen: how the trial (or paying) goes, the two plans, and the button that buys. */
+function ChoosePlan({
+  purchase,
+  prices,
+  period,
+  onPeriod,
+  trialDays,
+  onBack,
+}: {
+  purchase: ReturnType<typeof usePlusPurchase>;
+  prices: PlusPriceView;
+  period: BillingPeriod;
+  onPeriod: (period: BillingPeriod) => void;
+  trialDays: number | null;
+  onBack: () => void;
+}) {
+  const t = useT();
+  const copy = t.plus.paywall;
+  const screen = t.plus.screen;
   const { entitlement } = useEntitlement();
   const openWebsitePage = useOpenWebsitePage();
-  const [period, setPeriod] = useState<BillingPeriod>("annual");
-  const { prices } = usePlusOffer();
-
-  // The trial the store would give (its intro offer), if the owner hasn't had one.
-  const trialDays = (entitlement?.trialAvailable ?? true) ? prices.trialDays : null;
   const trial = period === "annual" && trialDays != null;
   const { annual, monthly } = prices;
   const submitting = purchase.state.step === "submitting";
 
-  const ctaNote = trial
-    ? screen.ctaNoteTrial(trialDays, annual)
-    : period === "annual"
-      ? screen.ctaNoteAnnual(annual)
-      : screen.ctaNoteMonthly(monthly);
   const renewal = trial
     ? copy.renewalTrial(trialDays, annual)
     : period === "annual"
@@ -111,315 +372,131 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
       : copy.renewalMonthly(monthly);
 
   return (
-    <View className="flex-1" style={{ paddingTop: topInset }}>
-      <View className="flex-row items-center justify-between px-4 pb-1 pt-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.close}
-          onPress={close}
-          className="h-11 w-11 items-center justify-center rounded-full border border-card-line bg-card active:opacity-70"
-          style={shadows.card}
-        >
-          <Ionicons name="close" size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.restore}
-          onPress={() => void purchase.restore()}
-          className="min-h-[44px] justify-center px-2 active:opacity-60"
-        >
-          <Text className="text-caption font-semibold text-primary">{screen.restore}</Text>
-        </Pressable>
-      </View>
-
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="px-5 pb-6"
-        showsVerticalScrollIndicator={false}
-      >
-        <Hero reason={reason} />
-
-        <SectionTitle>{screen.compareTitle}</SectionTitle>
-        <Comparison />
-
-        <SectionTitle>{copy.choosePlan}</SectionTitle>
-        <View accessibilityRole="radiogroup" className="gap-3">
-          <PlanCard
-            selected={period === "annual"}
-            onPress={() => setPeriod("annual")}
-            ribbon={screen.bestValue}
-            title={copy.annual}
-            price={annual}
-            per={screen.perYearShort}
-            detail={screen.billedYearly(prices.annualPerMonth)}
-            points={[
-              ...(trialDays != null ? [{ icon: "gift-outline" as const, text: copy.freeTrial(trialDays), strong: true }] : []),
-              ...(prices.savingsPercent > 0
-                ? [{ icon: "tag-outline" as const, text: screen.saveLong(prices.savingsPercent) }]
-                : []),
-              { icon: "star-four-points-outline", text: screen.everythingInPlus },
-            ]}
-          />
-          <PlanCard
-            selected={period === "monthly"}
-            onPress={() => setPeriod("monthly")}
-            title={copy.monthly}
-            price={monthly}
-            per={screen.perMonthShort}
-            detail={screen.billedMonthly}
-            points={[
-              { icon: "star-four-points-outline", text: screen.everythingInPlus },
-              { icon: "calendar-refresh-outline", text: screen.noCommitment },
-            ]}
-          />
-        </View>
-
-        <SectionTitle>{trial ? screen.trialTitle : screen.payTitle}</SectionTitle>
-        <Timeline period={period} trialDays={trial ? trialDays : null} prices={prices} />
-
-        <View className="mt-4">
-          <TipCard icon="heart-outline" title={copy.alwaysFreeTitle} body={copy.alwaysFreeBody} />
-        </View>
-
-        {/* Only a development build says the purchase is a test one. */}
-        {__DEV__ && entitlement?.mock ? (
-          <View className="mt-2.5">
-            <TipCard icon="flask-outline" title={copy.mockTitle} body={copy.mockBody} />
-          </View>
-        ) : null}
-
-        <Text className="mt-5 text-center text-[12px] leading-4 text-text-secondary">{renewal}</Text>
-        <View className="mt-1 flex-row flex-wrap items-center justify-center">
-          <LinkButton label={t.about.termsOfUse} onPress={() => openWebsitePage("terms")} />
-          <Text importantForAccessibility="no" className="text-caption text-text-muted">
-            ·
-          </Text>
-          <LinkButton label={t.about.privacyPolicy} onPress={() => openWebsitePage("privacy")} />
-        </View>
-      </ScrollView>
-
-      {/* Always in reach: the button and what it costs. */}
-      <View
-        className="rounded-t-[28px] border-t border-card-line bg-card px-5 pt-4"
-        style={[shadows.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}
-      >
-        <PrimaryButton
-          label={submitting ? t.plus.flow.submitting : trial ? copy.startTrial : copy.subscribe}
-          loading={submitting}
-          onPress={() => void purchase.subscribe(period)}
-        />
-        <Text className="mt-2 text-center text-caption text-text-secondary">{ctaNote}</Text>
-      </View>
-    </View>
-  );
-}
-
-/** The pack, the name, one line on what Plus is, and why the owner is here. */
-function Hero({ reason }: { reason: LimitName | null }) {
-  const t = useT();
-  const screen = t.plus.screen;
-  const { colors, shadows } = useTheme();
-  const reasons = t.plus.paywall.reasons;
-  const reasonText = !reason
-    ? null
-    : reason === "healthReportExport"
-      ? reasons.healthReportExport()
-      : reasons[reason](FREE[reason], PLUS[reason]);
-
-  return (
-    <View className="items-center pt-2">
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden className="flex-row items-end">
-        {PACK.map((species, i) => {
-          const middle = i === 2;
-          const size = middle ? 84 : i === 1 || i === 3 ? 64 : 52;
-          return (
-            <View
-              key={species}
-              className="items-center justify-center rounded-full border-[3px] border-card bg-primary-wash"
-              style={[shadows.card, { width: size, height: size, marginHorizontal: -7, zIndex: middle ? 3 : i === 1 || i === 3 ? 2 : 1 }]}
-            >
-              <PetTypeAvatar species={species} size={size - 8} />
-            </View>
-          );
-        })}
-      </View>
-      <View className="mt-4 flex-row items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1">
-        <Ionicons name="sparkles" size={14} color={colors.accentText} />
-        <Text className="text-[13px] font-bold text-accent-text">{t.plus.name}</Text>
-      </View>
-      <Text accessibilityRole="header" className="mt-3 text-center text-h1 font-bold text-text-primary">
-        {screen.headline}
+    <PhotoPage
+      image="petto-plus-bg-img"
+      focus="62%"
+      topLeft={<PhotoButton icon={BACK_CHEVRON} label={t.common.back} onPress={onBack} />}
+      topRight={<PhotoButton icon="close" label={copy.close} onPress={close} />}
+    >
+      <Text accessibilityRole="header" className="text-h2 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
+        {trial ? screen.trialTitle : screen.payTitle}
       </Text>
-      <Text className="mt-2 text-center text-body text-text-secondary">{screen.intro}</Text>
-      {reasonText ? (
-        <View className="mt-4 w-full flex-row items-center gap-2.5 rounded-[18px] border border-tint-line bg-tint px-4 py-3">
-          <MaterialCommunityIcons name="information-outline" size={20} color={colors.primary} />
-          <Text className="flex-1 text-caption font-medium text-text-primary">{reasonText}</Text>
-        </View>
+      <Timeline period={period} trialDays={trial ? trialDays : null} prices={prices} />
+
+      <View accessibilityRole="radiogroup" className="mt-5 gap-3.5">
+        <PlanOption
+          selected={period === "annual"}
+          onPress={() => onPeriod("annual")}
+          badge={trialDays != null ? copy.freeTrial(trialDays) : screen.bestValue}
+          title={copy.annual}
+          detail={copy.perMonth(prices.annualPerMonth)}
+          save={prices.savingsPercent > 0 ? copy.save(prices.savingsPercent) : null}
+          price={annual}
+          per={screen.perYearShort}
+        />
+        <PlanOption
+          selected={period === "monthly"}
+          onPress={() => onPeriod("monthly")}
+          title={copy.monthly}
+          detail={screen.billedMonthly}
+          price={monthly}
+          per={screen.perMonthShort}
+        />
+      </View>
+
+      {/* Only a development build says the purchase is a test one. */}
+      {__DEV__ && entitlement?.mock ? (
+        <Text className="mt-3 text-center text-[12px] text-text-secondary">{copy.mockBody}</Text>
       ) : null}
-    </View>
+
+      <View className="mt-4">
+        <StepDots current={2} />
+      </View>
+      <PrimaryButton
+        label={submitting ? t.plus.flow.submitting : trial ? copy.startTrial : copy.subscribe}
+        loading={submitting}
+        className="mt-3"
+        onPress={() => void purchase.subscribe(period)}
+      />
+      <Text className="mt-2 text-center text-[12px] leading-4 text-text-secondary">{renewal}</Text>
+      <View className="flex-row flex-wrap items-center justify-center">
+        <LinkButton label={t.about.termsOfUse} onPress={() => openWebsitePage("terms")} />
+        <Dot />
+        <LinkButton label={t.about.privacyPolicy} onPress={() => openWebsitePage("privacy")} />
+        <Dot />
+        <LinkButton label={screen.restore} accessibilityLabel={copy.restore} onPress={() => void purchase.restore()} />
+      </View>
+    </PhotoPage>
   );
 }
 
-function SectionTitle({ children }: { children: string }) {
+function Dot() {
   return (
-    <Text accessibilityRole="header" className="mb-3 mt-7 text-h3 font-bold text-text-primary">
-      {children}
+    <Text importantForAccessibility="no" className="text-caption text-text-muted">
+      ·
     </Text>
   );
 }
 
-type CompareValue = number | boolean;
-
-/** Free and Plus, feature by feature, the Plus column lit up. */
-function Comparison() {
-  const t = useT();
-  const screen = t.plus.screen;
-  const { shadows } = useTheme();
-  const rows: { icon: SheetIconName; label: string; free: CompareValue; plus: CompareValue }[] = [
-    { icon: "paw", label: screen.compare.pets, free: FREE.pets, plus: PLUS.pets },
-    { icon: "chat-processing-outline", label: screen.compare.assistant, free: FREE.assistantMessagesPerDay, plus: PLUS.assistantMessagesPerDay },
-    { icon: "file-document-multiple-outline", label: screen.compare.documents, free: FREE.documentsPerPet, plus: PLUS.documentsPerPet },
-    { icon: "text-box-search-outline", label: screen.compare.reads, free: FREE.documentReadsPerDay, plus: PLUS.documentReadsPerDay },
-    { icon: "file-pdf-box", label: screen.compare.pdf, free: FREE.healthReportExport, plus: PLUS.healthReportExport },
-    { icon: "bell-ring-outline", label: screen.compare.care, free: true, plus: true },
-  ];
-  const spoken = (v: CompareValue) => (typeof v === "number" ? String(v) : v ? screen.included : screen.notIncluded);
-
-  return (
-    <View className="overflow-hidden rounded-[22px] border border-card-line bg-card" style={shadows.card}>
-      <View className="flex-row items-stretch">
-        <View className="flex-1" />
-        <View className="w-[64px] items-center justify-center py-3">
-          <Text className="text-caption font-semibold text-text-secondary">{screen.free}</Text>
-        </View>
-        <View className="w-[72px] items-center justify-center bg-accent-tint py-3">
-          <PlusBadge />
-        </View>
-      </View>
-      {rows.map((row) => (
-        <View
-          key={row.label}
-          accessible
-          accessibilityLabel={screen.compareRow(row.label, spoken(row.free), spoken(row.plus))}
-          className="flex-row items-stretch border-t border-card-line"
-        >
-          <CompareLabel icon={row.icon} label={row.label} />
-          <View className="w-[64px] items-center justify-center py-3">
-            <CompareCell value={row.free} />
-          </View>
-          <View className="w-[72px] items-center justify-center bg-accent-tint py-3">
-            <CompareCell value={row.plus} plus />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function CompareLabel({ icon, label }: { icon: SheetIconName; label: string }) {
-  const { colors } = useTheme();
-  return (
-    <View className="flex-1 flex-row items-center py-3 pl-3.5 pr-2">
-      <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
-      <Text className="ml-2.5 flex-1 text-caption font-medium text-text-primary">{label}</Text>
-    </View>
-  );
-}
-
-function CompareCell({ value, plus = false }: { value: CompareValue; plus?: boolean }) {
-  const { colors } = useTheme();
-  if (typeof value === "number") {
-    return (
-      <Text
-        className={`text-body ${plus ? "font-bold text-accent-text" : "font-semibold text-text-secondary"}`}
-        style={{ direction: "ltr" }}
-      >
-        {value}
-      </Text>
-    );
-  }
-  return value ? (
-    <Ionicons name="checkmark-circle" size={22} color={plus ? colors.accentText : colors.success} />
-  ) : (
-    <Ionicons name="remove" size={20} color={colors.textMuted} />
-  );
-}
-
-/** One plan as a big radio card: its price, what that means, and what it includes. */
-function PlanCard({
+/** One plan as a compact radio row: its name, what it works out to, its price. */
+function PlanOption({
   selected,
   onPress,
-  ribbon,
+  badge,
   title,
+  detail,
+  save,
   price,
   per,
-  detail,
-  points,
 }: {
   selected: boolean;
   onPress: () => void;
-  ribbon?: string;
+  badge?: string;
   title: string;
+  detail: string;
+  save?: string | null;
   price: string;
   per: string;
-  detail: string;
-  points: { icon: SheetIconName; text: string; strong?: boolean }[];
 }) {
   const { colors, shadows } = useTheme();
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={[ribbon, title, price, per, detail, ...points.map((p) => p.text)].filter(Boolean).join(", ")}
+      accessibilityLabel={[badge, title, price, per, detail, save].filter(Boolean).join(", ")}
       onPress={onPress}
-      className={`overflow-hidden rounded-[22px] border-2 bg-card active:opacity-90 ${
-        selected ? "border-primary" : "border-card-line"
-      }`}
+      className={`rounded-[20px] border-2 bg-card px-4 py-3 active:opacity-90 ${selected ? "border-primary" : "border-card-line"}`}
       style={shadows.card}
     >
-      {ribbon ? (
-        <View className={`flex-row items-center justify-center gap-1.5 py-1.5 ${selected ? "bg-primary" : "bg-accent-tint"}`}>
-          <Ionicons name="sparkles" size={12} color={selected ? colors.onPrimary : colors.accentText} />
-          <Text className={`text-[12px] font-bold uppercase tracking-wide ${selected ? "text-on-primary" : "text-accent-text"}`}>
-            {ribbon}
-          </Text>
+      {badge ? (
+        <View className={`absolute -top-3 right-4 flex-row items-center gap-1 rounded-full px-2.5 py-0.5 ${selected ? "bg-primary" : "bg-accent-tint"}`}>
+          <Ionicons name="sparkles" size={10} color={selected ? colors.onPrimary : colors.accentText} />
+          <Text className={`text-[11px] font-bold ${selected ? "text-on-primary" : "text-accent-text"}`}>{badge}</Text>
         </View>
       ) : null}
-      <View className="p-4">
-        <View className="flex-row items-start">
-          <View className="flex-1">
-            <Text className="text-h3 font-bold text-text-primary">{title}</Text>
-            <View className="mt-1 flex-row flex-wrap items-baseline gap-x-1.5">
-              <Text className="text-[26px] font-bold leading-8 text-text-primary">{price}</Text>
-              <Text className="text-caption text-text-secondary">{per}</Text>
-            </View>
-            <Text className="mt-0.5 text-caption text-text-secondary">{detail}</Text>
-          </View>
-          <Ionicons
-            name={selected ? "checkmark-circle" : "ellipse-outline"}
-            size={26}
-            color={selected ? colors.primary : colors.textMuted}
-          />
-        </View>
-        <View className="mt-3 gap-2 border-t border-card-line pt-3">
-          {points.map((point) => (
-            <View key={point.text} className="flex-row items-center gap-2.5">
-              <View className="h-7 w-7 items-center justify-center rounded-full bg-tint">
-                <MaterialCommunityIcons name={point.icon} size={15} color={colors.primary} />
+      <View className="flex-row items-center">
+        <Ionicons name={selected ? "checkmark-circle" : "ellipse-outline"} size={24} color={selected ? colors.primary : colors.textMuted} />
+        <View className="ml-3 flex-1">
+          <Text className="text-body font-bold text-text-primary">{title}</Text>
+          <View className="mt-0.5 flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            <Text className="text-[12px] leading-[16px] text-text-secondary">{detail}</Text>
+            {save ? (
+              <View className="rounded-full bg-success-light px-2 py-0.5">
+                <Text className="text-[11px] font-bold text-success">{save}</Text>
               </View>
-              <Text className={`flex-1 text-caption ${point.strong ? "font-bold text-text-primary" : "text-text-primary"}`}>
-                {point.text}
-              </Text>
-            </View>
-          ))}
+            ) : null}
+          </View>
+        </View>
+        <View className="ml-2 items-end">
+          <Text className="text-[18px] font-bold leading-6 text-text-primary">{price}</Text>
+          <Text className="text-[12px] leading-[16px] text-text-secondary">{per}</Text>
         </View>
       </View>
     </Pressable>
   );
 }
 
-/** What happens when: the trial's days, or what's paid and when it renews. */
+/** What happens when, in three short steps: the trial's days, or what's paid and when it renews. */
 function Timeline({
   period,
   trialDays,
@@ -432,35 +509,30 @@ function Timeline({
 }) {
   const t = useT();
   const screen = t.plus.screen;
-  const { shadows } = useTheme();
   const price = prices[period];
   // The day the trial would end, from when the page opens.
   const [opened] = useState(() => Date.now());
   const trialEnd = new Date(opened + (trialDays ?? 0) * DAY_MS);
-  const steps: { icon: SheetIconName; when: string; title: string; body: string }[] = trialDays != null
-    ? [
-        { icon: "lock-open-variant-outline", when: screen.today, title: screen.trialToday, body: screen.trialTodayBody },
-        {
-          icon: "calendar-clock",
-          when: t.dates.dayMonth(trialEnd, true),
-          title: screen.trialEnds,
-          body: screen.trialEndsBody(price),
-        },
-        { icon: "hand-wave-outline", when: screen.anytime, title: screen.cancelTitle, body: screen.cancelBody },
-      ]
-    : [
-        { icon: "lock-open-variant-outline", when: screen.today, title: screen.payToday(price), body: screen.payTodayBody },
-        {
-          icon: "calendar-refresh-outline",
-          when: period === "annual" ? screen.everyYear : screen.everyMonth,
-          title: price,
-          body: screen.renewsBody(price),
-        },
-        { icon: "hand-wave-outline", when: screen.anytime, title: screen.cancelTitle, body: screen.cancelBody },
-      ];
+  const steps: { icon: SheetIconName; when: string; title: string; body: string }[] =
+    trialDays != null
+      ? [
+          { icon: "lock-open-variant-outline", when: screen.today, title: screen.trialToday, body: screen.trialTodayBody },
+          { icon: "calendar-clock", when: t.dates.dayMonth(trialEnd, true), title: screen.trialEnds, body: screen.trialEndsBody(price) },
+          { icon: "hand-wave-outline", when: screen.anytime, title: screen.cancelTitle, body: screen.cancelBody },
+        ]
+      : [
+          { icon: "lock-open-variant-outline", when: screen.today, title: screen.payToday(price), body: screen.payTodayBody },
+          {
+            icon: "calendar-refresh-outline",
+            when: period === "annual" ? screen.everyYear : screen.everyMonth,
+            title: price,
+            body: screen.renewsBody(price),
+          },
+          { icon: "hand-wave-outline", when: screen.anytime, title: screen.cancelTitle, body: screen.cancelBody },
+        ];
 
   return (
-    <View className="rounded-[22px] border border-card-line bg-card px-4 py-4" style={shadows.card}>
+    <View className="mt-3">
       {steps.map((step, i) => (
         <TimelineStep key={step.when + step.title} {...step} first={i === 0} last={i === steps.length - 1} />
       ))}
@@ -486,26 +558,30 @@ function TimelineStep({
   const { colors } = useTheme();
   return (
     <View accessible accessibilityLabel={`${when}. ${title}. ${body}`} className="flex-row">
-      <View className="w-9 items-center">
-        <View className={`h-9 w-9 items-center justify-center rounded-full ${first ? "bg-primary" : "bg-tint"}`}>
-          <MaterialCommunityIcons name={icon} size={18} color={first ? colors.onPrimary : colors.primary} />
+      <View className="w-8 items-center">
+        <View className={`h-8 w-8 items-center justify-center rounded-full ${first ? "bg-primary" : "border border-tint-line bg-card"}`}>
+          <MaterialCommunityIcons name={icon} size={16} color={first ? colors.onPrimary : colors.primary} />
         </View>
-        {!last && <View className="my-1 w-0.5 flex-1 rounded-full bg-tint-line" />}
+        {!last && <View className="my-0.5 w-0.5 flex-1 rounded-full bg-tint-line" />}
       </View>
-      <View className={`ml-3 flex-1 ${last ? "" : "pb-4"}`}>
-        <Text className="text-[12px] font-semibold uppercase tracking-wide text-primary">{when}</Text>
-        <Text className="text-body font-bold text-text-primary">{title}</Text>
-        <Text className="text-caption text-text-secondary">{body}</Text>
+      <View className={`ml-3 flex-1 ${last ? "" : "pb-2.5"}`}>
+        <Text className="text-body font-bold text-text-primary">
+          {title}
+          <Text className="text-[12px] font-semibold text-primary">{`  ${when}`}</Text>
+        </Text>
+        <Text numberOfLines={2} className="text-[12px] leading-[16px] text-text-secondary">
+          {body}
+        </Text>
       </View>
     </View>
   );
 }
 
-function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
+function LinkButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
       className="min-h-[44px] justify-center px-2 active:opacity-60"
     >
@@ -529,9 +605,10 @@ function Outcome({
   const insets = useSafeAreaInsets();
   const topInset = useTopInset();
   const { width } = useWindowDimensions();
+  const { shadows } = useTheme();
 
-  let body: React.ReactNode;
-  let footer: React.ReactNode = null;
+  let body: ReactNode;
+  let footer: ReactNode = null;
   let celebrate = false;
   if (state.step === "activating") {
     body = <PlusFlowStatus tone="working" title={flow.activatingTitle} body={flow.activatingBody} />;
@@ -540,7 +617,13 @@ function Outcome({
     celebrate = done.plus && state.change === "subscribe";
     body = (
       <>
-        {celebrate ? <Hero reason={null} /> : null}
+        {celebrate ? (
+          <View className="mb-2 items-center">
+            <View className="rounded-[30px]" style={shadows.hero}>
+              <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-[104px] w-[104px]" contentFit="contain" />
+            </View>
+          </View>
+        ) : null}
         <PlusFlowStatus tone={done.plus ? "success" : "waiting"} title={done.title} body={done.body} />
       </>
     );
@@ -577,7 +660,7 @@ function Outcome({
           {footer}
         </View>
       ) : null}
-      {celebrate && <Confetti originX={width / 2} originY={topInset + 160} radius={42} delay={150} />}
+      {celebrate && <Confetti originX={width / 2} originY={topInset + 120} radius={42} delay={150} />}
     </View>
   );
 }
