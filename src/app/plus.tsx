@@ -287,17 +287,17 @@ function WhyPlus({
       topLeft={<PhotoButton icon="close" label={copy.close} onPress={close} />}
       topRight={<PhotoTextButton label={screen.restore} accessibilityLabel={copy.restore} onPress={onRestore} />}
     >
-      <View className="items-center" style={{ marginTop: -52 }}>
-        <View className="rounded-[26px]" style={shadows.hero}>
-          <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-[88px] w-[88px]" contentFit="contain" />
+      <View className="items-center" style={{ marginTop: -72 }}>
+        <View className="rounded-[22px]" style={shadows.hero}>
+          <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-[76px] w-[76px]" contentFit="contain" />
         </View>
         {trialDays != null ? (
-          <View className="mt-3 flex-row items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1">
+          <View className="mt-2.5 flex-row items-center gap-1.5 rounded-full bg-accent-tint px-3 py-1">
             <Ionicons name="gift-outline" size={13} color={colors.accentText} />
             <Text className="text-[12px] font-bold uppercase tracking-wide text-accent-text">{copy.freeTrial(trialDays)}</Text>
           </View>
         ) : null}
-        <Text accessibilityRole="header" className="mt-2.5 text-center text-h1 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
+        <Text accessibilityRole="header" className="mt-2 text-center text-h1 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
           {screen.headline}
         </Text>
       </View>
@@ -309,11 +309,11 @@ function WhyPlus({
         </View>
       ) : null}
 
-      <View className="mt-4 rounded-[22px] border border-card-line bg-card px-4 py-1" style={shadows.card}>
+      <View className="mt-3 rounded-[22px] border border-card-line bg-card px-4 py-0.5" style={shadows.card}>
         {rows.map((row, i) => (
-          <View key={row.title} accessible className={`flex-row items-center py-2.5 ${i > 0 ? "border-t border-card-line" : ""}`}>
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-accent-tint">
-              <MaterialCommunityIcons name={row.icon} size={18} color={colors.accentText} />
+          <View key={row.title} accessible className={`flex-row items-center py-2 ${i > 0 ? "border-t border-card-line" : ""}`}>
+            <View className="h-8 w-8 items-center justify-center rounded-full bg-accent-tint">
+              <MaterialCommunityIcons name={row.icon} size={17} color={colors.accentText} />
             </View>
             <View className="ml-3 flex-1">
               <Text className="text-body font-semibold text-text-primary" maxFontSizeMultiplier={1.3}>
@@ -327,15 +327,15 @@ function WhyPlus({
         ))}
       </View>
 
-      <View className="mt-3 flex-row items-center justify-center gap-1.5">
+      <View className="mt-2.5 flex-row items-center justify-center gap-1.5">
         <Ionicons name="heart" size={14} color={colors.success} />
         <Text className="text-caption text-text-secondary">{screen.careStaysFree}</Text>
       </View>
 
-      <View className="mt-4">
+      <View className="mt-3">
         <StepDots current={1} />
       </View>
-      <PrimaryButton label={t.plus.flow.continue} className="mt-3" onPress={onContinue} />
+      <PrimaryButton label={t.plus.flow.continue} className="mt-2.5" onPress={onContinue} />
     </PhotoPage>
   );
 }
