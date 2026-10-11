@@ -723,7 +723,10 @@ function WelcomeToPlus({ view }: { view: EntitlementView }) {
         const scale = Math.max(box.width / WELCOME_PHOTO.width, box.height / WELCOME_PHOTO.height);
         const left = (box.width - WELCOME_PHOTO.width * scale) / 2 + WELCOME_PHOTO.tile.x * scale;
         const top = (box.height - WELCOME_PHOTO.height * scale) / 2 + WELCOME_PHOTO.tile.y * scale;
-        return { left, top, size: WELCOME_PHOTO.tile.size * scale };
+        // A little smaller than the tile, centred on it, so the tile's glow shows around it.
+        const full = WELCOME_PHOTO.tile.size * scale;
+        const size = full * 0.84;
+        return { left: left + (full - size) / 2, top: top + (full - size) / 2, size };
       })()
     : null;
 
