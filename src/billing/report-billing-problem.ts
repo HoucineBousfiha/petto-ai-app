@@ -3,8 +3,9 @@
 // `alert: billing`, like the server's billing failures, so the same Sentry
 // alert covers both (docs/observability.md).
 //
-// Only the unexpected: a closed sheet, a payment waiting for approval, no
-// connection and the Test Store's simulated failure are normal and never sent.
+// Only the unexpected: a closed sheet, a payment waiting for approval and no
+// connection are normal and never sent. The Test Store's simulated failure is
+// (development builds only), to try the alert.
 // Codes and ids only, never a price or anything the owner typed.
 
 import * as Sentry from "@sentry/react-native";
@@ -20,7 +21,9 @@ export type BillingProblem =
   /** The store took the payment, but the server hadn't applied Plus after the wait. */
   | "not_confirmed"
   /** The store took the payment, but the server's plan didn't change. */
-  | "not_applied";
+  | "not_applied"
+  /** "Failed purchase" chosen on the Test Store's sheet: a development test. */
+  | "test_store_failure";
 
 const MESSAGES: Record<BillingProblem, string> = {
   store_error: "Plus store error",
@@ -28,6 +31,7 @@ const MESSAGES: Record<BillingProblem, string> = {
   plans_unavailable: "Plus plans unavailable",
   not_confirmed: "Plus purchase not confirmed by the server",
   not_applied: "Plus purchase not applied by the server",
+  test_store_failure: "TEST: Plus purchase failed (Test Store simulation)",
 };
 
 export function reportBillingProblem(

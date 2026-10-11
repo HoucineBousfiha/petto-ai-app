@@ -19,8 +19,10 @@ with a `billing_problem` tag (`src/billing/report-billing-problem.ts`):
 | `not_confirmed` | The store took the payment, but Plus wasn't applied after 30 s |
 | `not_applied` | The store took the payment, but the server's plan didn't change |
 
-A closed sheet, a payment waiting for approval (Ask to Buy), no connection and the Test
-Store's simulated failure are normal and aren't sent.
+| `test_store_failure` | "Failed purchase" chosen on the Test Store's sheet (development builds only), to try the alert |
+
+A closed sheet, a payment waiting for approval (Ask to Buy) and no connection are normal and
+aren't sent.
 
 **From the server** (plain HTTP calls, no SDK, because the server bundle can't take a native
 module: `src/server/report-error.ts`, `src/server/tracing.ts`):

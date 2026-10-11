@@ -157,8 +157,10 @@ function outcomeOf(err: unknown, change: "subscribe" | "restore"): StoreOutcome 
     case PURCHASES_ERROR_CODE.NETWORK_ERROR:
     case PURCHASES_ERROR_CODE.OFFLINE_CONNECTION_ERROR:
       return { kind: "failed", offline: true };
-    // "Failed purchase" chosen on the Test Store's sheet: an expected failure.
+    // "Failed purchase" chosen on the Test Store's sheet (development builds only):
+    // reported under its own name, so the Sentry alert can be tried end to end.
     case PURCHASES_ERROR_CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR:
+      reportBillingProblem("test_store_failure", { change, code });
       return { kind: "failed", offline: false };
     default:
       console.warn("[billing] Store error:", code, (err as Error | null)?.message);
