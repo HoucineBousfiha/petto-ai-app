@@ -160,7 +160,7 @@ export default function PrivacyCenterScreen() {
             <ControlRow
               icon="trash-can-outline"
               title={p.controlDelete}
-              hint={p.controlDeleteHint}
+              hint={`${p.controlDeleteHint}. ${t.plus.deleteNoteShort}`}
               onPress={deleteAccount}
               danger
             />

@@ -92,7 +92,7 @@ export const en = {
     labelValue: (label: string, value: string) => `${label}, ${value}`,
     hours24: "24h",
     petLimitTitle: "Pet limit reached",
-    petLimitBody: (limit: number) => `You've reached the limit of ${limit} pets on the free plan.`,
+    petLimitBody: (limit: number) => `PETTO holds up to ${limit} pets for now.`,
   },
 
   dates: {
@@ -472,6 +472,7 @@ export const en = {
     free: "Free",
     billingHistory: "Billing history",
     noPayments: "No payments yet",
+    plusPlan: "PETTO Plus",
     accountSection: "Account",
     name: "Name",
     addName: "Add your name",
@@ -1651,6 +1652,140 @@ export const en = {
     noDayBody: "Connect to the internet to load this pet's day. After that, it stays here offline.",
     historyOffline: "History needs a connection. What you mark on Home syncs when you're back online.",
     assistantOffline: "The assistant needs a connection.",
+  },
+
+  /** PETTO Plus: the paywall, the purchase, Manage subscription and the plan card. */
+  plus: {
+    name: "PETTO Plus",
+    /** The small mark on what Plus adds. */
+    badge: "Plus",
+    /** For screen readers, on a control that's part of Plus: "Export PDF, part of Plus". */
+    withPlus: (label: string) => `${label}, part of Plus`,
+    seePlus: "See Plus",
+    upgrade: "Upgrade to Plus",
+    /** Prices are US dollars, display only (src/utils/plus-prices.ts). */
+    price: (amount: number) => `$${amount.toFixed(2)}`,
+
+    paywall: {
+      title: "PETTO Plus",
+      subtitle: "More room for every pet you care for",
+      close: "Close Plus",
+      /** Why the owner is here, when a limit brought them. */
+      reasons: {
+        pets: (free: number, plus: number) =>
+          `The free plan holds ${englishCount(free, "1 pet", "# pets")}. With Plus, add up to ${plus}.`,
+        assistantMessagesPerDay: (free: number, plus: number) =>
+          `That's today's ${free} free messages. Plus gives you ${plus} a day.`,
+        documentsPerPet: (free: number, plus: number) =>
+          `The free plan keeps ${free} documents per pet. Plus keeps up to ${plus}.`,
+        documentReadsPerDay: (free: number, plus: number) =>
+          `The free plan reads ${free} documents a day. Plus reads up to ${plus}.`,
+        healthReportExport: () => "Sharing the health record as a PDF is part of Plus.",
+      },
+      benefitsTitle: "What Plus adds",
+      benefits: {
+        pets: (n: number) => `Up to ${n} pets`,
+        petsDetail: (free: number) => `The free plan holds ${englishCount(free, "1 pet", "# pets")}`,
+        assistant: (n: number) => `${n} assistant messages a day`,
+        assistantDetail: (free: number) => `Instead of ${free}`,
+        documents: (perPet: number) => `${perPet} vet documents per pet`,
+        documentsDetail: (reads: number) => `And up to ${reads} read for you each day`,
+        pdf: "Health record as a PDF",
+        pdfDetail: "To share with a vet, a sitter or a kennel",
+      },
+      alwaysFreeTitle: "Always free",
+      alwaysFreeBody:
+        "Care plans, reminders, snooze, Done and Skip, History and your health records stay free on every plan.",
+      choosePlan: "Choose your plan",
+      annual: "Annual",
+      monthly: "Monthly",
+      perMonth: (price: string) => `${price}/month`,
+      perYear: (price: string) => `${price}/year`,
+      save: (percent: number) => `Save ${percent}%`,
+      freeTrial: (days: number) => `${days}-day free trial`,
+      startTrial: "Start free trial",
+      subscribe: "Subscribe",
+      renewalTrial: (days: number, price: string) =>
+        `Free for ${days} days, then ${price} a year. Cancel before the trial ends and you won't be charged.`,
+      renewalAnnual: (price: string) => `${price} a year. Renews automatically until you cancel.`,
+      renewalMonthly: (price: string) => `${price} a month. Renews automatically until you cancel.`,
+      restore: "Restore purchases",
+      mockTitle: "Test purchase",
+      mockBody: "Development build: no payment is taken. Plus goes through the real pipeline.",
+    },
+
+    flow: {
+      submitting: "One moment…",
+      activatingTitle: "Activating Plus…",
+      activatingBody: "This takes a few seconds.",
+      updatingTitle: "Updating your plan…",
+      welcomeTitle: "Welcome to Plus",
+      welcomeTrial: (date: string) => `Your free trial runs until ${date}. Everything Plus adds is ready now.`,
+      welcome: (date: string) => `Plus renews on ${date}. Everything it adds is ready now.`,
+      continue: "Continue",
+      slowTitle: "Taking longer than usual",
+      slowBody: "Your change is on its way. Check again in a moment; it will also show on your Account.",
+      checkAgain: "Check again",
+      failedTitle: "Plus isn't active yet",
+      failedOffline: "Check your connection and try again. Nothing was charged.",
+      failedUnavailable: "Something got in the way. Please try again in a moment. Nothing was charged.",
+      failedNotApplied: "We couldn't activate Plus this time. Nothing was charged.",
+      restoreTitle: "Restore purchases",
+      restoredPlus: (date: string) => `Your Plus subscription is active until ${date}.`,
+      restoredNone: "There's no Plus subscription on this account. If you bought one with another account, sign in with it.",
+      resetTitle: "Back to Free",
+      resetBody: "Your plan is Free again. Your pets, plans and reminders are all still here.",
+    },
+
+    manage: {
+      title: "Manage subscription",
+      currentPlan: "Current plan",
+      plan: (annual: boolean): string => (annual ? "Plus, yearly" : "Plus, monthly"),
+      trialUntil: (date: string) => `Free trial until ${date}`,
+      renewsOn: (date: string) => `Renews on ${date}`,
+      plusUntil: (date: string) => `Plus until ${date}`,
+      cancel: "Cancel subscription",
+      cancelTitle: "Cancel Plus?",
+      cancelBody: (date: string) =>
+        `You keep Plus until ${date}. After that, every pet, plan and reminder stays; only Plus's extras go back to the free plan.`,
+      keep: "Keep Plus",
+      canceledTitle: "Subscription canceled",
+      canceledBody: (date: string) => `Renewal is off. You have Plus until ${date}.`,
+      subscribeAgain: "Subscribe again",
+      /** Where a real subscription is managed; the mock is managed here. */
+      mockNote: "Test subscription: while billing is in development, it's managed here.",
+      storeNote: "Your subscription is managed in your App Store or Google Play account.",
+    },
+
+    card: {
+      title: "Your plan",
+      free: "Free plan",
+      freeSummary: (pets: number, messages: number) =>
+        `${englishCount(pets, "1 pet", "# pets")} and ${messages} assistant messages a day`,
+      plusSummary: (pets: number, messages: number) =>
+        `Up to ${pets} pets and ${messages} assistant messages a day`,
+      seePlus: "See what Plus adds",
+      manage: "Manage subscription",
+      restore: "Restore purchases",
+      devReset: "Reset to Free (development)",
+    },
+
+    settingsRow: "PETTO Plus",
+    free: "Free",
+    active: "Active",
+
+    /** Under the assistant's field, when Free's messages for today are used. */
+    assistantLimitNote: (plus: number) => `That's today's free messages. Plus gives you ${plus} a day.`,
+    documentsWithPlus: (n: number) => `Up to ${n} documents with Plus`,
+    documentsFreeNote: (n: number) => `The free plan keeps ${n} per pet`,
+    limits: {
+      documentsPerPet: (n: number) => `The free plan keeps ${n} documents per pet. Plus keeps more.`,
+    },
+
+    /** Deleting the account: a store subscription isn't cancelled with it. */
+    deleteNote:
+      "Deleting your account doesn't cancel a subscription bought in the App Store or Google Play. Cancel it there first: Account → Manage subscription shows where.",
+    deleteNoteShort: "Doesn't cancel a store subscription: cancel it first in Account.",
   },
 };
 

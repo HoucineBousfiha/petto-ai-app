@@ -30,6 +30,8 @@ import { PettoLoader } from "@/components/PettoLoader";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useAssistantChat, type OwnerMessageDraft } from "@/hooks/use-assistant-chat";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
+import { PLAN_LIMITS } from "@/server/plan/limits";
+import { openPaywall } from "@/utils/paywall";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
 import { usePets } from "@/hooks/use-pets";
 import { useIsOnline } from "@/offline/network";
@@ -395,15 +397,29 @@ export default function AssistantScreen() {
           >
             <EdgeFade edge="bottom" />
             <ChatComposer petName={name} onSend={sendAndFollow} waiting={waiting || limitReached} />
-            <Text
-              className={`mt-2.5 text-center text-caption ${limitReached ? "font-semibold text-primary" : "text-text-secondary"}`}
-            >
-              {!online
-                ? t.offline.assistantOffline
-                : limitReached
-                  ? t.assistant.limitNote
-                  : t.assistant.disclaimer}
-            </Text>
+            {online && limitReached && usage?.plan === "free" ? (
+              // Free's messages for today are used: a calm way to more, never an error.
+              <Pressable
+                accessibilityRole="button"
+                accessibilityHint={t.plus.seePlus}
+                onPress={() => openPaywall("assistantMessagesPerDay")}
+                className="mt-1 min-h-[44px] justify-center active:opacity-70"
+              >
+                <Text className="text-center text-caption font-semibold text-primary">
+                  {t.plus.assistantLimitNote(PLAN_LIMITS.plus.assistantMessagesPerDay)}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text
+                className={`mt-2.5 text-center text-caption ${limitReached ? "font-semibold text-primary" : "text-text-secondary"}`}
+              >
+                {!online
+                  ? t.offline.assistantOffline
+                  : limitReached
+                    ? t.assistant.limitNote
+                    : t.assistant.disclaimer}
+              </Text>
+            )}
           </View>
         </KeyboardAvoidingView>
       </TabTransitionView>

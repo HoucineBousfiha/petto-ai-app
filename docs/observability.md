@@ -13,7 +13,7 @@ module: `src/server/report-error.ts`, `src/server/tracing.ts`):
 
 | What | When | `alert` tag |
 |---|---|---|
-| A job that failed for good (retries used up) | Every Inngest function, through `report-failed-jobs` (`src/server/inngest/monitoring-functions.ts`) | `reminders`, `ai` or `other` |
+| A job that failed for good (retries used up) | Every Inngest function, through `report-failed-jobs` (`src/server/inngest/monitoring-functions.ts`) | `reminders`, `ai`, `billing` or `other` |
 | A push Expo refused, or a receipt error from FCM/APNs | `deliver-care-reminder`; an uninstalled app (`DeviceNotRegistered`) isn't reported | `reminders` |
 | A document the AI couldn't read, a description it couldn't read, a summary rewrite that failed | Inside the intake jobs; the job itself carries on | `ai` |
 | An API route that answered 500 (or 502 for an unreadable AI answer) | `withAuth` in `src/server/http.ts`, with the route and the owner's id | `api` |
@@ -21,7 +21,9 @@ module: `src/server/report-error.ts`, `src/server/tracing.ts`):
 | A sample of API requests as transactions: route, duration, status | `withAuth`, sent after the response | (performance) |
 
 Which job belongs to which group is in `src/server/alert-group.ts`. A new job is reported
-without doing anything; add it to `REMINDER_JOBS` or `AI_JOBS` there if its failure should page.
+without doing anything; add it to `REMINDER_JOBS`, `AI_JOBS` or `BILLING_JOBS` there if its failure should page.
+`billing` is `apply-billing-event` and `expire-entitlements` (Plus, `docs/billing.md`): a failure there
+can leave an owner who paid on Free.
 
 Reports carry ids only (`intakeId`, `reminderKey`, `runId`…), never what an owner typed, a
 document's text or what the AI read. Reports of one kind of failure group into one issue
@@ -100,7 +102,11 @@ Sentry → Alerts → Create Alert → **Issues**, project `petto-ai-app`, envir
    - When: *A new issue is created*, or *The issue is seen more than 10 times in 1 hour*
    - If: `alert` equals `api`
    - Then: email; action interval **1 hour**
-4. **Slow API** (Alerts → Create Alert → **Performance → Transaction duration**).
+4. **Billing failing** (not created yet; added with Plus, 2026-10-11).
+   - When: *A new issue is created*, or *The issue is seen more than 3 times in 1 hour*
+   - If: `alert` equals `billing`
+   - Then: email; action interval **1 hour**
+5. **Slow API** (Alerts → Create Alert → **Performance → Transaction duration**).
    - p95 of `transaction.duration` for `transaction.op:http.server` above **2 s** for 10 minutes.
 
 Everything tagged `other` (cleanup jobs, account sync) shows in Issues without paging.

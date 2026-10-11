@@ -13,6 +13,7 @@ import * as Sentry from "@sentry/react-native";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PettoLoader } from "@/components/PettoLoader";
+import { PlusSheets } from "@/components/plus/PlusSheets";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { UserDataProvider } from "@/offline/UserDataProvider";
 import { useLocalReminders } from "@/hooks/use-local-reminders";
@@ -160,6 +161,8 @@ function RootNavigation() {
         <Stack.Screen name="about" redirect={!isSignedIn} />
         <Stack.Screen name="privacy-center" redirect={!isSignedIn} />
       </Stack>
+      {/* The paywall and Manage subscription, opened from any screen. */}
+      {isSignedIn && <PlusSheets />}
     </>
   );
 }

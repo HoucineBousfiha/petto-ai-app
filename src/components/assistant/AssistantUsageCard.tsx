@@ -7,11 +7,12 @@ import { useT } from "@/i18n";
 import { FORWARD_CHEVRON } from "@/i18n/direction";
 import type { AssistantUsage } from "@/server/assistant/types";
 import { useTheme } from "@/theme";
+import { openPaywall } from "@/utils/paywall";
 
 /**
- * Today's assistant messages against the daily allowance, on the account
- * screen and in the chat's menu. `usage` is null until it's loaded.
- * `showAskLink` adds a link to the chat.
+ * Today's assistant messages against the owner's plan's daily allowance, on
+ * the account screen and in the chat's menu. `usage` is null until it's
+ * loaded. On Free it offers Plus; `showAskLink` adds a link to the chat (Plus).
  */
 export function AssistantUsageCard({
   usage,
@@ -53,7 +54,20 @@ export function AssistantUsageCard({
         <Text className="shrink text-caption text-text-secondary">
           {usage ? t.profile.messagesLeft(usage.remaining) : ""}
         </Text>
-        {showAskLink && (
+        {/* Free: a calm way to more messages, not a warning. */}
+        {usage?.plan === "free" && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.plus.upgrade}
+            onPress={() => openPaywall("assistantMessagesPerDay")}
+            hitSlop={8}
+            className="flex-row items-center gap-1 active:opacity-70"
+          >
+            <Ionicons name="sparkles" size={13} color={colors.accentText} />
+            <Text className="text-caption font-semibold text-accent-text">{t.plus.upgrade}</Text>
+          </Pressable>
+        )}
+        {showAskLink && usage?.plan !== "free" && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.profile.openAssistant}

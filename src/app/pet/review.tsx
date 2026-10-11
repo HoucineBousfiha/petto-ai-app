@@ -24,6 +24,7 @@ import * as Crypto from "expo-crypto";
 import { getT, useT, type Messages } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
 import { alertPetLimit } from "@/utils/pet-limit-alert";
+import { handlePlanLimit } from "@/utils/paywall";
 import { translateValue } from "@/utils/pet-details";
 import { useDocumentViewer } from "@/components/health/DocumentViewer";
 import { HealthEntrySheet } from "@/components/health/HealthEntrySheet";
@@ -355,7 +356,9 @@ export default function ReviewScreen() {
     } catch (err) {
       const e = err as Error & { code?: string };
       const t = getT();
-      if (e.code === "cap_reached") {
+      if (handlePlanLimit(e)) {
+        // Free's pet is taken: the paywall explains; once on Plus, Create works.
+      } else if (e.code === "cap_reached") {
         alertPetLimit();
       } else if (/network/i.test(e.message)) {
         Alert.alert(t.healthRecords.offline.title, t.healthRecords.offline.body);

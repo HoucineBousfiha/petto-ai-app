@@ -5,6 +5,7 @@ import { Alert } from "react-native";
 import { getT } from "@/i18n";
 import type { AssistantMessage } from "@/server/assistant/types";
 import { useApi } from "./use-api";
+import { handlePlanLimit } from "@/utils/paywall";
 import { markAssistantLimitReached, setAssistantUsage } from "./use-assistant-usage";
 
 // The reply is written in Inngest; the app checks on it until it's there.
@@ -180,7 +181,12 @@ export function useAssistantChat(petId: string | null) {
       } catch (err) {
         update(petId, (list) => list.filter((m) => m.id !== ownerTemp.id && m.id !== replyTemp.id));
         const t = getT();
-        if ((err as { code?: string }).code === "daily_limit") {
+        const code = (err as { code?: string }).code;
+        if (code === "plan_limit") {
+          // Free's messages are used: the card turns to Plus, and the paywall explains it.
+          if (userId) markAssistantLimitReached(userId, "free");
+          handlePlanLimit(err);
+        } else if (code === "daily_limit") {
           if (userId) markAssistantLimitReached(userId);
           Alert.alert(t.assistant.limitReachedTitle, t.assistant.limitReachedBody);
         } else {

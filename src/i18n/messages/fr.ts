@@ -95,8 +95,7 @@ export const fr: Messages = {
     labelValue: (label: string, value: string) => `${label}, ${value}`,
     hours24: "24 h",
     petLimitTitle: "Limite d'animaux atteinte",
-    petLimitBody: (limit: number) =>
-      `Vous avez atteint la limite de ${limit} animaux de l'offre gratuite.`,
+    petLimitBody: (limit: number) => `PETTO accueille jusqu'à ${limit} animaux pour le moment.`,
   },
 
   dates: {
@@ -453,6 +452,7 @@ export const fr: Messages = {
     free: "Gratuit",
     billingHistory: "Historique de facturation",
     noPayments: "Aucun paiement",
+    plusPlan: "PETTO Plus",
     accountSection: "Compte",
     name: "Nom",
     addName: "Ajouter votre nom",
@@ -1596,5 +1596,134 @@ export const fr: Messages = {
     historyOffline:
       "L'historique nécessite une connexion. Ce que vous cochez sur l'accueil sera synchronisé dès votre retour en ligne.",
     assistantOffline: "L'assistant a besoin d'une connexion.",
+  },
+
+  plus: {
+    name: "PETTO Plus",
+    badge: "Plus",
+    withPlus: (label: string) => `${label}, inclus dans Plus`,
+    seePlus: "Découvrir Plus",
+    upgrade: "Passer à Plus",
+    price: (amount: number) => `${amount.toFixed(2).replace(".", ",")} $`,
+
+    paywall: {
+      title: "PETTO Plus",
+      subtitle: "Plus de place pour chacun de vos animaux",
+      close: "Fermer Plus",
+      reasons: {
+        pets: (free: number, plus: number) =>
+          `L'offre gratuite accueille ${frenchCount(free, "# animal", "# animaux")}. Avec Plus, ajoutez-en jusqu'à ${plus}.`,
+        assistantMessagesPerDay: (free: number, plus: number) =>
+          `Vous avez utilisé vos ${free} messages gratuits du jour. Plus vous en offre ${plus} par jour.`,
+        documentsPerPet: (free: number, plus: number) =>
+          `L'offre gratuite garde ${free} documents par animal. Plus en garde jusqu'à ${plus}.`,
+        documentReadsPerDay: (free: number, plus: number) =>
+          `L'offre gratuite lit ${free} documents par jour. Plus en lit jusqu'à ${plus}.`,
+        healthReportExport: () => "Partager le carnet de santé en PDF fait partie de Plus.",
+      },
+      benefitsTitle: "Ce que Plus ajoute",
+      benefits: {
+        pets: (n: number) => `Jusqu'à ${n} animaux`,
+        petsDetail: (free: number) =>
+          free === 1 ? "L'offre gratuite en accueille un seul" : `L'offre gratuite en accueille ${free}`,
+        assistant: (n: number) => `${n} messages à l'assistant par jour`,
+        assistantDetail: (free: number) => `Au lieu de ${free}`,
+        documents: (perPet: number) => `${perPet} documents vétérinaires par animal`,
+        documentsDetail: (reads: number) => `Et jusqu'à ${reads} lus pour vous chaque jour`,
+        pdf: "Carnet de santé en PDF",
+        pdfDetail: "À partager avec un vétérinaire, une garde ou une pension",
+      },
+      alwaysFreeTitle: "Toujours gratuit",
+      alwaysFreeBody:
+        "Les soins, les rappels, le report, Fait et Ignorer, l'historique et vos carnets de santé restent gratuits, quelle que soit l'offre.",
+      choosePlan: "Choisissez votre offre",
+      annual: "Annuel",
+      monthly: "Mensuel",
+      perMonth: (price: string) => `${price}/mois`,
+      perYear: (price: string) => `${price}/an`,
+      save: (percent: number) => `−${percent} %`,
+      freeTrial: (days: number) => `${days} jours d'essai gratuit`,
+      startTrial: "Commencer l'essai gratuit",
+      subscribe: "S'abonner",
+      renewalTrial: (days: number, price: string) =>
+        `Gratuit pendant ${days} jours, puis ${price} par an. Annulez avant la fin de l'essai et vous ne serez pas débité.`,
+      renewalAnnual: (price: string) => `${price} par an. Renouvelé automatiquement jusqu'à ce que vous annuliez.`,
+      renewalMonthly: (price: string) => `${price} par mois. Renouvelé automatiquement jusqu'à ce que vous annuliez.`,
+      restore: "Restaurer les achats",
+      mockTitle: "Achat de test",
+      mockBody: "Version de développement : aucun paiement n'est effectué. Plus passe par le vrai circuit.",
+    },
+
+    flow: {
+      submitting: "Un instant…",
+      activatingTitle: "Activation de Plus…",
+      activatingBody: "Cela prend quelques secondes.",
+      updatingTitle: "Mise à jour de votre offre…",
+      welcomeTitle: "Bienvenue dans Plus",
+      welcomeTrial: (date: string) => `Votre essai gratuit dure jusqu'au ${date}. Tout ce que Plus ajoute est prêt.`,
+      welcome: (date: string) => `Plus se renouvelle le ${date}. Tout ce qu'il ajoute est prêt.`,
+      continue: "Continuer",
+      slowTitle: "Cela prend plus de temps que d'habitude",
+      slowBody: "Votre changement est en route. Vérifiez dans un instant ; il apparaîtra aussi dans votre compte.",
+      checkAgain: "Vérifier à nouveau",
+      failedTitle: "Plus n'est pas encore actif",
+      failedOffline: "Vérifiez votre connexion et réessayez. Aucun montant n'a été débité.",
+      failedUnavailable: "Un problème est survenu. Réessayez dans un instant. Aucun montant n'a été débité.",
+      failedNotApplied: "Nous n'avons pas pu activer Plus cette fois. Aucun montant n'a été débité.",
+      restoreTitle: "Restaurer les achats",
+      restoredPlus: (date: string) => `Votre abonnement Plus est actif jusqu'au ${date}.`,
+      restoredNone:
+        "Aucun abonnement Plus sur ce compte. Si vous l'avez souscrit avec un autre compte, connectez-vous avec celui-ci.",
+      resetTitle: "Retour à l'offre gratuite",
+      resetBody: "Votre offre est de nouveau gratuite. Vos animaux, soins et rappels sont tous toujours là.",
+    },
+
+    manage: {
+      title: "Gérer l'abonnement",
+      currentPlan: "Offre actuelle",
+      plan: (annual: boolean) => (annual ? "Plus, annuel" : "Plus, mensuel"),
+      trialUntil: (date: string) => `Essai gratuit jusqu'au ${date}`,
+      renewsOn: (date: string) => `Renouvelé le ${date}`,
+      plusUntil: (date: string) => `Plus jusqu'au ${date}`,
+      cancel: "Annuler l'abonnement",
+      cancelTitle: "Annuler Plus ?",
+      cancelBody: (date: string) =>
+        `Vous gardez Plus jusqu'au ${date}. Ensuite, chaque animal, soin et rappel reste ; seuls les avantages de Plus reviennent à l'offre gratuite.`,
+      keep: "Garder Plus",
+      canceledTitle: "Abonnement annulé",
+      canceledBody: (date: string) => `Le renouvellement est désactivé. Vous avez Plus jusqu'au ${date}.`,
+      subscribeAgain: "Se réabonner",
+      mockNote: "Abonnement de test : tant que la facturation est en développement, il se gère ici.",
+      storeNote: "Votre abonnement se gère dans votre compte App Store ou Google Play.",
+    },
+
+    card: {
+      title: "Votre offre",
+      free: "Offre gratuite",
+      freeSummary: (pets: number, messages: number) =>
+        `${frenchCount(pets, "# animal", "# animaux")} et ${messages} messages à l'assistant par jour`,
+      plusSummary: (pets: number, messages: number) =>
+        `Jusqu'à ${pets} animaux et ${messages} messages à l'assistant par jour`,
+      seePlus: "Voir ce que Plus ajoute",
+      manage: "Gérer l'abonnement",
+      restore: "Restaurer les achats",
+      devReset: "Revenir à l'offre gratuite (développement)",
+    },
+
+    settingsRow: "PETTO Plus",
+    free: "Gratuit",
+    active: "Actif",
+
+    assistantLimitNote: (plus: number) =>
+      `Vos messages gratuits du jour sont utilisés. Plus vous en offre ${plus} par jour.`,
+    documentsWithPlus: (n: number) => `Jusqu'à ${n} documents avec Plus`,
+    documentsFreeNote: (n: number) => `L'offre gratuite en garde ${n} par animal`,
+    limits: {
+      documentsPerPet: (n: number) => `L'offre gratuite garde ${n} documents par animal. Plus en garde davantage.`,
+    },
+
+    deleteNote:
+      "Supprimer votre compte n'annule pas un abonnement souscrit sur l'App Store ou Google Play. Annulez-le d'abord : Compte → Gérer l'abonnement vous indique où.",
+    deleteNoteShort: "N'annule pas un abonnement de la boutique : annulez-le d'abord dans Compte.",
   },
 };

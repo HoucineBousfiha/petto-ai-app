@@ -171,6 +171,54 @@ const CARE_TYPES: Record<CareType, string> = {
   custom: "أخرى",
 };
 
+/**
+ * Counts for Plus's limits. `afterPreposition` is for after "حتى" / "إلى" /
+ * "لمدة", where the dual takes the genitive ("حيوانين أليفين", "رسالتين").
+ */
+function petsCount(n: number, afterPreposition = false): string {
+  return arabicCount(n, {
+    zero: "0 حيوانات أليفة",
+    one: "حيوان أليف واحد",
+    two: afterPreposition ? "حيوانين أليفين" : "حيوانان أليفان",
+    few: "# حيوانات أليفة",
+    many: "# حيوانًا أليفًا",
+    other: "# حيوان أليف",
+  });
+}
+
+function messagesCount(n: number, afterPreposition = false): string {
+  return arabicCount(n, {
+    zero: "0 رسائل",
+    one: "رسالة واحدة",
+    two: afterPreposition ? "رسالتين" : "رسالتان",
+    few: "# رسائل",
+    many: "# رسالة",
+    other: "# رسالة",
+  });
+}
+
+function documentsCount(n: number, afterPreposition = false): string {
+  return arabicCount(n, {
+    zero: "0 مستندات",
+    one: "مستند واحد",
+    two: afterPreposition ? "مستندين" : "مستندان",
+    few: "# مستندات",
+    many: "# مستندًا",
+    other: "# مستند",
+  });
+}
+
+function daysCount(n: number, afterPreposition = false): string {
+  return arabicCount(n, {
+    zero: "0 أيام",
+    one: "يوم واحد",
+    two: afterPreposition ? "يومين" : "يومان",
+    few: "# أيام",
+    many: "# يومًا",
+    other: "# يوم",
+  });
+}
+
 export const ar: Messages = {
   languageName: "العربية",
 
@@ -208,15 +256,7 @@ export const ar: Messages = {
     labelValue: (label: string, value: string) => `${label}، ${value}`,
     hours24: "24 ساعة",
     petLimitTitle: "بلغت الحد الأقصى",
-    petLimitBody: (limit: number) =>
-      `لقد بلغت الحد الأقصى المسموح به في الخطة المجانية، وهو ${arabicCount(limit, {
-        zero: "0 حيوانات أليفة",
-        one: "حيوان أليف واحد",
-        two: "حيوانان أليفان",
-        few: "# حيوانات أليفة",
-        many: "# حيوانًا أليفًا",
-        other: "# حيوان أليف",
-      })}.`,
+    petLimitBody: (limit: number) => `يتّسع PETTO حاليًا لما يصل إلى ${petsCount(limit, true)}.`,
   },
 
   dates: {
@@ -590,6 +630,7 @@ export const ar: Messages = {
     free: "مجاني",
     billingHistory: "سجل الفواتير",
     noPayments: "لا توجد مدفوعات بعد",
+    plusPlan: "PETTO Plus",
     accountSection: "الحساب",
     name: "الاسم",
     addName: "أضف اسمك",
@@ -1786,5 +1827,133 @@ export const ar: Messages = {
     historyOffline:
       "يحتاج السجلّ إلى اتصال بالإنترنت. ما تسجّله في الصفحة الرئيسية يُزامَن عند عودة الاتصال.",
     assistantOffline: "يحتاج المساعد إلى اتصال بالإنترنت.",
+  },
+
+  plus: {
+    name: "PETTO Plus",
+    badge: "Plus",
+    withPlus: (label: string) => `${label}، ضمن Plus`,
+    seePlus: "اكتشف Plus",
+    upgrade: "الترقية إلى Plus",
+    price: (amount: number) => `${amount.toFixed(2)} دولار`,
+
+    paywall: {
+      title: "PETTO Plus",
+      subtitle: "مساحة أكبر لكل حيوان أليف ترعاه",
+      close: "إغلاق Plus",
+      reasons: {
+        pets: (free: number, plus: number) =>
+          `الحد في الخطة المجانية ${petsCount(free)}، ومع Plus يمكنك إضافة ما يصل إلى ${petsCount(plus, true)}.`,
+        assistantMessagesPerDay: (free: number, plus: number) =>
+          `استخدمت رسائل اليوم المجانية، وعددها ${messagesCount(free)}. مع Plus تحصل على ${messagesCount(plus, true)} يوميًا.`,
+        documentsPerPet: (free: number, plus: number) =>
+          `تحفظ الخطة المجانية ما يصل إلى ${documentsCount(free, true)} لكل حيوان أليف، ويحفظ Plus ما يصل إلى ${documentsCount(plus, true)}.`,
+        documentReadsPerDay: (free: number, plus: number) =>
+          `تقرأ الخطة المجانية ما يصل إلى ${documentsCount(free, true)} يوميًا، ويقرأ Plus ما يصل إلى ${documentsCount(plus, true)}.`,
+        healthReportExport: () => "مشاركة السجل الصحي بصيغة PDF ميزة من ميزات Plus.",
+      },
+      benefitsTitle: "ما يضيفه Plus",
+      benefits: {
+        pets: (n: number) => `ما يصل إلى ${petsCount(n, true)}`,
+        petsDetail: (free: number) => `الخطة المجانية: ${petsCount(free)}`,
+        assistant: (n: number) => `${messagesCount(n)} إلى المساعد يوميًا`,
+        assistantDetail: (free: number) => `بدلًا من ${free}`,
+        documents: (perPet: number) => `ما يصل إلى ${documentsCount(perPet, true)} بيطرية لكل حيوان أليف`,
+        documentsDetail: (reads: number) => `ويقرأ لك PETTO ما يصل إلى ${documentsCount(reads, true)} يوميًا`,
+        pdf: "السجل الصحي بصيغة PDF",
+        pdfDetail: "لمشاركته مع الطبيب البيطري أو جليس الحيوانات أو فندق الحيوانات",
+      },
+      alwaysFreeTitle: "مجاني دائمًا",
+      alwaysFreeBody:
+        "خطط الرعاية والتذكيرات والتأجيل وتسجيل الإنجاز والتخطي والسجل وسجلاتك الصحية تبقى مجانية في كل الخطط.",
+      choosePlan: "اختر خطتك",
+      annual: "سنوي",
+      monthly: "شهري",
+      perMonth: (price: string) => `${price} شهريًا`,
+      perYear: (price: string) => `${price} سنويًا`,
+      save: (percent: number) => `وفّر ${percent}%`,
+      freeTrial: (days: number) => `تجربة مجانية لمدة ${daysCount(days, true)}`,
+      startTrial: "ابدأ التجربة المجانية",
+      subscribe: "اشترك",
+      renewalTrial: (days: number, price: string) =>
+        `مجانًا لمدة ${daysCount(days, true)}، ثم ${price} سنويًا. ألغِ الاشتراك قبل انتهاء التجربة ولن يُخصم منك أي مبلغ.`,
+      renewalAnnual: (price: string) => `${price} سنويًا، ويتجدد تلقائيًا إلى أن تلغيه.`,
+      renewalMonthly: (price: string) => `${price} شهريًا، ويتجدد تلقائيًا إلى أن تلغيه.`,
+      restore: "استعادة المشتريات",
+      mockTitle: "شراء تجريبي",
+      mockBody: "نسخة التطوير: لا يُدفع أي مبلغ. يمرّ Plus عبر المسار الحقيقي نفسه.",
+    },
+
+    flow: {
+      submitting: "لحظة من فضلك…",
+      activatingTitle: "جارٍ تفعيل Plus…",
+      activatingBody: "يستغرق ذلك بضع ثوانٍ.",
+      updatingTitle: "جارٍ تحديث خطتك…",
+      welcomeTitle: "مرحبًا بك في Plus",
+      welcomeTrial: (date: string) => `تستمر تجربتك المجانية حتى ${date}. كل ما يضيفه Plus جاهز الآن.`,
+      welcome: (date: string) => `يتجدد Plus في ${date}. كل ما يضيفه جاهز الآن.`,
+      continue: "متابعة",
+      slowTitle: "يستغرق الأمر وقتًا أطول من المعتاد",
+      slowBody: "التغيير في طريقه إليك. تحقّق مرة أخرى بعد قليل، وسيظهر أيضًا في حسابك.",
+      checkAgain: "تحقّق مرة أخرى",
+      failedTitle: "لم يُفعَّل Plus بعد",
+      failedOffline: "تحقّق من اتصالك وحاول مرة أخرى. لم يُخصم أي مبلغ.",
+      failedUnavailable: "حال أمرٌ دون إتمام العملية. يُرجى المحاولة بعد قليل. لم يُخصم أي مبلغ.",
+      failedNotApplied: "تعذّر تفعيل Plus هذه المرة. لم يُخصم أي مبلغ.",
+      restoreTitle: "استعادة المشتريات",
+      restoredPlus: (date: string) => `اشتراكك في Plus فعّال حتى ${date}.`,
+      restoredNone: "لا يوجد اشتراك في Plus على هذا الحساب. إن كنت قد اشتركت بحساب آخر، فسجّل الدخول به.",
+      resetTitle: "العودة إلى الخطة المجانية",
+      resetBody: "خطتك مجانية من جديد. حيواناتك الأليفة وخطط رعايتها وتذكيراتها كلها باقية.",
+    },
+
+    manage: {
+      title: "إدارة الاشتراك",
+      currentPlan: "الخطة الحالية",
+      plan: (annual: boolean) => (annual ? "Plus، سنوي" : "Plus، شهري"),
+      trialUntil: (date: string) => `تجربة مجانية حتى ${date}`,
+      renewsOn: (date: string) => `يتجدد في ${date}`,
+      plusUntil: (date: string) => `Plus حتى ${date}`,
+      cancel: "إلغاء الاشتراك",
+      cancelTitle: "إلغاء Plus؟",
+      cancelBody: (date: string) =>
+        `ستحتفظ بـ Plus حتى ${date}. بعد ذلك تبقى حيواناتك الأليفة وخطط رعايتها وتذكيراتها كلها، ولا يعود إلى الخطة المجانية إلا ما يضيفه Plus.`,
+      keep: "الإبقاء على Plus",
+      canceledTitle: "أُلغي الاشتراك",
+      canceledBody: (date: string) => `أُوقف التجديد التلقائي. لديك Plus حتى ${date}.`,
+      subscribeAgain: "الاشتراك من جديد",
+      mockNote: "اشتراك تجريبي: يُدار من هنا ما دامت الفوترة قيد التطوير.",
+      storeNote: "يُدار اشتراكك من حسابك في App Store أو Google Play.",
+    },
+
+    card: {
+      title: "خطتك",
+      free: "الخطة المجانية",
+      freeSummary: (pets: number, messages: number) =>
+        `${petsCount(pets)} و${messagesCount(messages)} إلى المساعد يوميًا`,
+      plusSummary: (pets: number, messages: number) =>
+        `ما يصل إلى ${petsCount(pets, true)} و${messagesCount(messages, true)} إلى المساعد يوميًا`,
+      seePlus: "اكتشف ما يضيفه Plus",
+      manage: "إدارة الاشتراك",
+      restore: "استعادة المشتريات",
+      devReset: "العودة إلى الخطة المجانية (للتطوير)",
+    },
+
+    settingsRow: "PETTO Plus",
+    free: "مجاني",
+    active: "مفعّل",
+
+    assistantLimitNote: (plus: number) =>
+      `استخدمت رسائل اليوم المجانية. مع Plus تحصل على ${messagesCount(plus, true)} يوميًا.`,
+    documentsWithPlus: (n: number) => `ما يصل إلى ${documentsCount(n, true)} مع Plus`,
+    documentsFreeNote: (n: number) => `الحد في الخطة المجانية ${documentsCount(n)} لكل حيوان أليف`,
+    limits: {
+      documentsPerPet: (n: number) =>
+        `الحد في الخطة المجانية ${documentsCount(n)} لكل حيوان أليف، ويتّسع Plus لأكثر من ذلك.`,
+    },
+
+    deleteNote:
+      "حذف حسابك لا يلغي اشتراكًا اشتريته من App Store أو Google Play. ألغِه من هناك أولًا، وستجد في الحساب ← إدارة الاشتراك أين تفعل ذلك.",
+    deleteNoteShort: "لا يلغي اشتراك المتجر: ألغِه أولًا من الحساب.",
   },
 };

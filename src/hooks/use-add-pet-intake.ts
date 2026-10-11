@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
 import { useApi } from "./use-api";
+import { handlePlanLimit } from "@/utils/paywall";
 import type { useImagePicker } from "./use-image-picker";
 import type { PetDocuments } from "./use-pet-documents";
 import { getT } from "@/i18n";
@@ -89,9 +90,11 @@ export function useAddPetIntake({
           })) as { intakeId: string };
           return intakeId;
         } catch (err) {
-          const e = err as Error & { code?: string };
+          const e = err as Error & { code?: string; limit?: string };
           const t = getT();
           const copy = t.healthRecords;
+          // Free's limits (a second pet, today's document reads): the paywall explains.
+          if (handlePlanLimit(e)) return null;
           if (e.code === "daily_document_limit" && ids.length) {
             // A calm explanation, and a way on without the documents.
             return new Promise((resolve) => {

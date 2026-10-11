@@ -4,6 +4,9 @@ import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { getT } from "@/i18n";
 import { useApi } from "./use-api";
+import { useEntitlement } from "./use-entitlement";
+import { canExportReport } from "@/server/plan/limits";
+import { handlePlanLimit, openPaywall } from "@/utils/paywall";
 
 /** A4, as the server lays the document out (REPORT_PAGE in src/server/health/report.ts). */
 const PAGE = { width: 595, height: 842, margin: 32 };
@@ -30,6 +33,7 @@ function safeFileName(name: string): string {
  */
 export function useHealthReport(pet: { id: string; name: string } | null) {
   const { apiFetch } = useApi();
+  const { plan, ensure } = useEntitlement();
   const [exporting, setExporting] = useState(false);
   const running = useRef(false);
 
@@ -37,6 +41,12 @@ export function useHealthReport(pet: { id: string; name: string } | null) {
     if (!pet || running.current) return;
     const t = getT();
     const copy = t.healthRecords.report;
+    // The PDF is part of Plus: Free sees what Plus adds instead (the server refuses it too).
+    const fresh = await ensure();
+    if (!canExportReport(fresh?.plan ?? "free")) {
+      openPaywall("healthReportExport");
+      return;
+    }
     if (!HAS_PRINT || !HAS_SHARING) {
       Alert.alert(copy.export, copy.needsUpdate);
       return;
@@ -87,6 +97,7 @@ export function useHealthReport(pet: { id: string; name: string } | null) {
         dialogTitle: copy.shareTitle(pet.name),
       });
     } catch (err) {
+      if (handlePlanLimit(err)) return;
       console.warn("[health-report] Export failed:", (err as Error).message);
       const t = getT();
       Alert.alert(t.common.somethingWentWrong, /network/i.test((err as Error).message) ? t.common.checkConnection : t.healthRecords.report.failed);
@@ -94,7 +105,8 @@ export function useHealthReport(pet: { id: string; name: string } | null) {
       running.current = false;
       setExporting(false);
     }
-  }, [apiFetch, pet]);
+  }, [apiFetch, ensure, pet]);
 
-  return { exportPdf, exporting };
+  /** Free: the export opens the paywall, and the button wears a small Plus mark. */
+  return { exportPdf, exporting, needsPlus: !canExportReport(plan) };
 }

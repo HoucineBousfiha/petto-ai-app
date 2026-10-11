@@ -36,7 +36,7 @@ import { setPetsViewMode, usePetsViewMode, type PetsViewMode } from "@/hooks/use
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
-import { canAddPet } from "@/utils/pet-limit-alert";
+import { useCanAddPet } from "@/hooks/use-entitlement";
 
 /** One sheet closes before the next opens. */
 const SHEET_SWAP_DELAY = 400;
@@ -57,9 +57,12 @@ export default function MyPetsScreen() {
   const [editVisible, setEditVisible] = useState(false);
   const [addPetVisible, setAddPetVisible] = useState(false);
 
-  const openAddPet = useCallback(() => {
-    if (requireOnline() && canAddPet(pets.length)) setAddPetVisible(true);
-  }, [pets.length]);
+  const canAddPet = useCanAddPet();
+  // Checked against the owner's plan before Add a pet opens: past it, Free sees Plus.
+  const openAddPet = useCallback(async () => {
+    if (!requireOnline()) return;
+    if (await canAddPet(pets.length)) setAddPetVisible(true);
+  }, [pets.length, canAddPet]);
 
   const scrollX = useSharedValue(0);
   const carouselRef = useAnimatedRef<Animated.ScrollView>();
@@ -230,7 +233,7 @@ export default function MyPetsScreen() {
                 activePetId={activePet?.id ?? null}
                 onOpenPet={openDetails}
                 onMakeActive={(pet) => setActivePetId(pet.id)}
-                onAddPet={openAddPet}
+                onAddPet={() => void openAddPet()}
               />
             ) : (
               <Animated.View entering={FadeIn.duration(180)}>
@@ -243,7 +246,7 @@ export default function MyPetsScreen() {
                   scrollRef={carouselRef}
                   onFocusChange={setFocusedIndex}
                   onOpenPet={openDetails}
-                  onAddPet={openAddPet}
+                  onAddPet={() => void openAddPet()}
                 />
                 <PageDots count={count + 1} scrollX={scrollX} />
                 <View className="px-5 pt-5">

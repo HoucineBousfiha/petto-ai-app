@@ -4,12 +4,9 @@ import { Alert, AppState } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { getT } from "@/i18n";
 import { useApi } from "./use-api";
-import {
-  checkDocumentFile,
-  DOCUMENT_PHOTO_MAX_EDGE,
-  MAX_DOCUMENT_BYTES,
-  MAX_DOCUMENTS_PER_PET,
-} from "@/utils/document-limits";
+import { useEntitlement } from "./use-entitlement";
+import { checkDocumentFile, DOCUMENT_PHOTO_MAX_EDGE, MAX_DOCUMENT_BYTES } from "@/utils/document-limits";
+import { openPaywall } from "@/utils/paywall";
 
 const UPLOAD_URL = "https://upload.imagekit.io/api/v1/files/upload";
 /** A stalled upload gives up after this, so the file can be retried. */
@@ -64,6 +61,23 @@ async function fileSize(uri: string): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * More documents than the pet can hold: on Free, Plus holds more, so the
+ * owner can look at it; on Plus, a calm note.
+ */
+function explainDocumentLimit({ plan, limit }: { plan: "free" | "plus"; limit: number }) {
+  const t = getT();
+  const copy = t.healthRecords.upload;
+  if (plan === "free") {
+    Alert.alert(copy.limitTitle, t.plus.limits.documentsPerPet(limit), [
+      { text: t.common.close, style: "cancel" },
+      { text: t.plus.seePlus, onPress: () => openPaywall("documentsPerPet") },
+    ]);
+    return;
+  }
+  Alert.alert(copy.limitTitle, copy.errors.too_many(limit));
 }
 
 /**
@@ -154,6 +168,13 @@ export function usePetDocuments({ alreadyHeld = 0 }: { alreadyHeld?: number } = 
   useEffect(() => {
     heldRef.current = alreadyHeld;
   }, [alreadyHeld]);
+  // How many a pet can hold comes from the owner's plan (the server checks again).
+  const { plan, limits } = useEntitlement();
+  const limit = limits.documentsPerPet;
+  const limitRef = useRef({ plan, limit });
+  useEffect(() => {
+    limitRef.current = { plan, limit };
+  }, [plan, limit]);
   const [items, setItemsState] = useState<PetDocumentUpload[]>([]);
   // The latest list, for the async upload steps; every change goes through setItems.
   const itemsRef = useRef<PetDocumentUpload[]>([]);
@@ -219,10 +240,8 @@ export function usePetDocuments({ alreadyHeld = 0 }: { alreadyHeld?: number } = 
   const addPicked = useCallback(
     async (picked: Picked[]) => {
       const t = getT();
-      const room = MAX_DOCUMENTS_PER_PET - heldRef.current - itemsRef.current.length;
-      if (picked.length > room) {
-        Alert.alert(t.healthRecords.upload.limitTitle, t.healthRecords.upload.errors.too_many(MAX_DOCUMENTS_PER_PET));
-      }
+      const room = limitRef.current.limit - heldRef.current - itemsRef.current.length;
+      if (picked.length > room) explainDocumentLimit(limitRef.current);
       for (const file of picked.slice(0, Math.max(0, room))) {
         const isPdf = file.mimeType === "application/pdf";
         const localId = nextLocalId();
@@ -289,9 +308,9 @@ export function usePetDocuments({ alreadyHeld = 0 }: { alreadyHeld?: number } = 
   const pick = useCallback(
     async (source: DocumentSource) => {
       const t = getT();
-      const room = MAX_DOCUMENTS_PER_PET - heldRef.current - itemsRef.current.length;
+      const room = limitRef.current.limit - heldRef.current - itemsRef.current.length;
       if (room <= 0) {
-        Alert.alert(t.healthRecords.upload.limitTitle, t.healthRecords.upload.errors.too_many(MAX_DOCUMENTS_PER_PET));
+        explainDocumentLimit(limitRef.current);
         return;
       }
       try {
@@ -408,6 +427,9 @@ export function usePetDocuments({ alreadyHeld = 0 }: { alreadyHeld?: number } = 
   return {
     items,
     alreadyHeld,
+    /** Documents one pet can hold on the owner's plan. */
+    limit,
+    plan,
     pick,
     retry,
     remove,

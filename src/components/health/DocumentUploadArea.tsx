@@ -10,7 +10,9 @@ import { ActionRow } from "../sheet";
 import type { DocumentSource, PetDocuments, PetDocumentUpload } from "@/hooks/use-pet-documents";
 import { useT } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
-import { MAX_DOCUMENT_BYTES, MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
+import { MAX_DOCUMENT_BYTES } from "@/utils/document-limits";
+import { openPaywall } from "@/utils/paywall";
+import { PLAN_LIMITS } from "@/server/plan/limits";
 
 /**
  * "Vet papers (optional)": the documents the owner adds in Add a pet, on the
@@ -31,10 +33,10 @@ export function DocumentUploadArea({
   const [sourceOpen, setSourceOpen] = useState(false);
   // The picker opens once the sheet has gone, or iOS won't show it.
   const pending = useRef<DocumentSource | null>(null);
-  const { items } = documents;
-  // A pet's documents so far, with the ones it already holds.
+  const { items, limit } = documents;
+  // A pet's documents so far, with the ones it already holds, against the owner's plan.
   const count = documents.alreadyHeld + items.length;
-  const full = count >= MAX_DOCUMENTS_PER_PET;
+  const full = count >= limit;
 
   const choose = (source: DocumentSource) => {
     pending.current = source;
@@ -58,11 +60,11 @@ export function DocumentUploadArea({
         </View>
         {count > 0 && (
           <Text
-            accessibilityLabel={copy.countLabel(count, MAX_DOCUMENTS_PER_PET)}
+            accessibilityLabel={copy.countLabel(count, limit)}
             className="text-[12px] font-semibold text-text-secondary"
             style={{ direction: "ltr" }}
           >
-            {count}/{MAX_DOCUMENTS_PER_PET}
+            {count}/{limit}
           </Text>
         )}
       </View>
@@ -93,8 +95,22 @@ export function DocumentUploadArea({
             compact
             icon="plus"
             title={items.length ? copy.addMore : copy.add}
-            description={copy.limits(MAX_DOCUMENTS_PER_PET, MAX_DOCUMENT_BYTES / 1024 / 1024)}
+            description={copy.limits(limit, MAX_DOCUMENT_BYTES / 1024 / 1024)}
             onPress={() => setSourceOpen(true)}
+          />
+        </View>
+      )}
+      {/* Free's documents are all used: Plus holds more. A calm offer, not an error. */}
+      {full && documents.plan === "free" && (
+        <View className="mt-3">
+          <ActionRow
+            compact
+            icon="star-four-points-outline"
+            iconColor={colors.accentText}
+            iconBg={colors.accentTint}
+            title={t.plus.documentsWithPlus(PLAN_LIMITS.plus.documentsPerPet)}
+            description={t.plus.documentsFreeNote(limit)}
+            onPress={() => openPaywall("documentsPerPet")}
           />
         </View>
       )}

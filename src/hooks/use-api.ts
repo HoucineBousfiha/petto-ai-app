@@ -68,17 +68,22 @@ export function useApi() {
         if (res.status === 401 && !hasAuth && !config.freshToken) {
           return apiFetch(path, options, { ...config, freshToken: true });
         }
-        // The pet limit and the assistant's daily allowance are expected
-        // refusals the screens explain themselves.
-        if (d.code !== "cap_reached" && d.code !== "daily_limit") {
+        // The plan's limits are expected refusals the screens explain
+        // themselves (a plan limit on Free opens the paywall).
+        if (d.code !== "cap_reached" && d.code !== "daily_limit" && d.code !== "plan_limit") {
           console.error(`[api] ${res.status} error:`, JSON.stringify(data));
         }
         const err = new Error(d.error || "Request failed") as Error & {
           status: number;
           code?: string;
+          limit?: string;
+          plan?: string;
         };
         err.status = res.status;
         err.code = d.code;
+        // A plan limit says which limit and the owner's plan.
+        if (d.limit) err.limit = d.limit;
+        if (d.plan) err.plan = d.plan;
         throw err;
       }
 
