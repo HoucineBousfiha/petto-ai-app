@@ -7,7 +7,7 @@
 
 const PREFIX = "petto:user:";
 
-export type UserDataName = "query-cache" | "queue" | "active-pet" | "saved-locale";
+export type UserDataName = "query-cache" | "queue" | "active-pet" | "saved-locale" | "plus-menu-seen";
 
 export function userKey(userId: string, name: UserDataName): string {
   return `${PREFIX}${userId}:${name}`;

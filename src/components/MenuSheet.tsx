@@ -1,6 +1,7 @@
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ReportIssueSheet } from "@/components/ReportIssueSheet";
+import { PlusMenuRow } from "@/components/plus/PlusMenuRow";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { useOpenWebsitePage, type WebsitePage } from "@/hooks/use-open-website";
@@ -456,6 +457,9 @@ function DrawerBody({
           </View>
           <Ionicons name={FORWARD_CHEVRON} size={20} color={colors.textMuted} />
         </Pressable>
+
+        {/* The plan belongs to the account, so it sits right under the profile. */}
+        <PlusMenuRow onNavigate={handleActionPress} />
 
         {activePet ? (
           <ActivePetCard

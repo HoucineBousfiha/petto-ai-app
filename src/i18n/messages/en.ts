@@ -547,6 +547,12 @@ export const en = {
     rateUnavailableMessage: "Petto isn't available in the store yet. You'll be able to rate it here once it is.",
     about: "About",
     aboutHint: "Terms, privacy and app version",
+    /** The PETTO Plus row under the profile. */
+    plus: "PETTO Plus",
+    plusHint: "More for every pet",
+    /** The badge on a feature the owner hasn't opened yet. */
+    newBadge: "New",
+    withNew: (label: string) => `${label}, new`,
     unreadLabel: (label: string, count: string) => `${label}, ${count} unread`,
     signOut: "Sign out",
     signOutConfirm: "Are you sure you want to sign out?",
