@@ -20,6 +20,7 @@ import Purchases, {
 import { PLUS_OFFERING_ID, periodOfProduct } from "@/server/billing/ids";
 import type { BillingPeriod } from "@/server/plan/limits";
 import { trialDaysOf, type StorePrice } from "@/utils/plus-prices";
+import { reportBillingProblem } from "./report-billing-problem";
 
 // Read one by one: Expo only inlines `process.env.EXPO_PUBLIC_…` written out in full.
 const KEYS = {
@@ -84,7 +85,10 @@ async function identify(userId: string | null): Promise<void> {
 export function identifyPurchaser(userId: string | null): Promise<void> {
   identifying = identifying
     .then(() => identify(userId))
-    .catch((err: Error) => console.warn("[billing] RevenueCat identify failed:", err.message));
+    .catch((err: Error & { code?: string }) => {
+      console.warn("[billing] RevenueCat identify failed:", err.message);
+      reportBillingProblem("identify_failed", { code: err.code, message: err.message });
+    });
   return identifying;
 }
 
@@ -140,7 +144,7 @@ export type StoreOutcome =
   | { kind: "pending" }
   | { kind: "failed"; offline: boolean };
 
-function outcomeOf(err: unknown): StoreOutcome {
+function outcomeOf(err: unknown, change: "subscribe" | "restore"): StoreOutcome {
   const code = (err as Partial<PurchasesError> | null)?.code;
   switch (code) {
     case PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR:
@@ -158,6 +162,7 @@ function outcomeOf(err: unknown): StoreOutcome {
       return { kind: "failed", offline: false };
     default:
       console.warn("[billing] Store error:", code, (err as Error | null)?.message);
+      reportBillingProblem("store_error", { change, code, message: (err as Error | null)?.message });
       return { kind: "failed", offline: false };
   }
 }
@@ -169,7 +174,7 @@ export async function buyStorePlan(plan: StorePlan): Promise<StoreOutcome> {
     await Purchases.purchasePackage(plan.package);
     return { kind: "done" };
   } catch (err) {
-    return outcomeOf(err);
+    return outcomeOf(err, "subscribe");
   }
 }
 
@@ -180,7 +185,7 @@ export async function restoreStorePurchases(): Promise<StoreOutcome> {
     await Purchases.restorePurchases();
     return { kind: "done" };
   } catch (err) {
-    return outcomeOf(err);
+    return outcomeOf(err, "restore");
   }
 }
 

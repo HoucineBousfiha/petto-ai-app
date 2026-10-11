@@ -8,6 +8,20 @@ The app and the server report to the same Sentry project: `hcn-jf / petto-ai-app
 the signed-in owner's id, traces of the app's requests, session replays with all text and
 images masked, and "Report an issue" from the menu.
 
+The app also reports a PETTO Plus purchase that went wrong on the phone, tagged `alert: billing`
+with a `billing_problem` tag (`src/billing/report-billing-problem.ts`):
+
+| `billing_problem` | When |
+|---|---|
+| `store_error` | The store answered a purchase or restore with an unexpected error (`store_code` says which) |
+| `identify_failed` | RevenueCat couldn't be pointed at the signed-in owner |
+| `plans_unavailable` | The store's plans didn't load when the owner tapped Subscribe |
+| `not_confirmed` | The store took the payment, but Plus wasn't applied after 30 s |
+| `not_applied` | The store took the payment, but the server's plan didn't change |
+
+A closed sheet, a payment waiting for approval (Ask to Buy), no connection and the Test
+Store's simulated failure are normal and aren't sent.
+
 **From the server** (plain HTTP calls, no SDK, because the server bundle can't take a native
 module: `src/server/report-error.ts`, `src/server/tracing.ts`):
 
@@ -102,7 +116,8 @@ Sentry → Alerts → Create Alert → **Issues**, project `petto-ai-app`, envir
    - When: *A new issue is created*, or *The issue is seen more than 10 times in 1 hour*
    - If: `alert` equals `api`
    - Then: email; action interval **1 hour**
-4. **Billing failing** (not created yet; added with Plus, 2026-10-11).
+4. **Billing failing** (added with Plus, 2026-10-11): the server's billing jobs and routes, and
+   purchases that failed on the phone.
    - When: *A new issue is created*, or *The issue is seen more than 3 times in 1 hour*
    - If: `alert` equals `billing`
    - Then: email; action interval **1 hour**

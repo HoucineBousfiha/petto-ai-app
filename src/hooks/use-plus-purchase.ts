@@ -1,6 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buyStorePlan, loadStorePlans, restoreStorePurchases, type StoreOutcome } from "@/billing/purchases";
+import { reportBillingProblem } from "@/billing/report-billing-problem";
 import type { BillingPeriod } from "@/server/plan/limits";
 import type { EntitlementView } from "@/server/plan/types";
 import { requireOnline } from "@/offline/require-online";
@@ -68,15 +69,15 @@ export function usePlusPurchase() {
   /**
    * Polls the plan until the submitted change is applied. After a store
    * purchase (`untilApplied`), the webhook may not have arrived yet, so nothing
-   * pending doesn't mean done: it keeps polling until Plus shows.
+   * pending doesn't mean done: it keeps polling until Plus shows. Returns how it ended.
    */
   const waitForChange = useCallback(
-    async (change: PlanChange, untilApplied = false) => {
+    async (change: PlanChange, untilApplied = false): Promise<"done" | "not_applied" | "slow" | null> => {
       set({ step: "activating", change });
       const started = Date.now();
       while (Date.now() - started < GIVE_UP_MS) {
         await wait(POLL_MS);
-        if (!alive.current) return;
+        if (!alive.current) return null;
         const view = await refetch().catch(() => null);
         if (view && !view.pending) {
           const applied = change === "subscribe" ? view.plan === "plus" : change === "cancel" ? view.status === "canceled" || view.plan === "free" : true;
@@ -85,10 +86,11 @@ export function usePlusPurchase() {
           // Gated screens (pets, documents, the assistant's card) read the new plan.
           invalidatePetsCache();
           set(applied ? { step: "done", change, entitlement: view } : { step: "failed", change, reason: "not_applied" });
-          return;
+          return applied ? "done" : "not_applied";
         }
       }
       set({ step: "slow", change });
+      return "slow";
     },
     [refetch, set],
   );
@@ -115,7 +117,11 @@ export function usePlusPurchase() {
       // If the sync can't start, the webhook still brings the change.
       await apiFetch("/api/billing/sync", { method: "POST", body: "{}" }).catch(() => null);
       invalidateEntitlement();
-      await waitForChange(change, change === "subscribe");
+      // The store took the payment: Plus not showing is worth a look in Sentry.
+      const ended = await waitForChange(change, change === "subscribe");
+      if (ended === "slow" || ended === "not_applied") {
+        reportBillingProblem(ended === "slow" ? "not_confirmed" : "not_applied", { change });
+      }
     },
     [apiFetch, set, waitForChange],
   );
@@ -135,6 +141,7 @@ export function usePlusPurchase() {
         const plan = (plans ?? (await loadStorePlans().catch(() => null)))?.[period] ?? null;
         if (!plan) {
           // The store's plans didn't load: nothing to buy yet.
+          reportBillingProblem("plans_unavailable", { change });
           set({ step: "failed", change, reason: "unavailable" });
           return;
         }
