@@ -1052,7 +1052,7 @@ models unchanged.
       PETTO Plus and limits (renewal, trial, cancelling, refunds, price changes, restore, deleting
       an account doesn't cancel); Help gets a PETTO Plus group; landing and About say Free and
       Plus. The in-app Privacy Center matches (a PETTO Plus row under what's kept, and a control
-      row to the Plus page or Manage subscription). Not yet deployed to www.petto.workers.dev
+      row to the Plus page or Manage subscription). Deployed to www.petto.workers.dev on 2026-10-11
 - [x] The Plus page redesigned (owner, 2026-10-11, `src/app/plus.tsx`): two screens that fit
       without scrolling: why Plus (the pack photo, the PETTO Plus logo, the trial, what Plus adds),
       then the plan (how the trial or paying goes, Annual and Monthly, the button, the terms).
