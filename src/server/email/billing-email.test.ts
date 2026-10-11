@@ -33,6 +33,12 @@ describe("billingEmailKind", () => {
     assert.equal(billingEmailKind("expired", true), "ended");
     assert.equal(billingEmailKind("reset", true), null);
   });
+
+  it("sends nothing for renewal turned back on, a grace period or a state read from the store", () => {
+    assert.equal(billingEmailKind("uncanceled", true), null);
+    assert.equal(billingEmailKind("extended", true), null);
+    assert.equal(billingEmailKind("synced", false), null);
+  });
 });
 
 describe("renderBillingEmail", () => {
@@ -94,6 +100,13 @@ describe("renderBillingEmail", () => {
     const real = renderBillingEmail(input({ mock: false })).text;
     assert.match(real, /Payment: Charged through your App Store or Google Play account/);
     assert.doesNotMatch(real, /still testing payments/);
+  });
+
+  it("shows what the store charged, in its currency, written the owner's way", () => {
+    const eur = { amount: 34.99, currency: "EUR" };
+    assert.match(renderBillingEmail(input({ mock: false, price: eur })).text, /Amount: €34\.99/);
+    assert.match(renderBillingEmail(input({ mock: false, language: "fr", price: eur })).text, /34,99\s€/);
+    assert.match(renderBillingEmail(input({ mock: false, language: "ar", price: eur })).text, /34\.99/);
   });
 
   it("tells a cancelled owner until when they keep Plus, and that everything stays", () => {

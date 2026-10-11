@@ -32,6 +32,11 @@ export function billingEmailKind(type: BillingEventType, hadPlusBefore: boolean)
       return "canceled";
     case "expired":
       return "ended";
+    // A renewal turned back on, a grace period, a state read from the store, a
+    // development reset: nothing the owner needs an email about.
+    case "uncanceled":
+    case "extended":
+    case "synced":
     case "reset":
       return null;
   }
@@ -51,7 +56,21 @@ export type BillingEmailInput = {
   receiptId: string;
   /** No payment was taken (the mock purchase). */
   mock: boolean;
+  /** What the store charged, in its currency, when the event says; else the list price in dollars. */
+  price?: { amount: number; currency: string } | null;
 };
+
+/** Where each language writes amounts (Western digits in Arabic). */
+const MONEY_LOCALE: Record<Language, string> = { en: "en-US", fr: "fr-FR", ar: "ar-u-nu-latn" };
+
+/** "$29.99", "29,99 €", "29.99 US$": an amount as the owner's language writes that currency. */
+export function formatMoney(amount: number, currency: string, language: Language): string {
+  try {
+    return new Intl.NumberFormat(MONEY_LOCALE[language], { style: "currency", currency }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+}
 
 export type RenderedEmail = { subject: string; html: string; text: string };
 
@@ -80,7 +99,8 @@ function receiptOf(t: Messages, input: BillingEmailInput): Receipt | null {
   if (!["welcome", "trialStarted", "resubscribed", "renewed"].includes(input.kind) || !input.period) return null;
   const r = t.emails.receipt;
   const annual = input.period === "annual";
-  const price = t.plus.price(PLUS_PRICES[input.period]);
+  const listPrice = t.plus.price(PLUS_PRICES[input.period]);
+  const price = input.price ? formatMoney(input.price.amount, input.price.currency, input.language) : listPrice;
   const end = input.periodEnd ? day(t, input.periodEnd, input.timeZone) : null;
   const rows: [string, string][] = [
     [r.number, receiptNumber(input.receiptId)],
@@ -88,7 +108,7 @@ function receiptOf(t: Messages, input: BillingEmailInput): Receipt | null {
     [r.plan, t.emails.plan(annual)],
   ];
   if (end) rows.push([r.period, r.range(day(t, input.occurredAt, input.timeZone), end)]);
-  rows.push([r.amount, input.kind === "trialStarted" && end ? r.trialAmount(price, end) : price]);
+  rows.push([r.amount, input.kind === "trialStarted" && end ? r.trialAmount(listPrice, end) : price]);
   rows.push([r.payment, input.mock ? r.mockPayment : r.storePayment]);
   return { rows, note: input.mock ? r.mockNote : null };
 }
