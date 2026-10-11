@@ -8,6 +8,7 @@ import { db } from "../db";
 import { assistantUsage, billingEvents, documentReadingUsage, ownerEntitlements, pets } from "../db/schema";
 import { ApiError } from "../http";
 import { utcToZonedParts } from "../care/timezone";
+import { billingConfig } from "../billing/config";
 import { accessEndsAt, effectivePlan, limitsFor, trialAvailable, type LimitName, type Plan, type PlanLimits } from "./limits";
 import type { EntitlementView } from "./types";
 
@@ -16,9 +17,9 @@ export type EntitlementRow = typeof ownerEntitlements.$inferSelect;
 /** A submitted change older than this is no longer waited for (its job failed, or was lost). */
 const PENDING_WINDOW_MS = 2 * 60 * 1000;
 
-/** Whether the mock purchase endpoints are on. Never set in production. */
+/** Whether the mock purchase endpoints are on: development only, never in production (billing/config.ts). */
 export function mockPurchasesEnabled(): boolean {
-  return process.env.ENABLE_MOCK_PURCHASES === "true";
+  return billingConfig().provider === "mock";
 }
 
 export async function loadEntitlement(userId: string): Promise<EntitlementRow | null> {
@@ -111,6 +112,7 @@ export async function entitlementView(userId: string, timeZone: string, now = ne
       documentReadsToday: reads[0]?.count ?? 0,
     },
     pending,
+    provider: billingConfig().provider,
     mock: mockPurchasesEnabled(),
   };
 }

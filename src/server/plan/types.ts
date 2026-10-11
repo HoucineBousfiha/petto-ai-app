@@ -26,6 +26,11 @@ export type EntitlementView = {
   };
   /** A plan change was submitted and isn't applied yet: poll until false. */
   pending: boolean;
+  /**
+   * Who sells Plus here: "revenuecat" (the app buys through RevenueCat's SDK,
+   * the store sheet) or "mock" (development: the mock routes, no payment).
+   */
+  provider: "mock" | "revenuecat";
   /** The mock purchase endpoints are on (development): no payment is taken. */
   mock: boolean;
 };

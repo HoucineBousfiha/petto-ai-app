@@ -17,6 +17,7 @@ function view(overrides: Partial<EntitlementView> = {}): EntitlementView {
     limits: limitsFor("free"),
     usage: { pets: 1, assistantMessagesToday: 3, documentReadsToday: 0 },
     pending: false,
+    provider: "revenuecat",
     mock: false,
     ...overrides,
   };
