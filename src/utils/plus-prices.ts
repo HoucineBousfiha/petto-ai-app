@@ -38,6 +38,16 @@ export type StorePrice = {
   trialDays?: number | null;
 };
 
+/**
+ * A US-dollar price with just the dollar sign: stores outside the US write
+ * "US$29.99" or "29,99 $US", and "$" is clear enough on PETTO's screens.
+ * Other currencies are left as the store writes them.
+ */
+export function plainDollars(price: string, currencyCode: string): string {
+  if (currencyCode.toUpperCase() !== "USD") return price;
+  return price.replace(/US\s?\$\s?/g, "$").replace(/\$\s?US\b/g, "$");
+}
+
 /** The intro offer's length in days, if it's free (a trial); null otherwise. */
 export function trialDaysOf(
   intro: { price: number; periodUnit: string; periodNumberOfUnits: number; cycles?: number } | null | undefined,
@@ -84,11 +94,15 @@ export function plusPriceView(
       trialDays: TRIAL_DAYS,
     };
   }
+  const currency = annual.currencyCode;
   return {
     fromStore: true,
-    annual: annual.priceString,
-    monthly: monthly.priceString,
-    annualPerMonth: annual.pricePerMonthString || money(Math.round((annual.price / 12) * 100) / 100, annual.currencyCode),
+    annual: plainDollars(annual.priceString, currency),
+    monthly: plainDollars(monthly.priceString, currency),
+    annualPerMonth: plainDollars(
+      annual.pricePerMonthString || money(Math.round((annual.price / 12) * 100) / 100, currency),
+      currency,
+    ),
     savingsPercent: savingsPercent(annual.price, monthly.price),
     trialDays: annual.trialDays ?? null,
   };

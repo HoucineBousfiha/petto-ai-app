@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { TRIAL_DAYS } from "@/server/plan/limits";
-import { ANNUAL_PER_MONTH, ANNUAL_SAVINGS_PERCENT, plusPriceView, savingsPercent, trialDaysOf, type StorePrice } from "./plus-prices";
+import { ANNUAL_PER_MONTH, ANNUAL_SAVINGS_PERCENT, plainDollars, plusPriceView, savingsPercent, trialDaysOf, type StorePrice } from "./plus-prices";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const money = (n: number, c: string) => `${n.toFixed(2)} ${c}`;
@@ -55,6 +55,18 @@ describe("plus prices", () => {
   it("doesn't mix currencies", () => {
     const view = plusPriceView({ monthly: eur(4.49), annual: { ...eur(29.99), currencyCode: "USD" } }, usd, money);
     assert.equal(view.fromStore, false);
+  });
+
+  it("shows US dollars with just the dollar sign, and other currencies as the store writes them", () => {
+    assert.equal(plainDollars("US$29,99", "USD"), "$29,99");
+    assert.equal(plainDollars("US$ 29.99", "USD"), "$29.99");
+    assert.equal(plainDollars("29,99 $US", "USD"), "29,99 $");
+    assert.equal(plainDollars("$29.99", "USD"), "$29.99");
+    assert.equal(plainDollars("29,99 $US", "CAD"), "29,99 $US");
+    assert.equal(plainDollars("34,99 €", "EUR"), "34,99 €");
+    const usd = (price: number, priceString: string, extra: Partial<StorePrice> = {}): StorePrice => ({ price, priceString, currencyCode: "USD", ...extra });
+    const view = plusPriceView({ monthly: usd(3.99, "US$3,99"), annual: usd(29.99, "US$29,99", { pricePerMonthString: "US$2,49" }) }, usd as never, money);
+    assert.deepEqual([view.annual, view.monthly, view.annualPerMonth], ["$29,99", "$3,99", "$2,49"]);
   });
 
   it("never shows a negative saving", () => {
