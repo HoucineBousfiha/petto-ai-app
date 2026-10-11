@@ -25,14 +25,14 @@ import {
   DOCUMENT_MIME_TYPES,
   isDocumentMimeType,
   MAX_DOCUMENT_BYTES,
-  MAX_DOCUMENTS_PER_PET,
+  MAX_DOCUMENTS_ANY_PLAN,
   type DocumentMimeType,
 } from "@/utils/document-limits";
 
 export type DocumentRow = typeof petDocuments.$inferSelect;
 
 /** Uploaded documents waiting for a pet, across Add a pet attempts: enough for a retry or two. */
-const MAX_LOOSE_DOCUMENTS = MAX_DOCUMENTS_PER_PET * 3;
+const MAX_LOOSE_DOCUMENTS = MAX_DOCUMENTS_ANY_PLAN * 3;
 
 /** How long the app's links to a document work. */
 const VIEW_SECONDS = 15 * 60;
@@ -61,7 +61,7 @@ export async function createUploadIntent(
     throw new ApiError(422, "too_large", `Files can be up to ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB.`);
   }
   if ((await countLooseDocuments(userId)) >= MAX_LOOSE_DOCUMENTS) {
-    throw new ApiError(422, "too_many", `A pet can have up to ${MAX_DOCUMENTS_PER_PET} documents.`);
+    throw new ApiError(422, "too_many", `A pet can have up to ${MAX_DOCUMENTS_ANY_PLAN} documents.`);
   }
 
   const mimeType = file.mimeType as DocumentMimeType;

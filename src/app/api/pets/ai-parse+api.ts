@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requirePetRoom } from "@/server/caps";
 import { db } from "@/server/db";
 import { petAiJobs } from "@/server/db/schema";
 import { inngest } from "@/server/inngest/client";
@@ -20,6 +21,8 @@ const submitSchema = z.object({
 export const POST = withAuth(async ({ user, body }, request) => {
   try {
     const data = validateBody(submitSchema, body);
+    // Only Add a pet uses this: past the owner's plan, nothing is read.
+    await requirePetRoom(user.clerkId);
 
     const [job] = await db
       .insert(petAiJobs)

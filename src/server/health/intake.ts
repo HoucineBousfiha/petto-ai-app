@@ -10,7 +10,7 @@ import { createCarePlan } from "../care/create-plan";
 import type { CareType, RepeatRule } from "../care/types";
 import { ApiError } from "../http";
 import type { Language } from "../language";
-import { countPetDocuments, fitsPetDocuments, takeDocumentReads } from "./caps";
+import { countPetDocuments, requireDocumentRoom, takeDocumentReads } from "./caps";
 import { checkProfileChoices, petProfileBase } from "./existing-pet";
 import { birthColumns } from "../pet-birth";
 import { todayIn } from "./dates";
@@ -23,7 +23,6 @@ import type {
   IntakeSource,
   ProfileField,
 } from "./types";
-import { MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
 
 export type IntakeRow = typeof petIntakes.$inferSelect;
 
@@ -48,9 +47,8 @@ export async function submitIntake({
 }): Promise<IntakeRow> {
   const ids = [...new Set(input.documentIds)];
   const held = petId ? await countPetDocuments(petId) : 0;
-  if (!fitsPetDocuments(held, ids.length)) {
-    throw new ApiError(422, "too_many", `A pet can have up to ${MAX_DOCUMENTS_PER_PET} documents.`);
-  }
+  // How many a pet can hold comes from the owner's plan.
+  if (ids.length) await requireDocumentRoom(userId, held, ids.length);
 
   const docs = ids.length
     ? await db

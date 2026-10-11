@@ -31,7 +31,7 @@ export function sentryEnvironment(): string {
 
 /**
  * Never throws, and never holds up the caller for long. Every report carries an
- * `alert` tag (reminders, ai, api, other) that Sentry's alert rules filter on.
+ * `alert` tag (reminders, ai, billing, api, other) that Sentry's alert rules filter on.
  */
 export async function reportServerError(
   where: string,

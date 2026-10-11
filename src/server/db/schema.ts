@@ -548,3 +548,54 @@ export const healthReports = pgTable(
   },
   (t) => [index("health_reports_user_created_idx").on(t.userId, t.createdAt)],
 );
+
+// The owner's plan (Free or Plus), one row per owner. Written only by the
+// apply-billing-event job, from normalized billing events; routes read it.
+// No row means Free. See src/server/plan/limits.ts for what each plan allows
+// and docs/billing.md for the flow.
+export const ownerEntitlements = pgTable(
+  "owner_entitlements",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    // "free" | "plus"
+    plan: text("plan").$type<"free" | "plus">().notNull().default("free"),
+    // "monthly" | "annual", null on Free.
+    period: text("period").$type<"monthly" | "annual">(),
+    // "active" | "trialing" | "canceled" (Plus until the period ends) | "expired"
+    status: text("status").$type<"active" | "trialing" | "canceled" | "expired">().notNull().default("expired"),
+    trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    // The annual trial is offered once per owner.
+    hasUsedTrial: boolean("has_used_trial").notNull().default(false),
+    // Where the last change came from: "mock" now, the provider's name later.
+    source: text("source").notNull().default("mock"),
+    // When the last applied event happened: older events arriving late are ignored.
+    lastEventAt: timestamp("last_event_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("owner_entitlements_status_idx").on(t.status, t.currentPeriodEnd)],
+);
+
+// Every billing event, normalized (src/server/billing/events.ts): the audit
+// trail, and the guard that applies each event once (its id is unique). A
+// route that emits an event writes it here first, unapplied, so the app can
+// tell the change is on its way (`pending`); the job marks it applied.
+export const billingEvents = pgTable(
+  "billing_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.clerkId, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    payload: jsonb("payload").notNull(),
+    // "applied", or "ignored:<reason>" (stale, trial already used…). Null until applied.
+    outcome: text("outcome"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+  },
+  (t) => [index("billing_events_user_received_idx").on(t.userId, t.receivedAt)],
+);

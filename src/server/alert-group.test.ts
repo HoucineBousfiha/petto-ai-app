@@ -24,6 +24,11 @@ describe("alertGroup", () => {
     }
   });
 
+  it("puts the jobs that change an owner's plan under billing", () => {
+    assert.equal(alertGroup("apply-billing-event"), "billing");
+    assert.equal(alertGroup("petto-expire-entitlements"), "billing");
+  });
+
   it("reads Inngest's function ids and failure handlers too", () => {
     assert.equal(alertGroup("petto-deliver-care-reminder"), "reminders");
     assert.equal(alertGroup("petto-assistant-reply-failure"), "ai");

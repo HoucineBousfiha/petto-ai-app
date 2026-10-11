@@ -1,28 +1,30 @@
 // The document limits, enforced on the server before any file is kept or any
-// model is called. The numbers are shared with the app (document-limits.ts),
-// which explains them before the owner hits them.
+// model is called. How many come from the owner's plan (src/server/plan/limits.ts),
+// which the app also shows before the owner hits them.
 
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { documentReadingUsage, petDocuments } from "../db/schema";
 import { ApiError } from "../http";
+import { ownerPlan, planLimitError } from "../plan/entitlement";
+import type { Plan } from "../plan/limits";
 import { todayIn } from "./dates";
-import { DAILY_DOCUMENT_READS, MAX_DOCUMENTS_PER_PET } from "@/utils/document-limits";
 
 /** Whether `wanted` more reads fit in today's allowance, `used` already taken. Pure, for tests. */
-export function fitsDailyReads(used: number, wanted: number, limit = DAILY_DOCUMENT_READS): boolean {
+export function fitsDailyReads(used: number, wanted: number, limit: number): boolean {
   return wanted <= 0 || used + wanted <= limit;
 }
 
 /** Whether a pet holding `existing` documents can take `adding` more. Pure, for tests. */
-export function fitsPetDocuments(existing: number, adding: number, limit = MAX_DOCUMENTS_PER_PET): boolean {
+export function fitsPetDocuments(existing: number, adding: number, limit: number): boolean {
   return existing + adding <= limit;
 }
 
 /**
- * Takes `count` document reads from the owner's allowance for today, in one
- * statement so two submissions at once can't both take the last ones. Throws
- * a calm "daily_document_limit" refusal when they don't fit.
+ * Takes `count` document reads from the owner's allowance for today (their
+ * plan's), in one statement so two submissions at once can't both take the
+ * last ones. Throws a calm refusal when they don't fit: "plan_limit" on Free,
+ * "daily_document_limit" on Plus.
  */
 export async function takeDocumentReads(
   userId: string,
@@ -30,7 +32,9 @@ export async function takeDocumentReads(
   count: number,
 ): Promise<{ giveBack: () => Promise<void> }> {
   if (count <= 0) return { giveBack: async () => {} };
-  if (count > DAILY_DOCUMENT_READS) throw dailyLimit();
+  const { plan, limits } = await ownerPlan(userId);
+  const limit = limits.documentReadsPerDay;
+  if (count > limit) throw dailyLimit(plan, limit);
   const day = todayIn(timeZone);
   const [row] = await db
     .insert(documentReadingUsage)
@@ -38,11 +42,11 @@ export async function takeDocumentReads(
     .onConflictDoUpdate({
       target: [documentReadingUsage.userId, documentReadingUsage.day],
       set: { count: sql`${documentReadingUsage.count} + ${count}` },
-      setWhere: sql`${documentReadingUsage.count} + ${count} <= ${DAILY_DOCUMENT_READS}`,
+      setWhere: sql`${documentReadingUsage.count} + ${count} <= ${limit}`,
     })
     .returning({ count: documentReadingUsage.count });
 
-  if (!row) throw dailyLimit();
+  if (!row) throw dailyLimit(plan, limit);
   return {
     giveBack: async () => {
       await db
@@ -53,11 +57,29 @@ export async function takeDocumentReads(
   };
 }
 
-function dailyLimit(): ApiError {
-  return new ApiError(
-    422,
-    "daily_document_limit",
-    `PETTO reads up to ${DAILY_DOCUMENT_READS} documents a day. Try again tomorrow, or continue without them.`,
+function dailyLimit(plan: Plan, limit: number): ApiError {
+  return planLimitError(
+    "documentReadsPerDay",
+    plan,
+    `The free plan reads ${limit} documents a day.`,
+    new ApiError(
+      422,
+      "daily_document_limit",
+      `PETTO reads up to ${limit} documents a day. Try again tomorrow, or continue without them.`,
+    ),
+  );
+}
+
+/** Refuses more documents than a pet can hold on the owner's plan. */
+export async function requireDocumentRoom(userId: string, existing: number, adding: number): Promise<void> {
+  const { plan, limits } = await ownerPlan(userId);
+  const limit = limits.documentsPerPet;
+  if (fitsPetDocuments(existing, adding, limit)) return;
+  throw planLimitError(
+    "documentsPerPet",
+    plan,
+    `The free plan keeps ${limit} documents per pet.`,
+    new ApiError(422, "too_many", `A pet can have up to ${limit} documents.`),
   );
 }
 

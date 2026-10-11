@@ -71,9 +71,15 @@ export type AssistantMessage = {
   createdAt: string;
 };
 
-/** The owner's assistant messages today, against the free plan's daily allowance. */
+/** The owner's assistant messages today, against their plan's daily allowance. */
 export type AssistantUsage = {
   used: number;
   limit: number;
   remaining: number;
+  /**
+   * The plan the limit comes from (src/server/plan/limits.ts): on Free the
+   * usage card offers Plus. Spelled out, not imported: the database schema
+   * imports this file, and the reminder path must never reach the plan code.
+   */
+  plan: "free" | "plus";
 };

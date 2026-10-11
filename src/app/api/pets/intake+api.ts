@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requirePetRoom } from "@/server/caps";
 import { inngest } from "@/server/inngest/client";
 import { submitIntake } from "@/server/health/intake";
 import { formFieldsSchema } from "@/server/health/types";
@@ -28,6 +29,8 @@ const intakeSchema = z
 export const POST = withAuth(async ({ user, body }, request) => {
   try {
     const data = validateBody(intakeSchema, body);
+    // A new pet past the owner's plan is refused before any AI job runs.
+    await requirePetRoom(user.clerkId);
     const language = requestLanguage(request);
     const intake = await submitIntake({
       userId: user.clerkId,

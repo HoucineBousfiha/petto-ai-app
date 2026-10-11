@@ -7,10 +7,9 @@ import {
   validateBody,
   handleApiError,
   jsonResponse,
-  errorResponse,
   requestLanguage,
 } from "@/server/http";
-import { checkPetCap } from "@/server/caps";
+import { requirePetRoom } from "@/server/caps";
 import {
   checkIdempotencyKey,
   storeIdempotencyKey,
@@ -93,14 +92,8 @@ export const POST = withAuth(async ({ user, body }, request) => {
       if (existing) return existing;
     }
 
-    const cap = await checkPetCap(user.clerkId);
-    if (!cap.allowed) {
-      return errorResponse(
-        `You've reached the limit of ${cap.limit} pets on the free plan.`,
-        422,
-        "cap_reached",
-      );
-    }
+    // The owner's plan decides how many pets fit (Free 1, Plus 5).
+    await requirePetRoom(user.clerkId);
 
     const birth = birthColumns(
       data,
