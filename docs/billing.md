@@ -322,9 +322,7 @@ no billing server code).
    the Test Store if there isn't one, and copy its **API key**.
 3. **Products.** Sidebar → **Product catalog** → **Products** → **+ New**, in the Test Store:
    - `petto_plus_monthly`, duration 1 month, price $3.99.
-   - `petto_plus_annual`, duration 1 year, price $29.99. If the form offers a free trial or
-     introductory offer, set **7 days free**. If it doesn't, the Test Store sells Annual
-     without a trial; the trial path is tested with the script below.
+   - `petto_plus_annual`, duration 1 year, price $29.99, **Free trial** ticked, 1 week.
 
    A product can't be edited once saved, so check the ids before saving.
 4. **Entitlement.** **Product catalog** → **Entitlements** → **+ New**: identifier `plus`,
