@@ -38,6 +38,7 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
   "petto-plus-main-bg-img": "screen",
   "screen-bg-shapes": "screen",
   "upload-pet-photo": 54,
+  "user-plus-badge": 72,
   "verify-email-illustration": 220,
   "vet-papers": 46,
   "wlc-pluse-bg-img": "screen",

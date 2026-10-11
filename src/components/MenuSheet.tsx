@@ -1,6 +1,7 @@
 import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ReportIssueSheet } from "@/components/ReportIssueSheet";
+import { PlusAvatarBadge } from "@/components/plus/PlusAvatarBadge";
 import { PlusMenuRow } from "@/components/plus/PlusMenuRow";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
@@ -426,17 +427,20 @@ function DrawerBody({
           onPress={handleProfilePress}
           className="mb-5 mt-2 items-center active:opacity-80"
         >
-          <View className="h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border-2 border-card bg-primary-light">
-            {user?.imageUrl ? (
-              <Image
-                source={{
-                  uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl,
-                }}
-                style={{ width: 76, height: 76, borderRadius: 38 }}
-              />
-            ) : (
-              <Ionicons name="person" size={36} color={colors.primary} />
-            )}
+          <View className="h-[76px] w-[76px]">
+            <View className="h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-full border-2 border-card bg-primary-light">
+              {user?.imageUrl ? (
+                <Image
+                  source={{
+                    uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl,
+                  }}
+                  style={{ width: 76, height: 76, borderRadius: 38 }}
+                />
+              ) : (
+                <Ionicons name="person" size={36} color={colors.primary} />
+              )}
+            </View>
+            <PlusAvatarBadge size={76} />
           </View>
           <Text className="mt-2.5 text-center text-h3 font-semibold text-text-primary" numberOfLines={1}>
             {displayName}

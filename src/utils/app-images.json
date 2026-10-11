@@ -120,6 +120,13 @@
       "height": 642,
       "placeholder": "data:image/webp;base64,UklGRh4DAABXRUJQVlA4WAoAAAAQAAAAHwAAGQAAQUxQSGYBAAANkHPbtrG98vd+8CG2bZuVbetto86Vrc6urDKlbZudbSf37OC+Tz5ExAQgh6kSXfe9o5CY6QQENq319r2hSxSYfAwdf5Xv+/YmQCWgy8hykoQfjrQUJiH6Bi8DGGzCGAcBgFbuEEZfPYl4Ub3URwAyhK59CooCksocu/oypjxHg3W4/NSBKlYz497rCfgWCwD4o+SwzeEhVNjzduIlkNCatji7tjFiAwAxwvAnD8OHz+ccBiGo13dYv4lwkQCRoqu4rcRPN2NMkbrx66da3PynCwuVcJEAUABoGQXCGtNnpwbhWd8GPRRAsFBISDN+Lz6q7oOKRdAQv2IDaUgqEiFqHtn/CIiQoxSA6FdIOeQoBa8TEPjERBA9/9JHpRMBCoA8oicXLfCI6aj/ED1UuoRUonxpuUb987FwTonvQQHnK1b5FuSEMrDf83LZguJiDgCbAjgA3LG8QylHkyAzSUbB6cflgPgXVlA4IJIBAACQCACdASogABoAPtFSoUuoJKMhsAgBABoJbACdMuNwN6rdz2uQ1G2lu03eP3xdXKB8WcheXBmd+tVtI0jNcLkfT4gPxXIk66gK6xP8AAD+4vNF6kW70UR6ABJsNTRBroeuw7KeFXCzU+No6pAUpl2FelwvZ4R4z90WLpkvrq9hRkZVlVlv23q3Xb3jyITFsdJ/le2+ncTUXfemh67VDOi8Ba1Wnkjvd7G/NWTBawpQccc3rJf1BJDul0PW6R2+eLvvA1KnpWX7cWO7ZjFw9koyaLtu+jIWXtEAfK63mf5x2S10CqRVYKHT8Q7IAXH5nKjqxu2GhxGUSNvDUlW2Cx3Fd0vSfkzm47te5Uz6af0ES0/Fcuzc4s59AMa+hwD0Qcp8xi9BR8hsrYNSJgTf6l4IjTnMHnCxwVk3PciOVI2f1lGg5AoC7xaj8zkpehNq484i3pzkQLIN+wmZR0c3Bcu69gRPRbBXUyT3YCWmfDOMwp97Try7h7OPyV5ZaFqNteNJiOh13O/k7/MYpWC7yy8QAAA="
     },
+    "user-plus-badge": {
+      "path": "/app-images/user-plus-badge_5691d4436b.png",
+      "hash": "5691d4436b",
+      "width": 760,
+      "height": 735,
+      "placeholder": "data:image/webp;base64,UklGRi4DAABXRUJQVlA4WAoAAAAQAAAAHwAAHgAAQUxQSI8BAAABkLP/nyHJC/pVVe/Ztm3bthE5urfA3L7ssosusm0jsm37qvr/718wMz29ETEBBkDFlgNGjepVt1olC8A6FNlm5ZGXPiH154fnV3YsaWVgbaqef5kwURElyYR/j0yL4EyKLj/5L4iIqEgc+6DkuX5wphA67mcSRAuLD/y/3BhTwBhMuc8QF1LVEHNnedh8sA6V10kSckREVVX+80glmHyAsxj/ikFT/+euyJgCMBEan6aXNOq5Aa4Q4FB2O4OkkcC5cClgLZZS4hQa80VDmBQwERZ7DTkiqqqem2HTABHGf6PP0Vzhzw6wqRCh31sGLRy4ES4dHDo/YVBVyRE+rwmTDg4tbtOrqqioxpwCVwQcGl6nV1UR1cBtiIqBQ60L/K95Y152KN6hxjn6PMJPdTOARfXz9HlijssCFrUu0ed4bs4EFnVv0atqzMs2Ezg0u8+gKvxaJxs4dHzDWEWlZ0aIMOR3IiIclxUizGMswhmZwWEVfcxp2RkTHafniOxg0eod/7YuBTjM4nmUqkHPJgAAVlA4IHgBAACwBwCdASogAB8APrVGm0unI6Kht+gA4BaJbAC7MzIYftj7sz3jZGghAOUSzO6gHR09E0rmz27fNau56uuStVq9LqTxxoAAAP7YbdqE+ZP5I2i6fab4zF3NtZM/2GDiaboESkS80CvuRJUDU1Toi30pZ5pSDSZK5IpLVwknp3bE+AFV1cmAAgZPCTVa/5j2vNWVrLlRntHObE/klk6IM10OJNclliXIFdQZ5g1nMqT+zRt4/nabfPSEEQ67wPM9NQY+2MNZb3Xhe4O92D5jAubefYDatyKTdNhXu4vAQkxYEDpsEqbquuwjxr/aH6c8Ue1q4ES2P3nDcb4qBLOvmmXyiBVFzEPopOLr/ET//3///77P//38o5x9JZhvAHUaorFMFas9grr2lGrPs2+NycgMmAljV2wylDJsc09o7noS9Cxwsp85JZWpIvsgDBh8E+KFkheaFVhTV/0KTbh7e6nO+oJhFNOCtY2gBqm9dy/mpqRdczBwmAAA"
+    },
     "verify-email-illustration": {
       "path": "/app-images/verify-email-illustration_898d985619.png",
       "hash": "898d985619",
