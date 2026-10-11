@@ -56,6 +56,12 @@ async function identify(userId: string | null): Promise<void> {
     // Configured with the first owner, so no anonymous RevenueCat user is made.
     if (!userId) return;
     if (__DEV__) void Purchases.setLogLevel(LOG_LEVEL.WARN);
+    // RevenueCat logs every store outcome, a simulated Test Store failure included, as a
+    // console error, which a development build shows as a red error. Each outcome is
+    // handled (outcomeOf below), so its logs go to Metro's terminal as plain lines.
+    Purchases.setLogHandler((level, message) => {
+      if (level === LOG_LEVEL.ERROR || level === LOG_LEVEL.WARN) console.log(`[RevenueCat] ${level}: ${message}`);
+    });
     Purchases.configure({ apiKey: key, appUserID: userId });
     configuredFor = userId;
     return;
@@ -147,6 +153,9 @@ function outcomeOf(err: unknown): StoreOutcome {
     case PURCHASES_ERROR_CODE.NETWORK_ERROR:
     case PURCHASES_ERROR_CODE.OFFLINE_CONNECTION_ERROR:
       return { kind: "failed", offline: true };
+    // "Failed purchase" chosen on the Test Store's sheet: an expected failure.
+    case PURCHASES_ERROR_CODE.TEST_STORE_SIMULATED_PURCHASE_ERROR:
+      return { kind: "failed", offline: false };
     default:
       console.warn("[billing] Store error:", code, (err as Error | null)?.message);
       return { kind: "failed", offline: false };
