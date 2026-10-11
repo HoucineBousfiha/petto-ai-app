@@ -1701,6 +1701,11 @@ export const fr: Messages = {
       restore: "Restaurer",
     },
 
+    chatCard: {
+      detail: "Plus de place pour tous vos animaux",
+      seePlans: "Voir les offres et les prix",
+      activeTitle: "Vous avez PETTO Plus",
+    },
     flow: {
       submitting: "Un instant…",
       activatingTitle: "Activation de Plus…",

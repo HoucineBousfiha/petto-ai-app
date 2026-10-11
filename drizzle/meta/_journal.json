@@ -190,6 +190,13 @@
       "when": 1791675946435,
       "tag": "0026_plus_entitlements",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1791678951216,
+      "tag": "0027_assistant_plus_offer",
+      "breakpoints": true
     }
   ]
 }

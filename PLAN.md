@@ -234,7 +234,7 @@ and `care_logs` (what was done). Neon is always the source of truth.
 | `push_tokens` | Expo push token per device, platform, timezone; deleted on `DeviceNotRegistered` |
 | `care_reminder_deliveries` | one row per reminder push; unique `reminder_key` = at-most-once guard; tickets + receipts |
 | `notifications` | in-app notification history; unique `dedupe_key`; `read_at` |
-| `assistant_messages` | one chat per pet: role, content, optional photo, status (pending/completed/failed), offered activities and offered health entries (jsonb), `health_report` flag (shows the PDF card) |
+| `assistant_messages` | one chat per pet: role, content, optional photo, status (pending/completed/failed), offered activities and offered health entries (jsonb), `health_report` flag (shows the PDF card), `plus_offer` flag (shows the PETTO Plus card, Phase 13) |
 | `assistant_usage` | messages sent per user per local day — the daily cap; survives clearing a chat |
 | `idempotency_keys` | stored responses for replayed mutations |
 | `pet_intakes` | one per Continue in Add a pet: input, status, the proposal reviewed, what was confirmed, model usage + cost; deleted with its pet |
@@ -249,7 +249,8 @@ and `care_logs` (what was done). Neon is always the source of truth.
 `care_plans` gained `health_entry_id` (set null on delete): every reminder made from a health entry
 points back to it, so editing the entry's date moves or removes its reminders.
 
-27 migrations in `drizzle/` (0000 → 0026). **0026 (`plus_entitlements`)** adds `owner_entitlements`
+28 migrations in `drizzle/` (0000 → 0027). **0027 (`assistant_plus_offer`)** adds
+`assistant_messages.plus_offer` — **not yet applied**. **0026 (`plus_entitlements`)** adds `owner_entitlements`
 and `billing_events` — **not yet applied**. **0025 (`local_reminders`)** adds
 `care_occurrence_overrides.updated_at` and `push_tokens.local_reminders_from/until/as_of` — **not
 yet applied**. **0024 (`care_log_occurrence`)** adds
@@ -955,6 +956,15 @@ models unchanged.
       intake), the assistant usage card and the chat's limit note, the Health Records PDF button
       and the assistant's PDF card, the document limit in the upload area and Add documents
 - [ ] Delete account and Privacy Center say a store subscription isn't cancelled with the account
+- [x] The assistant knows PETTO Plus (owner's request, 2026-10-11): its prompt states the plans,
+      prices, trial and what stays free, built from `PLAN_LIMITS` and `plus-prices.ts`
+      (`src/server/assistant/plus-facts.ts`, `plus-facts.test.ts`), and its context gives the
+      owner's own plan and today's use. Asked about Plus, it lists the benefits and sets
+      `plusOffer`; the chat shows `PlusOfferCard` ("See plans and prices" → the Plus page, or
+      Manage subscription for a Plus owner). Never offered unprompted or in an urgent reply. Real
+      model, 8/8 (`scripts/eval-assistant-plus.mts`, 2026-10-11: en/fr/ar Plus questions, an
+      ordinary question, chocolate poisoning). Migration **0027** (`assistant_messages.plus_offer`)
+      generated, not applied; the card not yet seen on a device
 - [x] English, French and Arabic strings (Arabic counts with the dual after prepositions); light
       and dark tokens only; RTL-aware chevrons
 - [ ] Choose a payment provider (RevenueCat or the stores directly)

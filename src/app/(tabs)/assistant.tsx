@@ -30,6 +30,7 @@ import { PettoLoader } from "@/components/PettoLoader";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
 import { useAssistantChat, type OwnerMessageDraft } from "@/hooks/use-assistant-chat";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
+import { PlusOfferCard } from "@/components/assistant/PlusOfferCard";
 import { PLAN_LIMITS } from "@/server/plan/limits";
 import { openPaywall } from "@/utils/paywall";
 import { useKeyboardShown } from "@/hooks/use-keyboard-shown";
@@ -270,6 +271,7 @@ export default function AssistantScreen() {
           />
         )}
         {!typing && message.healthReport && <HealthReportCard pet={{ id: currentPet.id, name }} />}
+        {!typing && message.plusOffer && <PlusOfferCard />}
         {!typing && (message.healthEntries?.length ?? 0) > 0 && (
           <OfferedHealthEntries
             entries={message.healthEntries}

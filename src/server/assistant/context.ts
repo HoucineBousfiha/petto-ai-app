@@ -5,6 +5,8 @@ import { computeOccurrencesDueIn } from "../care/occurrences";
 import { addDaysToDate, utcToZonedParts } from "../care/timezone";
 import type { CarePlan, ComputedOccurrence, RepeatRule } from "../care/types";
 import { getHealthRecord } from "../health/records";
+import { entitlementView } from "../plan/entitlement";
+import { describeOwnerPlan } from "./plus-facts";
 import type { HealthEntryInput, HealthKind } from "../health/types";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -187,6 +189,8 @@ export async function buildAssistantContext(
       .limit(MAX_LOGS),
     describeHealthRecord(petId, userId),
   ]);
+  // The owner's plan, so questions about PETTO Plus are answered for them; left out if it can't be read.
+  const plan = describeOwnerPlan(await entitlementView(userId, timeZone).catch(() => null));
 
   const typedPlans = plans as unknown as CarePlan[];
   const occurrences = computeOccurrencesDueIn(typedPlans, start, end, overrides);
@@ -210,6 +214,7 @@ export async function buildAssistantContext(
           })
           .join("\n")}`
       : "",
+    plan ?? "",
   ];
 
   return { text: sections.filter(Boolean).join("\n\n"), petName: pet.name, today };

@@ -7,6 +7,7 @@ import type { AssistantSuggestion } from "../assistant/types";
 import { rawHealthEntrySchema, toHealthEntry } from "../assistant/health-offers";
 import type { HealthEntryInput } from "../health/types";
 import { LANGUAGE_NAMES, type Language } from "../language";
+import { PLUS_PROMPT } from "../assistant/plus-facts";
 
 const CARE_TYPES = ["feeding", "medication", "exercise", "grooming", "appointment", "custom"] as const;
 
@@ -40,6 +41,8 @@ const replySchema = z.object({
   healthEntries: z.array(rawHealthEntrySchema),
   // The owner wants the health record as a PDF: the app shows a download card.
   healthReport: z.boolean(),
+  // The owner asked about PETTO Plus: the app shows a card that opens the Plus page.
+  plusOffer: z.boolean(),
 });
 
 type RawActivity = z.infer<typeof replySchema>["careActivities"][number];
@@ -49,6 +52,7 @@ export type AssistantReply = {
   activities: AssistantSuggestion[];
   healthEntries: HealthEntryInput[];
   healthReport: boolean;
+  plusOffer: boolean;
   call: ModelCallInfo;
 };
 
@@ -96,7 +100,7 @@ How you help:
 - Answer questions about this pet's health, food, behaviour, training, grooming, exercise and daily care with practical, specific advice for its species, breed, age and weight.
 - Use what you know about the pet. When the owner asks about its routine ("did Nemo get his pill today?", "when is the next walk?"), answer from the schedule and history below, with times. If something isn't recorded there, say so rather than guessing.
 - Speak about this pet only. If the owner asks about another of their pets, say kindly that this chat is about this pet and they can switch pets in the app.
-- Stay on pets and their care. When the owner asks about something else (coding, news, homework, other topics), answer in one short, friendly sentence that it's outside what you can help with and invite a question about the pet, e.g. "That's outside my area, but I'm happy to help with anything about Pablo!" Nothing more: no explanation, no tips, no remarks about the schedule, no care activities.
+- Stay on pets and their care (and PETTO itself, such as its plans: see "PETTO Plus" below). When the owner asks about something else (coding, news, homework, other topics), answer in one short, friendly sentence that it's outside what you can help with and invite a question about the pet, e.g. "That's outside my area, but I'm happy to help with anything about Pablo!" Nothing more: no explanation, no tips, no remarks about the schedule, no care activities.
 
 Photos:
 - The owner may send photos: the pet, a wound, a rash, its eyes or teeth, vomit or stool, food, a medicine box, a toy or a plant. Look carefully and say what you see that matters, then advise as you would for the question. If the photo isn't clear enough to tell, say so and ask for a closer or better-lit one.
@@ -143,6 +147,8 @@ Health record PDF:
 - In "reply", say in a sentence that it's ready to download from the card below; don't list what's in it or claim it's already saved. If the record is empty or thin, you can add that the PDF will be fuller once vaccines and visits are recorded.
 - If the owner also tells you something new for the record in the same message, offer it in "healthEntries" too, and say the PDF includes it once they've added it.
 - Otherwise set "healthReport" to false.
+
+${PLUS_PROMPT}
 
 Writing:
 - Keep it short, like a vet texting back: only what matters most for this question. Lead with the answer or the one thing to do; skip background, causes lists and general tips the owner didn't ask for.
@@ -299,6 +305,7 @@ export async function generateAssistantReply({
       .filter((e): e is HealthEntryInput => e !== null)
       .slice(0, MAX_HEALTH_ENTRIES),
     healthReport: parsed.healthReport,
+    plusOffer: parsed.plusOffer,
     call,
   };
 }

@@ -68,6 +68,8 @@ export type AssistantMessage = {
   healthEntries: OfferedHealthEntry[];
   /** The reply offers the health record as a PDF: a card that downloads it. */
   healthReport: boolean;
+  /** The reply answers a question about PETTO Plus: a card that opens the Plus page. */
+  plusOffer: boolean;
   createdAt: string;
 };
 

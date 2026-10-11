@@ -119,6 +119,16 @@ involved says MOCK at the top (`mock-provider.ts`, `mock-route.ts`, the three ro
 In a development build (`__DEV__`), the Plus page (`src/app/plus.tsx`) shows a "Test purchase" note and Account shows
 "Reset to Free (development)". Both appear only when the server reports `mock: true`.
 
+## In the assistant
+
+The assistant knows Plus. Its system prompt states the plans, prices, trial and what stays
+free (`PLUS_PROMPT` in `src/server/assistant/plus-facts.ts`, built from `PLAN_LIMITS` and
+`plus-prices.ts`, so it can't drift). Its context also gives the owner's own plan and today's use.
+Asked about Plus, prices, the trial, cancelling or a limit they reached, it lists what Plus adds
+and sets `plusOffer`. The chat then shows `PlusOfferCard`: "See plans and prices" opens the Plus
+page, or Manage subscription for a Plus owner. It never brings Plus up on its own or in an urgent
+reply, and nothing is bought in the chat. Real-model check: `scripts/eval-assistant-plus.mts`.
+
 ## Refusals the app understands
 
 At a plan limit, a **Free** owner gets `403` with code `plan_limit`, plus `limit` (which one,

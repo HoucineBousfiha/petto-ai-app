@@ -1932,6 +1932,11 @@ export const ar: Messages = {
       restore: "استعادة",
     },
 
+    chatCard: {
+      detail: "مساحة أكبر لكل حيواناتك الأليفة",
+      seePlans: "عرض الخطط والأسعار",
+      activeTitle: "أنت مشترك في PETTO Plus",
+    },
     flow: {
       submitting: "لحظة من فضلك…",
       activatingTitle: "جارٍ تفعيل Plus…",

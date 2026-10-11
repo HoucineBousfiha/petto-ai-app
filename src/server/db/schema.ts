@@ -376,6 +376,8 @@ export const assistantMessages = pgTable(
     healthEntries: jsonb("health_entries").$type<OfferedHealthEntry[]>().notNull().default([]),
     // The reply offers the pet's health record as a PDF, shown as a download card.
     healthReport: boolean("health_report").notNull().default(false),
+    // The reply answers a question about PETTO Plus, shown as a card that opens the Plus page.
+    plusOffer: boolean("plus_offer").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("assistant_messages_pet_created_idx").on(t.petId, t.createdAt)],

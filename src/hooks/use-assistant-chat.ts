@@ -155,6 +155,7 @@ export function useAssistantChat(petId: string | null) {
         activities: [],
         healthEntries: [],
         healthReport: false,
+        plusOffer: false,
         createdAt: now,
       };
       const replyTemp: AssistantMessage = {

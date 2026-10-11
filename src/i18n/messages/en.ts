@@ -1763,6 +1763,12 @@ export const en = {
       restore: "Restore",
     },
 
+    /** The card under a reply about PETTO Plus. */
+    chatCard: {
+      detail: "More room for all your pets",
+      seePlans: "See plans and prices",
+      activeTitle: "You have PETTO Plus",
+    },
     flow: {
       submitting: "One moment…",
       activatingTitle: "Activating Plus…",
