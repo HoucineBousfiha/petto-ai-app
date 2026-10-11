@@ -17,7 +17,6 @@ import { EditNameSheet } from "@/components/EditNameSheet";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import { PettoLoader } from "@/components/PettoLoader";
-import { PlusAvatarBadge } from "@/components/plus/PlusAvatarBadge";
 import { PlusPlanCard } from "@/components/plus/PlusPlanCard";
 import { useApi } from "@/hooks/use-api";
 import { useAssistantUsage } from "@/hooks/use-assistant-usage";
@@ -116,26 +115,23 @@ export default function ProfileScreen() {
             className="items-center rounded-[24px] border border-card-line bg-card px-5 pb-5 pt-6"
             style={shadows.card}
           >
-            <View style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}>
-              <View
-                className="items-center justify-center overflow-hidden rounded-full border-2 border-primary-light bg-primary-light"
-                style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-              >
-                {user?.imageUrl ? (
-                  <ImageWithSkeleton
-                    source={{ uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl }}
-                    style={{
-                      width: AVATAR_SIZE - 4,
-                      height: AVATAR_SIZE - 4,
-                      borderRadius: (AVATAR_SIZE - 4) / 2,
-                    }}
-                    contentFit="cover"
-                  />
-                ) : (
-                  <Ionicons name="person" size={38} color={colors.primary} />
-                )}
-              </View>
-              <PlusAvatarBadge size={AVATAR_SIZE} />
+            <View
+              className="items-center justify-center overflow-hidden rounded-full border-2 border-primary-light bg-primary-light"
+              style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
+            >
+              {user?.imageUrl ? (
+                <ImageWithSkeleton
+                  source={{ uri: getUserImageUrl(user.imageUrl, "small") ?? user.imageUrl }}
+                  style={{
+                    width: AVATAR_SIZE - 4,
+                    height: AVATAR_SIZE - 4,
+                    borderRadius: (AVATAR_SIZE - 4) / 2,
+                  }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Ionicons name="person" size={38} color={colors.primary} />
+              )}
             </View>
             <Text numberOfLines={1} className="mt-3 text-h2 font-bold text-text-primary">
               {displayName ?? t.profile.petParent}
