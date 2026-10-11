@@ -1,8 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { BackHandler, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { BackHandler, Pressable, ScrollView, View } from "react-native";
+import Animated, { FadeIn, FadeInDown, ZoomIn } from "react-native-reanimated";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppImage } from "@/components/AppImage";
 import { Confetti } from "@/components/Confetti";
@@ -637,7 +637,7 @@ function LinkButton({ label, accessibilityLabel, onPress }: { label: string; acc
   );
 }
 
-/** After the button: activating, done (with confetti), slow or not done, each with its way on. */
+/** After the button: activating, done (Plus starting gets its own welcome), slow or not done, each with its way on. */
 function Outcome({
   state,
   onRetry,
@@ -651,29 +651,18 @@ function Outcome({
   const flow = t.plus.flow;
   const insets = useSafeAreaInsets();
   const topInset = useTopInset();
-  const { width } = useWindowDimensions();
-  const { shadows } = useTheme();
+
+  if (state.step === "done" && state.change === "subscribe" && state.entitlement.plan === "plus") {
+    return <WelcomeToPlus view={state.entitlement} />;
+  }
 
   let body: ReactNode;
   let footer: ReactNode = null;
-  let celebrate = false;
   if (state.step === "activating") {
     body = <PlusFlowStatus tone="working" title={flow.activatingTitle} body={flow.activatingBody} />;
   } else if (state.step === "done") {
     const done = doneCopy(t, state.change, state.entitlement);
-    celebrate = done.plus && state.change === "subscribe";
-    body = (
-      <>
-        {celebrate ? (
-          <View className="mb-2 items-center">
-            <View className="rounded-[30px]" style={shadows.hero}>
-              <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-[104px] w-[104px]" contentFit="contain" />
-            </View>
-          </View>
-        ) : null}
-        <PlusFlowStatus tone={done.plus ? "success" : "waiting"} title={done.title} body={done.body} />
-      </>
-    );
+    body = <PlusFlowStatus tone={done.plus ? "success" : "waiting"} title={done.title} body={done.body} />;
     footer = <PrimaryButton label={flow.continue} className="flex-1" onPress={close} />;
   } else if (state.step === "slow") {
     body = <PlusFlowStatus tone="waiting" title={flow.slowTitle} body={flow.slowBody} />;
@@ -707,7 +696,97 @@ function Outcome({
           {footer}
         </View>
       ) : null}
-      {celebrate && <Confetti originX={width / 2} originY={topInset + 120} radius={42} delay={150} />}
+    </View>
+  );
+}
+
+/** Where the welcome photo's empty glowing tile is, in its own pixels: the logo lands on it. */
+const WELCOME_PHOTO = { width: 852, height: 1846, tile: { x: 316, y: 749, size: 225 } };
+
+/**
+ * Plus has just started: the PETTO Plus logo lands on the glowing tile at the
+ * heart of the welcome photo, ringed by the care icons, with confetti; below,
+ * the welcome, the trial or renewal date and what's now unlocked.
+ */
+function WelcomeToPlus({ view }: { view: EntitlementView }) {
+  const t = useT();
+  const flow = t.plus.flow;
+  const benefits = t.plus.paywall.benefits;
+  const { colors, isDark, shadows } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const done = doneCopy(t, "subscribe", view);
+  const bg = colors.backgroundWarm;
+
+  // The photo covers the screen from its centre, so the tile's place follows from the scale.
+  const tile = box
+    ? (() => {
+        const scale = Math.max(box.width / WELCOME_PHOTO.width, box.height / WELCOME_PHOTO.height);
+        const left = (box.width - WELCOME_PHOTO.width * scale) / 2 + WELCOME_PHOTO.tile.x * scale;
+        const top = (box.height - WELCOME_PHOTO.height * scale) / 2 + WELCOME_PHOTO.tile.y * scale;
+        return { left, top, size: WELCOME_PHOTO.tile.size * scale };
+      })()
+    : null;
+
+  const unlocked = [benefits.pets(PLUS.pets), benefits.assistant(PLUS.assistantMessagesPerDay), benefits.pdf];
+
+  return (
+    <View className="flex-1" onLayout={(e) => setBox(e.nativeEvent.layout)}>
+      <AppImage
+        name="wlc-pluse-bg-img"
+        contentFit="cover"
+        style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      />
+      {/* The status bar stays readable; the lower part fades into the page for the text. */}
+      <View
+        pointerEvents="none"
+        className="absolute inset-0"
+        style={{
+          experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(bg, isDark ? 0.7 : 0.35)} 0%, ${withAlpha(bg, isDark ? 0.2 : 0)} 12%, ${withAlpha(bg, isDark ? 0.2 : 0)} 52%, ${withAlpha(bg, 0.92)} 68%, ${bg} 80%)`,
+        }}
+      />
+
+      {tile ? (
+        <Animated.View
+          entering={ZoomIn.springify().damping(14).delay(120)}
+          style={{ position: "absolute", left: tile.left, top: tile.top, width: tile.size, height: tile.size }}
+        >
+          <View className="flex-1 rounded-[32px]" style={shadows.hero}>
+            <AppImage name="logo-petto-plus" accessible accessibilityLabel={t.plus.name} className="h-full w-full" contentFit="contain" />
+          </View>
+        </Animated.View>
+      ) : null}
+
+      <View className="flex-1" />
+      <Animated.View
+        entering={FadeInDown.duration(420).delay(350)}
+        className="px-6"
+        style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}
+      >
+        <Text accessibilityRole="header" className="text-center text-h1 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
+          {done.title}
+        </Text>
+        <Text className="mt-2 text-center text-body text-text-secondary" maxFontSizeMultiplier={1.3}>
+          {done.body}
+        </Text>
+        <View className="mt-4 gap-2 self-center">
+          {unlocked.map((line) => (
+            <View key={line} className="flex-row items-center gap-2.5">
+              <View className="h-6 w-6 items-center justify-center rounded-full bg-success-light">
+                <Ionicons name="checkmark" size={15} color={colors.success} />
+              </View>
+              <Text className="text-body font-medium text-text-primary">{line}</Text>
+            </View>
+          ))}
+        </View>
+        <PrimaryButton label={flow.continue} className="mt-6" onPress={close} />
+      </Animated.View>
+
+      {tile && box ? (
+        <Confetti originX={tile.left + tile.size / 2} originY={tile.top + tile.size / 2} radius={tile.size / 2} delay={450} />
+      ) : null}
     </View>
   );
 }

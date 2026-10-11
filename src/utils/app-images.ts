@@ -40,6 +40,7 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
   "upload-pet-photo": 54,
   "verify-email-illustration": 220,
   "vet-papers": 46,
+  "wlc-pluse-bg-img": "screen",
 };
 
 /** Pet avatars are shown at most this wide, in points: on My Pets' cards. */
