@@ -5,8 +5,9 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-11** (Free / Plus with a mock purchase, Phase 13;
-> branch `free-plus-billing`). Before that, **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`. Later the same day: accessibility pass, idempotency-key cleanup, Sentry alerts and API tracing, local webhook notes, the assistant in Sentry's Agents view, snooze).
+> Last brought in line with the code: **2026-10-11** (RevenueCat as the Plus provider, Phase 13;
+> branch `revenuecat-billing`). Earlier that day: Free / Plus with a mock purchase (branch
+> `free-plus-billing`). Before that, **2026-10-10** (offline cache, queued Done/Skip, idempotent care actions, offline banner; then: time zone for every owner, paged History, photo shrinking, summary rewrite, documents for an existing pet; branch `offline-support`. Later the same day: accessibility pass, idempotency-key cleanup, Sentry alerts and API tracing, local webhook notes, the assistant in Sentry's Agents view, snooze).
 
 ## Progress
 
@@ -29,7 +30,8 @@
 
 **Biggest gaps right now:** care engine mostly untested (only its overdue/missed rules have tests) and
 assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed ·
-Plus (Phase 13) built on a mock purchase, not yet walked; no payment provider chosen.
+Plus (Phase 13) sold through RevenueCat in code (Test Store in development, the stores later),
+not yet run in a development build; no Apple or Google developer account yet.
 
 ---
 
@@ -64,7 +66,8 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] Pet photos, and type-based avatars for pets without one
 - [x] Free tier with hard caps (**1 pet, 5 assistant messages/day**, 3 documents per pet, 5 read a
       day, no PDF) and **PETTO Plus** (5 pets, 25 messages/day, 5 documents per pet, 20 read a
-      day, PDF), sold through a mock purchase until a provider is chosen (Phase 13). **Scope
+      day, PDF), sold through RevenueCat (App Store, Google Play; the Test Store and a mock in
+      development) (Phase 13). **Scope
       change (owner, 2026-10-11):** the free tier was 3 pets and 25 messages a day, and payments
       were out of scope.
 - [x] Light / Dark / System appearance
@@ -86,8 +89,7 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 
 **Explicitly OUT of scope for v1** — do not build these, do not design around them beyond the
 notes in [Future-proofing](#future-proofing):
-household / multi-caregiver sharing · a real payment provider (RevenueCat or the stores; the
-paywall and a mock purchase are built, Phase 13) · web app UI
+household / multi-caregiver sharing · web app UI
 (web export exists only to produce the server bundle; the marketing site lives separately in
 `legal/`) · vet directory or booking · a hosted, link-shareable pet passport (the PDF export is the v1 answer) · weight charting, symptom tracking, lab-result
 interpretation · vet clinic integrations · offline document upload · phone/SMS sign-in · social
@@ -242,7 +244,7 @@ and `care_logs` (what was done). Neon is always the source of truth.
 | `pet_health_entries` | the health record: kind, data, origin (document/owner), source document, confidence, linked care plan; unique `(intake_id, item_key)` |
 | `document_reading_usage` | documents read per owner per local day (the daily cap) |
 | `health_reports` | a health record rendered as HTML in the owner's language for the app to print to PDF; status; deleted after 24 h |
-| `owner_entitlements` | one row per owner: `plan` (free/plus), `period` (monthly/annual), `status` (active/trialing/canceled/expired), `trial_ends_at`, `current_period_end`, `has_used_trial`, `source` (`mock` now), `last_event_at`; written only by `apply-billing-event`; no row = Free (Phase 13) |
+| `owner_entitlements` | one row per owner: `plan` (free/plus), `period` (monthly/annual), `status` (active/trialing/canceled/expired), `trial_ends_at`, `current_period_end`, `has_used_trial`, `source` (`revenuecat`, or `mock` in development), `last_event_at`; written only by `apply-billing-event`; no row = Free (Phase 13) |
 | `billing_events` | every normalized billing event: unique `id` (applied once), owner, type, payload, `outcome` (applied / ignored:reason), `received_at`, `applied_at` (null = still pending); the audit trail (Phase 13) |
 
 `care_suggestions` gained `start_date`, `times_of_day`, `source_key` (unique) and `health_entry_id`.
@@ -336,7 +338,8 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | `purge-health-reports` | cron `0 * * * *` | Deletes health reports older than a day (each is a copy of the record) |
 | `purge-idempotency-keys` | cron `0 4 * * *` | Deletes stored idempotency answers older than 30 days (`IDEMPOTENCY_KEEP_DAYS`); a key replayed after that re-applies the action, which lands on the same single `care_logs` row |
 | `apply-billing-event` | `billing/event.received` (one owner at a time) | The only writer of `owner_entitlements`: in one transaction, claims the event id in `billing_events` (applied once), applies the pure reducer (`src/server/billing/events.ts`: trial once, stale events ignored), saves; then sends `billing/entitlement.changed` (Phase 13) |
-| `expire-entitlements` | cron `*/30 * * * *` | Trials and paid periods that ended: one `expired` event each through the same path, id fixed by owner + end so reruns send nothing (Phase 13) |
+| `expire-entitlements` | cron `*/30 * * * *` | Trials and paid periods that ended: one `expired` event each through the same path, id fixed by owner + end so reruns send nothing; a store's period gets an hour for a late renewal (Phase 13) |
+| `sync-billing-customer` | `billing/sync.requested` (one owner at a time) | After a purchase or restore (`POST /api/billing/sync`), a TRANSFER or a product change: reads the owner's subscriptions from RevenueCat's REST API v2 and emits one `synced` event; never writes the plan itself (Phase 13) |
 | `report-failed-jobs` | `inngest/function.failed` | Reports every job that failed for good to Sentry, tagged `alert: reminders / ai / billing / other` (`src/server/alert-group.ts`) with the ids its event carried |
 
 No job may double-send a reminder; the unique `reminder_key` plus Inngest idempotency guarantee it.
@@ -909,7 +912,7 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
       document; editing a pet with an estimated age (verified with the real models and tests,
       not yet on screen)
 
-## Phase 13 — Free / Plus (mock billing) 🟡
+## Phase 13 — Free / Plus (RevenueCat, mock in development) 🟡
 
 **Scope change (owner, 2026-10-11):** PETTO gets a Free plan and a Plus subscription. No
 payment provider is chosen yet, so the purchase is a mock: no money moves, but the owner
@@ -976,11 +979,55 @@ models unchanged.
 - [ ] Verify a sending domain in Resend and set `EMAIL_FROM` (a gmail.com sender can't be
       verified; until then only the Resend account's own email receives them); rename
       `RESEND-KEY` to `RESEND_API_KEY`; production env (Phase 11)
-- [ ] Choose a payment provider (RevenueCat or the stores directly)
-- [ ] Store products: Plus monthly and annual, the 7-day introductory offer on annual
-- [ ] Sandbox testing on both stores (purchase, trial, renewal, cancel, restore, refund)
-- [ ] Apple Developer and Google Play developer accounts (paid Apple account still owed, Phase 7)
-- [ ] App Store Small Business Program and Google Play's 15% tier enrollment
+- [x] Payment provider: **RevenueCat** (owner, 2026-10-11), for purchase, trial, renewal, cancel,
+      restore, refund and expiry. Same prices, page, flow, emails; PETTO's own Plus page, not
+      RevenueCat's paywall. Design, mapping, env and setup: `docs/billing.md`, RevenueCat
+- [x] Provider selection (`src/server/billing/config.ts`): `BILLING_PROVIDER` (`revenuecat` by
+      default; `mock` only with `ENABLE_MOCK_PURCHASES=true`, never when `APP_ENV`/`NODE_ENV` is
+      production), reported to the app as `provider`; `config.test.ts`
+- [x] Event model for stores: `uncanceled`, `extended` (grace period), `synced` (REST read),
+      authoritative `expired` (refund, revoke, transfer); a store's trial applies even for an owner
+      who had one (the store decides; the mock's still once); `events.test.ts`
+- [x] RevenueCat adapter (`revenuecat-provider.ts`, pure): every webhook type, sandbox vs
+      production, anonymous users, other products, malformed bodies, a full lifecycle through the
+      reducer; `revenuecat-provider.test.ts` (18)
+- [x] Webhook `POST /api/webhooks/revenuecat` (Authorization checked in constant time,
+      `revenuecat-webhook.test.ts`; emit only; sandbox refused in production unless
+      `REVENUECAT_ALLOW_SANDBOX=true`; `billing` alert group) and `docs/local-webhooks.md`
+- [x] Sync: `POST /api/billing/sync` → `sync-billing-customer` → REST API v2 → one `synced`
+      event (`revenuecat-sync.test.ts`, including webhook and sync both arriving); the expiry job
+      waits an hour past a store period's end for a late renewal
+- [ ] App wired to the SDK (`react-native-purchases` 10.12.2, `src/billing/purchases.ts`): configure
+      and `logIn` with the Clerk id, `logOut` on sign-out; Subscribe → store sheet → sync →
+      polling; Restore → SDK restore → sync; Manage → `managementURL` (fallback: store pages);
+      store prices and trial on the Plus page and the chat card (`use-plus-offer.ts`, list prices
+      as fallback, `plus-prices.test.ts`); receipts with the store's charged amount. **Code done,
+      typecheck/tests green; not yet run in a development build** (needs the owner's RevenueCat
+      setup and a new dev build)
+- [ ] Owner's RevenueCat setup now (`docs/billing.md`, Setting it up now): project, Test Store,
+      products `petto_plus_monthly` / `petto_plus_annual`, entitlement `plus`, offering
+      `default`, v2 secret key + project id, `.env`, webhook through the tunnel, a new
+      development build
+- [ ] Test Store pass in the development build: buy Monthly and Annual, cancel the sheet, a
+      failed purchase, renewals (5 min / 1 h), restore on the same and another account, and
+      cancel / uncancel / refund / grace / trial with `scripts/send-revenuecat-event.mjs`
+- [ ] **When the store accounts exist** (no code changes; `docs/billing.md`, Going live):
+  - [ ] Apple Developer Program (paid; also owed for push, Phase 7)
+  - [ ] App Store Connect: the app (`com.houcinebousfiha.petto`), a subscription group
+        "PETTO Plus", `petto_plus_monthly` ($3.99, 1 month) and `petto_plus_annual` ($29.99,
+        1 year), a 7-day free introductory offer on Annual, localizations, review screenshot
+  - [ ] RevenueCat: add the App Store app, its In-App Purchase key (.p8, key id, issuer id) and
+        App Store Connect API key; App Store Server Notifications V2 URL from RevenueCat pasted in
+        App Store Connect (production and sandbox); attach the products to `plus` and `default`
+  - [ ] App Store Small Business Program (15%)
+  - [ ] Google Play Console: the app, subscriptions `petto_plus_monthly` and `petto_plus_annual`
+        with base plans, a free-trial offer (7 days) on the annual base plan
+  - [ ] Google Cloud service account with Play Console access (view financial data, manage
+        orders and subscriptions), its JSON key uploaded to RevenueCat; Real-time Developer
+        Notifications (Pub/Sub topic from RevenueCat) set in Play Console
+  - [ ] Google Play's 15% service fee tier enrollment
+  - [ ] Store sandbox pass on both stores: buy, trial, renewal, cancel, uncancel, restore, refund
+        (Apple sandbox tester, Play license testers)
 - [ ] Privacy policy and terms updated for subscriptions (auto-renewal, trial, cancellation,
       refunds) on the website (`legal/`)
 - [ ] Sentry alert rule for `alert: billing` (`docs/observability.md`)
@@ -1023,7 +1070,15 @@ models unchanged.
 - [ ] Store listings (privacy policy and terms URLs from the website)
 - [ ] Mock purchases disabled in production: `ENABLE_MOCK_PURCHASES` unset in the production
       server env, and `POST /api/billing/mock/subscribe` answers 404 on the deployed server
-      (Phase 13)
+      (Phase 13). (`config.ts` refuses the mock with `APP_ENV=production` anyway.)
+- [ ] Billing production env (`docs/billing.md`, Configuration): server `APP_ENV=production`,
+      `BILLING_PROVIDER=revenuecat`, `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_PROJECT_ID`,
+      `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_ALLOW_SANDBOX=true` while in App Review; EAS
+      production profile with `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` and
+      `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` and **no** Test Store key; a production
+      RevenueCat webhook to the deployed `/api/webhooks/revenuecat`
+- [ ] Store accounts and products (Phase 13, "When the store accounts exist"), then a production
+      build and a store-sandbox pass: buy, trial, renew, cancel, restore, refund
 
 **Verify**
 - [ ] A preview build against deployed infrastructure passes the acceptance pass below

@@ -1,8 +1,11 @@
 # Billing: Free and Plus
 
-PETTO has two plans, Free and Plus. No payment provider has been chosen yet, so purchases
-are a **mock**: tapping Subscribe takes no money, but the owner becomes Plus through the same
-pipeline a real provider will use. The only fake part is the payment.
+PETTO has two plans, Free and Plus. **RevenueCat** sells Plus through the App Store and
+Google Play (and through RevenueCat's **Test Store** in development, before any store account
+exists). Every purchase, trial, renewal, cancellation, refund and expiry reaches the server
+from RevenueCat's webhook and goes through one pipeline. A **mock** provider stays for
+development: it takes no money but uses the same pipeline. Setting it all up, step by step:
+[RevenueCat](#revenuecat).
 
 ## The plans
 
@@ -17,9 +20,10 @@ shows it.
 | Vet documents read per day | 5 | 20 |
 | Health record PDF export | No | Yes |
 
-Prices are for display only and live in `src/utils/plus-prices.ts`: Monthly $3.99, Annual
-$29.99 (about $2.50 a month, 37% off). Annual starts with a 7-day free trial (`TRIAL_DAYS`),
-once per owner. There is no regional pricing.
+Prices: Monthly $3.99, Annual $29.99 (about $2.50 a month, 37% off). Annual starts with a
+7-day free trial, once per owner. The stores charge them, so the app shows the **store's own
+localized prices** from RevenueCat's offerings; `src/utils/plus-prices.ts` holds the list
+prices in dollars, shown when the offerings can't load and quoted by the assistant.
 
 **Always free.** These never read the plan: care plans, reminders (server and on the
 phone), snooze, Done/Skip, the offline queue, History, missed tracking, manual health
@@ -33,12 +37,14 @@ Deleting is always allowed. Pets are never archived or locked.
 ## How a plan changes
 
 ```
-App (Subscribe / Cancel)
-  │  POST /api/billing/mock/subscribe | cancel | reset    (Idempotency-Key header)
-  ▼
-mock route: reads the entitlement, builds a normalized BillingEvent (mock-provider.ts)
+App: Subscribe / Restore → RevenueCat SDK (the store sheet)
+  │                         then POST /api/billing/sync ──▶ sync-billing-customer (Inngest)
+  │                                                          reads RevenueCat's REST API
+  ▼                                                          → one `synced` event
+RevenueCat ──POST──▶ /api/webhooks/revenuecat  (Authorization checked)
+                       revenuecat-provider.ts → normalized BillingEvents
+  (mock, development: POST /api/billing/mock/* builds the event itself)
   │  emitBillingEvent(): billing_events row (unapplied) + Inngest "billing/event.received"
-  │  answers 202 { eventId }
   ▼
 apply-billing-event (Inngest, one owner at a time)
   │  one transaction: lock owner_entitlements → reduceEntitlement() → claim the event id
@@ -71,8 +77,15 @@ only these change a plan:
 | `trial.started` | Plus, `trialing` until `trialEnd`; the trial is used up. Ignored if the owner already had one |
 | `renewed` | Plus, `active`, period moved to the new `periodEnd` (a trial converting, a renewal) |
 | `canceled` | `canceled`: Plus stays until the period (or trial) ends |
-| `expired` | Free. Ignored if the period was renewed after the end it refers to |
+| `uncanceled` | Renewal turned back on before the end: `active` again (`trialing` if it was the trial) |
+| `extended` | The period's end moves later with nothing paid (a store's billing grace period, an extension). No email |
+| `synced` | The state RevenueCat reports (`status`, period, end), read from its API after a purchase or restore. No email |
+| `expired` | Free. Ignored if the period was renewed after the end it refers to, unless `authoritative` (the provider says Plus ended: its expiry, a refund, a move to another account) |
 | `reset` | Free and the trial history cleared. Development only |
+
+**Trials.** A second `trial.started` for one owner is ignored when it comes from the mock
+(PETTO decides its trial). From a store it applies: the store decides who gets a trial, and an
+owner in a store trial must have Plus.
 
 `reduceEntitlement(current, event)` is a pure function holding all of these rules, tested in
 `events.test.ts` and `apply.test.ts`:
@@ -87,7 +100,9 @@ only these change a plan:
 ### Expiry
 
 `expire-entitlements` runs every 30 minutes. For each trial or period that has ended, it emits
-an `expired` event through the same path. The event id is fixed by the owner and the end
+an `expired` event through the same path. With RevenueCat it's a safety net (RevenueCat sends
+its own EXPIRATION), and it waits an hour past a store period's end, so a renewal that lands
+a little late doesn't send the owner to Free in between. The event id is fixed by the owner and the end
 (`expire_<user>_<end>`), so a rerun sends nothing new. `effectivePlan` already treats an ended
 period as Free before the cron runs; the cron brings the stored row in line.
 
@@ -102,9 +117,11 @@ rule for it is listed in `docs/observability.md` and hasn't been created yet.
 
 ## The mock
 
-**Enable it:** set `ENABLE_MOCK_PURCHASES=true` in the server's `.env`. Without it, the three
-mock routes answer 404, as if they didn't exist, and the app never shows test-purchase
-controls. **Never set it in production** (Phase 11 checks this).
+**Enable it:** set `ENABLE_MOCK_PURCHASES=true` in the server's `.env` (and leave
+`BILLING_PROVIDER` unset, or `mock`). Without it, the three mock routes answer 404, as if they
+didn't exist, and the app never shows test-purchase controls. **It can't run in production**:
+`src/server/billing/config.ts` refuses it when `APP_ENV` or `NODE_ENV` is `production`, whatever
+the other variables say (`config.test.ts`).
 
 | Route | Does |
 |---|---|
@@ -141,8 +158,10 @@ French or Arabic, right to left), with a receipt for purchases:
   `billing-email/<event id>`, so a retried job never sends twice. A bad address or key isn't
   retried; rate limits and Resend errors are. Failures are in the `billing` alert group.
 - **Receipts** show a receipt number (from the event id), the date and billing period in the
-  owner's time zone, the plan, the amount, and how it was paid. A mock purchase says "Test
-  purchase: no payment was taken"; a real one will say it was charged through the store.
+  owner's time zone, the plan, the amount, and how it was paid. The amount is what the store
+  charged, in its currency, when RevenueCat's event says (`price_in_purchased_currency`);
+  otherwise the dollar list price. A mock purchase says "Test purchase: no payment was taken";
+  a real one says "Charged through your App Store or Google Play account".
 - **Env:** `RESEND_API_KEY` (a send-only key is enough; `RESEND-KEY` is read too),
   `EMAIL_FROM` (default `PETTO <onboarding@resend.dev>`), `EMAIL_REPLY_TO` (default
   `petto.ai.contact@gmail.com`). Without a key the job skips sending.
@@ -184,40 +203,204 @@ Where each limit is checked on the server:
   reads in `takeDocumentReads`, before anything is read.
 - **PDF:** `POST /api/pets/:id/health-reports` refuses Free.
 
-## Plugging in a real provider
 
-Nothing in the app's screens, the limits, the reducer or `apply-billing-event` changes. To add a
-provider (RevenueCat, or the stores directly):
+## RevenueCat
 
-1. **Adapter.** Implement `BillingProvider` (`src/server/billing/provider.ts`). Its
-   `translate(payload)` turns the provider's notification into `BillingEvent`s, using the
-   provider's own event id as `id` (so a redelivery applies once) and its timestamp as
-   `occurredAt` (so late deliveries are ignored as stale). Set `source` to the provider's name.
-   Map the provider's app user id to our Clerk id: pass the Clerk id as the app user id when
-   the app identifies the owner to the provider's SDK.
-2. **Webhook.** Add `src/app/api/webhooks/<provider>+api.ts`. Verify the signature (as
-   `webhooks/clerk` does with svix), call `translate`, and send each event with
-   `emitBillingEvent`. Answer 200 quickly; Inngest does the rest. Add the route to
-   `docs/local-webhooks.md` for testing through the tunnel.
-3. **Purchase in the app.** In `src/hooks/use-plus-purchase.ts`, replace the `POST` to
-   `/api/billing/mock/subscribe` with the SDK's purchase call (the store sheet). Then keep
-   `waitForChange`: the webhook's event lands and `pending` clears, exactly as with the mock.
-   For `pending` to show at once, have the app tell the server the purchase happened (or rely
-   on the webhook's own `billing_events` row).
-4. **Restore.** Call the SDK's restore first, then re-read the entitlement, as `restore` already
-   does. The provider's webhook brings any change.
-5. **Manage / cancel.** Stores don't let an app cancel. In `ManageSubscriptionSheet`, replace
-   the cancel button with a link to the store's subscription page (the marked `STORE SEAM`:
-   `https://apps.apple.com/account/subscriptions`, or Play's
-   `https://play.google.com/store/account/subscriptions?package=com.houcinebousfiha.petto`).
-   The store's notification then sends `canceled`.
-6. **Localized prices.** Replace `PLUS_PRICES` in `src/utils/plus-prices.ts` with the store's
-   localized price strings from the SDK (show them as the store gives them; don't convert
-   currencies). The savings and per-month figures should come from the same prices.
-7. **Trials.** The store decides who is eligible for a trial. Keep `trialAvailable` for
-   display, and let the store's events decide. The reducer still ignores a second
-   `trial.started` for one owner.
-8. **Expiry.** Providers send their own expiration events, so `expire-entitlements` becomes a
-   safety net. If renewals can arrive a little after the period end, add a short grace period
-   to its query, so an owner isn't sent to Free between the end and the renewal.
-9. **Turn the mock off** everywhere except development (`ENABLE_MOCK_PURCHASES` unset).
+RevenueCat sells Plus. PETTO keeps its own Plus page, prices and flow; RevenueCat's prebuilt
+paywall isn't used. Nothing in the limits, the reducer or `apply-billing-event` knows about
+RevenueCat: it's one more source of normalized events.
+
+### The pieces
+
+| Where | What |
+|---|---|
+| `src/server/billing/config.ts` | `BILLING_PROVIDER` (`revenuecat`, the default, or `mock`), production detection, sandbox setting. Reported to the app as `provider` in the entitlement |
+| `src/server/billing/ids.ts` | The entitlement, offering and product ids, for the app and the server (one place) |
+| `src/server/billing/revenuecat-provider.ts` | Webhook body → normalized events (pure, `revenuecat-provider.test.ts`) |
+| `src/app/api/webhooks/revenuecat+api.ts` | Checks `Authorization`, translates, `emitBillingEvent` each, answers 200 |
+| `src/server/billing/revenuecat-sync.ts` | REST API v2 read of the owner's subscriptions → one `synced` event (`revenuecat-sync.test.ts`) |
+| `POST /api/billing/sync` → `sync-billing-customer` | After a purchase or restore: records a pending request (so "Activating Plus…" shows at once) and has Inngest read RevenueCat |
+| `src/billing/purchases.ts` (app) | The SDK: configure, `logIn`/`logOut`, offerings, purchase, restore, `managementURL` |
+| `src/hooks/use-plus-offer.ts` (app) | The store's prices and trial for the Plus page and the chat card, falling back to the list prices |
+
+**Who the owner is.** The SDK is configured once with the owner's **Clerk id** as RevenueCat's
+app user id (it's `owner_entitlements.user_id`), so the webhook names the owner directly.
+Switching account calls `logIn`, signing out `logOut`, alongside the per-owner clearing in
+`UserDataProvider`. Purchases are never made anonymously.
+
+**Purchase.** Subscribe opens the store sheet (`purchasePackage`). Closed, the page is back as
+it was. A store error shows the calm "Plus isn't active yet" state; Ask to Buy or a pending
+payment shows "Taking longer than usual". Paid, the app calls `POST /api/billing/sync` and polls
+the entitlement until Plus shows (it keeps polling while the webhook is on its way). The webhook
+and the sync can both arrive: each event applies once, and whichever is older is ignored.
+
+**Restore.** The SDK's `restorePurchases`, then the same sync, then the usual "Restore
+purchases" result. If the purchases belonged to another PETTO account, RevenueCat sends a
+TRANSFER: Plus ends on the old account and the new one is read again.
+
+**Manage / cancel.** Stores don't let an app cancel. Manage subscription opens RevenueCat's
+`managementURL` (the store's own page), or the App Store / Google Play subscriptions page if it
+has none. Cancelling there sends a CANCELLATION webhook. A mock subscription keeps its Cancel
+button.
+
+**Prices.** The Plus page, the chat card and the timeline show the store's price strings from
+the offering (`priceString`), the per-month figure (the store's `pricePerMonthString`, or the
+annual price ÷ 12 in its currency), the saving from the same two prices, and the trial's length
+from the store's introductory offer. The trial is offered when the store has one and the
+server says the owner hasn't had one. If the offerings can't load, the dollar list prices show
+and Subscribe answers "Something got in the way" until they do.
+
+### Webhook mapping
+
+Every event keeps RevenueCat's `id` (as `rc_<id>`: redeliveries apply once) and its
+`event_timestamp_ms` as `occurredAt` (late ones are ignored as stale).
+
+| RevenueCat | PETTO |
+|---|---|
+| `INITIAL_PURCHASE`, `period_type` `TRIAL` | `trial.started` until `expiration_at_ms` |
+| `INITIAL_PURCHASE`, otherwise | `subscription.started` until `expiration_at_ms`, with the price charged |
+| `RENEWAL` (a renewal, a trial converting, a resubscribe) | `renewed` to the new end |
+| `CANCELLATION` | `canceled` (Plus until the end) |
+| `CANCELLATION` with `cancel_reason` `CUSTOMER_SUPPORT` (a refund), or whose period already ended | `expired`, authoritative: Free now |
+| `UNCANCELLATION` | `uncanceled` |
+| `EXPIRATION` | `expired`, authoritative |
+| `BILLING_ISSUE` with a grace period | `extended` to `grace_period_expiration_at_ms`: Plus through the grace period |
+| `BILLING_ISSUE` without one | nothing: Plus ends with the period (EXPIRATION, or the expiry job) |
+| `SUBSCRIPTION_EXTENDED` | `extended` to `expiration_at_ms` |
+| `PRODUCT_CHANGE` (monthly ↔ annual), `REFUND_REVERSED` | a sync: the subscription is read again, and its current product decides the period. (An upgrade applies at once; Apple's downgrades at the renewal, whose `RENEWAL` carries the new product) |
+| `TRANSFER` | `expired` (authoritative) on each old owner, a sync for each new one |
+| `TEST`, and anything else | nothing (answered 200) |
+
+Also ignored: anonymous RevenueCat users (no Clerk id among the aliases), events about another
+entitlement or product, owners without an account, and **sandbox events on a production server**
+unless `REVENUECAT_ALLOW_SANDBOX=true` (see Going live: App Review buys in the sandbox). The
+period comes from the product id (`ids.ts`; Google Play's `id:base-plan` is understood), else from
+the period's length.
+
+The route answers 401 to a wrong `Authorization`, 400 to a body that isn't a RevenueCat event,
+500 when the events couldn't be queued (RevenueCat retries 5 times over about 2.5 hours, and
+the Retry button on the webhook page resends one). Failures go to Sentry in the `billing` alert
+group, with `sync-billing-customer` and the `/api/billing/*` routes.
+
+### Configuration
+
+Every id and key comes from the environment. The defaults match the names below, so in
+development only the keys need setting.
+
+**App (public, in the bundle; `.env` and EAS):**
+
+| Variable | What |
+|---|---|
+| `EXPO_PUBLIC_REVENUECAT_TEST_STORE_API_KEY` | The Test Store's SDK key. Used only in development builds (`__DEV__`); a release build never reads it (RevenueCat crashes release builds that use it, on purpose) |
+| `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` | The App Store app's public SDK key (`appl_…`) |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | The Play Store app's public SDK key (`goog_…`) |
+| `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT_ID` | Optional, default `plus` |
+| `EXPO_PUBLIC_REVENUECAT_OFFERING_ID` | Optional, default `default` (the current offering if it's missing) |
+| `EXPO_PUBLIC_REVENUECAT_PRODUCT_MONTHLY` / `_ANNUAL` | Optional, default `petto_plus_monthly` / `petto_plus_annual` |
+
+The id variables are read by the server too (same names), so they're set once.
+
+**Server (secret, never `EXPO_PUBLIC_`):**
+
+| Variable | What |
+|---|---|
+| `BILLING_PROVIDER` | `revenuecat` (default). `mock` only with `ENABLE_MOCK_PURCHASES=true`, never in production |
+| `REVENUECAT_WEBHOOK_AUTH` | The webhook's Authorization value, at least 16 characters, the same in RevenueCat's webhook settings |
+| `REVENUECAT_SECRET_API_KEY` | A v2 secret key (`sk_…`) that can read customer information. Without it (or the project id) there's no sync: the webhook alone brings changes |
+| `REVENUECAT_PROJECT_ID` | The project's id (`proj…`), from the dashboard's address bar after `/projects/` |
+| `REVENUECAT_ALLOW_SANDBOX` | `true` to let sandbox purchases change plans on a production server (App Review). Development always takes them |
+| `APP_ENV` | `production` on the production server. `NODE_ENV=production` counts too |
+
+A client export holds none of the server variables (checked with an Android export: no secret,
+no billing server code).
+
+### Setting it up now (no store accounts needed)
+
+1. **Project.** Sign up at https://app.revenuecat.com, then **Create new project**, named
+   `PETTO`.
+2. **Test Store.** In the sidebar, **Apps and providers**. Under **Test configuration**, create
+   the Test Store if there isn't one, and copy its **API key**.
+3. **Products.** Sidebar → **Product catalog** → **Products** → **+ New**, in the Test Store:
+   - `petto_plus_monthly`, duration 1 month, price $3.99.
+   - `petto_plus_annual`, duration 1 year, price $29.99. If the form offers a free trial or
+     introductory offer, set **7 days free**. If it doesn't, the Test Store sells Annual
+     without a trial; the trial path is tested with the script below.
+
+   A product can't be edited once saved, so check the ids before saving.
+4. **Entitlement.** **Product catalog** → **Entitlements** → **+ New**: identifier `plus`,
+   description "PETTO Plus". Open it, **Attach**, and attach both products.
+5. **Offering.** **Product catalog** → **Offerings** → **+ New**: identifier `default`,
+   description "PETTO Plus". Add two packages: **Monthly** (`$rc_monthly`) with
+   `petto_plus_monthly`, and **Annual** (`$rc_annual`) with `petto_plus_annual`. Make it the
+   current (default) offering.
+6. **Secret key** (for the sync). **Project settings** → **API keys** → **+ New secret API key**,
+   named `petto-server`, API version **v2**, with read access to **customer information**
+   (`customer_information:subscriptions:read`). Copy it now; it's shown once. Note the project
+   id from the address bar (`app.revenuecat.com/projects/<this part>/…`).
+7. **`.env`**, then restart Metro:
+   ```
+   BILLING_PROVIDER=revenuecat
+   ENABLE_MOCK_PURCHASES=
+   EXPO_PUBLIC_REVENUECAT_TEST_STORE_API_KEY=<the Test Store key>
+   REVENUECAT_SECRET_API_KEY=sk_...
+   REVENUECAT_PROJECT_ID=proj...
+   REVENUECAT_WEBHOOK_AUTH=<a long random string: openssl rand -hex 24>
+   ```
+8. **Webhook.** Start the tunnel (`docs/local-webhooks.md`). Then **Integrations** →
+   **Webhooks** → **+ Add new configuration**: name `PETTO dev`, URL
+   `https://<tunnel>/api/webhooks/revenuecat`, **Authorization header value** the same string as
+   `REVENUECAT_WEBHOOK_AUTH`, environment **Sandbox** (or both), all apps, all events. Save, then
+   **Send test event**: the endpoint answers `200 {"received":true,…,"ignored":"test"}`.
+9. **New development build.** The SDK is native code, so Expo Go and the current dev build can't
+   buy: `npx expo run:ios` / `npx expo run:android`, or `eas build --profile development`.
+
+### Testing with the Test Store
+
+With Metro, the Inngest Dev Server and the tunnel running, and the new development build:
+
+1. A Free owner opens Plus: the prices are the Test Store's. Tap **Subscribe**: RevenueCat's
+   test sheet opens. **Cancel** there returns to the Plus page as it was; **failed purchase**
+   shows "Plus isn't active yet"; **successful purchase** shows "Activating Plus…" then the
+   welcome. The Inngest Dev Server shows `sync-billing-customer` and `apply-billing-event`; the
+   webhook brings `rc_<id>` (applied, or ignored as stale if the sync came first and was newer).
+   A welcome email follows when Resend is set up.
+2. **Renewals:** Test Store subscriptions renew on their own, a monthly one every 5 minutes and
+   an annual one every hour, up to 5 times, then expire. Each RENEWAL arrives as `renewed`, and
+   the final EXPIRATION sends the owner to Free.
+3. **Restore:** sign out, sign in as the same owner, Account → Restore purchases. Sign in as
+   another owner and restore: RevenueCat transfers the purchase (TRANSFER), the first owner goes
+   to Free, the second gets Plus. (Whether it transfers depends on the project's restore
+   behaviour setting.)
+4. **Cancel, renewal back on, refund, grace period, product change:** the Test Store has no
+   store page for these, so send RevenueCat-shaped events to the local webhook:
+   ```bash
+   node --env-file=.env scripts/send-revenuecat-event.mjs CANCELLATION user_xxx
+   node --env-file=.env scripts/send-revenuecat-event.mjs UNCANCELLATION user_xxx
+   node --env-file=.env scripts/send-revenuecat-event.mjs REFUND user_xxx
+   node --env-file=.env scripts/send-revenuecat-event.mjs INITIAL_PURCHASE user_xxx --trial
+   node --env-file=.env scripts/send-revenuecat-event.mjs BILLING_ISSUE user_xxx
+   ```
+   They're processed exactly like RevenueCat's (marked SANDBOX).
+5. **Manage subscription** on a Test Store purchase opens the store's subscriptions page (it
+   won't list a Test Store purchase; that's expected).
+
+### Going live (when the store accounts exist)
+
+No code changes. Each step is in `PLAN.md`, Phase 11 and Phase 13:
+
+1. Create the products in App Store Connect and Play Console with the **same ids**
+   (`petto_plus_monthly`, `petto_plus_annual`), the 7-day free trial on Annual.
+2. In RevenueCat, add the App Store and Play Store apps, connect their credentials, and attach
+   their products to the `plus` entitlement and the `default` offering.
+3. Set the production env: the iOS and Android SDK keys (`EXPO_PUBLIC_…` on EAS), and on the
+   server `BILLING_PROVIDER=revenuecat`, `APP_ENV=production`, `REVENUECAT_SECRET_API_KEY`,
+   `REVENUECAT_PROJECT_ID`, `REVENUECAT_WEBHOOK_AUTH`; `ENABLE_MOCK_PURCHASES` unset; no Test
+   Store key in the production profile. Add a production webhook in RevenueCat pointing at the
+   deployed `/api/webhooks/revenuecat`.
+4. Rebuild (`eas build --profile production`).
+
+**App Review buys with a sandbox account against the production server.** Set
+`REVENUECAT_ALLOW_SANDBOX=true` on the production server while a version is in review (or keep
+it on: sandbox purchases cost nothing and only reviewers and testers make them), and send the
+production webhook's **Sandbox** events too. Otherwise the reviewer's purchase never unlocks
+Plus and the review can fail.
