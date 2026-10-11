@@ -1705,6 +1705,7 @@ export const fr: Messages = {
       detail: "Plus de place pour tous vos animaux",
       seePlans: "Voir les offres et les prix",
       activeTitle: "Vous avez PETTO Plus",
+      prices: (annual: string, monthly: string) => `${annual} par an ou ${monthly} par mois`,
     },
     flow: {
       submitting: "Un instant…",
@@ -1747,6 +1748,7 @@ export const fr: Messages = {
       subscribeAgain: "Se réabonner",
       mockNote: "Abonnement de test : tant que la facturation est en développement, il se gère ici.",
       storeNote: "Votre abonnement se gère dans votre compte App Store ou Google Play.",
+      openStore: (ios: boolean) => (ios ? "Gérer dans l'App Store" : "Gérer dans Google Play"),
     },
 
     card: {

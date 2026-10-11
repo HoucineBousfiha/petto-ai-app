@@ -1936,6 +1936,7 @@ export const ar: Messages = {
       detail: "مساحة أكبر لكل حيواناتك الأليفة",
       seePlans: "عرض الخطط والأسعار",
       activeTitle: "أنت مشترك في PETTO Plus",
+      prices: (annual: string, monthly: string) => `${annual} سنويًا أو ${monthly} شهريًا`,
     },
     flow: {
       submitting: "لحظة من فضلك…",
@@ -1977,6 +1978,7 @@ export const ar: Messages = {
       subscribeAgain: "الاشتراك من جديد",
       mockNote: "اشتراك تجريبي: يُدار من هنا ما دامت الفوترة قيد التطوير.",
       storeNote: "يُدار اشتراكك من حسابك في App Store أو Google Play.",
+      openStore: (ios: boolean) => (ios ? "إدارة الاشتراك في App Store" : "إدارة الاشتراك في Google Play"),
     },
 
     card: {

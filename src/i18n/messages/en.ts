@@ -1663,7 +1663,7 @@ export const en = {
     withPlus: (label: string) => `${label}, part of Plus`,
     seePlus: "See Plus",
     upgrade: "Upgrade to Plus",
-    /** Prices are US dollars, display only (src/utils/plus-prices.ts). */
+    /** The list prices in US dollars, shown when the store's own can't load (src/utils/plus-prices.ts). */
     price: (amount: number) => `$${amount.toFixed(2)}`,
 
     paywall: {
@@ -1768,6 +1768,8 @@ export const en = {
       detail: "More room for all your pets",
       seePlans: "See plans and prices",
       activeTitle: "You have PETTO Plus",
+      /** The two prices, as the store writes them. */
+      prices: (annual: string, monthly: string) => `${annual} a year or ${monthly} a month`,
     },
     flow: {
       submitting: "One moment…",
@@ -1810,6 +1812,8 @@ export const en = {
       /** Where a real subscription is managed; the mock is managed here. */
       mockNote: "Test subscription: while billing is in development, it's managed here.",
       storeNote: "Your subscription is managed in your App Store or Google Play account.",
+      /** Opens the store's own subscription page, where renewal is turned off. */
+      openStore: (ios: boolean): string => (ios ? "Manage in the App Store" : "Manage in Google Play"),
     },
 
     card: {

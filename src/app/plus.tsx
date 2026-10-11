@@ -13,13 +13,14 @@ import { PlusFlowStatus } from "@/components/plus/PlusFlowStatus";
 import { SecondaryButton, TipCard, type SheetIconName } from "@/components/sheet";
 import { useEntitlement } from "@/hooks/use-entitlement";
 import { useOpenWebsitePage } from "@/hooks/use-open-website";
+import { usePlusOffer } from "@/hooks/use-plus-offer";
 import { usePlusPurchase, type PurchaseState } from "@/hooks/use-plus-purchase";
 import { useT, type Messages } from "@/i18n";
-import { PLAN_LIMITS, TRIAL_DAYS, type BillingPeriod, type LimitName } from "@/server/plan/limits";
+import { PLAN_LIMITS, type BillingPeriod, type LimitName } from "@/server/plan/limits";
 import type { EntitlementView } from "@/server/plan/types";
 import { useTheme } from "@/theme";
 import { setPaywallOpen } from "@/utils/paywall";
-import { ANNUAL_PER_MONTH, ANNUAL_SAVINGS_PERCENT, PLUS_PRICES } from "@/utils/plus-prices";
+import type { PlusPriceView } from "@/utils/plus-prices";
 
 const FREE = PLAN_LIMITS.free;
 const PLUS = PLAN_LIMITS.plus;
@@ -52,8 +53,10 @@ function dateOf(t: Messages, iso: string | null): string {
  * with what each one means, how the trial and the billing go, and the button
  * that buys it. Opened only from a limit the owner reached or a Plus row they
  * tapped (src/utils/paywall.ts), never at sign-up or launch.
- * MOCK: Subscribe takes no payment; the plan still changes only through the
- * server's billing pipeline (docs/billing.md).
+ * Prices and the trial are the store's (RevenueCat's offerings), or the list
+ * prices when those can't load. Subscribe opens the store's sheet; the plan
+ * changes only through the server's billing pipeline (docs/billing.md). MOCK
+ * (development): Subscribe takes no payment.
  */
 export default function PlusScreen() {
   const { reason: reasonParam } = useLocalSearchParams<{ reason?: string }>();
@@ -88,21 +91,21 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
   const { entitlement } = useEntitlement();
   const openWebsitePage = useOpenWebsitePage();
   const [period, setPeriod] = useState<BillingPeriod>("annual");
+  const { prices } = usePlusOffer();
 
-  const trialAvailable = entitlement?.trialAvailable ?? true;
-  const trial = period === "annual" && trialAvailable;
-  const price = t.plus.price;
-  const annual = price(PLUS_PRICES.annual);
-  const monthly = price(PLUS_PRICES.monthly);
+  // The trial the store would give (its intro offer), if the owner hasn't had one.
+  const trialDays = (entitlement?.trialAvailable ?? true) ? prices.trialDays : null;
+  const trial = period === "annual" && trialDays != null;
+  const { annual, monthly } = prices;
   const submitting = purchase.state.step === "submitting";
 
   const ctaNote = trial
-    ? screen.ctaNoteTrial(TRIAL_DAYS, annual)
+    ? screen.ctaNoteTrial(trialDays, annual)
     : period === "annual"
       ? screen.ctaNoteAnnual(annual)
       : screen.ctaNoteMonthly(monthly);
   const renewal = trial
-    ? copy.renewalTrial(TRIAL_DAYS, annual)
+    ? copy.renewalTrial(trialDays, annual)
     : period === "annual"
       ? copy.renewalAnnual(annual)
       : copy.renewalMonthly(monthly);
@@ -148,10 +151,12 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
             title={copy.annual}
             price={annual}
             per={screen.perYearShort}
-            detail={screen.billedYearly(price(ANNUAL_PER_MONTH))}
+            detail={screen.billedYearly(prices.annualPerMonth)}
             points={[
-              ...(trialAvailable ? [{ icon: "gift-outline" as const, text: copy.freeTrial(TRIAL_DAYS), strong: true }] : []),
-              { icon: "tag-outline", text: screen.saveLong(ANNUAL_SAVINGS_PERCENT) },
+              ...(trialDays != null ? [{ icon: "gift-outline" as const, text: copy.freeTrial(trialDays), strong: true }] : []),
+              ...(prices.savingsPercent > 0
+                ? [{ icon: "tag-outline" as const, text: screen.saveLong(prices.savingsPercent) }]
+                : []),
               { icon: "star-four-points-outline", text: screen.everythingInPlus },
             ]}
           />
@@ -170,7 +175,7 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
         </View>
 
         <SectionTitle>{trial ? screen.trialTitle : screen.payTitle}</SectionTitle>
-        <Timeline period={period} trial={trial} />
+        <Timeline period={period} trialDays={trial ? trialDays : null} prices={prices} />
 
         <View className="mt-4">
           <TipCard icon="heart-outline" title={copy.alwaysFreeTitle} body={copy.alwaysFreeBody} />
@@ -415,14 +420,24 @@ function PlanCard({
 }
 
 /** What happens when: the trial's days, or what's paid and when it renews. */
-function Timeline({ period, trial }: { period: BillingPeriod; trial: boolean }) {
+function Timeline({
+  period,
+  trialDays,
+  prices,
+}: {
+  period: BillingPeriod;
+  /** The trial's length when the plan starts with one, else null. */
+  trialDays: number | null;
+  prices: PlusPriceView;
+}) {
   const t = useT();
   const screen = t.plus.screen;
   const { shadows } = useTheme();
-  const price = t.plus.price(PLUS_PRICES[period]);
-  // The day the trial would end, fixed when the page opens.
-  const [trialEnd] = useState(() => new Date(Date.now() + TRIAL_DAYS * DAY_MS));
-  const steps: { icon: SheetIconName; when: string; title: string; body: string }[] = trial
+  const price = prices[period];
+  // The day the trial would end, from when the page opens.
+  const [opened] = useState(() => Date.now());
+  const trialEnd = new Date(opened + (trialDays ?? 0) * DAY_MS);
+  const steps: { icon: SheetIconName; when: string; title: string; body: string }[] = trialDays != null
     ? [
         { icon: "lock-open-variant-outline", when: screen.today, title: screen.trialToday, body: screen.trialTodayBody },
         {

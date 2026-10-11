@@ -1,4 +1,5 @@
-import { Alert, View } from "react-native";
+import { Alert, Linking, Platform, View } from "react-native";
+import { storeManagementUrl } from "@/billing/purchases";
 import { BottomSheet } from "@/components/BottomSheet";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { Text } from "@/components/Text";
@@ -12,9 +13,11 @@ import { PlusBadge } from "./PlusBadge";
 import { PlusFlowStatus } from "./PlusFlowStatus";
 
 /**
- * Manage subscription: the plan, its next date, and Cancel. MOCK: cancelling
- * emits the provider-neutral "canceled" event through the server, as a
- * store's notification would; Plus stays until the period ends.
+ * Manage subscription: the plan, its next date, and the way to cancel. A
+ * store subscription is cancelled in the store (apps can't), so the button
+ * opens the store's subscription page; RevenueCat's webhook then sends
+ * "canceled" and Plus stays until the period ends. MOCK (development): Cancel
+ * emits that event through the server itself.
  */
 export function ManageSubscriptionSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
@@ -41,13 +44,24 @@ function Manage({ onClose }: { onClose: () => void }) {
   const purchase = usePlusPurchase();
   const { state } = purchase;
 
+  // A subscription bought from a store is managed there; only a mock one here.
+  const fromStore = entitlement?.source !== "mock";
+
+  const openStore = async () => {
+    const url = await storeManagementUrl();
+    try {
+      await Linking.openURL(url);
+      // Coming back to the app refetches the plan; the webhook brings any change.
+      onClose();
+    } catch {
+      const t = getT();
+      Alert.alert(t.common.somethingWentWrong, t.common.pleaseTryAgain);
+    }
+  };
+
   const confirmCancel = () => {
     if (!entitlement?.accessEndsAt) return;
     const t = getT();
-    // STORE SEAM: with a real provider, this opens the store's own subscription
-    // page instead (iOS: https://apps.apple.com/account/subscriptions; Android:
-    // https://play.google.com/store/account/subscriptions?package=com.houcinebousfiha.petto),
-    // and the provider's webhook sends "canceled". See docs/billing.md.
     Alert.alert(copy.cancelTitle, copy.cancelBody(t.dates.dayMonth(new Date(entitlement.accessEndsAt), true)), [
       { text: copy.keep, style: "cancel" },
       { text: copy.cancel, style: "destructive", onPress: () => void purchase.cancel() },
@@ -111,7 +125,7 @@ function Manage({ onClose }: { onClose: () => void }) {
           </Text>
           {dateLine ? <Text className="mt-0.5 text-body text-text-secondary">{dateLine}</Text> : null}
         </SheetCard>
-        {plus ? <TipCard icon="store-outline" body={entitlement?.source === "mock" ? copy.mockNote : copy.storeNote} /> : null}
+        {plus ? <TipCard icon="store-outline" body={fromStore ? copy.storeNote : copy.mockNote} /> : null}
       </View>
       <SheetFooter compact>
         {!plus || entitlement?.status === "canceled" ? (
@@ -123,6 +137,8 @@ function Manage({ onClose }: { onClose: () => void }) {
               openPaywall(null, { afterSheet: true });
             }}
           />
+        ) : fromStore ? (
+          <SecondaryButton label={copy.openStore(Platform.OS === "ios")} className="flex-1" onPress={() => void openStore()} />
         ) : (
           <SecondaryButton label={copy.cancel} className="flex-1" onPress={confirmCancel} />
         )}

@@ -5,6 +5,7 @@ import { Text } from "@/components/Text";
 import { planDateLine } from "@/components/plus/ManageSubscriptionSheet";
 import type { SheetIconName } from "@/components/sheet";
 import { useEntitlement } from "@/hooks/use-entitlement";
+import { usePlusOffer } from "@/hooks/use-plus-offer";
 import { useT } from "@/i18n";
 import { PLAN_LIMITS } from "@/server/plan/limits";
 import { useTheme } from "@/theme";
@@ -14,7 +15,7 @@ const PLUS = PLAN_LIMITS.plus;
 
 /**
  * Under a reply about PETTO Plus (the assistant set `plusOffer`): what Plus
- * adds, and a button to the Plus page. A Plus owner gets their plan's date
+ * adds, its prices (the store's, or the list prices), and a button to the Plus page. A Plus owner gets their plan's date
  * and Manage subscription instead. Nothing is bought from the chat.
  */
 export function PlusOfferCard() {
@@ -23,6 +24,7 @@ export function PlusOfferCard() {
   const copy = t.plus.chatCard;
   const benefits = t.plus.paywall.benefits;
   const { entitlement, plan } = useEntitlement();
+  const { prices } = usePlusOffer();
   const plus = plan === "plus";
   const dateLine = plus && entitlement ? planDateLine(t, entitlement) : null;
 
@@ -50,7 +52,12 @@ export function PlusOfferCard() {
         </View>
       </View>
       {!plus && (
-        <View className="mt-3.5 gap-2">
+        <Text className="mt-3 text-left text-caption font-semibold text-text-primary">
+          {copy.prices(prices.annual, prices.monthly)}
+        </Text>
+      )}
+      {!plus && (
+        <View className="mt-3 gap-2">
           {rows.map((row) => (
             <View key={row.text} className="flex-row items-center gap-2.5">
               <View className="h-7 w-7 items-center justify-center rounded-full bg-tint">
