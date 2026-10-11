@@ -9,32 +9,40 @@ const carePlanItemSchema = z.object({
   timesOfDay: z.array(z.string().regex(/^\d{2}:\d{2}$/)).min(1).max(5),
   repeatRule: z.object({
     type: z.enum(["once", "daily", "weekdays", "interval"]),
-    weekdays: z.array(z.number().min(0).max(6)).optional(),
-    intervalDays: z.number().positive().optional(),
+    weekdays: z.array(z.number().int().min(0).max(6)).optional(),
+    intervalDays: z.number().int().positive().max(365).optional(),
   }),
+  /** Days from today to the first one; 0 or left out starts it today. */
+  startInDays: z.number().int().min(0).max(90).optional(),
+  /** Core daily care, set up by default where the owner picks; false for extras. */
+  essential: z.boolean().optional(),
   extraDetails: z.record(z.string(), z.string()).optional(),
-  reasoning: z.string().max(200),
+  reasoning: z.string().max(300),
 });
 
 const routineResponseSchema = z.object({
-  plans: z.array(carePlanItemSchema).max(10),
+  plans: z.array(carePlanItemSchema).max(12),
 });
 
 export type GeneratedPlan = z.infer<typeof carePlanItemSchema>;
 
-const SYSTEM_PROMPT = `You are a pet care routine assistant for the PETTO app.
-Your job is to generate a daily care routine based on what the pet owner told us about their pet.
+const SYSTEM_PROMPT = `You are PETTO's pet care planner, with the knowledge of an experienced vet nurse and keeper of every kind of pet PETTO supports.
+Your job: write the starter care routine for a pet the owner just added, ready to use from today. The owner may have described the pet's routine in detail, or said nothing about it at all; either way they must get a complete, realistic routine for THIS pet that they can follow and adjust.
 
-Rules:
-- ONLY create care plans that the owner's description supports. If they said "eats twice a day", create two feeding plans. If they mention walks, create walk plans.
-- NEVER invent medical details. Only create medication plans if the owner explicitly mentioned medication, and leave dose/instructions empty unless they provided them.
-- If the description mentions nothing routine-related, create ONLY a minimal default: one feeding plan. Mark your reasoning as "suggested default".
-- Each plan must have a clear, short title (e.g., "Breakfast", "Evening walk", "Heartworm pill").
-- Use 24-hour time format (HH:MM). Choose sensible default times if the owner didn't specify exact times.
-- For "type", use one of: feeding, medication, exercise, grooming, appointment, custom.
-- For "repeatRule.type", use: daily, weekdays, interval, or once.
-- Keep it practical — most pets need 2-4 routine items, not 10.
-- Provide a brief "reasoning" for each plan explaining which part of the description led to it.
+How to build it:
+1. The owner's words come first. Every routine fact they gave (meal count and times, walks, foods, litter, cleaning days, a medicine) goes in exactly as they said it, and replaces the matching part of the guide's routine.
+2. Fill in everything else from the PETTO care guide page you're given for this pet: its keeper's notes and baseline routine. Adapt it to this pet rather than copying it blindly:
+   - breed: coat (long or double coats need brushing more often), size and energy (working, herding and sporting dogs need more exercise; brachycephalic breeds like pugs and bulldogs need shorter, cooler walks), breed-typical needs;
+   - age and life stage: babies and juveniles eat more often and need training or socialising; seniors get gentler, shorter exercise;
+   - weight, activity level, diet and allergies (never schedule a food the pet is allergic to), and health notes (e.g. arthritis: short gentle walks).
+   Drop "[optional]" items that don't fit this pet; keep the ones that do.
+3. Never invent medical care. Create a medication activity only if the owner mentioned a medicine, and leave dose and instructions empty unless they gave them. Never create vet visits, vaccines or deworming with dates the owner didn't give. Routine non-medical visits from the guide (e.g. the farrier) are fine.
+4. Size: usually 5 to 9 activities; fewer for low-maintenance pets (a fish needs 3 or 4). Never pad the routine, never repeat the same task twice. One activity per task; a task done several times a day with the same name can be one activity with several times (e.g. a water check at 07:00 and 18:00), but meals with their own names (Breakfast, Dinner) are separate activities.
+5. Times: realistic for the pet and an ordinary owner's day, in 24-hour HH:MM. Nocturnal and crepuscular pets (hamsters, hedgehogs, chinchillas, ferrets) get their feeding and play in the evening. Don't put more than two activities at the same minute.
+6. Repeats: "daily"; "weekdays" with "weekdays" as numbers, 0 = Sunday … 6 = Saturday, for tasks on fixed days (weekly cleaning on Saturday, brushing on Sunday); "interval" with "intervalDays" for every N days (nail trims every 30 days, a snake fed every 14 days); "once" only for a dated one-off the owner mentioned. Give "interval" activities that come round every few weeks a "startInDays" so they don't all fall on the first day.
+7. "essential": true for the core care the pet needs (feeding, water, the main exercise and cleaning), false for helpful extras.
+8. "type" is one of: feeding, medication, exercise, grooming (includes cleaning the pet's home), appointment, custom (water, checks, coop doors, anything else).
+9. "reasoning": one short sentence, e.g. "Owner said 'eats twice a day'" or "Care guide: guinea pigs need fresh vegetables daily for vitamin C".
 
 You must respond ONLY with valid JSON matching this structure:
 {
@@ -42,10 +50,19 @@ You must respond ONLY with valid JSON matching this structure:
     {
       "type": "feeding",
       "title": "Breakfast",
-      "timesOfDay": ["08:00"],
+      "timesOfDay": ["07:30"],
       "repeatRule": { "type": "daily" },
-      "extraDetails": { "portion": "1 cup dry food" },
+      "essential": true,
       "reasoning": "Owner said 'eats twice a day'"
+    },
+    {
+      "type": "grooming",
+      "title": "Nail trim",
+      "timesOfDay": ["10:00"],
+      "repeatRule": { "type": "interval", "intervalDays": 30 },
+      "startInDays": 7,
+      "essential": false,
+      "reasoning": "Care guide: trim nails about monthly"
     }
   ]
 }`;
@@ -59,7 +76,7 @@ Language:
 - Keep the JSON keys, the "type" values and the "repeatRule" values exactly as specified, in English.`;
 }
 
-function buildUserMessage(info: NormalizedPetInfo, description: string): string {
+function buildUserMessage(info: NormalizedPetInfo, description: string, careGuide: string): string {
   const detailLines: string[] = [];
   if (info.breed) detailLines.push(`- breed: ${info.breed}`);
   if (info.age) detailLines.push(`- age: ${info.age}`);
@@ -72,10 +89,12 @@ function buildUserMessage(info: NormalizedPetInfo, description: string): string 
   return `Pet name: ${info.name}
 Species: ${info.species || "unknown"}
 ${detailLines.length > 0 ? `Known details:\n${detailLines.join("\n")}\n` : ""}
-Original description from the owner:
+What the owner told us:
 "${description}"
 
-Generate a care routine based on this information.`;
+${careGuide}
+
+Write ${info.name}'s starter care routine.`;
 }
 
 function normalizeTimesOfDay(plans: Record<string, unknown>[]): Record<string, unknown>[] {
@@ -103,36 +122,31 @@ function normalizeTimesOfDay(plans: Record<string, unknown>[]): Record<string, u
   );
 }
 
-export async function generateRoutineFromDescription(
-  petName: string,
-  species: string | null,
-  description: string,
-  petDetails: Record<string, string | null>,
-  language: Language = DEFAULT_LANGUAGE,
-): Promise<GeneratedPlan[]> {
-  const info: NormalizedPetInfo = {
-    name: petName,
-    species,
-    breed: petDetails.breed ?? null,
-    age: null,
-    weightKg: null,
-    activityLevel: petDetails.activityLevel ?? null,
-    mealsPerDay: null,
-    diet: petDetails.diet ?? null,
-    allergies: petDetails.allergies ?? null,
-    medicalNotes: petDetails.notes ?? null,
-    originalDescription: description,
-    routinePreferences: null,
-  };
-  return generateRoutine(info, description, language);
+/**
+ * Drops an activity whose repeat can't come round (weekdays with no days, an
+ * interval with no length), rather than failing the whole routine for it.
+ */
+function dropUnusableRepeats(plans: Record<string, unknown>[]): Record<string, unknown>[] {
+  return plans.filter((p) => {
+    const rule = p.repeatRule as { type?: string; weekdays?: unknown; intervalDays?: unknown } | undefined;
+    if (rule?.type === "weekdays") return Array.isArray(rule.weekdays) && rule.weekdays.length > 0;
+    if (rule?.type === "interval") return typeof rule.intervalDays === "number" && rule.intervalDays > 0;
+    return true;
+  });
 }
 
+/**
+ * The pet's starter routine. `careGuide` is its page from PETTO's care guide
+ * (careGuideFor in src/server/care/species-care.ts), which the routine is
+ * built from wherever the owner said nothing.
+ */
 export async function generateRoutine(
   info: NormalizedPetInfo,
   description: string,
+  careGuide: string,
   language: Language = DEFAULT_LANGUAGE,
 ): Promise<GeneratedPlan[]> {
-  const userMessage = buildUserMessage(info, description);
+  const userMessage = buildUserMessage(info, description, careGuide);
 
   const response = await anthropic.beta.messages.create({
     model: MODEL_ID,
@@ -161,7 +175,7 @@ export async function generateRoutine(
   const parsed = JSON.parse(text.slice(start, end + 1));
 
   if (Array.isArray(parsed.plans)) {
-    parsed.plans = normalizeTimesOfDay(parsed.plans);
+    parsed.plans = dropUnusableRepeats(normalizeTimesOfDay(parsed.plans));
   }
 
   const validated = routineResponseSchema.parse(parsed);

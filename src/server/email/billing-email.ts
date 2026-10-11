@@ -76,6 +76,10 @@ export type RenderedEmail = { subject: string; html: string; text: string };
 
 const C = palette.light;
 const LOGO = `${manifest.endpoint}/tr:w-96,h-96${manifest.images["app-logo"].path}`;
+const PLUS_LOGO = `${manifest.endpoint}/tr:w-96,h-96${manifest.images["logo-petto-plus"].path}`;
+
+/** The emails of a move up to Plus, whose header shows PETTO → PETTO Plus. */
+const UPGRADE_KINDS: BillingEmailKind[] = ["welcome", "trialStarted", "resubscribed"];
 
 function escape(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -157,6 +161,17 @@ export function renderBillingEmail(input: BillingEmailInput): RenderedEmail {
     ? "Tahoma, 'Segoe UI', Arial, sans-serif"
     : "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
+  const logo = `<img src="${LOGO}" width="48" height="48" alt="PETTO" style="display:block;border:0;border-radius:12px">`;
+  // A move up to Plus shows the PETTO logo, an arrow, then the Plus logo; the
+  // arrow points the way the language reads.
+  const logoHtml = UPGRADE_KINDS.includes(input.kind)
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" dir="${dir}"><tr>
+            <td valign="middle">${logo}</td>
+            <td valign="middle" style="padding:0 14px;font-size:22px;line-height:22px;color:${C.textSecondary}">${rtl ? "&#8592;" : "&#8594;"}</td>
+            <td valign="middle"><img src="${PLUS_LOGO}" width="48" height="48" alt="PETTO Plus" style="display:block;border:0;border-radius:12px"></td>
+          </tr></table>`
+    : logo;
+
   const p = (text: string) =>
     `<p style="margin:0 0 14px;font-size:15px;line-height:23px;color:${C.textPrimary};text-align:${start}">${escape(text)}</p>`;
 
@@ -199,7 +214,7 @@ export function renderBillingEmail(input: BillingEmailInput): RenderedEmail {
     <tr><td align="center" style="padding:28px 12px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${C.card};border:1px solid ${C.cardLine};border-radius:22px" dir="${dir}">
         <tr><td align="center" style="padding:28px 28px 8px">
-          <img src="${LOGO}" width="48" height="48" alt="PETTO" style="display:block;border:0;border-radius:12px">
+          ${logoHtml}
           <p style="margin:8px 0 0;font-size:12px;color:${C.textSecondary}">${escape(t.emails.tagline)}</p>
         </td></tr>
         <tr><td style="padding:12px 28px 4px">

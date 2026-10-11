@@ -101,6 +101,32 @@ export const POST = withAuth(async ({ user, body }) => {
       };
     });
 
+    // The starter routine the owner picked replaces the stand-in one set up
+    // with the pet (source "default"), which would otherwise repeat its meals.
+    if (selected.some((s) => s.source === "ai" || s.source === "rules")) {
+      const replaced = await db
+        .delete(carePlans)
+        .where(
+          and(
+            eq(carePlans.petId, data.petId),
+            eq(carePlans.userId, user.clerkId),
+            eq(carePlans.source, "default"),
+          ),
+        )
+        .returning({ id: carePlans.id, title: carePlans.title });
+      if (replaced.length > 0) {
+        // Cancels the reminders already planned for them.
+        await inngest
+          .send(
+            replaced.map((p) => ({
+              name: "care/plan.deleted",
+              data: { planId: p.id, petId: data.petId, userId: user.clerkId, title: p.title },
+            })),
+          )
+          .catch((e) => console.error("[care/suggestions] Failed to send Inngest event:", e));
+      }
+    }
+
     const createdPlans = await db
       .insert(carePlans)
       .values(planRows)

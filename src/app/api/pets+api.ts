@@ -17,9 +17,9 @@ import {
 import { inngest } from "@/server/inngest/client";
 import { generateSuggestions } from "@/server/care/suggestion-rules";
 import { defaultRemindBefore } from "@/server/care/remind-before";
-import type { CareType } from "@/server/care/types";
 import { hasRoutineAnswers } from "@/server/care/normalize";
 import {
+  addDaysToDate,
   isValidTimeZone,
   resolveTimeZone,
   utcToZonedParts,
@@ -161,35 +161,41 @@ export const POST = withAuth(async ({ user, body }, request) => {
     let createdDefaultPlans = false;
 
     if (data.creationSource && !willAiReplacePlans) {
+      // The core of the care guide's routine for this pet, so it has a plan at
+      // once; the AI's fuller one is offered next (routine-setup).
+      const tz = resolveTimeZone(data.timezone, user.timezone);
+      const today = utcToZonedParts(new Date(), tz).date;
       const suggestions = generateSuggestions(
         {
           species: data.species ?? null,
+          breed: data.breed ?? null,
+          sex: data.sex ?? null,
+          birthdate: birth.birthdate ?? null,
+          weightKg: data.weightKg ?? null,
           activityLevel: data.activityLevel ?? null,
           diet: data.diet ?? null,
           notes: data.notes ?? null,
         },
+        today,
         requestLanguage(request),
       );
       const preselected = suggestions.filter((s) => s.isPreselected);
       if (preselected.length > 0) {
-        const tz = resolveTimeZone(data.timezone, user.timezone);
-        const startDate = utcToZonedParts(new Date(), tz).date;
         await db.insert(carePlans).values(
           preselected.map((s) => ({
             petId: pet.id,
             userId: user.clerkId,
             type: s.type,
             title: s.title,
-            timesOfDay: [s.suggestedTime] as string[],
+            timesOfDay: s.timesOfDay,
             timezone: tz,
             repeatRule: s.repeatRule as {
               type: "once" | "daily" | "weekdays" | "interval";
               weekdays?: number[];
               intervalDays?: number;
             },
-            startDate,
-            extraDetails: (s.extraDetails ?? null) as Record<string, string> | null,
-            remindBeforeMinutes: defaultRemindBefore(s.type as CareType, s.repeatRule),
+            startDate: addDaysToDate(today, s.startInDays),
+            remindBeforeMinutes: defaultRemindBefore(s.type, s.repeatRule),
             source: "default" as const,
             isActive: true,
           })),
