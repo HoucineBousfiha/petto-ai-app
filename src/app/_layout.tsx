@@ -160,8 +160,14 @@ function RootNavigation() {
         <Stack.Screen name="settings" redirect={!isSignedIn} />
         <Stack.Screen name="about" redirect={!isSignedIn} />
         <Stack.Screen name="privacy-center" redirect={!isSignedIn} />
+        {/* PETTO Plus covers the screen it was opened from, and closes back to it. */}
+        <Stack.Screen
+          name="plus"
+          redirect={!isSignedIn}
+          options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+        />
       </Stack>
-      {/* The paywall and Manage subscription, opened from any screen. */}
+      {/* Manage subscription, opened from any screen. */}
       {isSignedIn && <PlusSheets />}
     </>
   );

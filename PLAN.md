@@ -944,9 +944,10 @@ models unchanged.
       submit and reads before reading; PDF refused on Free. Free gets `403 plan_limit` with the
       limit and plan; Plus keeps the old calm codes. Owners over the count keep every pet
 - [ ] App: `use-entitlement` (per-owner query, refetched on foreground and after a purchase, in
-      the per-owner device cache so sign-out and account switches clear it); paywall sheet
-      (benefits, Monthly/Annual, trial, Restore, terms and privacy, renewal note, MOCK note in
-      `__DEV__`); purchase flow (submitting → "Activating Plus…" polling `pending`, 30 s then
+      the per-owner device cache so sign-out and account switches clear it); a full-screen Plus
+      page (`src/app/plus.tsx`: the pack hero, Free vs Plus comparison, Annual and Monthly cards
+      saying what each includes, the trial or billing timeline, a fixed button with its price,
+      Restore, terms and privacy, renewal note, MOCK note in `__DEV__`); purchase flow (submitting → "Activating Plus…" polling `pending`, 30 s then
       "Taking longer than usual" / Check again → welcome); Manage subscription (cancel → "Plus
       until…", store seam marked); Plus card on Account (Manage, Restore, `__DEV__` Reset to Free)
       and a Plus row in Settings
@@ -977,7 +978,7 @@ models unchanged.
       replaying the same key changes nothing; assistant shows 5 then Upgrade, Plus shows 25; PDF
       blocked then allowed; Cancel keeps Plus until the end date; the expire cron downgrades
       after the end; Reset returns to Free with every pet and reminder intact
-- [ ] Light, dark and Arabic (RTL) on the paywall, Manage subscription, Account and Settings
+- [ ] Light, dark and Arabic (RTL) on the Plus page, Manage subscription, Account and Settings
 - [ ] Offline: the paywall and Manage say a connection is needed; Done/Skip still work
 - [ ] Physical devices (iOS and Android)
 

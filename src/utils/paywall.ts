@@ -1,12 +1,14 @@
-// Which Plus sheet is open (the paywall, or Manage subscription), kept
-// outside React so any screen, hook or alert can open one. PlusSheets (in the
-// root layout) shows it. Display only: the server decides every limit.
+// Opening PETTO Plus from anywhere: the full-screen Plus page (src/app/plus.tsx),
+// or the Manage subscription sheet, kept outside React so any screen, hook or
+// alert can open it (PlusSheets, in the root layout, shows the sheet).
+// Display only: the server decides every limit.
 
+import { router } from "expo-router";
 import { useSyncExternalStore } from "react";
 import { requireOnline } from "@/offline/require-online";
 import type { LimitName } from "@/server/plan/limits";
 
-export type PlusSheet = { kind: "paywall"; reason: LimitName | null } | { kind: "manage" } | null;
+export type PlusSheet = { kind: "manage" } | null;
 
 let current: PlusSheet = null;
 const listeners = new Set<() => void>();
@@ -23,19 +25,31 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** A sheet closing under the paywall needs this long to slide away first, or iOS won't show the new one. */
+/** A sheet closing under the paywall needs this long to slide away first. */
 export const AFTER_SHEET_MS = 400;
 
+/** Whether the Plus page is showing, so a second limit doesn't stack another one. */
+let paywallOpen = false;
+
+export function setPaywallOpen(open: boolean) {
+  paywallOpen = open;
+}
+
 /**
- * Opens the paywall, saying which limit brought the owner there. `afterSheet`
- * waits for a sheet the caller just closed. Never at sign-up or launch: only
- * from a limit or a Plus row the owner tapped.
+ * Opens the full-screen Plus page, saying which limit brought the owner there.
+ * `afterSheet` waits for a sheet the caller just closed. Never at sign-up or
+ * launch: only from a limit or a Plus row the owner tapped.
  */
 export function openPaywall(reason: LimitName | null = null, options: { afterSheet?: boolean } = {}) {
   // Buying needs a connection: offline, a calm note instead.
   if (!requireOnline()) return;
-  if (options.afterSheet) setTimeout(() => set({ kind: "paywall", reason }), AFTER_SHEET_MS);
-  else set({ kind: "paywall", reason });
+  const open = () => {
+    if (paywallOpen) return;
+    // Typed routes list /plus once Metro has seen it.
+    router.push({ pathname: "/plus", params: reason ? { reason } : {} } as never);
+  };
+  if (options.afterSheet) setTimeout(open, AFTER_SHEET_MS);
+  else open();
 }
 
 export function openManageSubscription() {

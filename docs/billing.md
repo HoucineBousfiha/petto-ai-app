@@ -116,7 +116,7 @@ Each route requires an `Idempotency-Key` header (`runIdempotent`): replaying a k
 first answer and emits nothing. Each answers `202 { eventId, type, mock: true }`. Every file
 involved says MOCK at the top (`mock-provider.ts`, `mock-route.ts`, the three routes).
 
-In a development build (`__DEV__`), the paywall shows a "Test purchase" note and Account shows
+In a development build (`__DEV__`), the Plus page (`src/app/plus.tsx`) shows a "Test purchase" note and Account shows
 "Reset to Free (development)". Both appear only when the server reports `mock: true`.
 
 ## Refusals the app understands

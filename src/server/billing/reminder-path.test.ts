@@ -36,6 +36,7 @@ const FORBIDDEN = [
   "src/hooks/use-plus-purchase.ts",
   "src/utils/paywall.ts",
   "src/components/plus/",
+  "src/app/plus.tsx",
 ];
 
 const IMPORT = /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)/g;
