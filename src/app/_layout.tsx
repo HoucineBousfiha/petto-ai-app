@@ -164,7 +164,9 @@ function RootNavigation() {
         <Stack.Screen
           name="plus"
           redirect={!isSignedIn}
-          options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+          // A plain screen sliding up, not a native modal: an iOS full-screen modal reports no
+          // top safe area, and the close button ended up under the Dynamic Island.
+          options={{ animation: "slide_from_bottom" }}
         />
       </Stack>
       {/* Manage subscription, opened from any screen. */}

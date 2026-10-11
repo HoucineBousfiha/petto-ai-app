@@ -2,7 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Confetti } from "@/components/Confetti";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { PrimaryButton } from "@/components/PrimaryButton";
@@ -28,6 +28,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The pack on the hero: five pet types, for Plus's five pets. */
 const PACK = ["cat", "rabbit", "dog", "bird", "hamster"] as const;
+
+/**
+ * Room for the status bar and the notch or Dynamic Island. A screen shown over
+ * others can report no top inset, so it never goes below the device's own.
+ */
+function useTopInset(): number {
+  const insets = useSafeAreaInsets();
+  return Math.max(insets.top, initialWindowMetrics?.insets.top ?? 0);
+}
 
 function close() {
   if (router.canGoBack()) router.back();
@@ -75,6 +84,7 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
   const screen = t.plus.screen;
   const { colors, shadows } = useTheme();
   const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const { entitlement } = useEntitlement();
   const openWebsitePage = useOpenWebsitePage();
   const [period, setPeriod] = useState<BillingPeriod>("annual");
@@ -98,7 +108,7 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
       : copy.renewalMonthly(monthly);
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <View className="flex-1" style={{ paddingTop: topInset }}>
       <View className="flex-row items-center justify-between px-4 pb-1 pt-2">
         <Pressable
           accessibilityRole="button"
@@ -195,7 +205,7 @@ function Offer({ reason, purchase }: { reason: LimitName | null; purchase: Retur
         />
         <Text className="mt-2 text-center text-caption text-text-secondary">{ctaNote}</Text>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -502,6 +512,7 @@ function Outcome({
   const t = useT();
   const flow = t.plus.flow;
   const insets = useSafeAreaInsets();
+  const topInset = useTopInset();
   const { width } = useWindowDimensions();
 
   let body: React.ReactNode;
@@ -544,15 +555,15 @@ function Outcome({
   }
 
   return (
-    <SafeAreaView className="flex-1" edges={["top"]}>
+    <View className="flex-1" style={{ paddingTop: topInset }}>
       <View className="flex-1 justify-center px-5">{body}</View>
       {footer ? (
         <View className="flex-row gap-2.5 px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
           {footer}
         </View>
       ) : null}
-      {celebrate && <Confetti originX={width / 2} originY={insets.top + 160} radius={42} delay={150} />}
-    </SafeAreaView>
+      {celebrate && <Confetti originX={width / 2} originY={topInset + 160} radius={42} delay={150} />}
+    </View>
   );
 }
 
