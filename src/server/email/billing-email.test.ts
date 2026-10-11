@@ -102,6 +102,13 @@ describe("renderBillingEmail", () => {
     assert.match(text, /every pet, care plan and reminder stays/);
   });
 
+  it("starts with a hidden preview line holding the message, before the logo's tagline", () => {
+    const html = renderBillingEmail(input({ kind: "canceled", periodEnd: "2026-11-11T10:00:00.000Z" })).html;
+    const preview = html.indexOf("display:none");
+    assert.ok(preview > 0 && preview < html.indexOf("Know what your pet needs today"));
+    assert.match(html.slice(preview, preview + 400), /Renewal is off/);
+  });
+
   it("escapes the owner's name in the HTML", () => {
     const html = renderBillingEmail(input({ firstName: '<script>alert("x")</script>' })).html;
     assert.doesNotMatch(html, /<script>/);

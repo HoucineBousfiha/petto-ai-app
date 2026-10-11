@@ -131,6 +131,8 @@ export function renderBillingEmail(input: BillingEmailInput): RenderedEmail {
     ? [b.pets(plus.pets), b.assistant(plus.assistantMessagesPerDay), b.documents(plus.documentsPerPet, plus.documentReadsPerDay), b.pdf]
     : [];
   const greeting = t.emails.hello(input.firstName?.trim() || null);
+  // What the inbox shows under the subject.
+  const preheader = copy.paragraphs[0];
   const font = rtl
     ? "Tahoma, 'Segoe UI', Arial, sans-serif"
     : "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -171,6 +173,8 @@ export function renderBillingEmail(input: BillingEmailInput): RenderedEmail {
 <html lang="${input.language}" dir="${dir}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(copy.subject)}</title></head>
 <body style="margin:0;padding:0;background:${C.backgroundWarm};font-family:${font}" dir="${dir}">
+  <!-- The inbox's preview line: the message itself, not the tagline under the logo. -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escape(preheader)}${"&#8204;&nbsp;".repeat(60)}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.backgroundWarm}">
     <tr><td align="center" style="padding:28px 12px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${C.card};border:1px solid ${C.cardLine};border-radius:22px" dir="${dir}">
