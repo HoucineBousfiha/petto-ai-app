@@ -13,10 +13,12 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { SecondaryButton, type SheetIconName } from "@/components/sheet";
 import { PettoLoader } from "@/components/PettoLoader";
 import { useDeleteAccount } from "@/hooks/use-delete-account";
+import { useEntitlement } from "@/hooks/use-entitlement";
 import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { openManageSubscription, openPaywall } from "@/utils/paywall";
 
 /** Where privacy requests go; the same address as the privacy policy's. */
 const PRIVACY_EMAIL = "petto.ai.contact@gmail.com";
@@ -41,6 +43,7 @@ export default function PrivacyCenterScreen() {
   const openWebsitePage = useOpenWebsitePage();
   const { deleteAccount, deleting } = useDeleteAccount();
   const p = t.privacyCenter;
+  const { plan } = useEntitlement();
 
   if (deleting) {
     return <PettoLoader />;
@@ -96,6 +99,8 @@ export default function PrivacyCenterScreen() {
             <InfoRow icon="clipboard-pulse-outline" title={p.keepHealth} body={p.keepHealthBody} />
             <RowDivider />
             <InfoRow icon="chat-processing-outline" title={p.keepChats} body={p.keepChatsBody} />
+            <RowDivider />
+            <InfoRow icon="star-four-points-outline" title={p.keepPlus} body={p.keepPlusBody} />
             <RowDivider />
             <InfoRow icon="cellphone" title={p.keepDevice} body={p.keepDeviceBody} />
             <RowDivider />
@@ -155,6 +160,13 @@ export default function PrivacyCenterScreen() {
               title={p.controlPermissions}
               hint={p.controlPermissionsHint}
               onPress={() => void Linking.openSettings()}
+            />
+            <RowDivider />
+            <ControlRow
+              icon="star-four-points-outline"
+              title={p.controlPlus}
+              hint={p.controlPlusHint}
+              onPress={() => (plan === "plus" ? openManageSubscription() : openPaywall())}
             />
             <RowDivider />
             <ControlRow

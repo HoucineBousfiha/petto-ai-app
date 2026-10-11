@@ -2,6 +2,8 @@
 
 > **Status: FINAL. Published on the website (`public/`) as the final version, with no "Draft" notice. These notes are working material and are never deployed.**
 >
+> **Update 2026-10-11: PETTO Plus.** The live pages now cover the free plan and the PETTO Plus subscription: what the store and RevenueCat report and what PETTO keeps (plan, status, dates, trial used, each billing event with the store's id and the price paid; `owner_entitlements`, `billing_events`), that card details never reach PETTO, the subscription emails sent through Resend (`src/server/email/`), RevenueCat and Resend as providers, the plan and today's usage in the assistant's context, the per-plan limits (3 or 5 documents per pet, 5 or 20 reads a day; the PDF is Plus), retention, and that deleting the account doesn't cancel a store subscription (Sections 2, 3, 4, 5, 6, 9, 11, 12). For the reviewer: whether purchase records need a longer retention for tax, and RevenueCat's and Resend's data-processing terms and locations.
+>
 > **Update 2026-10-10:** the live pages now also cover snooze buttons on reminders (Sections 3 and 7) and the server-side Sentry reports: failed jobs and API errors with the owner's id, timing samples of API requests, and assistant replies traced with ids, model, tokens and timings but never text (`src/server/report-error.ts`, `tracing.ts`, `agent-tracing.ts`; `docs/observability.md`) (Sections 3 and 9).
 > Prepared 2026-10-06 from the code at commit `d57df09`, alongside [terms-of-service.md](terms-of-service.md). Part C is the policy text itself; Parts A, B and D are working notes for the owner and the reviewing attorney and are not to be published.
 

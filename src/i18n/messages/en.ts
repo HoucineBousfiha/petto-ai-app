@@ -627,6 +627,9 @@ export const en = {
     keepChats: "Assistant chats",
     keepChatsBody:
       "Your messages and photos for the assistant, and its replies, until you clear them.",
+    keepPlus: "PETTO Plus",
+    keepPlusBody:
+      "If you subscribe, your plan, its dates and each change to it. Apple or Google takes the payment: PETTO never sees your card.",
     keepDevice: "Your phone",
     keepDeviceBody:
       "A notification token, the phone's model, your time zone and language, so reminders arrive on time. Your phone also keeps a copy of your pets and their week, and the next two days' reminders, so PETTO works offline. Signing out removes it.",
@@ -636,7 +639,7 @@ export const en = {
     aiSection: "PETTO AI",
     aiTitle: "How the AI uses what you share",
     aiBody:
-      "Your pet descriptions, the photos you ask it to look at, the vet papers you add and your assistant messages go to Anthropic (Claude), with your pet's profile, schedule and health record. Nothing read from your papers is saved until you've checked it, and if they change a detail of your pet's summary, the AI writes it again. Anthropic may not train its models on any of it.",
+      "Your pet descriptions, the photos you ask it to look at, the vet papers you add and your assistant messages go to Anthropic (Claude), with your pet's profile, schedule and health record, and your plan and what you've used of it today. Nothing read from your papers is saved until you've checked it, and if they change a detail of your pet's summary, the AI writes it again. Anthropic may not train its models on any of it.",
     aiVoice: "Your voice",
     aiVoiceBody:
       "Your phone turns what you say into text. PETTO only receives the text, never the recording.",
@@ -655,6 +658,8 @@ export const en = {
     controlNotificationsHint: "Clear the notifications you've received",
     controlPermissions: "Phone permissions",
     controlPermissionsHint: "Notifications, camera, photos and microphone",
+    controlPlus: "PETTO Plus",
+    controlPlusHint: "See your plan, manage or cancel it",
     controlDelete: "Delete account",
     controlDeleteHint: "Deletes your account, your pets' information, health records and chats",
     requests: "Ask us",

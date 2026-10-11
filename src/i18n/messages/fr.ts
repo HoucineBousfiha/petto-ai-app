@@ -600,6 +600,9 @@ export const fr: Messages = {
     keepChats: "Conversations avec l'assistant",
     keepChatsBody:
       "Vos messages et photos envoyés à l'assistant, et ses réponses, jusqu'à ce que vous les effaciez.",
+    keepPlus: "PETTO Plus",
+    keepPlusBody:
+      "Si vous vous abonnez, votre offre, ses dates et chacun de ses changements. Apple ou Google encaisse le paiement : PETTO ne voit jamais votre carte.",
     keepDevice: "Votre téléphone",
     keepDeviceBody:
       "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure. Votre téléphone garde aussi une copie de vos animaux et de leur semaine, et les rappels des deux prochains jours, pour que PETTO fonctionne sans connexion. Se déconnecter la supprime.",
@@ -609,7 +612,7 @@ export const fr: Messages = {
     aiSection: "IA de PETTO",
     aiTitle: "Ce que l'IA fait de ce que vous partagez",
     aiBody:
-      "Les descriptions de vos animaux, les photos que vous lui montrez, les papiers du vétérinaire que vous ajoutez et vos messages à l'assistant sont envoyés à Anthropic (Claude), avec le profil, le programme et le dossier de santé de votre animal. Rien de ce qui est lu dans vos papiers n'est enregistré avant que vous l'ayez vérifié, et s'ils changent un détail du résumé de votre animal, l'IA le réécrit. Anthropic ne peut pas entraîner ses modèles dessus.",
+      "Les descriptions de vos animaux, les photos que vous lui montrez, les papiers du vétérinaire que vous ajoutez et vos messages à l'assistant sont envoyés à Anthropic (Claude), avec le profil, le programme et le dossier de santé de votre animal, ainsi que votre offre et ce que vous en avez utilisé aujourd'hui. Rien de ce qui est lu dans vos papiers n'est enregistré avant que vous l'ayez vérifié, et s'ils changent un détail du résumé de votre animal, l'IA le réécrit. Anthropic ne peut pas entraîner ses modèles dessus.",
     aiVoice: "Votre voix",
     aiVoiceBody:
       "Votre téléphone transforme vos paroles en texte. PETTO ne reçoit que le texte, jamais l'enregistrement.",
@@ -628,6 +631,8 @@ export const fr: Messages = {
     controlNotificationsHint: "Effacez les notifications reçues",
     controlPermissions: "Autorisations du téléphone",
     controlPermissionsHint: "Accès aux notifications, à l'appareil photo, aux photos et au micro",
+    controlPlus: "PETTO Plus",
+    controlPlusHint: "Voir votre offre, la gérer ou la résilier",
     controlDelete: "Supprimer le compte",
     controlDeleteHint:
       "Supprime votre compte, les informations et dossiers de santé de vos animaux, et vos conversations",
