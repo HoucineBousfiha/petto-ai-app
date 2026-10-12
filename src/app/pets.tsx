@@ -27,7 +27,7 @@ import type { SheetIconName } from "@/components/sheet";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { PettoLoader } from "@/components/PettoLoader";
-import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet, useSwitchPet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { usePets, type Pet } from "@/hooks/use-pets";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -37,13 +37,15 @@ import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { useCanAddPet } from "@/hooks/use-entitlement";
+import { toast } from "@/utils/toast";
 
 /** One sheet closes before the next opens. */
 const SHEET_SWAP_DELAY = 400;
 
 export default function MyPetsScreen() {
   const { pets, loading, error, refetch, updatePets } = usePets();
-  const { activePetId, setActivePetId } = useActivePet();
+  const { activePetId } = useActivePet();
+  const switchPet = useSwitchPet(pets);
   const { apiFetch } = useApi();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -114,9 +116,9 @@ export default function MyPetsScreen() {
     updatePets((prev) => prev.filter((p) => p.id !== pet.id));
     try {
       await apiFetch(`/api/pets/${pet.id}`, { method: "DELETE" });
+      toast.success(getT().toast.petDeleted);
     } catch {
-      const t = getT();
-      Alert.alert(t.pets.deleteFailedTitle, t.pets.deleteFailedBody(pet.name));
+      toast.error(getT().toast.petDeleteFailed);
       void refetch();
     }
   };
@@ -232,7 +234,7 @@ export default function MyPetsScreen() {
                 pets={pets}
                 activePetId={activePet?.id ?? null}
                 onOpenPet={openDetails}
-                onMakeActive={(pet) => setActivePetId(pet.id)}
+                onMakeActive={(pet) => switchPet(pet.id)}
                 onAddPet={() => void openAddPet()}
               />
             ) : (
@@ -255,7 +257,7 @@ export default function MyPetsScreen() {
                     <PetSpotlight
                       pet={focusedPet}
                       active={focusedPet.id === activePet?.id}
-                      onMakeActive={() => setActivePetId(focusedPet.id)}
+                      onMakeActive={() => switchPet(focusedPet.id)}
                       onEdit={() => openEdit(focusedPet)}
                       onDelete={() => confirmDelete(focusedPet)}
                     />

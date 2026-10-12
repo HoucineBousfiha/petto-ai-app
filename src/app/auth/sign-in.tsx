@@ -88,7 +88,6 @@ export default function SignInScreen() {
         <AuthHeading
           title={t.emailAuth.signInTitle}
           subtitle={t.emailAuth.signInSubtitle}
-          icon="hand-left-outline"
         />
       </View>
 

@@ -71,7 +71,8 @@ export function useApi() {
         // The plan's limits are expected refusals the screens explain
         // themselves (a plan limit on Free opens the paywall).
         if (d.code !== "cap_reached" && d.code !== "daily_limit" && d.code !== "plan_limit") {
-          console.error(`[api] ${res.status} error:`, JSON.stringify(data));
+          // Names the request, so a 500 can be matched to the server's log of it.
+          console.error(`[api] ${res.status} error on ${options.method ?? "GET"} ${path}:`, JSON.stringify(data));
         }
         const err = new Error(d.error || "Request failed") as Error & {
           status: number;

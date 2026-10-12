@@ -72,7 +72,6 @@ export default function SignUpScreen() {
         <AuthHeading
           title={t.emailAuth.signUpTitle}
           subtitle={t.emailAuth.signUpSubtitle}
-          icon="paw"
         />
       </View>
 

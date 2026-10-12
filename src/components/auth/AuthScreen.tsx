@@ -93,7 +93,7 @@ export function OrDivider() {
   );
 }
 
-/** A heading with the brand-coloured icon beside it, and a line under it. */
+/** A heading, with a brand-coloured icon beside it if given, and a line under it. */
 export function AuthHeading({
   title,
   subtitle,
@@ -101,7 +101,7 @@ export function AuthHeading({
 }: {
   title: string;
   subtitle: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon?: keyof typeof Ionicons.glyphMap;
 }) {
   const { colors } = useTheme();
   return (
@@ -110,7 +110,7 @@ export function AuthHeading({
         <Text accessibilityRole="header" className="text-h1 font-bold text-text-primary">
           {title}
         </Text>
-        <Ionicons name={icon} size={26} color={colors.primary} />
+        {icon ? <Ionicons name={icon} size={26} color={colors.primary} /> : null}
       </View>
       <Text className="mt-1 text-body text-text-secondary">{subtitle}</Text>
     </View>

@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import { Text } from "@/components/Text";
 import Animated, {
+  FadeIn,
+  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -69,6 +71,7 @@ export function CareActivityCard({
   dimFinished = true,
   onComplete,
   onPress,
+  isNew,
   accessibilityHint,
 }: {
   type: string;
@@ -91,6 +94,8 @@ export function CareActivityCard({
   /** Makes the check circle a button; without it the circle only shows status. */
   onComplete?: () => void;
   onPress?: () => void;
+  /** Just added by the owner: a small "New" tag by the title, for a few seconds. */
+  isNew?: boolean;
   /** What pressing the card does, for screen readers. */
   accessibilityHint?: string;
 }) {
@@ -124,7 +129,7 @@ export function CareActivityCard({
     >
       <Pressable
         accessibilityRole={onPress ? "button" : undefined}
-        accessibilityLabel={[title, time, isMissed ? t.care.missedLabel : chip?.label]
+        accessibilityLabel={[isNew ? t.care.newTag : null, title, time, isMissed ? t.care.missedLabel : chip?.label]
           .filter(Boolean)
           .join(", ")}
         accessibilityHint={accessibilityHint}
@@ -135,14 +140,25 @@ export function CareActivityCard({
         <CareTypeTile type={type} size={44} className={dim ? "opacity-50" : ""} />
 
         <View className="ml-3 flex-1">
-          <Text
-            numberOfLines={1}
-            className={`text-[16px] font-semibold leading-[21px] ${
-              dim ? "text-text-muted" : "text-text-primary"
-            }`}
-          >
-            {title}
-          </Text>
+          <View className="flex-row items-center gap-1.5">
+            <Text
+              numberOfLines={1}
+              className={`shrink text-[16px] font-semibold leading-[21px] ${
+                dim ? "text-text-muted" : "text-text-primary"
+              }`}
+            >
+              {title}
+            </Text>
+            {isNew ? (
+              <Animated.View
+                entering={FadeIn.duration(180)}
+                exiting={FadeOut.duration(300)}
+                className="h-[18px] justify-center rounded-full bg-primary px-2"
+              >
+                <Text className="text-[11px] font-bold text-on-primary">{t.care.newTag}</Text>
+              </Animated.View>
+            ) : null}
+          </View>
           <View className="mt-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
             <Text
               className={`text-[13px] font-medium leading-[17px] ${

@@ -982,6 +982,7 @@ export const fr: Messages = {
     whenToNotify: "Quand vous prévenir",
     noReminderThisOne: "Aucun rappel pour celle-ci",
     noReminderThisOneBody: "Vous ne recevrez pas de notification pour celle-ci.",
+    newTag: "Nouvelle",
     cantEdit: "Impossible de modifier cette activité",
     cantEditBody: "Elle a été terminée, passée ou supprimée entre-temps.",
     saveFailed: "Impossible d'enregistrer vos modifications. Réessayez.",
@@ -1647,6 +1648,25 @@ export const fr: Messages = {
     shelterClean: "Nettoyage de l'abri",
     habitatClean: "Nettoyage de l'habitat",
     medication: "Médicament",
+  },
+
+  toast: {
+    dismissHint: "Touchez pour fermer",
+    activityAdded: "Activité ajoutée",
+    activityAddFailed: "Impossible d'ajouter l'activité",
+    activityUpdated: "Activité modifiée",
+    activityUpdateFailed: "Impossible de modifier l'activité",
+    activityGone: "Déjà faite ou supprimée",
+    activityDeleted: "Activité supprimée",
+    activityDeleteFailed: "Impossible de supprimer l'activité",
+    chatCleared: "Conversation effacée",
+    chatClearFailed: "Impossible d'effacer la conversation",
+    petSwitched: (name: string) => `Animal actif : ${name}`,
+    petSaved: "Profil mis à jour",
+    petSaveFailed: "Impossible d'enregistrer",
+    petDeleted: "Animal supprimé",
+    petDeleteFailed: "Impossible de supprimer l'animal",
+    offline: "Vous êtes hors ligne",
   },
 
   offline: {
