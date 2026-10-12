@@ -1,6 +1,6 @@
 import { onlineManager } from "@tanstack/react-query";
-import { Alert } from "react-native";
 import { getT } from "@/i18n";
+import { toast } from "@/utils/toast";
 
 /**
  * For what only works online (adding or editing pets and care, chat, documents,
@@ -9,7 +9,7 @@ import { getT } from "@/i18n";
  */
 export function requireOnline(): boolean {
   if (onlineManager.isOnline()) return true;
-  const t = getT();
-  Alert.alert(t.offline.needsConnectionTitle, t.offline.needsConnectionBody);
+  // One id, so tapping several actions offline shows the note once.
+  toast.warning(getT().toast.offline, { id: "offline" });
   return false;
 }

@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   View,
@@ -29,6 +28,7 @@ import {
 } from "@/hooks/use-care";
 import { getT, useT, type Messages } from "@/i18n";
 import { useTheme } from "@/theme";
+import { toast } from "@/utils/toast";
 
 function toCardStatus(status: string): CareActivityStatus {
   return status === "skipped" || status === "missed" ? status : "completed";
@@ -137,8 +137,7 @@ export default function HistoryScreen() {
       // In place, so the pages already scrolled through stay.
       updateLog(log.id, { status });
     } catch {
-      const t = getT();
-      Alert.alert(t.common.error, t.history.updateFailed);
+      toast.error(getT().toast.activityUpdateFailed);
     } finally {
       setFixes((prev) => {
         const next = new Map(prev);

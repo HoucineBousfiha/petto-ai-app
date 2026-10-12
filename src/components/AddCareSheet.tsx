@@ -27,6 +27,7 @@ import { useCareActions } from "@/hooks/use-care";
 import { getT, useT } from "@/i18n";
 import type { CareType } from "@/server/care/types";
 import { useCareTypeWashes } from "@/theme/care-types";
+import { toast } from "@/utils/toast";
 
 const CARE_TYPES: CareType[] = [
   "feeding",
@@ -52,7 +53,8 @@ type AddCareSheetProps = {
   onClose: () => void;
   petId: string;
   preselectedType?: CareType;
-  onCreated?: () => void;
+  /** Gets the new activity's plan id, so the screen behind can bring it into view. */
+  onCreated?: (planId: string) => void;
 };
 
 export function AddCareSheet({
@@ -95,7 +97,7 @@ export function AddCareForm({
   petId: string;
   preselectedType?: CareType;
   onClose: () => void;
-  onCreated?: () => void;
+  onCreated?: (planId: string) => void;
 }) {
   const { createPlan } = useCareActions();
   const t = useT();
@@ -142,7 +144,7 @@ export function AddCareForm({
       // The title is optional; without one the activity is named after its type,
       // in the language the app is in.
       const typeLabel = getT().care.types[type] ?? getT().care.activity;
-      await createPlan({
+      const created: { plan: { id: string } } = await createPlan({
         petId,
         type,
         title: title.trim() || typeLabel,
@@ -158,11 +160,11 @@ export function AddCareForm({
         remindBeforeMinutes: remindBefore,
         remindersEnabled: remindersOn,
       });
-      onCreated?.();
+      toast.success(getT().toast.activityAdded);
+      onCreated?.(created.plan.id);
       onClose();
     } catch {
-      const t = getT();
-      Alert.alert(t.common.error, t.care.createFailed);
+      toast.error(getT().toast.activityAddFailed);
       setSaving(false);
     }
   }, [petId, title, time, type, repeatType, weekdays, remindBefore, remindersOn, createPlan, onClose, onCreated]);

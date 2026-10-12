@@ -1020,6 +1020,8 @@ export const en = {
     whenToNotify: "When to notify you",
     noReminderThisOne: "No reminder for this one",
     noReminderThisOneBody: "You won't get a notification for it.",
+    /** The tag on an activity the owner has just added, for a few seconds. */
+    newTag: "New",
     cantEdit: "Can't edit this activity",
     cantEditBody: "It was completed, skipped or deleted in the meantime.",
     saveFailed: "Failed to save your changes. Try again.",
@@ -1707,6 +1709,28 @@ export const en = {
     shelterClean: "Shelter cleaning",
     habitatClean: "Habitat cleaning",
     medication: "Medication",
+  },
+
+  /** The short notes at the top of the screen after a main action: a few words, one line. */
+  toast: {
+    dismissHint: "Tap to dismiss",
+    activityAdded: "Activity added",
+    activityAddFailed: "Couldn't add activity",
+    activityUpdated: "Activity updated",
+    activityUpdateFailed: "Couldn't update activity",
+    /** Edited after it was done, skipped or deleted elsewhere. */
+    activityGone: "Already done or removed",
+    activityDeleted: "Activity deleted",
+    activityDeleteFailed: "Couldn't delete activity",
+    chatCleared: "Chat cleared",
+    chatClearFailed: "Couldn't clear chat",
+    /** Another pet picked: Home, the assistant and health records now show it. */
+    petSwitched: (name: string) => `Switched to ${name}`,
+    petSaved: "Profile updated",
+    petSaveFailed: "Couldn't save changes",
+    petDeleted: "Pet deleted",
+    petDeleteFailed: "Couldn't delete pet",
+    offline: "You're offline",
   },
 
   offline: {

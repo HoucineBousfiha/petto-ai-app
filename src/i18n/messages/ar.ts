@@ -1206,6 +1206,7 @@ export const ar: Messages = {
     whenToNotify: "متى نذكّرك",
     noReminderThisOne: "لا تذكير لهذا الموعد",
     noReminderThisOneBody: "لن تتلقى إشعارًا بشأنه.",
+    newTag: "جديد",
     cantEdit: "لا يمكن تعديل هذا النشاط",
     cantEditBody: "تم إكماله أو تخطيه أو حذفه في هذه الأثناء.",
     saveFailed: "تعذّر حفظ تغييراتك. حاول مرة أخرى.",
@@ -1878,6 +1879,25 @@ export const ar: Messages = {
     shelterClean: "تنظيف المأوى",
     habitatClean: "تنظيف المسكن",
     medication: "دواء",
+  },
+
+  toast: {
+    dismissHint: "اضغط للإغلاق",
+    activityAdded: "تمت إضافة النشاط",
+    activityAddFailed: "تعذّرت إضافة النشاط",
+    activityUpdated: "تم تحديث النشاط",
+    activityUpdateFailed: "تعذّر تحديث النشاط",
+    activityGone: "تم إنجازه أو حذفه مسبقًا",
+    activityDeleted: "تم حذف النشاط",
+    activityDeleteFailed: "تعذّر حذف النشاط",
+    chatCleared: "تم مسح المحادثة",
+    chatClearFailed: "تعذّر مسح المحادثة",
+    petSwitched: (name: string) => `تم التبديل إلى ${name}`,
+    petSaved: "تم تحديث الملف",
+    petSaveFailed: "تعذّر حفظ التعديلات",
+    petDeleted: "تم حذف الحيوان",
+    petDeleteFailed: "تعذّر حذف الحيوان",
+    offline: "أنت غير متصل بالإنترنت",
   },
 
   offline: {

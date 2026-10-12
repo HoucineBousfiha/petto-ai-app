@@ -2,7 +2,7 @@ import { ImageWithSkeleton } from "@/components/ImageWithSkeleton";
 import { PetTypeAvatar } from "@/components/PetPhoto";
 import { ReportIssueSheet } from "@/components/ReportIssueSheet";
 import { PlusMenuRow } from "@/components/plus/PlusMenuRow";
-import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet, useSwitchPet } from "@/hooks/use-active-pet";
 import { useApi } from "@/hooks/use-api";
 import { useOpenWebsitePage, type WebsitePage } from "@/hooks/use-open-website";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
@@ -335,7 +335,8 @@ function DrawerBody({
   const { apiFetch } = useApi();
   const unreadCount = useUnreadNotificationCount();
   const { pets } = usePets();
-  const { activePetId, setActivePetId } = useActivePet();
+  const { activePetId } = useActivePet();
+  const switchPet = useSwitchPet(pets);
   const { colors } = useTheme();
   const t = useT();
   const openWebsitePage = useOpenWebsitePage();
@@ -349,7 +350,7 @@ function DrawerBody({
 
   // Close on a switch, so the screen behind shows the pet that was picked.
   const handleSwitchPet = (petId: string) => {
-    setActivePetId(petId);
+    switchPet(petId);
     onClose();
   };
 

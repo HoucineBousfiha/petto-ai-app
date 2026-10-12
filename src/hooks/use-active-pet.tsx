@@ -2,7 +2,9 @@ import { useAuth } from "@clerk/expo";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { getT } from "@/i18n";
 import { userKey } from "@/offline/user-storage";
+import { toast } from "@/utils/toast";
 
 type ActivePetContextValue = {
   activePetId: string | null;
@@ -80,4 +82,24 @@ export function useActivePet() {
  */
 export function pickActivePet<P extends { id: string }>(pets: P[], activePetId: string | null) {
   return pets.find((p) => p.id === activePetId) ?? pets[pets.length - 1] ?? null;
+}
+
+/**
+ * For the owner picking another pet: makes it the active one and names it in a
+ * toast, so it's clear the whole app now shows that pet. Picking the pet already
+ * shown does nothing.
+ */
+export function useSwitchPet<P extends { id: string; name: string }>(pets: P[]) {
+  const { activePetId, setActivePetId } = useActivePet();
+  const currentId = pickActivePet(pets, activePetId)?.id ?? null;
+  return useCallback(
+    (petId: string) => {
+      const pet = pets.find((p) => p.id === petId);
+      if (!pet || pet.id === currentId) return;
+      setActivePetId(pet.id);
+      // One id, so switching several times quickly names only the last pet.
+      toast.info(getT().toast.petSwitched(pet.name), { id: "active-pet" });
+    },
+    [pets, currentId, setActivePetId],
+  );
 }

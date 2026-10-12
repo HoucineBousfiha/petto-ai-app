@@ -7,6 +7,8 @@ import type { AssistantMessage } from "@/server/assistant/types";
 import { useApi } from "./use-api";
 import { handlePlanLimit } from "@/utils/paywall";
 import { markAssistantLimitReached, setAssistantUsage } from "./use-assistant-usage";
+import { markNewActivities } from "@/utils/new-activities";
+import { toast } from "@/utils/toast";
 
 // The reply is written in Inngest; the app checks on it until it's there.
 const POLL_MS = 1000;
@@ -244,7 +246,16 @@ export function useAssistantChat(petId: string | null) {
           method: "POST",
           body: JSON.stringify({ activityIds, action, timezone: timeZone() }),
         });
-        replace(petId, data.message as AssistantMessage);
+        const message = data.message as AssistantMessage;
+        replace(petId, message);
+        // Home tags what was just added "New" when the owner goes back to it.
+        if (action === "add") {
+          markNewActivities(
+            message.activities
+              .filter((a) => activityIds.includes(a.id) && a.status === "added" && a.planId)
+              .map((a) => a.planId!),
+          );
+        }
         if (data.failed > 0) {
           const t = getT();
           Alert.alert(t.common.somethingWentWrong, t.assistant.addFailed);
@@ -310,10 +321,10 @@ export function useAssistantChat(petId: string | null) {
     update(petId, () => []);
     try {
       await apiFetch(`/api/assistant/messages?petId=${petId}`, { method: "DELETE" });
+      toast.success(getT().toast.chatCleared);
     } catch {
       update(petId, () => before);
-      const t = getT();
-      Alert.alert(t.common.somethingWentWrong, t.common.pleaseTryAgain);
+      toast.error(getT().toast.chatClearFailed);
     }
   }, [apiFetch, petId, update]);
 

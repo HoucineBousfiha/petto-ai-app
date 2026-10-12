@@ -17,7 +17,7 @@ import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { requireOnline } from "@/offline/require-online";
-import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
+import { pickActivePet, useActivePet, useSwitchPet } from "@/hooks/use-active-pet";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
@@ -32,11 +32,10 @@ import { getPetImageUrl } from "@/utils/imagekit";
 import { formatPetDetails } from "@/utils/pet-details";
 import { Ionicons } from "@expo/vector-icons";
 import { GlassView } from "expo-glass-effect";
-import { Redirect, router } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Redirect, router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -54,12 +53,18 @@ import Animated, {
   FadeOut,
   interpolate,
   LinearTransition,
+  runOnUI,
+  scrollTo,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { takeNewActivities } from "@/utils/new-activities";
+import { toast } from "@/utils/toast";
 
 // The floating button sits just above the tab bar. On Android the screen runs
 // under the custom bar's rounded top edge; on iOS it runs under the whole bar.
@@ -162,6 +167,7 @@ export default function HomeScreen() {
   const canAddPet = useCanAddPet();
   const { isCompleted: onboardingCompleted, complete: completeOnboarding } = useOnboarding();
   const { activePetId, setActivePetId } = useActivePet();
+  const switchPet = useSwitchPet(pets);
   const [sheetVisible, setSheetVisible] = useState(false);
   const { openMenu } = useMenu();
   const { colors, scheme } = useTheme();
@@ -280,6 +286,26 @@ export default function HomeScreen() {
     opacity: interpolate(lastScrollY.get(), [0, 16], [0, 1], Extrapolation.CLAMP),
   }));
 
+  // Scrolls just enough to bring a card out from under the top bar or the Add button.
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const listViewportRef = useRef<View>(null);
+  const scrollIntoView = useCallback(
+    (row: View) => {
+      listViewportRef.current?.measureInWindow((_x, top, _width, height) => {
+        row.measureInWindow((_rowX, rowTop, _rowWidth, rowHeight) => {
+          const bottom = top + height - ADD_BUTTON_BOTTOM - 60;
+          if (rowTop >= top + 16 && rowTop + rowHeight <= bottom) return;
+          const y = Math.max(0, lastScrollY.get() + rowTop - top - (height - rowHeight) / 3);
+          runOnUI(() => {
+            "worklet";
+            scrollTo(scrollRef, 0, y, true);
+          })();
+        });
+      });
+    },
+    [lastScrollY, scrollRef],
+  );
+
   const {
     overdue,
     today,
@@ -296,6 +322,60 @@ export default function HomeScreen() {
   const occKey = (occ: ComputedOccurrence) =>
     `${occ.planId}-${occ.date}-${occ.time}`;
 
+  // The activity just added. Its cards wait for the sheet to finish sliding
+  // away, then rise in with a short glow, scrolled into sight.
+  const [newPlan, setNewPlan] = useState<{ id: string; shown: boolean; focusKey: string | null } | null>(null);
+  const handleCreated = useCallback(
+    (planId: string) => {
+      const createdAt = Date.now();
+      setNewPlan({ id: planId, shown: false, focusKey: null });
+      setTimeout(() => setNewPlan((cur) => (cur?.id === planId ? { ...cur, shown: true } : cur)), SHEET_CLOSE_MS);
+      const forget = () => {
+        const revealIn = Math.max(0, createdAt + SHEET_CLOSE_MS - Date.now());
+        setTimeout(() => setNewPlan((cur) => (cur?.id === planId ? null : cur)), revealIn + NEW_ACTIVITY_MS);
+      };
+      void refetchCare()
+        .then((fresh) => {
+          const first = fresh
+            ? [...fresh.overdue, ...fresh.today, ...fresh.upcoming]
+                .filter((o) => o.planId === planId)
+                .sort((a, b) => `${a.dueDate} ${a.dueTime}`.localeCompare(`${b.dueDate} ${b.dueTime}`))[0]
+            : undefined;
+          if (!first) return;
+          // Nothing hides it: a type filter that leaves it out is lifted, and
+          // a day that doesn't show it gives way to its first day.
+          setTypeFilters((prev) => (prev.size > 0 && !prev.has(first.type) ? new Set() : prev));
+          setSelectedRangeRaw((prev) => {
+            if (first.dueDate >= prev.from && first.dueDate <= prev.to) return prev;
+            slideDirection.current = first.dueDate > prev.from ? "right" : "left";
+            return { from: first.dueDate, to: first.dueDate };
+          });
+          const focusKey = `${first.planId}-${first.date}-${first.time}`;
+          setNewPlan((cur) => (cur?.id === planId ? { ...cur, focusKey } : cur));
+        })
+        .finally(forget);
+    },
+    [refetchCare],
+  );
+
+  // Activities just added from the assistant: tagged "New" once Home is back
+  // in view, then left alone after the same few seconds.
+  const [addedElsewhere, setAddedElsewhere] = useState<ReadonlySet<string>>(new Set());
+  useFocusEffect(
+    useCallback(() => {
+      const ids = takeNewActivities();
+      if (ids.length === 0) return;
+      setAddedElsewhere(new Set(ids));
+      const timer = setTimeout(() => setAddedElsewhere(new Set()), NEW_ACTIVITY_MS);
+      // Leaving Home sooner ends it too.
+      return () => {
+        clearTimeout(timer);
+        setAddedElsewhere(new Set());
+      };
+    }, []),
+  );
+  const isNewPlan = (planId: string) => newPlan?.id === planId || addedElsewhere.has(planId);
+
   // Deleted occurrences leave the list straight away, before the server confirms.
   const [deletedKeys, setDeletedKeys] = useState<Set<string>>(new Set());
 
@@ -304,10 +384,10 @@ export default function HomeScreen() {
   }, []);
 
   const handleSelectPet = useCallback((petId: string) => {
-    setActivePetId(petId);
+    switchPet(petId);
     setSelectedDate(toDateStr(new Date()));
     setSheetVisible(false);
-  }, [setActivePetId]);
+  }, [switchPet, setSelectedDate]);
 
   // Done and Skip show at once and go through the device's queue, so they work
   // offline and reach the server once, whenever there's a connection.
@@ -336,11 +416,11 @@ export default function HomeScreen() {
       setDeletedKeys((prev) => new Set(prev).add(key));
       try {
         await deleteOccurrence(occ.planId, occ.date, occ.time);
+        toast.success(getT().toast.activityDeleted);
         void refetchCare().then(restore);
       } catch {
         restore();
-        const t = getT();
-        Alert.alert(t.common.error, t.home.failedDelete);
+        toast.error(getT().toast.activityDeleteFailed);
       }
     },
     [deleteOccurrence, refetchCare],
@@ -484,6 +564,7 @@ export default function HomeScreen() {
   const hasTypeFilter = typeFilters.size > 0;
   const allOccurrences = [...overdue, ...today, ...upcoming]
     .filter((o) => !deletedKeys.has(occKey(o)))
+    .filter((o) => !(newPlan && !newPlan.shown && o.planId === newPlan.id))
     .filter((o) => !hasTypeFilter || typeFilters.has(o.type));
   const isRange = selectedRange.from !== selectedRange.to;
   const isToday =
@@ -659,8 +740,9 @@ export default function HomeScreen() {
 
         <OfflineBanner className="mb-1 mt-0.5" />
 
-        <View className="flex-1">
+        <View ref={listViewportRef} className="flex-1">
         <Animated.ScrollView
+          ref={scrollRef}
           className="flex-1"
           contentContainerStyle={{ paddingTop: 8, paddingBottom: ADD_BUTTON_BOTTOM + 90 }}
           showsVerticalScrollIndicator={false}
@@ -979,14 +1061,14 @@ export default function HomeScreen() {
                     </Text>
                   </View>
                   {visibleOverdue.map((occ) => (
-                    <Animated.View
-                      key={`${occ.planId}-${occ.date}-${occ.time}`}
-                      exiting={FadeOut.duration(200)}
-                      layout={LinearTransition.duration(250)}
-                      needsOffscreenAlphaCompositing
+                    <ActivityItem
+                      key={occKey(occ)}
+                      isNew={isNewPlan(occ.planId)}
+                      scrollIntoView={newPlan?.focusKey === occKey(occ) ? scrollIntoView : undefined}
                     >
                       <OccurrenceRow
                         occurrence={occ}
+                        isNew={isNewPlan(occ.planId)}
                         todayStr={todayStr}
                         variant="overdue"
                         onComplete={() => handleComplete(occ)}
@@ -994,7 +1076,7 @@ export default function HomeScreen() {
                         onEdit={() => openEdit(occ)}
                         onRowPress={() => setActionSheetOcc(occ)}
                       />
-                    </Animated.View>
+                    </ActivityItem>
                   ))}
                 </Animated.View>
               )}
@@ -1088,14 +1170,14 @@ export default function HomeScreen() {
                               </Text>
                             </View>
                             {occs.map((occ) => (
-                              <Animated.View
-                                key={`${occ.planId}-${occ.date}-${occ.time}`}
-                                exiting={FadeOut.duration(200)}
-                                layout={LinearTransition.duration(250)}
-                                needsOffscreenAlphaCompositing
+                              <ActivityItem
+                                key={occKey(occ)}
+                                isNew={isNewPlan(occ.planId)}
+                                scrollIntoView={newPlan?.focusKey === occKey(occ) ? scrollIntoView : undefined}
                               >
                                 <OccurrenceRow
                                   occurrence={occ}
+                                  isNew={isNewPlan(occ.planId)}
                                   variant="today"
                                   onComplete={() => handleComplete(occ)}
                                   onSkip={() => handleSkip(occ)}
@@ -1106,7 +1188,7 @@ export default function HomeScreen() {
                                       : undefined
                                   }
                                 />
-                              </Animated.View>
+                              </ActivityItem>
                             ))}
                           </View>
                         );
@@ -1131,14 +1213,14 @@ export default function HomeScreen() {
                           </Text>
                         </View>
                         {occs.map((occ) => (
-                          <Animated.View
-                            key={`${occ.planId}-${occ.date}-${occ.time}`}
-                            exiting={FadeOut.duration(200)}
-                            layout={LinearTransition.duration(250)}
-                            needsOffscreenAlphaCompositing
+                          <ActivityItem
+                            key={occKey(occ)}
+                            isNew={isNewPlan(occ.planId)}
+                            scrollIntoView={newPlan?.focusKey === occKey(occ) ? scrollIntoView : undefined}
                           >
                             <OccurrenceRow
                               occurrence={occ}
+                              isNew={isNewPlan(occ.planId)}
                               variant="today"
                               onComplete={() => handleComplete(occ)}
                               onSkip={() => handleSkip(occ)}
@@ -1147,7 +1229,7 @@ export default function HomeScreen() {
                                 occ.status !== "completed" ? setActionSheetOcc(occ) : undefined
                               }
                             />
-                          </Animated.View>
+                          </ActivityItem>
                         ))}
                       </View>
                     );
@@ -1377,7 +1459,7 @@ export default function HomeScreen() {
           onClose={() => setAddCareVisible(false)}
           petId={currentPet.id}
           preselectedType={addCareType}
-          onCreated={refetchCare}
+          onCreated={handleCreated}
         />
       )}
 
@@ -1603,6 +1685,7 @@ function OccurrenceRow({
   onSkip,
   onEdit,
   onRowPress,
+  isNew = false,
 }: {
   occurrence: ComputedOccurrence;
   /** Shows the day too when the occurrence is from another day. */
@@ -1612,6 +1695,8 @@ function OccurrenceRow({
   onSkip: () => void;
   onEdit: () => void;
   onRowPress: () => void;
+  /** Just added: its card is tagged "New". */
+  isNew?: boolean;
 }) {
   "use no memo";
   const t = useT();
@@ -1707,10 +1792,80 @@ function OccurrenceRow({
             note={occurrence.notes}
             onComplete={acted ? undefined : onComplete}
             onPress={acted ? undefined : onRowPress}
+            isNew={isNew}
           />
         </Animated.View>
       </GestureDetector>
     </View>
+  );
+}
+
+// How long the activity just added keeps its "New" tag; its rise and glow are over long before.
+const NEW_ACTIVITY_MS = 8000;
+// The Add sheet's slide down, which the new activity's cards wait for.
+const SHEET_CLOSE_MS = 300;
+
+/** The new card comes up into its place, a touch small, and settles: quick, with no bounce. */
+const riseIn = () => {
+  "worklet";
+  return {
+    initialValues: { opacity: 0, transform: [{ translateY: 14 }, { scale: 0.97 }] },
+    animations: {
+      opacity: withTiming(1, { duration: 180 }),
+      transform: [
+        { translateY: withTiming(0, { duration: 240, easing: Easing.out(Easing.cubic) }) },
+        { scale: withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) }) },
+      ],
+    },
+  };
+};
+
+/**
+ * A card in Home's list. Others slide aside as it comes and goes; the activity
+ * just added rises in, lit up for a moment so the eye lands on it.
+ */
+function ActivityItem({
+  isNew,
+  scrollIntoView,
+  children,
+}: {
+  isNew: boolean;
+  /** Set on the new activity's first card: brings it into sight. */
+  scrollIntoView?: (view: View) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<View>(null);
+  const glow = useSharedValue(isNew ? 1 : 0);
+  useEffect(() => {
+    if (isNew) glow.set(withDelay(450, withTiming(0, { duration: 650 })));
+  }, [isNew, glow]);
+  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.get() }));
+
+  useEffect(() => {
+    if (!scrollIntoView) return;
+    const timer = setTimeout(() => {
+      if (ref.current) scrollIntoView(ref.current);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [scrollIntoView]);
+
+  return (
+    <Animated.View
+      ref={ref}
+      entering={isNew ? riseIn : undefined}
+      exiting={FadeOut.duration(200)}
+      layout={LinearTransition.duration(250)}
+      needsOffscreenAlphaCompositing
+    >
+      {children}
+      {isNew ? (
+        <Animated.View
+          pointerEvents="none"
+          className="absolute inset-x-0 bottom-2.5 top-0 overflow-hidden rounded-[18px] border-2 border-primary bg-primary/10"
+          style={glowStyle}
+        />
+      ) : null}
+    </Animated.View>
   );
 }
 

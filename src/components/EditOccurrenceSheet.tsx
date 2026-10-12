@@ -27,6 +27,7 @@ import { getT, useT, type Messages } from "@/i18n";
 import type { ComputedOccurrence } from "@/server/care/types";
 import { useTheme } from "@/theme";
 import { describeRepeat } from "@/utils/care-repeat";
+import { toast } from "@/utils/toast";
 
 /** How far ahead an occurrence can move: the week Home loads. */
 const MAX_DAYS_AHEAD = 7;
@@ -127,6 +128,7 @@ function EditOccurrenceForm({
         remindersEnabled: remindersOn,
         remindBeforeMinutes: remindBefore,
       });
+      toast.success(getT().toast.activityUpdated);
       onSaved();
       onClose();
     } catch (err) {
@@ -134,12 +136,12 @@ function EditOccurrenceForm({
       const t = getT();
       // Completed, skipped or deleted elsewhere in the meantime: there's nothing left to edit.
       if (status === 409) {
-        Alert.alert(t.care.cantEdit, t.care.cantEditBody);
+        toast.warning(t.toast.activityGone);
         onSaved();
         onClose();
         return;
       }
-      Alert.alert(t.common.error, t.care.saveFailed);
+      toast.error(t.toast.activityUpdateFailed);
       setSaving(false);
     }
   };

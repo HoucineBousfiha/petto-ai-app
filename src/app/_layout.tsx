@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { PettoLoader } from "@/components/PettoLoader";
 import { PlusSheets } from "@/components/plus/PlusSheets";
+import { ToastViewport } from "@/components/Toast";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { UserDataProvider } from "@/offline/UserDataProvider";
 import { useLocalReminders } from "@/hooks/use-local-reminders";
@@ -193,6 +194,8 @@ function RootLayout() {
             </ActivePetProvider>
           </UserDataProvider>
         </ClerkProvider>
+        {/* Over every screen; an open sheet shows toasts in its own (see ToastViewport). */}
+        <ToastViewport />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

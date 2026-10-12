@@ -44,6 +44,7 @@ import {
   toBirthdate,
   translateValue,
 } from "@/utils/pet-details";
+import { toast } from "@/utils/toast";
 
 // The same choices as the Add a pet form, so an edit can't produce a value it wouldn't.
 
@@ -249,9 +250,10 @@ function EditPetForm({
       }
 
       onSaved({ ...saved, ...photo });
+      toast.success(t.toast.petSaved);
       onClose();
     } catch {
-      Alert.alert(t.common.couldntSave, t.common.pleaseTryAgain);
+      toast.error(t.toast.petSaveFailed);
       setSaving(false);
     }
   };

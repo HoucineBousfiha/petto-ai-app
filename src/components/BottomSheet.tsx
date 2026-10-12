@@ -24,6 +24,7 @@ import {
   GestureDetector,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
+import { ToastViewport } from "@/components/Toast";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -362,6 +363,8 @@ export function BottomSheet({
             </GestureDetector>
           )}
         </View>
+        {/* The modal covers the app's own toasts, so the sheet shows them while it's open. */}
+        <ToastViewport active={visible} />
       </GestureHandlerRootView>
     </Modal>
   );
