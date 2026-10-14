@@ -20,6 +20,7 @@ import { PlusSheets } from "@/components/plus/PlusSheets";
 import { ToastViewport } from "@/components/Toast";
 import { ActivePetProvider } from "@/hooks/use-active-pet";
 import { UserDataProvider } from "@/offline/UserDataProvider";
+import { WidgetSync } from "@/widgets/WidgetSync";
 import { useLocalReminders } from "@/hooks/use-local-reminders";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { useOwnerLocale } from "@/hooks/use-owner-locale";
@@ -126,8 +127,8 @@ function SystemChrome() {
   // The controls show while the iPad app is in a resizable window, so they're
   // measured again whenever the window changes size, once it has settled.
   useEffect(() => {
-    WindowControls?.keepClear();
-    const frame = requestAnimationFrame(() => WindowControls?.keepClear());
+    void WindowControls?.keepClear();
+    const frame = requestAnimationFrame(() => void WindowControls?.keepClear());
     return () => cancelAnimationFrame(frame);
   }, [width, height]);
 
@@ -217,6 +218,8 @@ function RootLayout() {
         >
           <UserDataProvider>
             <ActivePetProvider>
+              {/* The home screen widgets follow the app's pet, day, language and appearance. */}
+              <WidgetSync />
               <RootNavigation />
             </ActivePetProvider>
           </UserDataProvider>

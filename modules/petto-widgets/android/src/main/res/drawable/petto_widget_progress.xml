@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The day's progress bar. Android 12+ tints it from the app's palette; before that these follow the system's dark mode. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:id="@android:id/background">
+    <shape>
+      <corners android:radius="2dp" />
+      <solid android:color="@color/petto_widget_track" />
+    </shape>
+  </item>
+  <item android:id="@android:id/progress">
+    <clip>
+      <shape>
+        <corners android:radius="2dp" />
+        <solid android:color="@color/petto_widget_primary" />
+      </shape>
+    </clip>
+  </item>
+</layer-list>

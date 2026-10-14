@@ -1,0 +1,693 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Daily care widget: the pet, the day's count, up to 5 activities with their ticks.
+     Drawn by WidgetRenderer.kt; colours are set there from the app's palette. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+
+  <ImageView
+    android:id="@+id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:scaleType="fitXY"
+    android:src="@drawable/petto_widget_background" />
+
+  <!-- Signed out: the sign-in screen's photo beside an invitation into the app (WidgetRenderer.signIn). -->
+  <LinearLayout
+    android:id="@+id/signin"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <FrameLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="0.52">
+
+      <ImageView
+        android:id="@+id/signin_photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+      <ImageView
+        android:id="@+id/signin_fade"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/petto_widget_fade_end" />
+    </FrameLayout>
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="0.48"
+      android:gravity="center_vertical"
+      android:orientation="vertical"
+      android:paddingStart="2dp"
+      android:paddingEnd="14dp">
+
+          <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+              android:id="@+id/signin_logo"
+              android:layout_width="24dp"
+              android:layout_height="24dp"
+              android:importantForAccessibility="no"
+              android:scaleType="fitCenter" />
+
+            <TextView
+              android:id="@+id/signin_eyebrow"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginStart="7dp"
+              android:letterSpacing="0.08"
+              android:text="PETTO"
+              android:textSize="12sp"
+              android:textStyle="bold" />
+          </LinearLayout>
+
+          <TextView
+            android:id="@+id/signin_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+          <TextView
+            android:id="@+id/signin_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:textSize="12sp" />
+
+          <FrameLayout
+            android:id="@+id/signin_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp">
+
+            <ImageView
+              android:id="@+id/signin_button_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:scaleType="fitXY"
+              android:src="@drawable/petto_widget_pill" />
+
+            <LinearLayout
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:gravity="center_vertical"
+              android:orientation="horizontal"
+              android:paddingStart="16dp"
+              android:paddingTop="8dp"
+              android:paddingEnd="14dp"
+              android:paddingBottom="8dp">
+
+              <TextView
+                android:id="@+id/signin_button_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+              <ImageView
+                android:id="@+id/signin_button_arrow"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/petto_widget_ic_arrow" />
+            </LinearLayout>
+          </FrameLayout>
+    </LinearLayout>
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <ImageView
+        android:id="@+id/avatar"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/petto_widget_ic_paw" />
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/name"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:singleLine="true"
+          android:text="@string/petto_widget_daily_name"
+          android:textColor="@color/petto_widget_text_primary"
+          android:textSize="16sp"
+          android:textStyle="bold" />
+
+        <TextView
+          android:id="@+id/subtitle"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:singleLine="true"
+          android:textColor="@color/petto_widget_text_secondary"
+          android:textSize="12sp" />
+      </LinearLayout>
+
+      <FrameLayout
+        android:id="@+id/switch_pet"
+        android:layout_width="34dp"
+        android:layout_height="34dp">
+
+        <ImageView
+          android:id="@+id/switch_pet_bg"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:importantForAccessibility="no"
+          android:src="@drawable/petto_widget_circle" />
+
+        <ImageView
+          android:id="@+id/switch_pet_icon"
+          android:layout_width="16dp"
+          android:layout_height="16dp"
+          android:layout_gravity="center"
+          android:importantForAccessibility="no"
+          android:src="@drawable/petto_widget_ic_swap" />
+      </FrameLayout>
+
+      <FrameLayout
+        android:id="@+id/assistant"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="6dp">
+
+        <ImageView
+          android:id="@+id/assistant_bg"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:importantForAccessibility="no"
+          android:src="@drawable/petto_widget_circle" />
+
+        <ImageView
+          android:id="@+id/assistant_icon"
+          android:layout_width="16dp"
+          android:layout_height="16dp"
+          android:layout_gravity="center"
+          android:importantForAccessibility="no"
+          android:src="@drawable/petto_widget_ic_sparkles" />
+      </FrameLayout>
+
+    </LinearLayout>
+
+    <ProgressBar
+      android:id="@+id/progress"
+      style="@android:style/Widget.ProgressBar.Horizontal"
+      android:layout_width="match_parent"
+      android:layout_height="4dp"
+      android:layout_marginTop="10dp"
+      android:max="1"
+      android:progressDrawable="@drawable/petto_widget_progress"
+      android:visibility="gone" />
+
+    <LinearLayout
+      android:id="@+id/rows"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="6dp"
+      android:orientation="vertical">
+
+      <LinearLayout
+        android:id="@+id/row0"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+          android:id="@+id/row0_check"
+          android:layout_width="34dp"
+          android:layout_height="34dp">
+
+          <ImageView
+            android:id="@+id/row0_check_circle"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ring" />
+
+          <ImageView
+            android:id="@+id/row0_check_tick"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ic_check"
+            android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+          android:id="@+id/row0_body"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+          <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp">
+
+            <ImageView
+              android:id="@+id/row0_tile_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:src="@drawable/petto_widget_circle" />
+
+            <ImageView
+              android:id="@+id/row0_tile"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:padding="4dp"
+              android:scaleType="fitCenter" />
+          </FrameLayout>
+
+          <TextView
+            android:id="@+id/row0_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+          <TextView
+            android:id="@+id/row0_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_secondary"
+            android:textSize="12sp" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/row1"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+          android:id="@+id/row1_check"
+          android:layout_width="34dp"
+          android:layout_height="34dp">
+
+          <ImageView
+            android:id="@+id/row1_check_circle"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ring" />
+
+          <ImageView
+            android:id="@+id/row1_check_tick"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ic_check"
+            android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+          android:id="@+id/row1_body"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+          <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp">
+
+            <ImageView
+              android:id="@+id/row1_tile_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:src="@drawable/petto_widget_circle" />
+
+            <ImageView
+              android:id="@+id/row1_tile"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:padding="4dp"
+              android:scaleType="fitCenter" />
+          </FrameLayout>
+
+          <TextView
+            android:id="@+id/row1_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+          <TextView
+            android:id="@+id/row1_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_secondary"
+            android:textSize="12sp" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/row2"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+          android:id="@+id/row2_check"
+          android:layout_width="34dp"
+          android:layout_height="34dp">
+
+          <ImageView
+            android:id="@+id/row2_check_circle"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ring" />
+
+          <ImageView
+            android:id="@+id/row2_check_tick"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ic_check"
+            android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+          android:id="@+id/row2_body"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+          <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp">
+
+            <ImageView
+              android:id="@+id/row2_tile_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:src="@drawable/petto_widget_circle" />
+
+            <ImageView
+              android:id="@+id/row2_tile"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:padding="4dp"
+              android:scaleType="fitCenter" />
+          </FrameLayout>
+
+          <TextView
+            android:id="@+id/row2_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+          <TextView
+            android:id="@+id/row2_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_secondary"
+            android:textSize="12sp" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/row3"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+          android:id="@+id/row3_check"
+          android:layout_width="34dp"
+          android:layout_height="34dp">
+
+          <ImageView
+            android:id="@+id/row3_check_circle"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ring" />
+
+          <ImageView
+            android:id="@+id/row3_check_tick"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ic_check"
+            android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+          android:id="@+id/row3_body"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+          <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp">
+
+            <ImageView
+              android:id="@+id/row3_tile_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:src="@drawable/petto_widget_circle" />
+
+            <ImageView
+              android:id="@+id/row3_tile"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:padding="4dp"
+              android:scaleType="fitCenter" />
+          </FrameLayout>
+
+          <TextView
+            android:id="@+id/row3_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+          <TextView
+            android:id="@+id/row3_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_secondary"
+            android:textSize="12sp" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/row4"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <FrameLayout
+          android:id="@+id/row4_check"
+          android:layout_width="34dp"
+          android:layout_height="34dp">
+
+          <ImageView
+            android:id="@+id/row4_check_circle"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ring" />
+
+          <ImageView
+            android:id="@+id/row4_check_tick"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/petto_widget_ic_check"
+            android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+          android:id="@+id/row4_body"
+          android:layout_width="0dp"
+          android:layout_height="match_parent"
+          android:layout_weight="1"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+          <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="4dp">
+
+            <ImageView
+              android:id="@+id/row4_tile_bg"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:src="@drawable/petto_widget_circle" />
+
+            <ImageView
+              android:id="@+id/row4_tile"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:importantForAccessibility="no"
+              android:padding="4dp"
+              android:scaleType="fitCenter" />
+          </FrameLayout>
+
+          <TextView
+            android:id="@+id/row4_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+          <TextView
+            android:id="@+id/row4_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:singleLine="true"
+            android:textColor="@color/petto_widget_text_secondary"
+            android:textSize="12sp" />
+        </LinearLayout>
+      </LinearLayout>
+
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/empty"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="center"
+      android:textColor="@color/petto_widget_text_secondary"
+      android:textSize="13sp"
+      android:visibility="gone" />
+
+    <TextView
+      android:id="@+id/message"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:gravity="bottom|start"
+      android:maxLines="4"
+      android:ellipsize="end"
+      android:text="@string/petto_widget_set_up"
+      android:textColor="@color/petto_widget_text_secondary"
+      android:textSize="13sp"
+      android:visibility="gone" />
+
+  </LinearLayout>
+</FrameLayout>

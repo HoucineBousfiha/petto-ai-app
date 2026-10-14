@@ -132,6 +132,20 @@ export function petAvatarPlaceholder(type: PetAvatarType): string {
   return manifest.petAvatars[type].placeholder;
 }
 
+/**
+ * A picture for the home screen widgets (src/widgets): cropped around its
+ * centre to a widget's shape and small enough for a widget's memory. JPEG, so
+ * every Android and iOS version decodes it.
+ */
+export function widgetImageUrl(name: AppImageName): string {
+  return `${manifest.endpoint}/tr:w-960,h-600,fo-center,q-75,f-jpg${manifest.images[name].path}`;
+}
+
+/** The app's logo for the home screen widgets: trimmed to its tile, a small PNG. */
+export function widgetLogoUrl(): string {
+  return `${manifest.endpoint}/tr:t-true:w-144,h-144,q-90,f-png${manifest.images["app-logo"].path}`;
+}
+
 /** A care type's illustration: feeding's bowl, medication's pills… */
 export function careIllustrationUrl(type: CareType): string {
   return CARE_URLS[type];

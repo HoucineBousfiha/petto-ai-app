@@ -116,6 +116,16 @@ PETTO speaks English, French and Arabic. The first launch takes the device's lan
 - **Right to left**: Arabic restarts the app with `I18nManager.forceRTL`, so flexbox, margins, padding and `left`/`right` flip by themselves. What doesn't flip, use `@/i18n/direction` for: arrow icons (`BACK_CHEVRON`, `FORWARD_CHEVRON`, `FORWARD_ARROW`), `translateX` animations and swipe gestures (`READING_DIRECTION`), and horizontal ScrollView offsets (`offsetFromStart`, since Android reports them from the left). Clocks and numbers read left to right: give a row of digits `style={{ direction: "ltr" }}`.
 - **The server words things too.** It reads the app's language from the `X-Petto-Language` header (`requestLanguage()` in `src/server/http.ts`) for suggestions and AI output, and from `users.language` for reminders. Server copy also comes from `src/i18n/messages`, so keep those files free of React Native imports.
 
+## Home Screen Widgets
+
+PETTO has home screen widgets (Daily care, Next care) and iOS lock screen widgets: `src/widgets/` (JS), `targets/petto-widget/` (iOS WidgetKit, via `@bacons/apple-targets`), `modules/petto-widgets/` (the app's native bridge, and the Android widgets). Read `docs/widgets.md` before changing them.
+
+- **The app decides, the widgets draw.** The app writes everything they show, its words, colours, order and 48 hours of entries, into one snapshot (`src/widgets/snapshot.ts`). Never put care rules or user-facing text in the Swift or Kotlin code.
+- **A tick on a widget goes through `careQueue`**, like a tick on Home (`src/widgets/taps.ts`). Never add a second way to complete an activity.
+- **Widget text goes in `widget` in the messages files**, in all three languages. The picker's names and the set-up message are also copied natively; `native-copies.test.ts` keeps them the same.
+- **Changing the snapshot's shape** means bumping its version in `snapshot.ts` and in both native readers.
+- **Native widget changes need a new development build** (`npx expo prebuild --clean`); tell the user, don't run it.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.

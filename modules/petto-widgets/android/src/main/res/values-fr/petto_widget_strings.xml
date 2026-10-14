@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's words and the set-up message (fr), from `widget` in
+     src/i18n/messages/fr.ts: everything else the widgets say comes from the
+     app, in its language. A test keeps these the same. -->
+<resources>
+  <string name="petto_widget_daily_name">Soins du jour</string>
+  <string name="petto_widget_daily_description">Les soins de votre animal pour aujourd\'hui. Cochez-les au fur et à mesure.</string>
+  <string name="petto_widget_next_name">Prochain soin</string>
+  <string name="petto_widget_next_description">Le prochain soin de votre animal, en un coup d\'œil.</string>
+  <string name="petto_widget_set_up">Ouvrez PETTO pour configurer ce widget.</string>
+</resources>

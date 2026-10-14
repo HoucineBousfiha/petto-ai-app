@@ -5,7 +5,13 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-11**, evening (after PR #24, `revenuecat-billing`,
+> Last brought in line with the code: **2026-10-14** (branch `widgets-implementation`, not yet
+> committed: home screen and lock screen widgets, Phase 14). Since 2026-10-11: toasts after the
+> main actions and a "New" tag on Home (PR #25), Settings and the menu trimmed (the dimmed "Units,
+> coming soon" row removed), the animated video splash, and the app full screen on iPad in every
+> orientation (Phase 10).
+>
+> Before that: **2026-10-11**, evening (after PR #24, `revenuecat-billing`,
 > merged to `main`: the Plus page in two screens, the welcome screen, PETTO Plus in the menu,
 > purchase failures from the phone in Sentry, the website and Privacy Center covering Plus, and
 > the care guide behind starter routines). Earlier that day: RevenueCat as the Plus provider
@@ -26,15 +32,17 @@
 | 7 | Push notifications | 🟡 Android verified; iOS blocked on Apple account |
 | 8 | AI (pet intake, routine, assistant) | 🟢 Built; assistant monitored in Sentry Agents; guardrail tests owed |
 | 9 | Photos & app images (ImageKit) | ✅ Complete |
-| 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages + a11y code pass done; screen-reader walk owed |
+| 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages + a11y code pass, toasts, video splash, iPad done; screen-reader and iPad walks owed |
 | 11 | Production deployment | ⬜ Not started |
 | 12 | Health records, vet documents & PDF export | 🟢 Built; device-verified (intake, PDF, assistant health cards); iOS walk-through and dev rebuild owed |
 | 13 | Free / Plus (RevenueCat) | 🟡 Built and unit-tested on RevenueCat; migrations 0026–0027, the Test Store pass in a dev build and store accounts owed |
+| 14 | Home screen & lock screen widgets | 🟡 Built and unit-tested (uncommitted); new dev build and device walk owed |
 
 **Biggest gaps right now:** care engine mostly untested (only its overdue/missed rules have tests) and
 assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed ·
 Plus (Phase 13) sold through RevenueCat in code (Test Store in development, the stores later),
-not yet run in a development build; no Apple or Google developer account yet.
+not yet run in a development build; no Apple or Google developer account yet · the widgets
+(Phase 14) and the iPad layout need a new development build and a walk on devices.
 
 ---
 
@@ -89,6 +97,12 @@ fire on time. A missed medication reminder is the failure that loses trust perma
 - [x] Vet documents added to an existing pet from Health Records ("Add documents"), read and
       reviewed like Add a pet's, nothing written until the owner confirms (Phase 12). **Scope
       change (owner, 2026-10-10):** listed as out of scope until then.
+- [x] Home screen widgets (Daily care, Next care) on iOS and Android, and iOS lock screen widgets,
+      with a tick that completes an activity through the offline queue (Phase 14; device walk owed)
+- [x] iPad: full screen in every orientation, content in a 600-point centred column (Phase 10;
+      device walk owed)
+- [x] Toasts after the main actions (activity added / updated / deleted, pet saved / deleted /
+      switched, chat cleared) and when they fail; an animated launch splash (Phase 10)
 
 **Explicitly OUT of scope for v1** — do not build these, do not design around them beyond the
 notes in [Future-proofing](#future-proofing):
@@ -142,7 +156,10 @@ Sentry · ImageKit · Claude (Sonnet 5.5 for every job, see below) · CodeRabbit
 `expo-document-picker` + `expo-image-manipulator` (vet documents) · `expo-print` + `expo-sharing`
 (health record PDF) — all four need a development build · `expo-task-manager` (Snooze on a
 reminder with the app closed, Android; development build) · `expo-server` (`deferTask`: server
-reports to Sentry after the response; pure JS)
+reports to Sentry after the response; pure JS) · `expo-video` (the launch splash) ·
+`@bacons/apple-targets` (the iOS notification service extension and the WidgetKit widget) · local
+modules `modules/exact-alarms` (Android exact alarms), `modules/window-controls` (iPadOS 26 window
+controls kept clear) and `modules/petto-widgets` (the widgets' bridge and the Android widgets)
 
 ### AI models — Sonnet 5.5 for every job
 
@@ -209,6 +226,9 @@ src/app/pet/done.tsx              "You're all set" + reminder permission prompt 
 src/app/care/add.tsx              Add a care activity (one-off or recurring)                 ✅
 src/app/pets.tsx                  All pets (list / gallery), details, edit, add, delete      ✅
 src/app/health-records.tsx        Selected pet's health card, vaccines, visits, documents    ✅
+src/app/add-documents.tsx         Add vet documents to an existing pet, review, confirm      ✅
+src/app/plus.tsx                  PETTO Plus: why Plus, then the plans (?step=plans)         ✅
+src/app/+native-intent.tsx        Widget links (petto://widget/…) → Home, switcher, chat     🟡
 src/app/notifications.tsx         In-app notification history (read, clear, open activity)   ✅
 src/app/profile.tsx               Account: name, photo, password, assistant usage, delete    ✅
 src/app/settings.tsx              Appearance, language, notifications, version               ✅
@@ -455,6 +475,18 @@ and `src/utils/assistant-limit.ts`, now removed.)
 - The server words reminders, suggestions and AI replies in the user's language
   (`X-Petto-Language` header; `users.language` for reminders).
 - **Light / Dark / System**, every colour a token in `src/theme/palette.js`.
+- **iPad:** full screen in every orientation (phones stay portrait); content keeps to a 600-point
+  centred column (`src/theme/layout.ts`: `CONTENT_COLUMN`, `useContentWidth()`,
+  `ALL_ORIENTATIONS` for Modals), backgrounds and full-screen photos reach the edges, sheets keep
+  to the column. On iPadOS 26 the window's close/resize controls are kept clear of headers
+  (`modules/window-controls`).
+- **Launch splash:** a short video, one for light and one for dark (`AnimatedSplash`,
+  `src/utils/splash-video.ts`), streamed from ImageKit's `/app-videos` the first time, then played
+  from a copy on the phone. It follows the device's appearance at launch, as the native splash
+  must; its background is the `splash` token, matching `app.json`.
+- **Toasts** (`src/utils/toast.ts`, `ToastViewport`): one small pill at a time at the top of the
+  screen (or of the topmost sheet) after a main action or its failure; the same toast twice isn't
+  queued, and toasts sharing an id replace each other (switching pets quickly shows the last one).
 
 ---
 
@@ -698,6 +730,13 @@ is the biggest gap in the project.**
       `action-queue.test.ts`, `user-storage.test.ts`)
 - [x] Snooze in the activity sheet (`SnoozeRow` on Home), queued like Done/Skip, offline too;
       `snooze.test.ts` (18) and the queue's snooze tests (6)
+- [x] Toasts for the main actions and their failures (PR #25, 2026-10-12): activity added /
+      updated / deleted (or already gone), pet saved / deleted / switched, chat cleared, offline;
+      in English, French and Arabic
+- [x] "New" tag on Home for activities just added, from Home's own sheet or from the assistant's
+      cards (`src/utils/new-activities.ts`)
+- [x] Settings trimmed (2026-10-14): the dimmed "Units, coming soon" row removed; Preferences
+      shows only Android's on-time reminders row when it's needed
 - [x] Remove `zustand` (unused) or put it to use: removed (re-checked 2026-10-10: no imports,
       not in package.json; the lockfile copy is a nested dependency of `@base-org/account`)
 
@@ -826,6 +865,17 @@ Guide: `docs/push-notifications.md`.
       `onEndReached`), a loading footer and a retry footer; date range, missed entries and late
       fixes (updated in place) kept
 - [ ] Device-check History paging (long history, a range, dark mode, Arabic)
+- [x] Toasts (see Phase 6), shown above open sheets too; light, dark and RTL
+- [x] Animated launch splash (2026-10-14): light and dark videos in `assets/app-videos`, pushed by
+      `npm run images:upload` to ImageKit `/app-videos` (`tr:orig-true`), cached on the phone; the
+      native splash now a plain `splash`-coloured screen in both modes (`app.json`); `expo-video`
+- [x] iPad (2026-10-14): `supportsTablet`, every orientation on iPad, the 600-point content column
+      on every screen and sheet (`ScreenBackground`, `BottomSheet`, `MenuSheet`, `CONTENT_COLUMN`),
+      `useWindowDimensions()` rather than module-level `Dimensions`, Modals in every orientation,
+      iPadOS 26 window controls kept clear (`modules/window-controls`, a local native module)
+- [ ] Rebuild the dev clients (`expo-video`, `window-controls`), then walk the splash (first launch
+      online, later launch offline, light and dark device) and the iPad (portrait, landscape,
+      rotating with a sheet open, Split View / a resizable window on iPadOS 26), light, dark, Arabic
 
 **Verify**
 - [ ] `npx expo lint`, `npx tsc --noEmit`, `npm test` all green
@@ -1096,6 +1146,61 @@ models unchanged.
 - [ ] Offline: the paywall and Manage say a connection is needed; Done/Skip still work
 - [ ] Physical devices (iOS and Android)
 
+## Phase 14 — Home screen & lock screen widgets 🟡
+
+Built on branch `widgets-implementation` (2026-10-14), **not yet committed**. Design and rules:
+`docs/widgets.md`.
+
+| Widget | iOS | Android |
+|---|---|---|
+| **Daily care**: the pet, "2 of 5 done", the activities with their ticks, Switch pet and Assistant | Medium (3 activities), Large (6 + progress bar) | 4×2, resizable (1–5 activities) |
+| **Next care**: the pet, what's next and when, its tick | Small; Lock Screen inline, rectangular, circular | 2×2 |
+
+- [x] **The app decides, the widgets draw.** `src/widgets/snapshot.ts` builds one snapshot from the
+      cached pets, day and offline queue: 48 h of entries grouped like Home (`groupForHome`),
+      every label in the app's language (`widget` in the messages files, all three languages),
+      both palettes (`WIDGET_COLOR_TOKENS`), the appearance setting, RTL, links; stale after 48 h
+      ("Open PETTO to bring Milo's day up to date"). Versioned (`WIDGET_SNAPSHOT_VERSION`)
+- [x] `WidgetSync` in the root layout (`src/widgets/sync.ts`) rewrites it when the pet, day,
+      queue, language or appearance change, and downloads the pet's picture and the care
+      illustrations for the widgets (`widgetImageUrl`, `widgetLogoUrl`); the widgets never touch
+      the network
+- [x] **A tick is not a second completion path:** the widget writes `taps/<uuid>.json`; the app
+      takes each into `careQueue` (`src/widgets/taps.ts`) on launch, on foreground, or at once via
+      `onWidgetTap`, with its own idempotency key and the tapped time. Until sent the tick shows
+      faded with "Waiting to sync"; a tick also cancels that activity's phone reminders. Ticks made
+      on another account are dropped; sign-out writes a `signedOut` snapshot and deletes the
+      pictures and unsent ticks
+- [x] Widgets follow the app's active pet (`pickActivePet`); Switch pet opens Home's pet switcher
+      (`use-pet-switcher-request`); links `petto://widget/home|pets|assistant|task?…` handled in
+      `src/app/+native-intent.tsx` (`links.ts`; a task link opens the activity like a reminder)
+- [x] iOS: WidgetKit target `targets/petto-widget` (`@bacons/apple-targets`), App Group
+      `group.com.houcinebousfiha.petto` in `app.json`, tick through an App Intent
+      (`CompleteCareIntent`, iOS 17; the app's minimum is 17), colour sets generated from the
+      palette, lock-screen title `privacySensitive`; a signed-out widget over the sign-in photo
+- [x] Android: `modules/petto-widgets` (Kotlin `RemoteViews`, receivers, inexact alarm at the next
+      entry plus `updatePeriodMillis` 30 min), strings and fallback colours in `res/values*`
+      (English, French, Arabic; night colours)
+- [x] Tests: `snapshot.test.ts` (15), `taps.test.ts` (10), `native-copies.test.ts` (3: the native
+      picker names, set-up text and fallback colours match the app's), widget link parsing;
+      `npm test` 481 green (2026-10-14)
+- [ ] Commit the branch (by path; other sessions share the checkout)
+- [ ] New development build (`npx expo prebuild --clean`, then a dev build: new iOS target, App
+      Group, native module); the App Group registered for `com.houcinebousfiha.petto` and
+      `com.houcinebousfiha.petto.widget` on the Apple Developer account (release builds)
+
+**Verify**
+- [ ] `npx expo lint`, `npx tsc --noEmit` on the widget code
+- [ ] Add each widget size on iOS (home and lock screen) and Android; it shows the active pet's day
+- [ ] Tick on the widget with the app closed, in the background and open → Home shows it done,
+      History at the tapped time, sent once; offline → "Waiting to sync" until the app sends it;
+      its reminder no longer rings
+- [ ] Switch pet in the app → widgets follow; Switch pet / Assistant / an activity on the widget
+      open the right place
+- [ ] Sign out → signed-out widget; sign in as someone else → no ticks from the first account sent
+- [ ] Light, dark (System and forced), Arabic RTL; a pet with nothing today; after 48 h unopened
+- [ ] Android after a reboot and in Doze: the next entry shows within a few minutes
+
 ## Phase 11 — Production deployment ⬜
 
 - [ ] Fix `npx expo export --platform web`: it fails with "window is not defined" while rendering
@@ -1161,6 +1266,9 @@ Then on **both** an iOS and an Android build:
       document files left in ImageKit
 - [ ] 12. Add a pet with a vet document → review → the health record and its reminders appear;
       export the record as a PDF in each language and share it
+- [ ] 13. Add the Daily care and Next care widgets → tick an activity on the widget → Home and
+      History show it once; on iOS, the lock screen widgets too
+- [ ] 14. iPad (iOS build): every screen in portrait and landscape keeps to the centred column
 
 ---
 
@@ -1178,10 +1286,11 @@ Then on **both** an iOS and an Android build:
    editing one occurrence covers any other "later". (Until 2026-10-10 snooze wasn't offered.)
 6. Notification permission asked on the "You're all set" screen, not at launch.
 7. Three languages: English, French, Arabic.
-8. iOS + Android only; no web UI target.
+8. iOS + Android only (iPad included, phone-width column); no web UI target.
 9. "See a vet" is advisory text — no vet directory or booking.
 10. npm as package manager (`package-lock.json`).
 11. Clerk webhook is the only user-sync path; the signup race is handled by a bounded wait.
+12. Widgets follow the app's active pet; no per-widget pet choice in v1.
 
 ## Open risks
 
@@ -1244,6 +1353,12 @@ Then on **both** an iOS and an Android build:
     the fee to 15%. Not checked against a real review yet (Phase 13).
 21. **Mock endpoints in production.** `ENABLE_MOCK_PURCHASES=true` on a deployed server would
     give Plus away for free. They answer 404 without it; Phase 11 checks it's unset.
+22. **Widget ticks wait for the app.** A tick made with the app closed reaches the server (and
+    other devices) only the next time PETTO opens; a server push for that activity can still
+    arrive before then, and the last action to reach the server wins (Phase 14).
+23. **Widget redraws are the system's call.** iOS redraws at the snapshot's entry times within its
+    budget; Android's alarm is inexact in Doze, so "what's next" can lag a few minutes. The picker's
+    names on Android follow the phone's language, not the app's.
 
 ## Future-proofing
 

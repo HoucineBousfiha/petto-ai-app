@@ -57,6 +57,16 @@ export function setAppearancePreference(preference: AppearancePreference): void 
   });
 }
 
+/** For code outside a component, like the home screen widgets' sync. */
+export function getAppearancePreference(): AppearancePreference {
+  return current;
+}
+
+/** Calls `listener` whenever the preference changes; returns the unsubscribe. */
+export function subscribeToAppearance(listener: () => void): () => void {
+  return subscribe(listener);
+}
+
 export function useAppearancePreference(): AppearancePreference {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

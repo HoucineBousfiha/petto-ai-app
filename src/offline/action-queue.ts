@@ -66,6 +66,9 @@ export class ActionQueue {
 
   getState = (): ActionQueueState => this.state;
 
+  /** The account whose queue this is; null when nobody is signed in to it. */
+  getOwner = (): string | null => this.userId;
+
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {
