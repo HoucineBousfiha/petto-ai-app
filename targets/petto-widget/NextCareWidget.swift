@@ -103,6 +103,26 @@ struct NextCareView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    } else if case .loading(let label) = day.kind {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .top) {
+          if day.snapshot?.pet != nil {
+            PetAvatar(snapshot: day.snapshot, size: 34, theme: theme)
+          } else {
+            SkeletonBlock(height: 34, circle: true, theme: theme)
+          }
+          Spacer(minLength: 0)
+          SkeletonBlock(height: 26, circle: true, theme: theme)
+        }
+        Spacer(minLength: 0)
+        SkeletonBlock(width: 36, height: 7, theme: theme)
+        SkeletonBlock(width: 96, height: 12, theme: theme)
+        SkeletonBlock(width: 64, height: 12, theme: theme)
+        SkeletonBlock(width: 52, height: 8, theme: theme)
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(label)
     } else {
       MessageView(day: day, theme: theme, compact: true)
     }
@@ -120,6 +140,8 @@ struct NextCareView: View {
       }
     } else if let snapshot = day.snapshot, case .ready = day.kind {
       Label(snapshot.strings.allDone, systemImage: "pawprint.fill")
+    } else if case .loading(let label) = day.kind {
+      Label(label, systemImage: "pawprint.fill")
     } else {
       Label("PETTO", systemImage: "pawprint.fill")
     }
@@ -147,6 +169,21 @@ struct NextCareView: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+    } else if case .loading(let label) = day.kind {
+      // The lock screen draws in one tint: the shape, without colours.
+      VStack(alignment: .leading, spacing: 5) {
+        Label {
+          Text(day.snapshot?.pet?.name ?? "PETTO").font(.headline).lineLimit(1)
+        } icon: {
+          Image(systemName: "pawprint.fill")
+        }
+        .widgetAccentable()
+        Capsule().fill(.secondary).frame(width: 96, height: 8)
+        Capsule().fill(.secondary).frame(width: 60, height: 8)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(label)
     } else {
       Text(messageText)
         .font(.caption)
@@ -178,7 +215,7 @@ struct NextCareView: View {
 
   private var messageText: String {
     switch day.kind {
-    case .message(let text): return text
+    case .message(let text), .loading(let text): return text
     case .setUp: return FallbackStrings.device.setUp
     case .ready: return day.snapshot?.strings.allDone ?? ""
     }

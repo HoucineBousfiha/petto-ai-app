@@ -51,6 +51,14 @@ careQueue ── POST /api/care/occurrences/action (Idempotency-Key, recordedAt)
 - **Accounts.** Each tick carries the `userId` of the snapshot it was made on. Ticks for another account
   are dropped, never sent. Signing out writes a `signedOut` snapshot (no pet, no activities) and
   deletes the pictures and any unsent ticks.
+- **Switching account (or pet).** The widgets change at once, not after a fetch. If the new account's
+  pets or the pet's day aren't on the phone yet, the app writes a `loading` snapshot and the widgets draw
+  a skeleton (iOS `SkeletonBlock` in `WidgetViews.swift`, Android `WidgetSkeleton.kt`). The day replaces
+  it the moment it's fetched, without the usual write delay. A `loading` snapshot goes stale after two
+  minutes (`WIDGET_LOADING_MS`), so a fetch that never finishes ends on "Open PETTO…", not a skeleton.
+  On a normal launch the widgets keep the account's last day while the cache is read back, so they
+  don't flash a skeleton. Widgets older than this state show its `strings.message` ("Loading Milo's
+  day…"), so it didn't need a snapshot version bump.
 - **Pet selection.** Every widget follows the app's active pet (`pickActivePet`). Switch pet opens Home's
   existing pet switcher. There's no per-widget pet choice in v1.
 - **Links** (`src/widgets/links.ts`, handled in `src/app/+native-intent.tsx`):

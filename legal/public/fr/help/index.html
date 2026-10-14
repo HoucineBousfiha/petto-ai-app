@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -166,7 +172,7 @@
             </details>
             <details class="faq-item">
               <summary>Comment fonctionnent les rappels ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-              <div class="faq-answer"><p>Chaque activité peut vous prévenir à l'heure prévue, avec un rappel anticipé facultatif. Vous pouvez désactiver les rappels de n'importe quelle activité. Ils nécessitent que les notifications soient autorisées pour PETTO dans les réglages de votre téléphone. Votre téléphone garde lui-même les rappels des deux prochains jours, pour qu'ils sonnent même sans connexion.</p></div>
+              <div class="faq-answer"><p>Chaque activité peut vous prévenir à l'heure prévue, avec un rappel anticipé facultatif. Vous pouvez désactiver les rappels de n'importe quelle activité. Ils nécessitent que les notifications soient autorisées pour PETTO dans les réglages de votre téléphone : la rubrique <strong>Notifications</strong> des Paramètres de PETTO indique si elles sont activées et vous y mène. Votre téléphone garde lui-même les rappels des deux prochains jours, pour qu'ils sonnent même sans connexion.</p></div>
             </details>
             <details class="faq-item">
               <summary>Je n'ai pas reçu de rappel. Que vérifier ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
@@ -179,6 +185,25 @@
             <details class="faq-item">
               <summary>PETTO fonctionne-t-il sans connexion ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
               <div class="faq-answer"><p>En partie. L'Accueil et vos animaux affichent ce qui a été chargé pour la dernière fois sur votre téléphone, et vous pouvez marquer des activités comme faites ou passées : PETTO les envoie dès que vous êtes de nouveau en ligne, avec l'heure à laquelle vous avez appuyé. Les rappels des deux prochains jours sonnent aussi hors connexion. Le reste, comme ajouter des activités, l'assistant, l'Historique et le Dossier de santé, nécessite une connexion, et PETTO vous le signale.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-widgets">Widgets</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>Comment ajouter un widget PETTO ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>PETTO propose deux widgets : <strong>Soins du jour</strong>, avec les activités de votre animal pour aujourd'hui, et <strong>Prochain soin</strong>, avec ce dont votre animal a besoin ensuite. Sur iPhone, maintenez le doigt sur un espace vide de l'écran d'accueil, touchez <strong>Modifier</strong> (ou <strong>+</strong>), puis recherchez PETTO. Prochain soin se place aussi sur l'écran verrouillé : maintenez le doigt sur l'écran verrouillé, puis touchez <strong>Personnaliser</strong>. Sur Android, maintenez le doigt sur l'écran d'accueil, touchez <strong>Widgets</strong> et cherchez PETTO. Ouvrez d'abord PETTO une fois, pour que les widgets puissent se configurer.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Puis-je cocher un soin depuis un widget ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Oui : touchez le cercle à côté d'une activité pour la marquer comme faite (sur iPhone, il faut iOS 17 ou une version ultérieure). Le widget affiche <strong>En attente de synchronisation</strong> jusqu'à ce que PETTO l'envoie, la prochaine fois que l'application s'exécute, avec l'heure à laquelle vous avez touché. D'ici là, un rappel pour cette activité peut encore arriver. <strong>Changer d'animal</strong> et <strong>Demander à l'assistant</strong> ouvrent l'application.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Quel animal un widget affiche-t-il ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Le dernier animal choisi dans PETTO. Touchez <strong>Changer d'animal</strong> sur le widget, ou choisissez un autre animal dans l'application, et les widgets suivent.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Pourquoi mon widget me demande-t-il d'ouvrir PETTO ?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Les widgets affichent ce que l'application a enregistré sur votre téléphone, jusqu'à deux jours à l'avance, sans se connecter eux-mêmes à Internet. Si PETTO ne s'est pas ouvert depuis un moment, ou si vous venez de vous connecter, ouvrez-le et le widget se met à jour. Lorsque vous vous déconnectez, les widgets s'effacent et vous invitent à vous connecter.</p></div>
             </details>
           </div>
           <h3 class="faq-group" id="topic-health">Dossier de santé</h3>

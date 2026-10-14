@@ -30,6 +30,8 @@ struct CareDay {
     case setUp
     /** A message instead of a day: signed out, no pet, not loaded, or out of date. */
     case message(String)
+    /** Another account or pet is on its way from the app: a skeleton, `text` for VoiceOver. */
+    case loading(String)
     case ready
   }
 
@@ -52,6 +54,12 @@ struct CareDay {
     CareDay(
       kind: .message(text), snapshot: snapshot, rows: [], done: 0, total: 0, progress: nil,
       next: nil, anyPending: false)
+  }
+
+  static func loading(_ snapshot: WidgetSnapshot) -> CareDay {
+    CareDay(
+      kind: .loading(snapshot.strings.message ?? ""), snapshot: snapshot, rows: [], done: 0, total: 0,
+      progress: nil, next: nil, anyPending: false)
   }
 
   static func make(
@@ -105,6 +113,10 @@ struct CareProvider: TimelineProvider {
     let staleAt = Date(timeIntervalSince1970: snapshot.staleAt / 1000)
     let stale = CareEntry(date: max(now, staleAt), day: .message(snapshot.strings.stale, snapshot))
     if now >= staleAt { return [stale] }
+    // The app writes the day the moment it's in; if it never does, the stale message follows.
+    if snapshot.state == "loading" {
+      return [CareEntry(date: now, day: .loading(snapshot)), stale]
+    }
     guard snapshot.state == "ready", !snapshot.entries.isEmpty else {
       return [CareEntry(date: now, day: .message(snapshot.strings.message ?? snapshot.strings.stale, snapshot))]
     }

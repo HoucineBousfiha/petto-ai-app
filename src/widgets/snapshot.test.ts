@@ -8,6 +8,7 @@ import {
   buildWidgetSnapshot,
   entryTimes,
   WIDGET_HORIZON_MS,
+  WIDGET_LOADING_MS,
   widgetSlotKey,
   type BuildSnapshotInput,
   type WidgetColors,
@@ -185,6 +186,25 @@ describe("buildWidgetSnapshot", () => {
     assert.equal(snap.pet?.name, "Milo");
     assert.deepEqual(snap.entries, []);
     assert.equal(snap.strings.message, "Open PETTO to load Milo's day.");
+  });
+
+  it("shows a skeleton while another account's pets or the pet's day are fetched, for a short while", () => {
+    const now = Date.parse("2026-10-14T08:30:00Z");
+    const noPet = buildWidgetSnapshot(input({ pet: null, occurrences: null, loading: true }));
+    assert.equal(noPet.state, "loading");
+    assert.equal(noPet.pet, null);
+    assert.equal(noPet.userId, "user-1");
+    assert.equal(noPet.strings.message, "Loading your pet's day…");
+    assert.equal(noPet.staleAt, now + WIDGET_LOADING_MS);
+
+    const withPet = buildWidgetSnapshot(input({ occurrences: null, loading: true }));
+    assert.equal(withPet.state, "loading");
+    assert.equal(withPet.pet?.name, "Milo");
+    assert.deepEqual(withPet.items, []);
+    assert.equal(withPet.strings.message, "Loading Milo's day…");
+
+    // Once the day is in, it's the day, even if a refetch is still running.
+    assert.equal(buildWidgetSnapshot(input({ loading: true })).state, "ready");
   });
 
   it("says so when there's no pet yet", () => {

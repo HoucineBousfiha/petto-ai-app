@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -118,7 +124,7 @@
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Conditions d'utilisation</h1>
-        <p class="doc-meta">Date d'entrée en vigueur : 6 octobre 2026 · Dernière mise à jour : 11 octobre 2026</p>
+        <p class="doc-meta">Date d'entrée en vigueur : 6 octobre 2026 · Dernière mise à jour : 14 octobre 2026</p>
       </header>
       <div class="doc-grid">
         <details class="toc-mobile">
@@ -187,6 +193,7 @@
 <li>créer un profil pour chaque animal, en remplissant un formulaire ou en décrivant votre animal avec vos propres mots (à l'écrit, à voix haute ou avec une photo) pour que les fonctionnalités d'IA de PETTO en fassent un profil (voir l'article 8) ;</li>
 <li>planifier des activités de soin, comme les repas, les médicaments, l'exercice, le toilettage et les rendez-vous, ponctuelles ou répétées ;</li>
 <li>recevoir des rappels pour ces activités sur votre appareil, y compris des rappels anticipés facultatifs avant une activité ;</li>
+<li>ajouter les widgets PETTO à l'écran d'accueil de votre téléphone et, sur iPhone, à son écran verrouillé, pour voir la journée de votre animal et cocher ses activités (voir l'article 9) ;</li>
 <li>marquer des activités comme faites ou passées, les reporter ou les reprogrammer, et consulter l'historique des soins de vos animaux, où une activité que personne n'a marquée est enregistrée comme manquée ;</li>
 <li>utiliser PETTO sans connexion : voir vos animaux et leurs activités tels qu'ils ont été chargés pour la dernière fois sur votre téléphone, et marquer des activités comme faites, passées ou reportées, ce que PETTO envoie dès que vous êtes de nouveau en ligne (les autres modifications nécessitent une connexion, et ce qui s'affiche hors connexion peut ne pas être à jour) ;</li>
 <li>ajouter des photos de vos animaux ;</li>
@@ -269,6 +276,7 @@
 <li><strong>Ne vous fiez pas qu'à eux.</strong> Les rappels sont une aide, pas une garantie. Pour les soins importants, en particulier les médicaments et les rendez-vous, ne comptez pas sur PETTO comme seul moyen de vous en souvenir.</li>
 <li><strong>Fuseaux horaires.</strong> Les activités sont programmées dans le fuseau horaire enregistré lors de leur création et ne s'ajustent pas automatiquement lorsque vous voyagez. Vérifiez le programme de votre animal si vous changez de fuseau horaire.</li>
 <li><strong>Vous gardez la main.</strong> Vous pouvez désactiver les rappels de n'importe quelle activité dans l'application, ou toutes les notifications de PETTO dans les réglages de votre appareil. Se déconnecter de PETTO sur un appareil arrête normalement les rappels sur cet appareil et annule ceux qu'il avait programmés lui-même.</li>
+<li><strong>Widgets.</strong> Les widgets de PETTO affichent ce que l'application a enregistré en dernier sur votre téléphone, pour 48 heures au plus, puis vous invitent à ouvrir PETTO ; d'ici là, ils peuvent ne pas être à jour. Une activité cochée sur un widget parvient à PETTO, et à vos autres appareils, la prochaine fois que l'application s'exécute : un rappel pour cette activité peut donc encore arriver de nos serveurs entre-temps. Toute personne qui voit votre écran peut voir ce qu'affiche un widget.</li>
 </ul>
 </section>
 <section id="third-parties">

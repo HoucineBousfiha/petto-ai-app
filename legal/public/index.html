@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -217,10 +223,10 @@
             <p class="note">PETTO isn't a veterinarian. For anything about your pet's health, ask your vet.</p>
           </div>
           <div class="panel panel--pet">
-            <img class="shadow-fade" style="--fade-from: 89%"
-              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png"
-              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-520,f-auto,q-85/screens-app/936shots_so.png 520w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png 780w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-1040,f-auto,q-85/screens-app/936shots_so.png 1040w"
-              sizes="(min-width: 960px) 520px, 88vw" width="1260" height="1350" alt="Adding a pet: a written description of Milo on the left, the step-by-step form on the right" loading="lazy" />
+            <img class="shadow-fade" style="--fade-from: 92%"
+              src="/screens/add-pet-describe-form-780.webp"
+              srcset="/screens/add-pet-describe-form-520.webp 520w, /screens/add-pet-describe-form-780.webp 780w, /screens/add-pet-describe-form-1040.webp 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1080" height="1150" alt="Adding a pet: a written description of Milo on the left, the step-by-step form on the right" loading="lazy" />
           </div>
         </div>
 
@@ -266,6 +272,48 @@
             <img src="https://ik.imagekit.io/girsbj64l/tr:w-600,f-auto,q-85/app-images/vet-papers_4c1b72e6a3.png" width="300" height="266" alt="PETTO&#x27;s illustration of vet papers with a paw print" loading="lazy" />
           </div>
         </div>
+        <div class="split">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#phone" /></svg></span>Widgets</span>
+            <h2>Your pet's day, on your home screen</h2>
+            <p>Add Daily care or Next care to your home screen, and to your lock screen on iPhone. See what's due at a glance and tick it off without opening the app. PETTO catches up the next time it opens.</p>
+          </div>
+          <div class="panel panel--widget">
+            <img
+              src="/screens/widget-daily-care-840.webp"
+              srcset="/screens/widget-daily-care-560.webp 560w, /screens/widget-daily-care-840.webp 840w, /screens/widget-daily-care-1120.webp 1120w"
+              sizes="(min-width: 960px) 560px, 88vw" width="1360" height="920" alt="The Daily care widget on an iPhone home screen: Milo&#x27;s morning walk, breakfast and monthly pill, each with a circle to tick it off" loading="lazy" />
+          </div>
+        </div>
+
+        <div class="split split--reverse" id="plus">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sparkle" /></svg></span>PETTO Plus</span>
+            <h2>More room for every pet</h2>
+            <p>Care plans, reminders, History and health records are free for everyone. PETTO Plus gives you more room, and the yearly plan starts with a 7-day free trial.</p>
+            <table class="plans">
+              <caption class="visually-hidden">What the free plan and PETTO Plus include</caption>
+              <thead>
+                <tr><td></td><th scope="col">Free</th><th scope="col">Plus</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Pets</th><td>1</td><td>Up to 5</td></tr>
+                <tr><th scope="row">Assistant messages a day</th><td>5</td><td>25</td></tr>
+                <tr><th scope="row">Vet documents per pet</th><td>3</td><td>5</td></tr>
+                <tr><th scope="row">Documents read a day</th><td>5</td><td>20</td></tr>
+                <tr><th scope="row">Health record as a PDF</th><td><span aria-hidden="true">–</span><span class="visually-hidden">Not included</span></td><td>Included</td></tr>
+              </tbody>
+            </table>
+            <p class="plans-note">$3.99 a month or $29.99 a year in the US. Cancel anytime in the App Store or Google Play. <a href="/help/#topic-plus">How PETTO Plus works</a></p>
+          </div>
+          <div class="panel panel--plus">
+            <img class="shadow-fade" style="--fade-from: 92%"
+              src="/screens/plus-paywall-780.webp"
+              srcset="/screens/plus-paywall-520.webp 520w, /screens/plus-paywall-780.webp 780w, /screens/plus-paywall-1040.webp 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1030" height="1230" alt="The PETTO Plus screens: what Plus adds, then how the 7-day free trial works, with the yearly and monthly plans" loading="lazy" />
+          </div>
+        </div>
+
         <div class="bento">
           <article class="bento-card bento-card--reminders">
             <div class="bento-copy">

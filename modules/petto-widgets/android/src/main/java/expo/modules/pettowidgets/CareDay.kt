@@ -29,6 +29,9 @@ sealed class CareDay {
   /** Signed out, no pet, not loaded, or out of date. */
   class Message(val snapshot: Snapshot, val text: String) : CareDay()
 
+  /** Another account or pet is on its way from the app: a skeleton, `text` for TalkBack. */
+  class Loading(val snapshot: Snapshot, val text: String) : CareDay()
+
   class Ready(
     val snapshot: Snapshot,
     /** Open first (overdue, then today's), then done and skipped. */
@@ -47,6 +50,8 @@ sealed class CareDay {
     fun at(snapshot: Snapshot?, tapped: Set<String>, now: Long): CareDay {
       if (snapshot == null) return SetUp
       if (now >= snapshot.staleAt) return Message(snapshot, snapshot.string("stale"))
+      // The app writes the day the moment it's in; if it never does, the stale message follows.
+      if (snapshot.state == "loading") return Loading(snapshot, snapshot.message ?: "")
       if (snapshot.state != "ready" || snapshot.entries.isEmpty()) {
         return Message(snapshot, snapshot.message ?: snapshot.string("stale"))
       }

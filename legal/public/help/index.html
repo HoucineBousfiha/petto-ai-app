@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -166,7 +172,7 @@
             </details>
             <details class="faq-item">
               <summary>How do reminders work?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-              <div class="faq-answer"><p>Each activity can remind you at its time, with an optional heads-up before it. You can turn reminders off for any activity. They need notifications to be allowed for PETTO in your phone's settings. Your phone keeps the next two days of reminders itself, so they ring even without a connection.</p></div>
+              <div class="faq-answer"><p>Each activity can remind you at its time, with an optional heads-up before it. You can turn reminders off for any activity. They need notifications to be allowed for PETTO in your phone's settings: <strong>Notifications</strong>, in PETTO's Settings, shows whether they're on and takes you there. Your phone keeps the next two days of reminders itself, so they ring even without a connection.</p></div>
             </details>
             <details class="faq-item">
               <summary>I didn't get a reminder. What can I check?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
@@ -179,6 +185,25 @@
             <details class="faq-item">
               <summary>Does PETTO work offline?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
               <div class="faq-answer"><p>Partly. Home and your pets show what was last loaded on your phone, and you can mark activities done or skipped: PETTO sends them once you're back online, with the time you tapped. The next two days of reminders ring offline too. Other things, like adding activities, the assistant, History and health records, need a connection, and PETTO tells you when they do.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-widgets">Widgets</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>How do I add a PETTO widget?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>PETTO has two widgets: <strong>Daily care</strong>, with your pet's activities for today, and <strong>Next care</strong>, with what your pet needs next. On iPhone, touch and hold an empty spot on the home screen, tap <strong>Edit</strong> (or <strong>+</strong>), then search for PETTO. Next care also fits on the lock screen: touch and hold the lock screen, then tap <strong>Customize</strong>. On Android, touch and hold the home screen, tap <strong>Widgets</strong> and find PETTO. Open PETTO once first, so the widgets can be set up.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Can I tick off care from a widget?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Yes: tap the circle next to an activity to mark it done (on iPhone, this needs iOS 17 or later). The widget shows <strong>Waiting to sync</strong> until PETTO sends it, the next time the app runs, with the time you tapped. Until then, a reminder for it may still arrive. <strong>Switch pet</strong> and <strong>Ask the assistant</strong> open the app.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Which pet does a widget show?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>The pet you last chose in PETTO. Tap <strong>Switch pet</strong> on the widget, or pick another pet in the app, and the widgets follow.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>Why does my widget ask me to open PETTO?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>Widgets show what the app last saved on your phone, up to two days ahead, without going online themselves. If PETTO hasn't run for a while, or you've just signed in, open it and the widget catches up. When you sign out, the widgets clear and ask you to sign in.</p></div>
             </details>
           </div>
           <h3 class="faq-group" id="topic-health">Health records</h3>

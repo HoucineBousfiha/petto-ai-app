@@ -21,6 +21,12 @@ export const WIDGET_SNAPSHOT_VERSION = 1;
 /** How far ahead the widgets have entries; after that they ask for the app to be opened. */
 export const WIDGET_HORIZON_MS = 48 * 60 * 60 * 1000;
 
+/**
+ * How long a "loading" snapshot holds before the widgets give up on it (the
+ * app was closed, or never reached the server) and ask for PETTO to be opened.
+ */
+export const WIDGET_LOADING_MS = 2 * 60 * 1000;
+
 /** At most this many entries (iOS reads them all at once into a small memory budget). */
 export const MAX_WIDGET_ENTRIES = 48;
 
@@ -107,7 +113,13 @@ export type WidgetState =
   /** Signed in with no pets yet. */
   | "noPet"
   /** The pet's day was never loaded on this phone. */
-  | "notLoaded";
+  | "notLoaded"
+  /**
+   * Another account (or pet) is on show and its data is on its way: the
+   * widgets draw a skeleton. `pet` is set once it's known. Older widgets,
+   * which don't know this state, show `strings.message` instead.
+   */
+  | "loading";
 
 export type WidgetStrings = {
   todaysCare: string;
@@ -172,6 +184,8 @@ export type BuildSnapshotInput = {
   pet: WidgetPet | null;
   /** That pet's cached week, queued taps applied; null when never loaded here. */
   occurrences: readonly ClassifiedOccurrence[] | null;
+  /** The account's pets or the pet's day are being fetched: a skeleton rather than a message. */
+  loading?: boolean;
   /** Slots with a tap still in the offline queue. */
   pendingKeys: ReadonlySet<string>;
   t: Messages;
@@ -343,6 +357,18 @@ export function buildWidgetSnapshot(input: BuildSnapshotInput): WidgetSnapshot {
       items: [],
       entries: [],
       strings: strings(t, null, t.widget.signedOut),
+    };
+  }
+  if (input.loading && (!pet || !input.occurrences)) {
+    return {
+      ...base,
+      staleAt: now + WIDGET_LOADING_MS,
+      state: "loading",
+      userId: input.userId,
+      pet: pet ? { id: pet.id, name: pet.name, image: input.petImage } : null,
+      items: [],
+      entries: [],
+      strings: strings(t, pet?.name ?? null, pet ? t.widget.loadingPet(pet.name) : t.widget.loading),
     };
   }
   if (!pet) {

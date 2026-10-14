@@ -641,7 +641,7 @@ export const en = {
       "If you subscribe, your plan, its dates and each change to it. Apple or Google takes the payment: PETTO never sees your card.",
     keepDevice: "Your phone",
     keepDeviceBody:
-      "A notification token, the phone's model, your time zone and language, so reminders arrive on time. Your phone also keeps a copy of your pets and their week, and the next two days' reminders, so PETTO works offline. Signing out removes it.",
+      "A notification token, the phone's model, your time zone and language, so reminders arrive on time. Your phone also keeps a copy of your pets and their week, the next two days' reminders and what your widgets show, so PETTO works offline. Signing out removes it.",
     keepDiagnostics: "Diagnostics",
     keepDiagnosticsBody:
       "Error reports, to fix problems. Some sessions are recorded with all text and pictures hidden.",
@@ -1984,6 +1984,9 @@ export const en = {
     signInAction: "Sign in",
     noPet: "Add a pet in PETTO to see their day here.",
     notLoaded: (pet: string) => `Open PETTO to load ${pet}'s day.`,
+    /** Read aloud over the widget's skeleton while another account's data loads. */
+    loading: "Loading your pet's day…",
+    loadingPet: (pet: string) => `Loading ${pet}'s day…`,
     stale: (pet: string) => `Open PETTO to bring ${pet}'s day up to date.`,
   },
 

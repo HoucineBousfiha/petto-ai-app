@@ -40,6 +40,8 @@ struct DailyCareView: View {
       Group {
         if case .ready = day.kind, let snapshot = day.snapshot {
           ready(snapshot, theme)
+        } else if case .loading(let label) = day.kind {
+          loading(label, theme)
         } else {
           MessageView(day: day, theme: theme, compact: false)
         }
@@ -97,6 +99,22 @@ struct DailyCareView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+  }
+
+  /** The day's shape while the app fetches it. */
+  private func loading(_ label: String, _ theme: WidgetTheme) -> some View {
+    let widths: [CGFloat] = [104, 78, 92, 66, 98, 84]
+    return VStack(alignment: .leading, spacing: large ? 12 : 9) {
+      SkeletonHeader(snapshot: day.snapshot, avatar: large ? 40 : 32, theme: theme)
+      if large { SkeletonBlock(height: 4, theme: theme) }
+      ForEach(0..<(large ? 6 : 3), id: \.self) { i in
+        SkeletonRow(large: large, titleWidth: widths[i], theme: theme)
+      }
+      Spacer(minLength: 0)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(label)
   }
 
   private func rowList(_ rows: [CareRow], _ snapshot: WidgetSnapshot, _ theme: WidgetTheme) -> some View {

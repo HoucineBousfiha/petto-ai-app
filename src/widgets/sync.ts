@@ -27,6 +27,7 @@ import {
   WIDGET_COLOR_TOKENS,
   type WidgetColors,
   type WidgetSnapshot,
+  type WidgetState,
 } from "./snapshot";
 import { takeInWidgetTaps } from "./taps";
 
@@ -39,13 +40,20 @@ const REWRITE_AFTER_MS = 60 * 60 * 1000;
 /** The pet's picture is drawn at most ~56 pt wide; sharp at 3x. */
 const PET_IMAGE_PX = 192;
 
-/** Who and which pet the widgets are about; set by `WidgetSync` once the app knows. */
-type Source = { userId: string | null; activePetId: string | null };
+/**
+ * Who and which pet the widgets are about; set by `WidgetSync`. `settling`
+ * while the account's cache and picked pet are still being read back, so
+ * which pet is on show isn't known yet.
+ */
+type Source = { userId: string | null; activePetId: string | null; settling: boolean };
 let source: Source | null = null;
+
+/** Who and what the widgets show now, as last written by this run of the app. */
+type Shown = { userId: string | null; petId: string | null; state: WidgetState };
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let writing: Promise<void> = Promise.resolve();
-let last: { signature: string; at: number } | null = null;
+let last: { signature: string; at: number; shown: Shown } | null = null;
 const downloading = new Set<string>();
 
 function widgetColors(scheme: "light" | "dark"): WidgetColors {
@@ -113,6 +121,11 @@ function petImageUrl(pet: Pet): string {
     : petAvatarUrl(petAvatarFor(pet.species));
 }
 
+/** Whether a query is fetching now (not paused offline, not failed). */
+function isFetching(queryKey: readonly unknown[]): boolean {
+  return queryClient.getQueryState(queryKey)?.fetchStatus === "fetching";
+}
+
 /** The snapshot for the app as it is now, or null while it can't be told (pets not loaded yet). */
 function currentSnapshot(dir: Directory | null): { snapshot: WidgetSnapshot; images: Set<string> } | null {
   if (!source) return null;
@@ -121,18 +134,31 @@ function currentSnapshot(dir: Directory | null): { snapshot: WidgetSnapshot; ima
   const language = getLanguage();
   const careImages = new Map<CareType, string | null>();
   const images = new Set<string>();
+  const shown = last?.shown ?? null;
+  // The widgets show another account (or a skeleton already): never leave them on it.
+  const otherAccount = shown !== null && (shown.state === "loading" || shown.userId !== userId);
 
-  const pets = userId ? queryClient.getQueryData<Pet[]>(queryKeys.pets(userId)) : [];
-  // Not loaded yet (a first launch, still fetching): keep what the widgets show.
-  if (userId && !pets) return null;
+  // Until the picked pet is read back, which pet is on show isn't known.
+  const pets = !userId ? [] : source.settling ? undefined : queryClient.getQueryData<Pet[]>(queryKeys.pets(userId));
+  // Not loaded yet on a launch: keep what the widgets show (this account's last day).
+  if (userId && !pets && !otherAccount) return null;
   const pet = userId && pets ? pickActivePet(pets, source.activePetId) : null;
+  let loading = !!userId && !pets;
 
   let occurrences: OccurrenceCache | undefined;
   let petImage: string | null = null;
-  if (userId && pet) {
-    occurrences = queryClient.getQueryData<OccurrenceCache>(queryKeys.occurrences(userId, pet.id));
-    petImage = localImage(dir, "pet", petImageUrl(pet));
+  if (userId) {
     for (const type of CARE_TYPES) careImages.set(type, localImage(dir, "care", careIllustrationUrl(type)));
+  }
+  if (userId && pet) {
+    const key = queryKeys.occurrences(userId, pet.id);
+    occurrences = queryClient.getQueryData<OccurrenceCache>(key);
+    petImage = localImage(dir, "pet", petImageUrl(pet));
+    if (!occurrences) {
+      // Just switched to it, and Home hasn't asked for its day yet; or it's on its way.
+      const justSwitched = shown !== null && (otherAccount || shown.petId !== pet.id);
+      loading = isFetching(key) || (justSwitched && !queryClient.getQueryState(key));
+    }
   }
   // Kept signed in too (it's no one's data), so a sign-out offline still shows it.
   const backdrop = localImage(dir, "backdrop", widgetImageUrl("auth-screen-bg"));
@@ -150,6 +176,7 @@ function currentSnapshot(dir: Directory | null): { snapshot: WidgetSnapshot; ima
     userId,
     pet: pet ? { id: pet.id, name: pet.name } : null,
     occurrences: withTaps ? [...withTaps.overdue, ...withTaps.today, ...withTaps.upcoming] : null,
+    loading,
     pendingKeys,
     t,
     language,
@@ -186,7 +213,8 @@ function write(force: boolean): Promise<void> {
       const now = Date.now();
       if (!force && last?.signature === signature && now - last.at < REWRITE_AFTER_MS) return;
       PettoWidgets.setSnapshot(JSON.stringify(current.snapshot));
-      last = { signature, at: now };
+      const { snapshot } = current;
+      last = { signature, at: now, shown: { userId: snapshot.userId, petId: snapshot.pet?.id ?? null, state: snapshot.state } };
       pruneImages(dir, current.images);
     })
     .catch((err) => {
@@ -195,14 +223,20 @@ function write(force: boolean): Promise<void> {
   return writing;
 }
 
-/** Rewrites the widgets' snapshot soon, once a burst of changes settles. */
+/**
+ * Rewrites the widgets' snapshot soon, once a burst of changes settles; at
+ * once while they show a skeleton, so the day replaces it as soon as it's in.
+ */
 export function scheduleWidgetRefresh() {
   if (!PettoWidgets || !source) return;
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => {
-    timer = null;
-    void write(false);
-  }, WRITE_DELAY_MS);
+  timer = setTimeout(
+    () => {
+      timer = null;
+      void write(false);
+    },
+    last?.shown.state === "loading" ? 0 : WRITE_DELAY_MS,
+  );
 }
 
 /** Rewrites it now (e.g. before the ticks it now shows from the queue lose their files). */
@@ -215,9 +249,13 @@ export function refreshWidgetsNow(): Promise<void> {
 /**
  * Who the widgets are about. Signed out, they forget the last account at once:
  * its pet, its pictures and any ticks it hadn't sent (its queue is gone too).
+ * Another account or pet shows at once: its day if it's cached, else a
+ * skeleton until it's fetched.
  */
 export function setWidgetSource(next: Source) {
   const signedOut = !next.userId && source?.userId !== null;
+  const switched =
+    source !== null && (source.userId !== next.userId || source.activePetId !== next.activePetId);
   source = next;
   if (!PettoWidgets) return;
   if (signedOut) {
@@ -227,6 +265,10 @@ export function setWidgetSource(next: Source) {
     } catch {
       // Ticks for an account that's gone are dropped when read anyway (taps.ts).
     }
+    void refreshWidgetsNow();
+    return;
+  }
+  if (switched) {
     void refreshWidgetsNow();
     return;
   }

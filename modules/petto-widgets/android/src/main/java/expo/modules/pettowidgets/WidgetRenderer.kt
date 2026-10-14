@@ -75,6 +75,19 @@ object WidgetRenderer {
       return views
     }
 
+    // The rows that fit the widget's height as the owner sized it.
+    val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+      .takeIf { it > 0 } ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: 110
+    val tall = heightDp >= 170
+
+    if (day is CareDay.Loading) {
+      val room = heightDp - 28 - 36 - 6 - (if (tall) 14 else 0)
+      skeleton(context, views, paint, day, options, defaultWidthDp = 250, defaultHeightDp = 110) { s, avatar ->
+        s.daily(day.snapshot.petName, avatar, paint.palette.textPrimary, tall, (room / 34).coerceIn(1, ROW.size))
+      }
+      return views
+    }
+
     if (day !is CareDay.Ready) {
       views.setTextViewText(R.id.name, snapshotOf(day)?.petName ?: context.getString(R.string.petto_widget_daily_name))
       message(context, views, paint, day)
@@ -100,10 +113,7 @@ object WidgetRenderer {
     iconButton(context, views, paint, R.id.switch_pet, R.id.switch_pet_bg, R.id.switch_pet_icon, s.petsLink, s.string("switchPet"))
     iconButton(context, views, paint, R.id.assistant, R.id.assistant_bg, R.id.assistant_icon, s.assistantLink, s.string("openAssistant"))
 
-    // The rows that fit the widget's height as the owner sized it.
-    val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-      .takeIf { it > 0 } ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).takeIf { it > 0 } ?: 110
-    val showProgress = heightDp >= 170 && day.total > 0
+    val showProgress = tall && day.total > 0
     val room = heightDp - 28 - 36 - 6 - (if (showProgress) 14 else 0)
     val maxRows = (room / 34).coerceIn(1, ROW.size)
 
@@ -145,6 +155,13 @@ object WidgetRenderer {
 
     signedOut(day)?.let { s ->
       signIn(context, views, paint, s, options, split = false, defaultWidthDp = 110, defaultHeightDp = 110)
+      return views
+    }
+
+    if (day is CareDay.Loading) {
+      skeleton(context, views, paint, day, options, defaultWidthDp = 110, defaultHeightDp = 110) { s, avatar ->
+        s.next(avatar)
+      }
       return views
     }
 
@@ -280,11 +297,41 @@ object WidgetRenderer {
     }
   }
 
+  // MARK: Loading
+
+  /**
+   * The widget's shape in place of its content, sized to the widget (portrait:
+   * its smallest width, its largest height), in the scheme on show. It's on
+   * for seconds, so a dark mode switch meanwhile shows on the next redraw.
+   */
+  private fun skeleton(
+    context: Context,
+    views: RemoteViews,
+    paint: Painter,
+    day: CareDay.Loading,
+    options: Bundle,
+    defaultWidthDp: Int,
+    defaultHeightDp: Int,
+    draw: (WidgetSkeleton, Bitmap?) -> Unit,
+  ) {
+    val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: defaultWidthDp
+    val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: defaultHeightDp
+    val skeleton = WidgetSkeleton(
+      paint.palette, paint.isDark, day.snapshot.rtl, context.resources.displayMetrics.density, widthDp, heightDp,
+    )
+    draw(skeleton, bitmap(context, day.snapshot.petImage, AVATAR_PX, circle = true))
+    views.setViewVisibility(R.id.content, View.GONE)
+    views.setViewVisibility(R.id.skeleton, View.VISIBLE)
+    views.setImageViewBitmap(R.id.skeleton, skeleton.bitmap)
+    views.setContentDescription(R.id.skeleton, day.text)
+  }
+
   // MARK: Parts
 
   private fun snapshotOf(day: CareDay): Snapshot? = when (day) {
     is CareDay.Ready -> day.snapshot
     is CareDay.Message -> day.snapshot
+    is CareDay.Loading -> day.snapshot
     CareDay.SetUp -> null
   }
 
@@ -425,6 +472,9 @@ object WidgetRenderer {
       (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     private val followsPhone = forced == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     private val current = if (forced ?: systemDark) dark else light
+    /** The palette on show now, for what's drawn into a picture (the skeleton). */
+    val palette: Palette get() = current
+    val isDark: Boolean get() = current === dark
     private val homeLink = snapshot?.homeLink
 
     fun frame() {

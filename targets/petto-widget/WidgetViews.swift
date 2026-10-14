@@ -235,6 +235,95 @@ struct ProgressBar: View {
   }
 }
 
+/**
+ * A placeholder shape while the app fetches another account's day. Widgets
+ * can't animate, so the app's shimmer is caught at its brightest: the track
+ * colour with a sharp band of light across it.
+ */
+struct SkeletonBlock: View {
+  var width: CGFloat? = nil
+  let height: CGFloat
+  var circle = false
+  let theme: WidgetTheme
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let light = Color.white.opacity(scheme == .dark ? 0.09 : 0.7)
+    let sheen = LinearGradient(
+      stops: [
+        .init(color: .clear, location: 0.2),
+        .init(color: light, location: 0.45),
+        .init(color: .clear, location: 0.7),
+      ],
+      startPoint: .topLeading, endPoint: .bottomTrailing)
+    Group {
+      if circle {
+        Circle().fill(theme.track).overlay(Circle().fill(sheen))
+      } else {
+        RoundedRectangle(cornerRadius: height / 2, style: .continuous)
+          .fill(theme.track)
+          .overlay(RoundedRectangle(cornerRadius: height / 2, style: .continuous).fill(sheen))
+      }
+    }
+    .frame(width: width ?? (circle ? height : nil), height: height)
+    .frame(maxWidth: width == nil && !circle ? .infinity : nil, alignment: .leading)
+  }
+}
+
+/** The pet's avatar and name once the app knows the pet; placeholders before then. */
+struct SkeletonHeader: View {
+  let snapshot: WidgetSnapshot?
+  let avatar: CGFloat
+  let theme: WidgetTheme
+
+  var body: some View {
+    HStack(spacing: 10) {
+      if let name = snapshot?.pet?.name {
+        PetAvatar(snapshot: snapshot, size: avatar, theme: theme)
+        VStack(alignment: .leading, spacing: 5) {
+          Text(name)
+            .font(.system(.headline, design: .rounded))
+            .foregroundStyle(theme.textPrimary)
+            .lineLimit(1)
+          SkeletonBlock(width: 64, height: 8, theme: theme)
+        }
+      } else {
+        SkeletonBlock(height: avatar, circle: true, theme: theme)
+        VStack(alignment: .leading, spacing: 6) {
+          SkeletonBlock(width: 82, height: 11, theme: theme)
+          SkeletonBlock(width: 56, height: 8, theme: theme)
+        }
+      }
+      Spacer(minLength: 0)
+    }
+  }
+}
+
+/** One activity row's placeholder: the check, the care tile, its title and time. */
+struct SkeletonRow: View {
+  let large: Bool
+  let titleWidth: CGFloat
+  let theme: WidgetTheme
+
+  var body: some View {
+    HStack(spacing: 10) {
+      SkeletonBlock(height: large ? 24 : 22, circle: true, theme: theme)
+      SkeletonBlock(height: large ? 30 : 24, circle: true, theme: theme)
+      if large {
+        VStack(alignment: .leading, spacing: 5) {
+          SkeletonBlock(width: titleWidth, height: 10, theme: theme)
+          SkeletonBlock(width: 48, height: 7, theme: theme)
+        }
+        Spacer(minLength: 0)
+      } else {
+        SkeletonBlock(width: titleWidth, height: 10, theme: theme)
+        Spacer(minLength: 4)
+        SkeletonBlock(width: 38, height: 8, theme: theme)
+      }
+    }
+  }
+}
+
 /** Signed out, no pet, not loaded, out of date, or never set up: one calm line and the app. */
 struct MessageView: View {
   let day: CareDay

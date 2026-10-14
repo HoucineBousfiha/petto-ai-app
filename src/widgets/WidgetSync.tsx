@@ -17,19 +17,23 @@ const WIDGET_QUERIES = new Set(["pets", "occurrences"]);
  * Keeps the home screen widgets showing the app's pet and day (see `sync.ts`),
  * and takes in what was ticked on them. Renders nothing. Inside
  * UserDataProvider and ActivePetProvider, whose data it waits for, so a
- * launch never shows the widgets an empty or half-loaded day.
+ * launch never shows the widgets an empty or half-loaded day. After an
+ * account switch they show a skeleton meanwhile (see `sync.ts`).
  */
 export function WidgetSync() {
   const { isLoaded, userId } = useAuth();
   const restoring = useIsRestoring();
   const { activePetId, restored } = useActivePet();
-  const ready = isLoaded && (!userId || (!restoring && restored));
   const owner = userId ?? null;
+  const settling = !!owner && (restoring || !restored);
+  const ready = isLoaded && !settling;
 
+  // Told at once, even while the account's data is read back: switching
+  // account puts a skeleton on the widgets until the new one's day is in.
   useEffect(() => {
-    if (!PettoWidgets || !ready) return;
-    setWidgetSource({ userId: owner, activePetId });
-  }, [ready, owner, activePetId]);
+    if (!PettoWidgets || !isLoaded) return;
+    setWidgetSource({ userId: owner, activePetId, settling });
+  }, [isLoaded, owner, activePetId, settling]);
 
   // Ticks made while the app was closed, then any made while it runs.
   useEffect(() => {

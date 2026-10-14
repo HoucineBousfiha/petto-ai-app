@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -118,7 +124,7 @@
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Terms of Service</h1>
-        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 11, 2026</p>
+        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 14, 2026</p>
       </header>
       <div class="doc-grid">
         <details class="toc-mobile">
@@ -187,6 +193,7 @@
 <li>create a profile for each pet, by filling in a form or by describing your pet in your own words (by typing, speaking or adding a photo) for PETTO's AI features to turn into a profile (see Section 8);</li>
 <li>plan care activities, such as feeding, medication, exercise, grooming and appointments, as one-time or repeating activities;</li>
 <li>receive reminders for those activities on your device, including optional early reminders before an activity;</li>
+<li>add PETTO widgets to your phone's home screen and, on iPhone, its lock screen, to see your pet's day and tick activities off (see Section 9);</li>
 <li>mark activities as done or skipped, snooze or reschedule them, and look back at your pets' care history, where an activity nobody marked is recorded as missed;</li>
 <li>use PETTO without a connection: see your pets and their activities as last loaded on your phone, and mark activities done, skipped or snoozed, which PETTO sends once you're back online (other changes need a connection, and what's shown offline may be out of date);</li>
 <li>add photos of your pets;</li>
@@ -269,6 +276,7 @@
 <li><strong>Don't rely on them alone.</strong> Reminders are a convenience, not a guarantee. For time-sensitive care, especially medication and appointments, don't rely on PETTO as your only way of remembering.</li>
 <li><strong>Time zones.</strong> Activities are scheduled in the time zone recorded when you set them up and don't adjust automatically when you travel. Check your pet's schedule if you change time zone.</li>
 <li><strong>Your control.</strong> You can turn reminders off for any activity in the app, or for PETTO entirely in your device settings. Signing out of PETTO on a device normally stops reminders to that device and cancels the ones it scheduled itself.</li>
+<li><strong>Widgets.</strong> PETTO's widgets show what the app last saved on your phone, for up to 48 hours ahead, and then ask you to open PETTO; until you do, they may be out of date. An activity you tick on a widget reaches PETTO, and your other devices, the next time the app runs, so a reminder for it may still arrive from our servers before then. Anyone who can see your screen can see what a widget shows.</li>
 </ul>
 </section>
 <section id="third-parties">

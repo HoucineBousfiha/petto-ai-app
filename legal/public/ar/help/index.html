@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -166,7 +172,7 @@
             </details>
             <details class="faq-item">
               <summary>كيف تعمل التذكيرات؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
-              <div class="faq-answer"><p>يمكن لكل نشاط أن يذكّرك في موعده، مع تنبيه مبكر اختياري قبله. ويمكنك إيقاف التذكيرات لأي نشاط. ويجب السماح بإشعارات PETTO من إعدادات هاتفك لتصلك. ويحتفظ هاتفك بنفسه بتذكيرات اليومين القادمين، لترنّ حتى دون اتصال بالإنترنت.</p></div>
+              <div class="faq-answer"><p>يمكن لكل نشاط أن يذكّرك في موعده، مع تنبيه مبكر اختياري قبله. ويمكنك إيقاف التذكيرات لأي نشاط. ويجب السماح بإشعارات PETTO من إعدادات هاتفك لتصلك، ويبيّن قسم <strong>«الإشعارات»</strong> في إعدادات PETTO ما إذا كانت مفعّلة، ويأخذك إلى إعدادات هاتفك. ويحتفظ هاتفك بنفسه بتذكيرات اليومين القادمين، لترنّ حتى دون اتصال بالإنترنت.</p></div>
             </details>
             <details class="faq-item">
               <summary>لم يصلني تذكير. ما الذي يمكنني التحقق منه؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
@@ -179,6 +185,25 @@
             <details class="faq-item">
               <summary>هل يعمل PETTO دون اتصال بالإنترنت؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
               <div class="faq-answer"><p>جزئيًا. تعرض «الرئيسية» وحيواناتك ما حُمّل آخر مرة على هاتفك، ويمكنك تحديد الأنشطة بأنها أُنجزت أو تُخطّيت، فيرسلها PETTO فور عودة الاتصال مع وقت نقرك عليها. وترنّ تذكيرات اليومين القادمين أيضًا دون اتصال. أما غير ذلك، كإضافة الأنشطة والمساعد و«السجل» و«السجلات الصحية»، فيتطلّب اتصالًا، وينبّهك PETTO إلى ذلك.</p></div>
+            </details>
+          </div>
+          <h3 class="faq-group" id="topic-widgets">أدوات الشاشة الرئيسية (الويدجت)</h3>
+          <div class="faq">
+            <details class="faq-item">
+              <summary>كيف أضيف أداة PETTO؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>يوفّر PETTO أداتين: <strong>«رعاية اليوم»</strong>، وفيها أنشطة حيوانك لهذا اليوم، و<strong>«الرعاية التالية»</strong>، وفيها ما يحتاجه حيوانك تاليًا. على iPhone، المس مكانًا فارغًا في الشاشة الرئيسية مطوّلًا، ثم اضغط <strong>«تعديل»</strong> (أو <strong>+</strong>) وابحث عن PETTO. ويمكن وضع «الرعاية التالية» على شاشة القفل أيضًا: المس شاشة القفل مطوّلًا، ثم اضغط <strong>«تخصيص»</strong>. وعلى Android، المس الشاشة الرئيسية مطوّلًا، ثم اضغط <strong>«الأدوات»</strong> وابحث عن PETTO. وافتح PETTO مرة واحدة أولًا ليتسنّى إعداد الأدوات.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>هل يمكنني وضع علامة الإنجاز على نشاط من الأداة؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>نعم: اضغط الدائرة بجانب النشاط لتحديده كمكتمل (على iPhone، يتطلّب ذلك iOS 17 أو أحدث). وتعرض الأداة <strong>«بانتظار المزامنة»</strong> إلى أن يرسله PETTO عند تشغيل التطبيق في المرة التالية، مع وقت ضغطك عليه. وقد يصلك تذكير بهذا النشاط قبل ذلك. ويفتح زرّا <strong>«تبديل الحيوان الأليف»</strong> و<strong>«اسأل المساعد»</strong> التطبيق.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>أيّ حيوان تعرضه الأداة؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>آخر حيوان اخترته في PETTO. اضغط <strong>«تبديل الحيوان الأليف»</strong> على الأداة، أو اختر حيوانًا آخر في التطبيق، فتتبعه الأدوات.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary>لماذا تطلب مني الأداة فتح PETTO؟<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+              <div class="faq-answer"><p>تعرض الأدوات ما حفظه التطبيق على هاتفك، لمدة تصل إلى يومين قادمين، دون أن تتصل بالإنترنت بنفسها. فإذا لم يُفتح PETTO منذ مدة، أو كنت قد سجّلت الدخول للتو، فافتحه لتُحدَّث الأداة. وعند تسجيل الخروج، تُفرَّغ الأدوات وتطلب منك تسجيل الدخول.</p></div>
             </details>
           </div>
           <h3 class="faq-group" id="topic-health">السجلات الصحية</h3>

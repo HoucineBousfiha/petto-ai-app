@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -118,7 +124,7 @@
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Politique de confidentialité</h1>
-        <p class="doc-meta">Date d'entrée en vigueur : 6 octobre 2026 · Dernière mise à jour : 11 octobre 2026</p>
+        <p class="doc-meta">Date d'entrée en vigueur : 6 octobre 2026 · Dernière mise à jour : 14 octobre 2026</p>
       </header>
       <div class="doc-grid">
         <details class="toc-mobile">
@@ -175,7 +181,7 @@
 <h2>2. En bref</h2>
 <ul>
 <li>Nous collectons ce que vous nous fournissez (les informations de votre compte : l'e-mail et le nom d'utilisateur choisis à l'inscription, ou celles de votre compte Apple ou Google ; les profils, photos, routines de soins et dossiers de santé de vos animaux, y compris les documents vétérinaires que vous importez ; et vos conversations avec l'assistant PETTO), votre abonnement PETTO Plus si vous en avez un, et certaines informations sur votre appareil et de diagnostic.</li>
-<li>Une partie est aussi conservée sur votre téléphone, pour que PETTO puisse afficher la journée de vos animaux et faire sonner vos rappels sans connexion. Se déconnecter la supprime.</li>
+<li>Une partie est aussi conservée sur votre téléphone, pour que PETTO puisse afficher la journée de vos animaux, dans l'application et sur ses widgets, et faire sonner vos rappels sans connexion. Se déconnecter la supprime.</li>
 <li>Nous les utilisons pour faire fonctionner PETTO : programmer les soins de vos animaux, envoyer les rappels (y compris pour les dates de leurs dossiers de santé), faire fonctionner les fonctionnalités d'IA, dont l'assistant et la lecture des documents vétérinaires, et corriger les problèmes.</li>
 <li>Une partie est traitée par des prestataires qui gèrent certaines parties de PETTO pour notre compte, dont un prestataire d'IA. La plupart sont basés aux États-Unis.</li>
 <li>Nous ne vendons pas vos données et ne les utilisons pas à des fins publicitaires.</li>
@@ -218,14 +224,16 @@
 <li><strong>Fuseau horaire et langue :</strong> le fuseau horaire de votre téléphone et la langue de l'application, enregistrés avec votre compte, que vous autorisiez ou non les notifications, pour que les journées de vos animaux, les limites quotidiennes et vos rappels suivent votre propre journée et votre langue.</li>
 <li><strong>Pour les rappels :</strong> un jeton de notification pour votre appareil, le type et le modèle de votre appareil (par exemple « iPhone 15 Pro »), la date de dernière utilisation de l'appareil avec PETTO, et la période pour laquelle votre téléphone a programmé lui-même des rappels (article 7).</li>
 <li><strong>Historique des rappels :</strong> un enregistrement de chaque rappel envoyé (son texte, son horaire et sa bonne réception), ainsi que les notifications affichées dans la liste des notifications de l'application.</li>
-<li><strong>Actions envoyées plus tard :</strong> lorsque vous marquez une activité comme faite, passée ou reportée sans connexion, ou la reportez depuis un rappel, votre téléphone l'envoie dès que vous êtes de nouveau en ligne, avec l'heure à laquelle vous avez appuyé et un code à usage unique. Nous conservons ce code avec notre réponse, pour que le même geste ne soit jamais enregistré deux fois.</li>
+<li><strong>Actions envoyées plus tard :</strong> lorsque vous marquez une activité comme faite, passée ou reportée sans connexion, la reportez depuis un rappel ou la cochez sur un widget PETTO, votre téléphone l'envoie dès que vous êtes de nouveau en ligne, avec l'heure à laquelle vous avez appuyé et un code à usage unique. Nous conservons ce code avec notre réponse, pour que le même geste ne soit jamais enregistré deux fois.</li>
 </ul>
 <h3>Sur votre téléphone</h3>
 <p>Pour que PETTO fonctionne sans connexion, l'application conserve certaines informations dans son propre espace de stockage sur votre téléphone : une copie des profils de vos animaux et des activités de chaque animal pour la semaine (actualisée dès que vous êtes en ligne, et plus utilisée au-delà de 7 jours), les activités marquées comme faites, passées ou reportées hors connexion jusqu'à leur envoi, le dernier animal sélectionné, et les rappels des 48 prochaines heures que votre téléphone programme lui-même (article 7). Les informations de votre compte sont conservées dans le stockage sécurisé de votre téléphone, pour que vous restiez connecté à l'ouverture de l'application, même hors connexion. Lorsque vous vous déconnectez, ou qu'une autre personne se connecte sur le téléphone, ces informations sont supprimées et ces rappels sont annulés.</p>
+<p>Si vous ajoutez un <strong>widget</strong> PETTO à votre écran d'accueil ou à votre écran verrouillé, l'application enregistre ce qu'il affiche dans un espace de votre téléphone que seuls PETTO et ses widgets peuvent ouvrir : le nom et l'image de l'animal sélectionné, ses activités des 48 prochaines heures (leur titre, leur horaire et si elles sont faites), les illustrations des soins, la langue et l'apparence de l'application, votre identifiant de compte, et chaque activité que vous cochez sur un widget jusqu'à ce que l'application l'envoie. Les widgets ne se connectent jamais eux-mêmes à Internet : c'est l'application qui télécharge leurs images. Toute personne qui voit votre écran peut voir ce qu'affiche un widget ; sur iPhone, le nom de l'activité sur un widget de l'écran verrouillé peut être masqué tant que le téléphone est verrouillé, selon ses réglages. Lorsque vous vous déconnectez, la copie des widgets, leurs images et les coches non envoyées sont supprimées, et les widgets vous invitent à vous connecter.</p>
+<p>Sur iPhone, l'application conserve aussi une copie de l'image de chaque animal sur le téléphone, pour l'afficher sur les rappels que le téléphone programme lui-même.</p>
 <h3>Signalements de problèmes</h3>
 <p>Lorsque vous utilisez <strong>Signaler un problème</strong>, nous recevons votre message et le type de problème choisi, votre nom, votre adresse e-mail et la langue de l'application, la capture d'écran si vous en joignez une, ainsi qu'un lien vers la dernière erreur et l'enregistrement de session correspondant (voir ci-dessous), le cas échéant.</p>
 <h3>Diagnostic</h3>
-<p>Pour repérer et corriger les problèmes, l'application envoie automatiquement des informations techniques à notre prestataire de suivi des erreurs : rapports d'erreurs et de plantages, mesures de performance, informations sur votre appareil et son système d'exploitation, version de l'application, adresse IP, historique de vos dernières actions dans l'application, ainsi que votre identifiant de compte, votre nom et votre adresse e-mail, afin de savoir quel compte un problème a concerné.</p>
+<p>Pour repérer et corriger les problèmes, l'application envoie automatiquement des informations techniques à notre prestataire de suivi des erreurs : rapports d'erreurs et de plantages, mesures de performance, informations sur votre appareil et son système d'exploitation, version de l'application, adresse IP, historique de vos dernières actions dans l'application, ainsi que votre identifiant de compte, votre nom et votre adresse e-mail, afin de savoir quel compte un problème a concerné. Si l'achat ou la restauration de PETTO Plus échoue de façon inattendue, l'application signale aussi le type de problème, le code et le message d'erreur de la boutique, et si vous utilisez un iPhone ou un Android, jamais le prix ni vos informations de paiement.</p>
 <p>Nos serveurs signalent aussi les problèmes à ce même prestataire : une tâche en arrière-plan ou une requête qui a échoué, avec votre identifiant de compte et les identifiants techniques de ce qui a échoué, ainsi que des mesures de durée pour une partie des requêtes de l'application (la partie de PETTO utilisée, le temps de réponse et si elle a abouti). Pour chaque réponse de l'assistant, nous envoyons uniquement des mesures techniques : votre identifiant de compte, l'identifiant de votre animal, le modèle d'IA utilisé, la quantité de texte traitée (tokens), la durée, la langue de l'application et le type de suggestions proposées. Ces rapports ne contiennent jamais ce que vous avez écrit, le contenu de vos documents, ce que l'IA a lu ni les réponses de l'assistant.</p>
 <p>L'application enregistre aussi une <strong>relecture de session</strong> pour environ 1 session sur 10, ainsi que pour la dernière minute précédant toute erreur. Une relecture est une reconstitution, sous forme de vidéo, des écrans que vous avez utilisés, dans laquelle tous les textes, images et dessins sont masqués : votre nom, les informations de vos animaux et vos photos n'y sont donc pas visibles.</p>
 <h3>Ce que nous ne collectons pas</h3>
@@ -235,7 +243,7 @@
 <h2>4. Comment nous utilisons vos données</h2>
 <p>Nous utilisons vos données pour :</p>
 <ul>
-<li><strong>fournir PETTO :</strong> gérer votre compte ; enregistrer et afficher les profils, photos, routines, historiques, dossiers de santé et documents vétérinaires de vos animaux ; préparer un dossier de santé en PDF lorsque vous le demandez ; programmer les activités dans votre fuseau horaire ; conserver une copie sur votre téléphone pour que PETTO fonctionne sans connexion ; et rédiger les rappels et résultats de l'IA dans votre langue ;</li>
+<li><strong>fournir PETTO :</strong> gérer votre compte ; enregistrer et afficher les profils, photos, routines, historiques, dossiers de santé et documents vétérinaires de vos animaux ; préparer un dossier de santé en PDF lorsque vous le demandez ; programmer les activités dans votre fuseau horaire ; conserver une copie sur votre téléphone pour que PETTO et ses widgets fonctionnent sans connexion ; et rédiger les rappels et résultats de l'IA dans votre langue ;</li>
 <li><strong>gérer votre abonnement PETTO Plus :</strong> appliquer les limites de votre offre et vous écrire au sujet de votre abonnement (bienvenue, début de l'essai gratuit, reçus de renouvellement, résiliation et fin de Plus) ;</li>
 <li><strong>envoyer des rappels</strong> pour les activités de vos animaux, y compris les rappels anticipés que vous avez choisis, et pour les dates de leurs dossiers de santé (article 7) ;</li>
 <li><strong>faire fonctionner les fonctionnalités d'IA</strong>, dont l'assistant, décrites à l'article 6 ;</li>
@@ -270,9 +278,9 @@
 <li>Votre téléphone programme aussi lui-même vos rappels des 48 prochaines heures, pour qu'ils sonnent même sans connexion ; leur texte reste sur votre téléphone. Votre téléphone indique à nos serveurs la période qu'il couvre, et nous ne lui envoyons pas ces rappels une seconde fois, mais ils sont tout de même ajoutés à votre liste de notifications. Sur Android, PETTO peut demander l'autorisation <strong>Alarmes et rappels</strong> pour qu'ils sonnent à l'heure ; vous pouvez la retirer dans les réglages de votre téléphone.</li>
 <li>Un rappel à l'heure d'une activité comporte des boutons <strong>Reporter</strong>. Lorsque vous en touchez un, votre téléphone programme lui-même le rappel à nouveau, pour qu'il sonne même sans connexion, et envoie le report à nos serveurs (dès que vous êtes de nouveau en ligne), qui déplacent l'activité à sa nouvelle heure.</li>
 <li>Lorsqu'un élément du dossier de santé a une date à venir (un vaccin ou son rappel, une visite ou son contrôle, une opération ou un traitement), PETTO ajoute de lui-même un rappel aux soins de votre animal, et le déplace ou le supprime si vous modifiez ou effacez la date. Vous pouvez modifier ou supprimer ces rappels comme les autres.</li>
-<li>Le texte d'un rappel comprend le <strong>nom de votre animal, l'activité et son horaire</strong> (par exemple « C'est l'heure de nourrir Luna » et « Petit-déjeuner · 08:00 », ou « Rappel Rage »). Il peut s'afficher sur votre écran verrouillé, selon les réglages de votre appareil.</li>
+<li>Le texte d'un rappel comprend le <strong>nom de votre animal, l'activité et son horaire</strong> (par exemple « C'est l'heure de nourrir Luna » et « Petit-déjeuner · 08:00 », ou « Rappel Rage »), et il affiche la <strong>photo de votre animal</strong>, ou l'image de son espèce s'il n'en a pas. Un rappel que nous envoyons contient un lien vers cette image, que votre téléphone télécharge auprès de notre prestataire d'hébergement d'images pour l'afficher. Un rappel peut s'afficher sur votre écran verrouillé, selon les réglages de votre appareil.</li>
 <li>Nous conservons les notifications envoyées dans la liste des notifications de l'application jusqu'à ce que vous les effaciez.</li>
-<li>Vous pouvez désactiver les rappels de n'importe quelle activité dans l'application, ou ceux de PETTO dans les réglages de votre appareil. Se déconnecter de PETTO sur un appareil retire cet appareil des rappels et annule les rappels qu'il avait programmés lui-même.</li>
+<li>Vous pouvez désactiver les rappels de n'importe quelle activité dans l'application, ou ceux de PETTO dans les réglages de votre appareil ; la rubrique <strong>Notifications</strong> des Paramètres de PETTO indique si les notifications sont activées et vous y mène. Se déconnecter de PETTO sur un appareil retire cet appareil des rappels et annule les rappels qu'il avait programmés lui-même.</li>
 </ul>
 </section>
 <section id="photos">
@@ -290,11 +298,11 @@
 <li><strong>Inngest</strong> (traitements en arrière-plan pour la synchronisation des comptes, les tâches d'IA, les rappels, la lecture des documents vétérinaires et la préparation des dossiers de santé en PDF) : informations de compte, descriptions des animaux (écrites ou dictées), photos envoyées pour description, réponses sur leur routine, messages à l'assistant et éléments de dossier de santé qu'il propose. Les documents vétérinaires sont lus depuis nos serveurs ; leur contenu ne transite pas par Inngest.</li>
 <li><strong>Anthropic</strong> (fonctionnalités d'IA, via ses modèles Claude) : descriptions, informations, photos et réponses sur la routine des animaux ; documents vétérinaires que vous importez ; profil confirmé et résumé de votre animal lorsque le résumé est réécrit ; et messages à l'assistant, avec les photos jointes et le dossier de santé, le programme et l'historique de soins de votre animal.</li>
 <li><strong>ImageKit</strong> (stockage et diffusion des photos et des documents) : photos des animaux, photos de profil, photos jointes aux messages à l'assistant, et documents vétérinaires (sous forme de fichiers privés).</li>
-<li><strong>Expo</strong> (relais des notifications push, et hébergement des serveurs de l'application via EAS Hosting) : jetons de notification, texte des rappels et toutes les données que l'application envoie à nos serveurs.</li>
+<li><strong>Expo</strong> (relais des notifications push, et hébergement des serveurs de l'application via EAS Hosting) : jetons de notification, texte des rappels et lien vers l'image de votre animal, et toutes les données que l'application envoie à nos serveurs.</li>
 <li><strong>Apple et Google</strong> (connexion avec Apple ou Google, envoi des notifications, paiement de PETTO Plus et, selon votre téléphone, reconnaissance vocale) : comme décrit aux articles 3 et 7.</li>
 <li><strong>RevenueCat</strong> (gestion des achats de PETTO Plus) : l'identifiant de votre compte, les informations de la boutique sur vos achats et votre abonnement (produits, dates, prix, boutique et pays), et les informations techniques sur l'application et votre appareil nécessaires pour vérifier les achats.</li>
 <li><strong>Resend</strong> (envoi des e-mails sur votre abonnement) : votre adresse e-mail, votre prénom et le contenu de ces e-mails.</li>
-<li><strong>Sentry</strong> (suivi des erreurs et diagnostic) : diagnostic, relectures de session, signalements, identifiant de compte, nom, adresse e-mail et adresse IP ; rapports d'erreurs et mesures de durée de nos serveurs ; et mesures techniques des réponses de l'assistant, jamais leur texte.</li>
+<li><strong>Sentry</strong> (suivi des erreurs et diagnostic) : diagnostic, relectures de session, signalements, identifiant de compte, nom, adresse e-mail et adresse IP ; rapports d'erreurs et mesures de durée de nos serveurs ; mesures techniques des réponses de l'assistant, jamais leur texte ; et signalements des problèmes d'achat de PETTO Plus, jamais vos informations de paiement.</li>
 <li><strong>Cloudflare</strong> (hébergement de notre site) : les requêtes vers le site (article 14).</li>
 </ul>
 <p>Nous pouvons également communiquer des données si la loi l'exige, ou pour protéger les droits, la sécurité ou les biens de nos utilisateurs, du public ou de nous-mêmes ; et, si PETTO est vendu ou fusionné, à son successeur, auquel cas cette politique continue de s'appliquer à vos données.</p>
@@ -315,7 +323,7 @@
 <li><strong>Enregistrements des actions envoyées depuis votre téléphone :</strong> tant que vous avez un compte.</li>
 <li><strong>Notifications :</strong> jusqu'à ce que vous les effaciez ou supprimiez votre compte.</li>
 <li><strong>Jetons de notification des appareils :</strong> jusqu'à ce que vous vous déconnectiez sur l'appareil, qu'il n'accepte plus les notifications, ou que vous supprimiez votre compte.</li>
-<li><strong>Sur votre téléphone :</strong> la copie conservée pour l'utilisation hors connexion est actualisée dès que vous êtes en ligne, n'est plus utilisée au-delà de 7 jours et est supprimée lorsque vous vous déconnectez (article 3).</li>
+<li><strong>Sur votre téléphone :</strong> la copie conservée pour l'utilisation hors connexion et pour les widgets est actualisée dès que vous êtes en ligne, n'est plus utilisée au-delà de 7 jours et est supprimée lorsque vous vous déconnectez (article 3).</li>
 <li><strong>Lorsque vous supprimez votre compte :</strong> votre compte, ainsi que les données des animaux, des soins, des dossiers de santé, des conversations, des appareils et des notifications, votre offre et l'historique de votre abonnement, ainsi que les enregistrements des actions envoyées depuis votre téléphone, dans notre base de données, sont supprimés automatiquement, tout comme les fichiers de vos documents vétérinaires. Les fichiers photo conservés par notre prestataire d'hébergement d'images ne sont pas encore supprimés automatiquement ; écrivez-nous pour les faire supprimer (article 8). Des copies peuvent subsister dans les sauvegardes pendant 30 jours au maximum, dans les journaux des serveurs pendant 30 jours au maximum, et dans les enregistrements de notre prestataire de traitements en arrière-plan pendant 30 jours au maximum. Supprimer votre compte ne résilie pas un abonnement PETTO Plus : résiliez-le dans les réglages de l'App Store ou de Google Play.</li>
 <li><strong>Diagnostic, relectures de session et signalements :</strong> conservés par notre prestataire de suivi des erreurs pendant 90 jours au maximum.</li>
 </ul>
@@ -334,6 +342,7 @@
 <li><strong>supprimer votre compte</strong> (Compte, puis Supprimer le compte), ce qui supprime vos données comme décrit à l'article 11 ;</li>
 <li>voir votre offre, <strong>gérer ou résilier votre abonnement PETTO Plus</strong> (Compte, puis Gérer l'abonnement, qui ouvre les réglages de l'App Store ou de Google Play) et restaurer vos achats ;</li>
 <li>effacer les notifications et désactiver les rappels de n'importe quelle activité ;</li>
+<li>ajouter les widgets de PETTO à votre écran d'accueil ou à votre écran verrouillé, et les retirer à tout moment ;</li>
 <li>modifier les autorisations de notifications, d'alarmes et rappels (Android), d'appareil photo, de photos, de micro et de reconnaissance vocale dans les réglages de votre appareil ;</li>
 <li>consulter un résumé clair de ce que PETTO conserve, et accéder à ces réglages, dans le <strong>Centre de confidentialité</strong> (dans le menu) ;</li>
 <li>vous déconnecter.</li>
@@ -351,7 +360,7 @@
 </section>
 <section id="security">
 <h2>15. Comment nous protégeons vos données</h2>
-<p>Chaque requête de l'application vers nos serveurs doit comporter une session de connexion valide, et chaque requête ne peut accéder qu'aux données de l'utilisateur connecté. Nos clés secrètes restent sur nos serveurs et ne sont jamais incluses dans l'application. Votre session de connexion est conservée dans le stockage sécurisé de votre appareil, la copie des informations de vos animaux conservée pour l'utilisation hors connexion reste dans l'espace de stockage de l'application sur votre téléphone et est supprimée lorsque vous vous déconnectez, votre mot de passe est envoyé directement de l'application à notre prestataire de connexion par une connexion chiffrée, jamais à nos serveurs, l'envoi de photos et de documents utilise des autorisations temporaires à usage unique, les documents vétérinaires ne peuvent être ouverts que par des liens qui expirent au bout de quelques minutes, les échanges entre l'application et nos serveurs sont chiffrés (HTTPS), et les relectures de session masquent tous les textes et images.</p>
+<p>Chaque requête de l'application vers nos serveurs doit comporter une session de connexion valide, et chaque requête ne peut accéder qu'aux données de l'utilisateur connecté. Nos clés secrètes restent sur nos serveurs et ne sont jamais incluses dans l'application. Votre session de connexion est conservée dans le stockage sécurisé de votre appareil, la copie des informations de vos animaux conservée pour l'utilisation hors connexion et pour les widgets reste sur votre téléphone, dans un espace que seuls PETTO et ses widgets peuvent ouvrir, et est supprimée lorsque vous vous déconnectez, votre mot de passe est envoyé directement de l'application à notre prestataire de connexion par une connexion chiffrée, jamais à nos serveurs, l'envoi de photos et de documents utilise des autorisations temporaires à usage unique, les documents vétérinaires ne peuvent être ouverts que par des liens qui expirent au bout de quelques minutes, les échanges entre l'application et nos serveurs sont chiffrés (HTTPS), et les relectures de session masquent tous les textes et images.</p>
 <p>Aucun système n'est totalement sûr. Si nous avons connaissance d'un incident de sécurité concernant vos données, nous vous en informerons ainsi que les autorités conformément à la loi.</p>
 </section>
 <section id="changes">

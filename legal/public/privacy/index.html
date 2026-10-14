@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -118,7 +124,7 @@
     <main id="main" class="container">
       <header class="doc-head">
         <h1>Privacy Policy</h1>
-        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 11, 2026</p>
+        <p class="doc-meta">Effective date: October 6, 2026 · Last updated: October 14, 2026</p>
       </header>
       <div class="doc-grid">
         <details class="toc-mobile">
@@ -175,7 +181,7 @@
 <h2>2. The short version</h2>
 <ul>
 <li>We collect what you give us (your account details: the email and username you sign up with, or your details from Apple or Google; your pets' profiles, photos, care routines and health records, including any vet documents you upload; and your conversations with the PETTO assistant), your PETTO Plus subscription if you have one, and some device and diagnostic information.</li>
-<li>Some of it is also kept on your phone, so PETTO can show your pets' day and ring your reminders without a connection. Signing out removes it.</li>
+<li>Some of it is also kept on your phone, so PETTO can show your pets' day, in the app and on its widgets, and ring your reminders without a connection. Signing out removes it.</li>
 <li>We use it to run PETTO: to schedule your pets' care, send reminders (including for the dates in your pets' health records), power the AI features, including the assistant and the reading of vet documents, and fix problems.</li>
 <li>Some of it is handled by service providers who run parts of PETTO for us, including an AI provider. Most of them are based in the United States.</li>
 <li>We don't sell your information and don't use it for advertising.</li>
@@ -218,14 +224,16 @@
 <li><strong>Time zone and language:</strong> your phone's time zone and the app's language, saved with your account whether or not you allow notifications, so your pets' days, the daily limits and your reminders follow your own day and language.</li>
 <li><strong>For reminders:</strong> a notification token for your device, your device type and model (for example "iPhone 15 Pro"), when the device was last used with PETTO, and the period for which your phone has scheduled reminders on itself (Section 7).</li>
 <li><strong>Reminder records:</strong> a record of each reminder we send (its text, timing and whether it was delivered), and the notifications shown in the app's notification list.</li>
-<li><strong>Actions sent later:</strong> when you mark an activity done, skipped or snoozed without a connection, or snooze it from a reminder, your phone sends it once you're back online, with the time you tapped it and a one-time code. We keep the code with our answer, so the same tap is never recorded twice.</li>
+<li><strong>Actions sent later:</strong> when you mark an activity done, skipped or snoozed without a connection, snooze it from a reminder, or tick it on a PETTO widget, your phone sends it once you're back online, with the time you tapped it and a one-time code. We keep the code with our answer, so the same tap is never recorded twice.</li>
 </ul>
 <h3>On your phone</h3>
 <p>So that PETTO works without a connection, the app keeps some information in its own storage on your phone: a copy of your pets' profiles and of each pet's activities for the week (refreshed whenever you're online, and not used after 7 days), the activities you marked done, skipped or snoozed offline until they're sent, the pet you last selected, and the reminders for the next 48 hours that your phone schedules itself (Section 7). Your account details are kept in your phone's secure storage, so the app can open signed in without a connection. When you sign out, or someone else signs in on the phone, this information is removed and those reminders are cancelled.</p>
+<p>If you add a PETTO <strong>widget</strong> to your home screen or lock screen, the app saves what it shows in a space on your phone that only PETTO and its widgets can open: the selected pet's name and picture, its activities for the next 48 hours (their titles, times and whether they're done), the care illustrations, the app's language and appearance, your account identifier, and each activity you tick on a widget until the app sends it. The widgets never connect to the internet themselves: the app downloads their pictures for them. Anyone who can see your screen can see what a widget shows; on iPhone, the activity's name on a lock screen widget can be hidden while the phone is locked, depending on its settings. When you sign out, the widgets' copy, their pictures and any unsent ticks are deleted, and the widgets ask you to sign in.</p>
+<p>On iPhone, the app also keeps a copy of each pet's picture on the phone, to show it on the reminders the phone schedules itself.</p>
 <h3>Issue reports</h3>
 <p>When you use <strong>Report App Issue</strong>, we receive your message and the type of issue you picked, your name, email address and the app's language, the screenshot if you attach one, and a link to the most recent error and session recording (see below), if there is one.</p>
 <h3>Diagnostics</h3>
-<p>To find and fix problems, the app automatically sends technical information to our error-monitoring provider: error and crash reports, performance measurements, your device and operating system details, the app version, your IP address, a record of your recent steps in the app, and your account identifier, name and email address so we can tell which account a problem affected.</p>
+<p>To find and fix problems, the app automatically sends technical information to our error-monitoring provider: error and crash reports, performance measurements, your device and operating system details, the app version, your IP address, a record of your recent steps in the app, and your account identifier, name and email address so we can tell which account a problem affected. If buying or restoring PETTO Plus fails unexpectedly, the app also reports the kind of problem, the store's error code and message, and whether you're on iPhone or Android, never the price or your payment details.</p>
 <p>Our servers report to the same provider too: a background task or request that failed, with your account identifier and the technical identifiers of what failed, and timing measurements for some of the app's requests (which part of PETTO was used, how long it took and whether it worked). For each reply from the assistant, we send technical measurements only: your account identifier, your pet's identifier, the AI model used, the amount of text processed (tokens), how long it took, the app's language and the kind of suggestions offered. These reports never include what you wrote, what your documents say, what the AI read or the assistant's replies.</p>
 <p>The app also records a <strong>session replay</strong> for about 1 in 10 sessions, and for the last minute before any error. A replay is a video-like reconstruction of the screens you used, in which all text, images and drawings are hidden, so your name, your pets' details and your photos are not visible in it.</p>
 <h3>What we don't collect</h3>
@@ -235,7 +243,7 @@
 <h2>4. How we use your information</h2>
 <p>We use your information to:</p>
 <ul>
-<li><strong>provide PETTO:</strong> run your account; store and show your pets' profiles, photos, routines, history, health records and vet documents; prepare a health record PDF when you ask for one; schedule activities in your time zone; keep a copy on your phone so PETTO works without a connection; and word reminders and AI results in your language;</li>
+<li><strong>provide PETTO:</strong> run your account; store and show your pets' profiles, photos, routines, history, health records and vet documents; prepare a health record PDF when you ask for one; schedule activities in your time zone; keep a copy on your phone so PETTO and its widgets work without a connection; and word reminders and AI results in your language;</li>
 <li><strong>run your PETTO Plus subscription:</strong> apply your plan's limits, and email you about your subscription (a welcome, the start of your free trial, renewal receipts, a cancellation and the end of Plus);</li>
 <li><strong>send reminders</strong> for your pets' activities, including early reminders you've set, and for the dates in their health records (Section 7);</li>
 <li><strong>power the AI features</strong>, including the assistant, described in Section 6;</li>
@@ -270,9 +278,9 @@
 <li>Your phone also schedules your reminders for the next 48 hours <strong>on itself</strong>, so they ring even without a connection; their text stays on your phone. Your phone tells our servers which period it has covered, and we don't send it those reminders a second time, though they're still added to your notification list. On Android, PETTO may ask for the <strong>Alarms &amp; reminders</strong> permission so they ring on time; you can turn it off in your phone's settings.</li>
 <li>A reminder at an activity's time has <strong>Snooze</strong> buttons. When you tap one, your phone schedules the reminder again on itself, so it rings even without a connection, and sends the snooze to our servers (once you're back online), which move the activity to its new time.</li>
 <li>When a health record entry has a date ahead (a vaccination or its next dose, a vet visit or its follow-up, a surgery, or a course of medicine), PETTO adds a reminder for it to your pet's care by itself, and moves or removes it if you change or clear the date. You can edit or delete these reminders like any other.</li>
-<li>A reminder's text includes your <strong>pet's name, the activity and its time</strong> (for example "Time to feed Luna" and "Breakfast · 8:00 AM", or "Rabies due"). It may appear on your lock screen, depending on your device settings.</li>
+<li>A reminder's text includes your <strong>pet's name, the activity and its time</strong> (for example "Time to feed Luna" and "Breakfast · 8:00 AM", or "Rabies due"), and it shows your <strong>pet's photo</strong>, or the picture for its type if it has none. A reminder we send carries a link to that picture, which your phone downloads from our image-hosting provider to show it. A reminder may appear on your lock screen, depending on your device settings.</li>
 <li>We keep the notifications we've sent you in the app's notification list until you clear them.</li>
-<li>You can turn reminders off for any activity in the app, or for PETTO in your device settings. Signing out of PETTO on a device removes that device from reminders and cancels the reminders it scheduled itself.</li>
+<li>You can turn reminders off for any activity in the app, or for PETTO in your device settings; <strong>Notifications</strong>, in PETTO's Settings, shows whether notifications are on and takes you there. Signing out of PETTO on a device removes that device from reminders and cancels the reminders it scheduled itself.</li>
 </ul>
 </section>
 <section id="photos">
@@ -290,11 +298,11 @@
 <li><strong>Inngest</strong> (background processing for account sync, AI tasks, reminders, reading vet documents and preparing health record PDFs): account details, pet descriptions (typed or dictated), photos sent for description, routine answers, assistant messages and the health record entries the assistant offers. Vet documents are read from our servers; what they say isn't passed through Inngest.</li>
 <li><strong>Anthropic</strong> (AI features, through its Claude models): pet descriptions, details, photos and routine answers; vet documents you upload; your pet's confirmed profile and summary when the summary is rewritten; and assistant messages with the photos you attach and your pet's health record, care schedule and history.</li>
 <li><strong>ImageKit</strong> (photo and document storage and delivery): pet photos, profile pictures, photos attached to assistant messages, and vet documents (as private files).</li>
-<li><strong>Expo</strong> (push notification relay, and hosting our app's servers through EAS Hosting): notification tokens, reminder text, and all information the app sends to our servers.</li>
+<li><strong>Expo</strong> (push notification relay, and hosting our app's servers through EAS Hosting): notification tokens, reminder text and the link to your pet's picture, and all information the app sends to our servers.</li>
 <li><strong>Apple and Google</strong> (sign-in with Apple or Google, notification delivery, payment for PETTO Plus and, depending on your phone, speech recognition): as described in Sections 3 and 7.</li>
 <li><strong>RevenueCat</strong> (managing PETTO Plus purchases): your account identifier, the store's records of your purchases and subscription (products, dates, prices, store and country), and the technical information about the app and your device needed to check purchases.</li>
 <li><strong>Resend</strong> (sending the emails about your subscription): your email address, your first name and the content of these emails.</li>
-<li><strong>Sentry</strong> (error monitoring and diagnostics): diagnostics, session replays, issue reports, account identifier, name, email and IP address; error reports and timing measurements from our servers; and technical measurements of the assistant's replies, never their text.</li>
+<li><strong>Sentry</strong> (error monitoring and diagnostics): diagnostics, session replays, issue reports, account identifier, name, email and IP address; error reports and timing measurements from our servers; technical measurements of the assistant's replies, never their text; and reports of problems buying PETTO Plus, never your payment details.</li>
 <li><strong>Cloudflare</strong> (hosting our website): website requests (Section 14).</li>
 </ul>
 <p>We may also disclose information if the law requires it, or to protect the rights, safety or property of our users, the public or us; and, if PETTO is sold or merged, to its successor, in which case this policy continues to apply to your information.</p>
@@ -315,7 +323,7 @@
 <li><strong>Records of actions sent from your phone:</strong> for as long as you have an account.</li>
 <li><strong>Notifications:</strong> until you clear them or delete your account.</li>
 <li><strong>Device notification tokens:</strong> until you sign out on that device, it stops accepting notifications, or you delete your account.</li>
-<li><strong>On your phone:</strong> the copy kept for offline use is refreshed whenever you're online, isn't used after 7 days, and is removed when you sign out (Section 3).</li>
+<li><strong>On your phone:</strong> the copy kept for offline use and for the widgets is refreshed whenever you're online, isn't used after 7 days, and is removed when you sign out (Section 3).</li>
 <li><strong>When you delete your account:</strong> your account, and the pet, care, health record, conversation, device and notification data, your plan and subscription records, and the records of actions sent from your phone, in our database, are deleted automatically, and so are your vet documents' files. Photo files kept by our image-hosting provider aren't yet deleted automatically; write to us to have them removed (Section 8). Copies may stay in backups for up to 30 days, in server logs for up to 30 days, and in our background-processing provider's records for up to 30 days. Deleting your account doesn't cancel a PETTO Plus subscription: cancel it in your App Store or Google Play settings.</li>
 <li><strong>Diagnostics, session replays and issue reports:</strong> kept by our error-monitoring provider for up to 90 days.</li>
 </ul>
@@ -334,6 +342,7 @@
 <li><strong>delete your account</strong> (Account, then Delete account), which deletes your information as described in Section 11;</li>
 <li>see your plan, <strong>manage or cancel your PETTO Plus subscription</strong> (Account, then Manage subscription, which opens your App Store or Google Play settings), and restore your purchases;</li>
 <li>clear notifications, and turn reminders off for any activity;</li>
+<li>add PETTO's widgets to your home screen or lock screen, and remove them at any time;</li>
 <li>change notification, Alarms &amp; reminders (Android), camera, photo, microphone and speech-recognition permissions in your device settings;</li>
 <li>see a plain-language summary of what PETTO keeps, and reach these controls, in the <strong>Privacy Center</strong> (in the menu); and</li>
 <li>sign out.</li>
@@ -351,7 +360,7 @@
 </section>
 <section id="security">
 <h2>15. How we protect your information</h2>
-<p>Every request from the app to our servers must carry a valid sign-in session, and each request can only reach the signed-in user's own information. Our secret keys stay on our servers and are never included in the app. Your sign-in session is kept in your device's secure storage, the copy of your pets' information kept for offline use stays in the app's own storage on your phone and is removed when you sign out, your password goes straight from the app to our sign-in provider over an encrypted connection and never to our servers, photo and document uploads use short-lived, single-purpose permissions, vet documents can only be opened through links that expire after a few minutes, information between the app and our servers is encrypted in transit (HTTPS), and session replays hide all text and images.</p>
+<p>Every request from the app to our servers must carry a valid sign-in session, and each request can only reach the signed-in user's own information. Our secret keys stay on our servers and are never included in the app. Your sign-in session is kept in your device's secure storage, the copy of your pets' information kept for offline use and for the widgets stays on your phone, in storage only PETTO and its widgets can open, and is removed when you sign out, your password goes straight from the app to our sign-in provider over an encrypted connection and never to our servers, photo and document uploads use short-lived, single-purpose permissions, vet documents can only be opened through links that expire after a few minutes, information between the app and our servers is encrypted in transit (HTTPS), and session replays hide all text and images.</p>
 <p>No system is completely secure. If we learn of a security incident affecting your information, we will notify you and the authorities as the law requires.</p>
 </section>
 <section id="changes">

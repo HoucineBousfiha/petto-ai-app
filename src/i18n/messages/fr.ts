@@ -613,7 +613,7 @@ export const fr: Messages = {
       "Si vous vous abonnez, votre offre, ses dates et chacun de ses changements. Apple ou Google encaisse le paiement : PETTO ne voit jamais votre carte.",
     keepDevice: "Votre téléphone",
     keepDeviceBody:
-      "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure. Votre téléphone garde aussi une copie de vos animaux et de leur semaine, et les rappels des deux prochains jours, pour que PETTO fonctionne sans connexion. Se déconnecter la supprime.",
+      "Un identifiant de notification, le modèle du téléphone, votre fuseau horaire et votre langue, pour que les rappels arrivent à l'heure. Votre téléphone garde aussi une copie de vos animaux et de leur semaine, les rappels des deux prochains jours et ce qu'affichent vos widgets, pour que PETTO fonctionne sans connexion. Se déconnecter la supprime.",
     keepDiagnostics: "Diagnostics",
     keepDiagnosticsBody:
       "Des rapports d'erreur, pour corriger les problèmes. Certaines sessions sont enregistrées, avec tous les textes et images masqués.",
@@ -1901,6 +1901,8 @@ export const fr: Messages = {
     signInAction: "Se connecter",
     noPet: "Ajoutez un animal dans PETTO pour voir sa journée ici.",
     notLoaded: (pet: string) => `Ouvrez PETTO pour charger la journée de ${pet}.`,
+    loading: "Chargement de la journée de votre animal…",
+    loadingPet: (pet: string) => `Chargement de la journée de ${pet}…`,
     stale: (pet: string) => `Ouvrez PETTO pour mettre à jour la journée de ${pet}.`,
   },
 

@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -217,10 +223,10 @@
             <p class="note">PETTO n'est pas vétérinaire. Pour toute question sur la santé de votre animal, demandez à votre vétérinaire.</p>
           </div>
           <div class="panel panel--pet">
-            <img class="shadow-fade" style="--fade-from: 89%"
-              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png"
-              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-520,f-auto,q-85/screens-app/936shots_so.png 520w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png 780w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-1040,f-auto,q-85/screens-app/936shots_so.png 1040w"
-              sizes="(min-width: 960px) 520px, 88vw" width="1260" height="1350" alt="Ajout d&#x27;un animal : la description de Milo à gauche, le formulaire étape par étape à droite" loading="lazy" />
+            <img class="shadow-fade" style="--fade-from: 92%"
+              src="/screens/add-pet-describe-form-780.webp"
+              srcset="/screens/add-pet-describe-form-520.webp 520w, /screens/add-pet-describe-form-780.webp 780w, /screens/add-pet-describe-form-1040.webp 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1080" height="1150" alt="Ajout d&#x27;un animal : la description de Milo à gauche, le formulaire étape par étape à droite" loading="lazy" />
           </div>
         </div>
 
@@ -266,6 +272,48 @@
             <img src="https://ik.imagekit.io/girsbj64l/tr:w-600,f-auto,q-85/app-images/vet-papers_4c1b72e6a3.png" width="300" height="266" alt="Illustration PETTO de papiers du vétérinaire avec une empreinte de patte" loading="lazy" />
           </div>
         </div>
+        <div class="split">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#phone" /></svg></span>Widgets</span>
+            <h2>La journée de votre animal, sur votre écran d'accueil</h2>
+            <p>Ajoutez Soins du jour ou Prochain soin à votre écran d'accueil, et à l'écran verrouillé sur iPhone. Voyez d'un coup d'œil ce qui est prévu et cochez-le sans ouvrir l'application. PETTO se met à jour à sa prochaine ouverture.</p>
+          </div>
+          <div class="panel panel--widget">
+            <img
+              src="/screens/widget-daily-care-840.webp"
+              srcset="/screens/widget-daily-care-560.webp 560w, /screens/widget-daily-care-840.webp 840w, /screens/widget-daily-care-1120.webp 1120w"
+              sizes="(min-width: 960px) 560px, 88vw" width="1360" height="920" alt="Le widget Soins du jour sur l&#x27;écran d&#x27;accueil d&#x27;un iPhone : la promenade du matin, le petit-déjeuner et la pilule mensuelle de Milo, chacun avec un cercle à cocher" loading="lazy" />
+          </div>
+        </div>
+
+        <div class="split split--reverse" id="plus">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sparkle" /></svg></span>PETTO Plus</span>
+            <h2>Plus de place pour chaque animal</h2>
+            <p>Les plans de soins, les rappels, l'historique et les dossiers de santé sont gratuits pour tous. PETTO Plus vous donne plus de place, et l'offre annuelle commence par un essai gratuit de 7 jours.</p>
+            <table class="plans">
+              <caption class="visually-hidden">Ce que comprennent l'offre gratuite et PETTO Plus</caption>
+              <thead>
+                <tr><td></td><th scope="col">Gratuit</th><th scope="col">Plus</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Animaux</th><td>1</td><td>Jusqu'à 5</td></tr>
+                <tr><th scope="row">Messages à l'assistant par jour</th><td>5</td><td>25</td></tr>
+                <tr><th scope="row">Documents vétérinaires par animal</th><td>3</td><td>5</td></tr>
+                <tr><th scope="row">Documents lus par jour</th><td>5</td><td>20</td></tr>
+                <tr><th scope="row">Dossier de santé en PDF</th><td><span aria-hidden="true">–</span><span class="visually-hidden">Non inclus</span></td><td>Inclus</td></tr>
+              </tbody>
+            </table>
+            <p class="plans-note">3,99 $ par mois ou 29,99 $ par an aux États-Unis. Résiliez à tout moment dans l'App Store ou Google Play. <a href="/fr/help/#topic-plus">Comment fonctionne PETTO Plus</a></p>
+          </div>
+          <div class="panel panel--plus">
+            <img class="shadow-fade" style="--fade-from: 92%"
+              src="/screens/plus-paywall-780.webp"
+              srcset="/screens/plus-paywall-520.webp 520w, /screens/plus-paywall-780.webp 780w, /screens/plus-paywall-1040.webp 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1030" height="1230" alt="Les écrans de PETTO Plus : ce que Plus ajoute, puis le fonctionnement de l&#x27;essai gratuit de 7 jours, avec les offres annuelle et mensuelle" loading="lazy" />
+          </div>
+        </div>
+
         <div class="bento">
           <article class="bento-card bento-card--reminders">
             <div class="bento-copy">

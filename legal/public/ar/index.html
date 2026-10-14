@@ -43,9 +43,15 @@
           });
           if (!event.target.closest("[data-theme-toggle]")) return;
           var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-          root.dataset.theme = dark ? "light" : "dark";
+          var next = dark ? "light" : "dark";
+          var apply = function () {
+            root.dataset.theme = next;
+          };
+          // A short cross-fade instead of a sudden jump in brightness (none with reduced motion).
+          if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+          else apply();
           try {
-            localStorage.setItem("petto-theme", root.dataset.theme);
+            localStorage.setItem("petto-theme", next);
           } catch (e) {}
         });
         document.addEventListener("keydown", function (event) {
@@ -217,10 +223,10 @@
             <p class="note">PETTO ليس طبيبًا بيطريًا. لكل ما يتعلق بصحة حيوانك، استشر طبيبك البيطري.</p>
           </div>
           <div class="panel panel--pet">
-            <img class="shadow-fade" style="--fade-from: 89%"
-              src="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png"
-              srcset="https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-520,f-auto,q-85/screens-app/936shots_so.png 520w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-780,f-auto,q-85/screens-app/936shots_so.png 780w, https://ik.imagekit.io/4vgfiyqwk/tr:cm-extract,x-330,y-90,w-1260,h-1350:w-1040,f-auto,q-85/screens-app/936shots_so.png 1040w"
-              sizes="(min-width: 960px) 520px, 88vw" width="1260" height="1350" alt="إضافة حيوان أليف: وصف مكتوب لميلو على اليسار، والاستمارة خطوة بخطوة على اليمين" loading="lazy" />
+            <img class="shadow-fade" style="--fade-from: 92%"
+              src="/screens/add-pet-describe-form-780.webp"
+              srcset="/screens/add-pet-describe-form-520.webp 520w, /screens/add-pet-describe-form-780.webp 780w, /screens/add-pet-describe-form-1040.webp 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1080" height="1150" alt="إضافة حيوان أليف: وصف مكتوب لميلو على اليسار، والاستمارة خطوة بخطوة على اليمين" loading="lazy" />
           </div>
         </div>
 
@@ -266,6 +272,48 @@
             <img src="https://ik.imagekit.io/girsbj64l/tr:w-600,f-auto,q-85/app-images/vet-papers_4c1b72e6a3.png" width="300" height="266" alt="رسم من PETTO لأوراق بيطرية عليها أثر مخلب" loading="lazy" />
           </div>
         </div>
+        <div class="split">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#phone" /></svg></span>أدوات الشاشة الرئيسية</span>
+            <h2>يوم حيوانك على شاشتك الرئيسية</h2>
+            <p>أضف أداة «رعاية اليوم» أو «الرعاية التالية» إلى شاشتك الرئيسية، وإلى شاشة القفل على iPhone. اطّلع بنظرة واحدة على ما حان موعده، وضع علامة الإنجاز دون فتح التطبيق. ويُحدِّث PETTO كل شيء عند فتحه في المرة التالية.</p>
+          </div>
+          <div class="panel panel--widget">
+            <img
+              src="/screens/widget-daily-care-840.webp"
+              srcset="/screens/widget-daily-care-560.webp 560w, /screens/widget-daily-care-840.webp 840w, /screens/widget-daily-care-1120.webp 1120w"
+              sizes="(min-width: 960px) 560px, 88vw" width="1360" height="920" alt="أداة «رعاية اليوم» على الشاشة الرئيسية لهاتف iPhone: نزهة الصباح والفطور والحبة الشهرية لميلو، ولكلّ منها دائرة لوضع علامة الإنجاز" loading="lazy" />
+          </div>
+        </div>
+
+        <div class="split split--reverse" id="plus">
+          <div>
+            <span class="label"><span class="label-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sparkle" /></svg></span>PETTO Plus</span>
+            <h2>مساحة أكبر لكل حيوان</h2>
+            <p>خطط الرعاية والتذكيرات والسجل والسجلات الصحية مجانية للجميع. ويمنحك PETTO Plus مساحة أكبر، وتبدأ الخطة السنوية بفترة تجريبية مجانية مدتها 7 أيام.</p>
+            <table class="plans">
+              <caption class="visually-hidden">ما تتضمّنه الخطة المجانية وPETTO Plus</caption>
+              <thead>
+                <tr><td></td><th scope="col">المجانية</th><th scope="col">Plus</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">الحيوانات الأليفة</th><td>1</td><td>حتى 5</td></tr>
+                <tr><th scope="row">رسائل المساعد يوميًا</th><td>5</td><td>25</td></tr>
+                <tr><th scope="row">المستندات البيطرية لكل حيوان</th><td>3</td><td>5</td></tr>
+                <tr><th scope="row">المستندات المقروءة يوميًا</th><td>5</td><td>20</td></tr>
+                <tr><th scope="row">السجل الصحي بصيغة PDF</th><td><span aria-hidden="true">–</span><span class="visually-hidden">غير مُضمَّن</span></td><td>مُضمَّن</td></tr>
+              </tbody>
+            </table>
+            <p class="plans-note">3.99 دولار شهريًا أو 29.99 دولار سنويًا في الولايات المتحدة. ألغِ الاشتراك في أي وقت من App Store أو Google Play. <a href="/ar/help/#topic-plus">كيف يعمل PETTO Plus</a></p>
+          </div>
+          <div class="panel panel--plus">
+            <img class="shadow-fade" style="--fade-from: 92%"
+              src="/screens/plus-paywall-780.webp"
+              srcset="/screens/plus-paywall-520.webp 520w, /screens/plus-paywall-780.webp 780w, /screens/plus-paywall-1040.webp 1040w"
+              sizes="(min-width: 960px) 520px, 88vw" width="1030" height="1230" alt="شاشات PETTO Plus: ما يضيفه Plus، ثم طريقة عمل الفترة التجريبية المجانية لمدة 7 أيام، مع الخطتين السنوية والشهرية" loading="lazy" />
+          </div>
+        </div>
+
         <div class="bento">
           <article class="bento-card bento-card--reminders">
             <div class="bento-copy">

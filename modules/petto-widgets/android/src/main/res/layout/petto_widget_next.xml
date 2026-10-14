@@ -207,4 +207,12 @@
       android:visibility="gone" />
 
   </LinearLayout>
+
+  <!-- Loading another account's day: the widget's shape, drawn by WidgetSkeleton.kt. -->
+  <ImageView
+    android:id="@+id/skeleton"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scaleType="fitXY"
+    android:visibility="gone" />
 </FrameLayout>
