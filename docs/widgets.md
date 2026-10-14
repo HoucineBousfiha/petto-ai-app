@@ -4,7 +4,7 @@ Two widgets, on both platforms, for the pet on show in the app:
 
 | Widget | iOS | Android |
 |---|---|---|
-| **Daily care**: the pet, the day's "2 of 5 done", the activities with their ticks, Switch pet and Assistant buttons | Medium (3 activities), Large (6, plus a progress bar) | 4×2 by default, resizable (1–5 activities by height; progress bar from ~3 rows tall) |
+| **Daily care**: the pet, the day's "2 of 5 done", the activities with their ticks, Switch pet and Assistant buttons | Medium (up to 3 activities), Large (up to 6, plus a progress bar); fewer when a large text size leaves no room, so the header stays in view | 4×2 by default, resizable (1–5 activities by height; progress bar from ~3 rows tall) |
 | **Next care**: the pet, what's next and when, its tick | Small; Lock Screen inline, rectangular and circular (the day's progress) | 2×2 |
 
 Android has no lock screen widgets on phones, so there's no lock screen variant there.

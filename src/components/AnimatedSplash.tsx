@@ -1,9 +1,13 @@
+import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet } from "react-native";
 import Animated, { FadeOut, useReducedMotion } from "react-native-reanimated";
+import { useCareFocus } from "@/hooks/use-care-focus";
+import { markLaunchSplashGone } from "@/hooks/use-launch-splash";
+import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
 import { getThemeColors } from "@/theme";
 import { cacheSplashVideos, LAUNCH_SCHEME, splashVideoUri } from "@/utils/splash-video";
 
@@ -15,6 +19,15 @@ const FADE_MS = 250;
 
 const BACKGROUND = getThemeColors(LAUNCH_SCHEME).splash;
 const SOURCE = splashVideoUri(LAUNCH_SCHEME);
+
+/** Whether a tapped care reminder launched the app; it's read before the tap is handled. */
+function launchedFromReminder(): boolean {
+  const response = Notifications.getLastNotificationResponse();
+  return (
+    response?.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER &&
+    parseCareReminderPayload(response.notification.request.content.data) !== null
+  );
+}
 
 type Props = {
   /** The saved appearance and language are applied, and no restart is coming. */
@@ -28,15 +41,20 @@ type Props = {
  * background in the same colour) hands over on the video's first frame; the
  * last frame holds until the app is ready, then fades into the first screen.
  * It follows the device's appearance, as the native splash does. With Reduce
- * Motion on, or if the video can't play, the splash simply fades.
+ * Motion on, or if the video can't play, the splash simply fades. So does a
+ * launch from a tapped reminder or widget activity: the owner came for that
+ * activity, not the animation. A widget's link can arrive after the video has
+ * started; it's cut short then.
  */
 export function AnimatedSplash({ canStart, appReady }: Props) {
-  const reduceMotion = useReducedMotion();
+  const [fromReminder] = useState(launchedFromReminder);
+  const careFocus = useCareFocus();
+  const skipAnimation = useReducedMotion() || fromReminder;
   const [firstFrame, setFirstFrame] = useState(false);
-  const [played, setPlayed] = useState(reduceMotion);
+  const [played, setPlayed] = useState(skipAnimation);
   const nativeHidden = useRef(false);
 
-  const player = useVideoPlayer(reduceMotion ? null : SOURCE, (p) => {
+  const player = useVideoPlayer(skipAnimation ? null : SOURCE, (p) => {
     p.muted = true;
     p.loop = false;
     // Never pauses the owner's music or podcast.
@@ -57,9 +75,14 @@ export function AnimatedSplash({ canStart, appReady }: Props) {
   // Plays as soon as the launch can go ahead. Its opening frames are the plain
   // background, so starting under the native splash loses nothing.
   useEffect(() => {
-    if (!canStart || reduceMotion) return;
+    if (!canStart || skipAnimation) return;
     player.play();
-  }, [canStart, reduceMotion, player]);
+  }, [canStart, skipAnimation, player]);
+
+  // A widget's activity link, or a reminder tapped while the video plays,
+  // cuts it short. Latched: Home clears the request once it has opened it.
+  const [cutShort, setCutShort] = useState(false);
+  if (careFocus && !cutShort) setCutShort(true);
 
   // The native splash gives way on the first frame, to an identical picture.
   useEffect(() => {
@@ -74,11 +97,12 @@ export function AnimatedSplash({ canStart, appReady }: Props) {
   }, [canStart, firstFrame, played, hideNative]);
 
   // Leaves once the animation is over and the app can show its first screen.
-  const done = canStart && played && appReady;
+  const done = canStart && (played || cutShort) && appReady;
 
   useEffect(() => {
     if (!done) return;
     hideNative();
+    markLaunchSplashGone();
     // Afterwards, so it never competes with the launch for the network.
     void cacheSplashVideos();
   }, [done, hideNative]);
@@ -91,7 +115,7 @@ export function AnimatedSplash({ canStart, appReady }: Props) {
       exiting={FadeOut.duration(FADE_MS)}
       style={[StyleSheet.absoluteFill, { backgroundColor: BACKGROUND, zIndex: 1000, elevation: 1000 }]}
     >
-      {!reduceMotion && (
+      {!skipAnimation && (
         <VideoView
           player={player}
           style={[StyleSheet.absoluteFill, { backgroundColor: BACKGROUND }]}

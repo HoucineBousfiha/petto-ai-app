@@ -27,7 +27,13 @@ import {
   useAppearancePreference,
   type AppearancePreference,
 } from "@/theme/appearance";
+import { useTurnOnReminders } from "@/hooks/use-push-notifications";
 import { openExactReminderSettings, remindersRingOnTime } from "@/utils/exact-reminders";
+import {
+  getReminderPermission,
+  openNotificationSettings,
+  type ReminderPermission,
+} from "@/utils/push-notifications";
 
 // From app.json, so it can't drift from the shipped version.
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
@@ -141,7 +147,7 @@ export default function SettingsScreen() {
             <PlusRow />
           </View>
 
-          <OnTimeRemindersSection />
+          <NotificationsSection />
 
           <SectionLabel>{t.settings.about}</SectionLabel>
           <View
@@ -157,45 +163,112 @@ export default function SettingsScreen() {
 }
 
 /**
- * Android, while "Alarms & reminders" is off: reminders may ring a few minutes
- * late, so this offers the system switch. Gone once it's on (checked again when
- * the owner comes back from the system settings).
+ * Push notifications, on or off. PETTO can't switch them itself, so the row
+ * opens the phone's notification settings for PETTO; before the system has
+ * ever asked, it shows the permission dialog instead (iOS Settings has no
+ * Notifications switch for an app that hasn't asked yet). Read again when the
+ * owner comes back from the system settings.
  */
-function OnTimeRemindersSection() {
+function NotificationsSection() {
   const { colors, shadows } = useTheme();
   const t = useT();
+  const turnOnReminders = useTurnOnReminders();
+  const [permission, setPermission] = useState<ReminderPermission | null>(null);
   const [onTime, setOnTime] = useState(remindersRingOnTime);
 
   useEffect(() => {
+    const refresh = () => {
+      getReminderPermission()
+        .then(setPermission)
+        .catch(() => setPermission(null));
+      setOnTime(remindersRingOnTime());
+    };
+    refresh();
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") setOnTime(remindersRingOnTime());
+      if (state === "active") refresh();
     });
     return () => sub.remove();
   }, []);
 
-  if (onTime) return null;
+  const on = permission === "granted";
+  const canAsk = permission === "can-ask";
+  const value = on ? t.settings.pushOn : canAsk ? t.settings.pushTurnOn : t.settings.pushOff;
+  const hint = on ? t.settings.pushHintOn : canAsk ? t.settings.pushHintAsk : t.settings.pushHintOff;
+
+  const onPress = () => {
+    if (!canAsk) {
+      void openNotificationSettings();
+      return;
+    }
+    void turnOnReminders().then(() => getReminderPermission().then(setPermission));
+  };
+
   return (
     <>
-      <SectionLabel>{t.settings.preferences}</SectionLabel>
+      <SectionLabel>{t.settings.notifications}</SectionLabel>
       <View
         className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
         style={shadows.card}
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t.common.labelValue(t.reminders.onTimeLabel, t.reminders.onTimeAllow)}
-          accessibilityHint={t.reminders.exactBody}
-          onPress={openExactReminderSettings}
-          className="flex-row items-center py-3 active:opacity-70"
+          accessibilityLabel={
+            permission ? t.common.labelValue(t.settings.pushLabel, value) : t.settings.pushLabel
+          }
+          accessibilityHint={canAsk ? undefined : t.settings.pushOpensSettings}
+          onPress={onPress}
+          className="min-h-[48px] flex-row items-center py-3 active:opacity-70"
         >
           <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
-            <MaterialCommunityIcons name="alarm" size={18} color={colors.primary} />
+            <MaterialCommunityIcons
+              name={on || permission === null ? "bell-outline" : "bell-off-outline"}
+              size={18}
+              color={colors.primary}
+            />
           </View>
           <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
-            {t.reminders.onTimeLabel}
+            {t.settings.pushLabel}
           </Text>
-          <Text className="text-body font-semibold text-primary">{t.reminders.onTimeAllow}</Text>
+          {permission ? (
+            <Text
+              className={`text-body ${canAsk ? "font-semibold text-primary" : "text-text-secondary"}`}
+            >
+              {value}
+            </Text>
+          ) : null}
+          <Ionicons
+            name={FORWARD_CHEVRON}
+            size={18}
+            color={colors.textMuted}
+            style={{ marginLeft: 4 }}
+          />
         </Pressable>
+
+        {/* Android, while "Alarms & reminders" is off: reminders may ring a few minutes late. */}
+        {on && !onTime ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.common.labelValue(t.reminders.onTimeLabel, t.reminders.onTimeAllow)}
+            accessibilityHint={t.reminders.exactBody}
+            onPress={openExactReminderSettings}
+            className="flex-row items-center border-t border-line py-3 active:opacity-70"
+          >
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
+              <MaterialCommunityIcons name="alarm" size={18} color={colors.primary} />
+            </View>
+            <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
+              {t.reminders.onTimeLabel}
+            </Text>
+            <Text className="text-body font-semibold text-primary">{t.reminders.onTimeAllow}</Text>
+          </Pressable>
+        ) : null}
+
+        {permission ? (
+          <View className="mb-2.5 mt-1 flex-row items-center gap-2 rounded-[14px] bg-tip px-3 py-2.5">
+            <MaterialCommunityIcons name="cellphone-cog" size={18} color={colors.tipIcon} />
+            <Text className="flex-1 text-caption text-text-secondary">{hint}</Text>
+          </View>
+        ) : null}
       </View>
     </>
   );

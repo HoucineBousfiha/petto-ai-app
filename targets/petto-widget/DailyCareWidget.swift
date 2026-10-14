@@ -2,8 +2,10 @@ import SwiftUI
 import WidgetKit
 
 /**
- * The day's checklist for the pet on show in the app: medium (three
- * activities) and large (six), each ticked off where it stands.
+ * The day's checklist for the pet on show in the app: medium (up to three
+ * activities) and large (up to six), each ticked off where it stands. Fewer
+ * show when a larger text size leaves no room, so the pet and its buttons
+ * always stay in view.
  */
 struct DailyCareWidget: Widget {
   let kind = "PettoDailyCare"
@@ -73,15 +75,9 @@ struct DailyCareView: View {
           label: strings.openAssistant, theme: theme)
       }
 
+      // The count itself is under the pet's name.
       if large, day.total > 0 {
-        VStack(alignment: .leading, spacing: 5) {
-          if let progress = day.progress {
-            Text(progress)
-              .font(.system(.caption, design: .rounded).weight(.medium))
-              .foregroundStyle(theme.textSecondary)
-          }
-          ProgressBar(fraction: Double(day.done) / Double(day.total), theme: theme)
-        }
+        ProgressBar(fraction: Double(day.done) / Double(day.total), theme: theme)
       }
 
       if rows.isEmpty {
@@ -92,12 +88,21 @@ struct DailyCareView: View {
           .frame(maxWidth: .infinity, alignment: .center)
         Spacer(minLength: 0)
       } else {
-        VStack(alignment: .leading, spacing: large ? 8 : 5) {
-          ForEach(rows) { row in
-            CareRowView(row: row, snapshot: snapshot, theme: theme, twoLines: large)
+        // As many rows as the space under the header holds, most first.
+        ViewThatFits(in: .vertical) {
+          ForEach(Array((1...rows.count).reversed()), id: \.self) { count in
+            rowList(Array(rows.prefix(count)), snapshot, theme)
           }
         }
-        Spacer(minLength: 0)
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+  }
+
+  private func rowList(_ rows: [CareRow], _ snapshot: WidgetSnapshot, _ theme: WidgetTheme) -> some View {
+    VStack(alignment: .leading, spacing: large ? 8 : 5) {
+      ForEach(rows) { row in
+        CareRowView(row: row, snapshot: snapshot, theme: theme, twoLines: large)
       }
     }
   }

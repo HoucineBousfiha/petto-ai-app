@@ -95,6 +95,22 @@ function syncDeviceRegistration(apiFetch: ApiFetch, userId: string): Promise<voi
   return registrationInFlight;
 }
 
+/** Shows the system permission dialog, then registers the device and its reminders when allowed. */
+async function turnOnReminders(apiFetch: ApiFetch, userId: string): Promise<boolean> {
+  try {
+    const granted = await requestReminderPermission();
+    if (!granted) return false;
+    await syncDeviceRegistration(apiFetch, userId);
+    // The phone's own reminders, then the server hears which it needn't push.
+    await syncLocalReminders(apiFetch, userId);
+    await offerExactReminders();
+    return true;
+  } catch (err) {
+    console.warn("[push] Enabling reminders failed:", (err as Error).message);
+    return false;
+  }
+}
+
 /**
  * Keeps this device registered for care reminders while signed in, keeps the
  * notification history current as reminders arrive, and turns a tapped
@@ -206,23 +222,21 @@ export function useReminderPrompt() {
           { text: t.reminders.notNow, style: "cancel" },
           {
             text: t.reminders.turnOn,
-            onPress: () => {
-              void requestReminderPermission()
-                .then(async (granted) => {
-                  if (!granted) return;
-                  await syncDeviceRegistration(apiFetch, userId);
-                  // The phone's own reminders, then the server hears which it needn't push.
-                  await syncLocalReminders(apiFetch, userId);
-                  await offerExactReminders();
-                })
-                .catch((err) =>
-                  console.warn("[push] Enabling reminders failed:", (err as Error).message),
-                );
-            },
+            onPress: () => void turnOnReminders(apiFetch, userId),
           },
         ],
       );
     },
+    [apiFetch, userId],
+  );
+}
+
+/** Turns reminders on from Settings while the system dialog can still be shown; resolves to whether they're on. */
+export function useTurnOnReminders() {
+  const { apiFetch } = useApi();
+  const { userId } = useAuth();
+  return useCallback(
+    async () => (userId ? turnOnReminders(apiFetch, userId) : false),
     [apiFetch, userId],
   );
 }

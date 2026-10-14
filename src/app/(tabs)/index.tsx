@@ -25,6 +25,7 @@ import { useTheme, withAlpha } from "@/theme";
 import { CONTENT_COLUMN, CONTENT_COLUMN_STYLE } from "@/theme/layout";
 import { queueCareAction, queueSnooze, useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
+import { useLaunchSplashGone } from "@/hooks/use-launch-splash";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets, type Pet } from "@/hooks/use-pets";
@@ -444,10 +445,15 @@ export default function HomeScreen() {
     [currentPet],
   );
 
-  // A tapped reminder lands here: switch to its pet and day, then open its sheet.
+  // A tapped reminder or widget activity lands here: switch to its pet and day,
+  // then open its sheet. It opens from the day already on screen or in the
+  // device's cache, without waiting for the network; the refresh follows, and
+  // closes the sheet if the activity turns out to be done already.
   const careFocus = useCareFocus();
+  // The sheet is a native modal and would show over the launch animation.
+  const splashGone = useLaunchSplashGone();
   useEffect(() => {
-    if (!careFocus || loading) return;
+    if (!careFocus || loading || !splashGone) return;
     if (!pets.some((p) => p.id === careFocus.petId)) {
       clearCareFocus();
       return;
@@ -457,29 +463,58 @@ export default function HomeScreen() {
       return;
     }
 
+    const focus = careFocus;
+    const isFocused = (o: ComputedOccurrence) =>
+      o.planId === focus.planId && o.date === focus.occurrenceDate && o.time === focus.occurrenceTime;
+    const findIn = (groups: { overdue: ComputedOccurrence[]; today: ComputedOccurrence[]; upcoming: ComputedOccurrence[] }) =>
+      [...groups.overdue, ...groups.today, ...groups.upcoming].find(isFocused);
+    const isClosed = (o: ComputedOccurrence) => o.status === "completed" || o.status === "skipped";
+    const show = (occurrence: ComputedOccurrence | undefined) => {
+      setTypeFilters(new Set());
+      // The reminder names the occurrence's slot; an edit may have moved it to another day.
+      setSelectedDate(occurrence?.dueDate ?? focus.occurrenceDate);
+      if (occurrence && !isClosed(occurrence)) setActionSheetOcc(occurrence);
+      clearCareFocus();
+    };
+
+    const known = findIn({ overdue, today, upcoming });
+    if (known) {
+      show(known);
+      void refetchCare().then((fresh) => {
+        const latest = fresh ? findIn(fresh) : undefined;
+        if (!latest) return;
+        // Done on another device, or on the widget, since the cache was saved.
+        setActionSheetOcc((cur) =>
+          cur && isFocused(cur) ? (isClosed(latest) ? null : latest) : cur,
+        );
+      });
+      return;
+    }
+    // This pet's day is still loading for the first time; this runs again once it's in.
+    if (careLoading) return;
+
+    // Not in the day we have (added on another device, or moved): ask the server.
     let cancelled = false;
     void refetchCare().then((fresh) => {
-      if (cancelled) return;
-      setTypeFilters(new Set());
-      const occurrence = fresh
-        ? [...fresh.overdue, ...fresh.today, ...fresh.upcoming].find(
-            (o) =>
-              o.planId === careFocus.planId &&
-              o.date === careFocus.occurrenceDate &&
-              o.time === careFocus.occurrenceTime,
-          )
-        : undefined;
-      // The reminder names the occurrence's slot; an edit may have moved it to another day.
-      setSelectedDate(occurrence?.dueDate ?? careFocus.occurrenceDate);
-      if (occurrence && occurrence.status !== "completed" && occurrence.status !== "skipped") {
-        setActionSheetOcc(occurrence);
-      }
-      clearCareFocus();
+      if (!cancelled) show(fresh ? findIn(fresh) : undefined);
     });
     return () => {
       cancelled = true;
     };
-  }, [careFocus, loading, pets, currentPet?.id, setActivePetId, refetchCare, setSelectedDate]);
+  }, [
+    careFocus,
+    loading,
+    splashGone,
+    pets,
+    currentPet?.id,
+    setActivePetId,
+    overdue,
+    today,
+    upcoming,
+    careLoading,
+    refetchCare,
+    setSelectedDate,
+  ]);
 
   // The onboarding flag is kept on the device, so an owner signing in on a new
   // phone with pets already on their account skips it, here and from now on.

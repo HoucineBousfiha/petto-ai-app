@@ -513,6 +513,18 @@ export const en = {
     restartBody: "PETTO restarts to switch to English, which reads left to right.",
     restart: "Restart",
     preferences: "Preferences",
+    /** The Notifications card: push on or off, changed in the phone's own settings. */
+    notifications: "Notifications",
+    pushLabel: "Push notifications",
+    pushOn: "On",
+    pushOff: "Off",
+    pushTurnOn: "Turn on",
+    pushHintOn:
+      "Reminders reach you even when PETTO is closed. To turn them off, open your phone's notification settings.",
+    pushHintOff:
+      "Reminders are off, so you won't hear when care is due. Turn them back on in your phone's notification settings.",
+    pushHintAsk: "Turn on reminders to hear when it's time to feed, walk or give medication.",
+    pushOpensSettings: "Opens your phone's notification settings for PETTO",
     about: "About",
     version: "Version",
   },

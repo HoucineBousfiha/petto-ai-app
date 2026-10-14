@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 import { getT } from "@/i18n";
 import { CARE_REMINDER_CHANNEL_ID } from "@/server/notifications/care-reminder-payload";
 
@@ -67,6 +68,33 @@ export async function requestReminderPermission(): Promise<boolean> {
     result.granted ||
     result.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
   );
+}
+
+// UIApplication.openNotificationSettingsURLString (iOS 15.4+): PETTO's own
+// Notifications page in iOS Settings, rather than its top-level page.
+const IOS_NOTIFICATION_SETTINGS_URL = "app-settings:notifications";
+
+/**
+ * Opens the phone's notification settings for PETTO, where the owner turns
+ * push on or off: iOS Settings › PETTO › Notifications, or Android's
+ * App notifications screen. Falls back to PETTO's settings page.
+ */
+export async function openNotificationSettings(): Promise<void> {
+  try {
+    if (Platform.OS === "ios") {
+      await Linking.openURL(IOS_NOTIFICATION_SETTINGS_URL);
+      return;
+    }
+    if (Platform.OS === "android" && Application.applicationId) {
+      await Linking.sendIntent("android.settings.APP_NOTIFICATION_SETTINGS", [
+        { key: "android.provider.extra.APP_PACKAGE", value: Application.applicationId },
+      ]);
+      return;
+    }
+  } catch (err) {
+    console.warn("[push] Couldn't open the notification settings:", (err as Error).message);
+  }
+  await Linking.openSettings().catch(() => {});
 }
 
 /**

@@ -24,6 +24,8 @@ import {
   getReminderPermission,
   getStoredRegistration,
 } from "@/utils/push-notifications";
+import { cacheReminderPictures, reminderAttachment } from "@/notifications/reminder-picture";
+import { reminderPictureUrl } from "@/server/notifications/pet-picture";
 
 type ApiFetch = ReturnType<typeof useApi>["apiFetch"];
 
@@ -55,9 +57,14 @@ function categoryOf(reminder: LocalReminder): string | null {
   return reminder.data.kind === "due" ? CARE_REMINDER_CATEGORY : null;
 }
 
-function isSame(request: Notifications.NotificationRequest, reminder: LocalReminder): boolean {
+function isSame(
+  request: Notifications.NotificationRequest,
+  reminder: LocalReminder,
+  picture: string | null,
+): boolean {
   return (
     scheduledFireAt(request) === reminder.fireAt &&
+    (request.content.data?.picture ?? null) === picture &&
     request.content.title === reminder.title &&
     request.content.body === reminder.body &&
     (request.content.categoryIdentifier || null) === categoryOf(reminder)
@@ -140,11 +147,19 @@ async function syncOnce(apiFetch: ApiFetch, userId: string) {
   const rescheduleAll = ringOnTime !== null && onTime !== ringOnTime;
   ringOnTime = onTime;
 
+  // iOS: the pet's picture beside the text, as on a pushed reminder (null when it can't be had).
+  const pictureFiles = await cacheReminderPictures(pets);
+  const pictureUrls = new Map(pets.map((pet) => [pet.id, reminderPictureUrl(pet)]));
+  const pictureOf = (reminder: LocalReminder): string | null => {
+    const url = pictureUrls.get(reminder.data.petId);
+    return url && pictureFiles.has(url) ? url : null;
+  };
+
   const wanted = new Map(reminders.map((r) => [r.id, r]));
   const kept = new Set<string>();
   for (const request of scheduled) {
     const reminder = wanted.get(request.identifier);
-    if (reminder && !rescheduleAll && isSame(request, reminder)) {
+    if (reminder && !rescheduleAll && isSame(request, reminder, pictureOf(reminder))) {
       kept.add(reminder.id);
     } else {
       await Notifications.cancelScheduledNotificationAsync(request.identifier);
@@ -155,12 +170,14 @@ async function syncOnce(apiFetch: ApiFetch, userId: string) {
     // Signed out (or switched account) meanwhile: schedule nothing more for this one.
     if (activeUserId !== userId) return;
     const category = categoryOf(reminder);
+    const picture = pictureOf(reminder);
     await Notifications.scheduleNotificationAsync({
       identifier: reminder.id,
       content: {
         title: reminder.title,
         body: reminder.body,
-        data: { ...reminder.data, fireAt: reminder.fireAt },
+        data: { ...reminder.data, fireAt: reminder.fireAt, picture },
+        ...(picture ? { attachments: reminderAttachment(pictureFiles.get(picture)) } : {}),
         sound: "default",
         ...(category ? { categoryIdentifier: category } : {}),
       },

@@ -494,6 +494,17 @@ export const fr: Messages = {
     restartBody: "PETTO redémarre pour passer au français, qui se lit de gauche à droite.",
     restart: "Redémarrer",
     preferences: "Préférences",
+    notifications: "Notifications",
+    pushLabel: "Notifications push",
+    pushOn: "Activées",
+    pushOff: "Désactivées",
+    pushTurnOn: "Activer",
+    pushHintOn:
+      "Les rappels vous parviennent même quand PETTO est fermé. Pour les désactiver, ouvrez les réglages de notifications de votre téléphone.",
+    pushHintOff:
+      "Les rappels sont désactivés : vous ne recevrez aucune alerte quand un soin est prévu. Réactivez-les dans les réglages de notifications de votre téléphone.",
+    pushHintAsk: "Activez les rappels pour savoir quand nourrir, promener ou donner un médicament.",
+    pushOpensSettings: "Ouvre les réglages de notifications de PETTO sur votre téléphone",
     about: "À propos",
     version: "Version",
   },
