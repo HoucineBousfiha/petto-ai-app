@@ -12,6 +12,7 @@ import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 // Read from the installed app, so they're the name, version and build the
 // stores know this binary by. app.json's version stands in only on web.
@@ -28,9 +29,9 @@ export default function AboutScreen() {
   const openWebsitePage = useOpenWebsitePage();
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top"]}>
-        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-3 pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             hitSlop={5}
             accessibilityRole="button"
@@ -48,7 +49,7 @@ export default function AboutScreen() {
 
         <ScrollView
           className="flex-1"
-          contentContainerClassName="px-5 pt-4"
+          contentContainerClassName={`px-5 pt-4 ${CONTENT_COLUMN}`}
           contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           showsVerticalScrollIndicator={false}
         >

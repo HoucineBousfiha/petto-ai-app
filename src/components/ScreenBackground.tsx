@@ -2,6 +2,7 @@ import { View, type ViewProps } from "react-native";
 import { AppImage } from "@/components/AppImage";
 import type { AppImageName } from "@/utils/app-images";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 // Pastel art glares on a dark screen, so each picture fades much further there;
 // a trace of it keeps the warmth.
@@ -27,18 +28,26 @@ const PATTERNS = {
 type ScreenBackgroundProps = ViewProps & {
   children: React.ReactNode;
   pattern?: keyof typeof PATTERNS;
+  /**
+   * The screen's content spans the whole window, and the screen keeps its own
+   * parts to the content column (CONTENT_COLUMN), e.g. so its
+   * ScrollView scrolls from the window's edges or a photo covers it. Otherwise
+   * everything is kept to the column, centred on an iPad.
+   */
+  fullWidth?: boolean;
 };
 
 export function ScreenBackground({
   children,
   className,
   pattern = "shapes",
+  fullWidth,
   ...props
 }: ScreenBackgroundProps) {
   const { scheme } = useTheme();
   const { image, opacity, transition } = PATTERNS[pattern];
   return (
-    <View className={`flex-1 bg-background-warm ${className ?? ""}`} {...props}>
+    <View className="flex-1 bg-background-warm" {...props}>
       <View className="absolute inset-0" pointerEvents="none">
         <AppImage
           name={image}
@@ -47,7 +56,9 @@ export function ScreenBackground({
           style={{ opacity: opacity[scheme] }}
         />
       </View>
-      {children}
+      <View className={`flex-1 ${fullWidth ? "" : CONTENT_COLUMN} ${className ?? ""}`}>
+        {children}
+      </View>
     </View>
   );
 }

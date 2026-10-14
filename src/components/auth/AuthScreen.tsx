@@ -8,6 +8,7 @@ import { goBackOr } from "./finish-auth";
 import { useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 /**
  * The frame of the email sign-in, sign-up and code screens: the warm
@@ -23,13 +24,13 @@ export function AuthScreen({
   const { colors } = useTheme();
   const t = useT();
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <KeyboardAvoidingView
           className="flex-1"
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View className="px-4 pt-2">
+          <View className={`px-4 pt-2 ${CONTENT_COLUMN}`}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t.common.goBack}
@@ -42,7 +43,7 @@ export function AuthScreen({
           </View>
           <ScrollView
             className="flex-1"
-            contentContainerClassName="flex-grow px-6 pb-6"
+            contentContainerClassName={`flex-grow px-6 pb-6 ${CONTENT_COLUMN}`}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >

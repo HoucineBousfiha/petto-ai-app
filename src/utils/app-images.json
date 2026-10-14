@@ -142,6 +142,18 @@
       "placeholder": "data:image/webp;base64,UklGRgoCAABXRUJQVlA4IP4BAADwCwCdASogAEUAPtFapE2oJSMiKbVdsQAaCWQAqSdQwJyIcWAhk9n0y2C9EHwmlRou2/bxhvNePi+Z6WNeuDst3faWZxr6l3Bglm+o0iHkczMYU/8QYgIBWC3+GbnzVIJySYvSwArPkAD+63vlkfMvjXsQn9XRnQpX4oxUKdNlWn99Rhs5NBlceD3J3rhf/jU5ayeutqsO+8wnmYqC3VxqB+lfyVazQZVbFLVu6+FUnMElQxx08PoS3S0i924iQNHmULhDAA40DvWXu8otCDaY2qoyszBj1IV4hCLzHgfeSncWjvav3sMdpZ9ty7KuY8pPhEB9WykJRhHAGiFDnyWAWQyz5vcEpNjF6fapYRNkiRrE1uV6ZRXQxR8riMEos5wrq/18MDz1jTV9JR2g60s42rL5T6HSwTKfe2RIl5etPNLzGxPoIoLonwR+UyF1lsWx7nt7X8GHkrgk1tC2DpkOXanHnEqUHNVQhPfeL9M6q0tw3O+SudouptCKVyhML4mNbbUNkeChruKi7ooPYKAwwjzBJhX6l2vRSIBAoXsHL184skRkUaY8VEVBjXuI8Qqnbjl6jFBrxiJJa/gH+rR9l2lG+G4GhOWZoDnV1YFhz1HxjSltgDYAszjP4SsEatN5aPO7Rz0PGqrkf7ItOUWAtovwgkS/jCpM0FmYAAA="
     }
   },
+  "videos": {
+    "splash-dark": {
+      "path": "/app-videos/splash-dark_96aa6b6307.mp4",
+      "hash": "96aa6b6307",
+      "bytes": 130431
+    },
+    "splash-light": {
+      "path": "/app-videos/splash-light_c04bc18450.mp4",
+      "hash": "c04bc18450",
+      "bytes": 124436
+    }
+  },
   "petAvatars": {
     "bird": {
       "path": "/pets-avatar/bird.png",

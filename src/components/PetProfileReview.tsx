@@ -30,6 +30,7 @@ import { useT, type Messages } from "@/i18n";
 import { describeAge, type AgeEstimate } from "@/utils/pet-age";
 import { FORWARD_ARROW } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { usePetArt } from "@/theme/pet-art";
 import {
   ACTIVITY_OPTIONS,
@@ -163,6 +164,7 @@ export function PetProfileReview({
 
       <FormScrollView
         className="flex-1"
+        contentContainerClassName={CONTENT_COLUMN}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 12 }}
         showsVerticalScrollIndicator={false}
       >

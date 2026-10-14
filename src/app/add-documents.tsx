@@ -32,6 +32,7 @@ import { requireOnline } from "@/offline/require-online";
 import { petProfileBase, profileChanges } from "@/server/health/existing-pet";
 import type { IntakeProposal, ProfileField } from "@/server/health/types";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { PLAN_LIMITS } from "@/server/plan/limits";
 import { handlePlanLimit } from "@/utils/paywall";
 
@@ -63,9 +64,9 @@ export default function AddDocumentsScreen() {
   const pet = pets.find((p) => p.id === petId) ?? null;
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
-        <View className="flex-row items-center px-5 pb-3 pt-3">
+        <View className={`flex-row items-center px-5 pb-3 pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             hitSlop={3}
             accessibilityRole="button"
@@ -207,7 +208,7 @@ function AddDocumentsFlow({ pet }: { pet: Pet }) {
   // ─── Reading ───
   if (intakeId && !proposal && !failed) {
     return (
-      <View className="flex-1 items-center justify-center px-8">
+      <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
         <PettoLoader inline />
         <Text accessibilityLiveRegion="polite" className="mt-4 text-center text-body text-text-secondary">
           {readingStep(view, t)}
@@ -219,7 +220,7 @@ function AddDocumentsFlow({ pet }: { pet: Pet }) {
   // ─── Couldn't read them ───
   if (intakeId && !proposal && failed) {
     return (
-      <View className="flex-1 justify-center px-4">
+      <View className={`flex-1 justify-center px-4 ${CONTENT_COLUMN}`}>
         <TipCard
           icon="file-alert-outline"
           title={t.healthRecords.review.couldntReadAll}
@@ -242,6 +243,7 @@ function AddDocumentsFlow({ pet }: { pet: Pet }) {
       <>
         <ScrollView
           className="flex-1"
+          contentContainerClassName={CONTENT_COLUMN}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}
           showsVerticalScrollIndicator={false}
         >
@@ -332,6 +334,7 @@ function AddDocumentsFlow({ pet }: { pet: Pet }) {
     <>
       <ScrollView
         className="flex-1"
+        contentContainerClassName={CONTENT_COLUMN}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 12 }}
         showsVerticalScrollIndicator={false}
       >

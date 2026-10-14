@@ -28,6 +28,7 @@ import { getT, useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { parseCareReminderPayload } from "@/server/notifications/care-reminder-payload";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { requireOnline } from "@/offline/require-online";
 
 /** The action bar rises this far over the list, so its rounded corners show the list beneath. */
@@ -173,10 +174,10 @@ export default function NotificationsScreen() {
   }, [clearAll]);
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top"]}>
         {/* Header */}
-        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-3 pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             hitSlop={5}
             accessibilityRole="button"
@@ -198,11 +199,11 @@ export default function NotificationsScreen() {
         </View>
 
         {loading ? (
-          <View className="px-5 pt-2">
+          <View className={`px-5 pt-2 ${CONTENT_COLUMN}`}>
             <CareActivitySkeleton count={5} variant="home" />
           </View>
         ) : error ? (
-          <View className="flex-1 items-center justify-center px-8">
+          <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
             <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
             <Text className="mt-4 text-h2 font-semibold text-text-primary">
               {t.common.somethingWentWrong}
@@ -221,6 +222,7 @@ export default function NotificationsScreen() {
         ) : (
           <ScrollView
             className="flex-1"
+            contentContainerClassName={CONTENT_COLUMN}
             contentContainerStyle={{
               paddingBottom: hasNotifications ? ACTION_BAR_RADIUS + 16 : 48,
               flexGrow: 1,
@@ -287,9 +289,8 @@ export default function NotificationsScreen() {
           <Animated.View
             entering={SlideInDown.duration(250)}
             exiting={SlideOutDown.duration(200)}
-            className="flex-row bg-card px-5"
+            className="bg-card"
             style={{
-              gap: 12,
               marginTop: -ACTION_BAR_RADIUS,
               paddingTop: 14,
               paddingBottom: insets.bottom + 12,
@@ -299,19 +300,22 @@ export default function NotificationsScreen() {
               ...shadows.bottomBar,
             }}
           >
-            <BulkActionButton
-              label={t.notifications.clearAll}
-              icon="trash-outline"
-              variant="destructive"
-              onPress={handleClearAll}
-            />
-            <BulkActionButton
-              label={t.notifications.readAll}
-              icon="checkmark-done"
-              variant="primary"
-              disabled={unreadCount === 0}
-              onPress={handleReadAll}
-            />
+            {/* The bar spans the screen; its buttons keep to the column. */}
+            <View className={`flex-row px-5 ${CONTENT_COLUMN}`} style={{ gap: 12 }}>
+              <BulkActionButton
+                label={t.notifications.clearAll}
+                icon="trash-outline"
+                variant="destructive"
+                onPress={handleClearAll}
+              />
+              <BulkActionButton
+                label={t.notifications.readAll}
+                icon="checkmark-done"
+                variant="primary"
+                disabled={unreadCount === 0}
+                onPress={handleReadAll}
+              />
+            </View>
           </Animated.View>
         )}
       </SafeAreaView>

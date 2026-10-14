@@ -16,6 +16,7 @@ import { usePets } from "@/hooks/use-pets";
 import { useReminderPrompt } from "@/hooks/use-push-notifications";
 import { useT, type Messages } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { usePetArt } from "@/theme/pet-art";
 import { describeRepeat } from "@/utils/care-repeat";
 import { formatDay } from "@/components/health/format";
@@ -230,11 +231,13 @@ export default function PetCreatedDoneScreen() {
         : null;
 
   return (
-    <ScreenBackground>
+    // The confetti and the list's fade span the window; the content keeps to the column.
+    <ScreenBackground fullWidth>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
           className="flex-1"
+          contentContainerClassName={CONTENT_COLUMN}
           contentContainerStyle={{ paddingTop: TOP_GAP, paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
@@ -399,7 +402,7 @@ export default function PetCreatedDoneScreen() {
               if (router.canDismiss()) router.dismissAll();
               router.replace("/(tabs)");
             }}
-            className="h-[56px] flex-row items-center justify-center gap-[8px] rounded-full bg-primary active:opacity-80"
+            className={`h-[56px] flex-row items-center justify-center gap-[8px] rounded-full bg-primary active:opacity-80 ${CONTENT_COLUMN}`}
           >
             <Ionicons name="home-outline" size={20} color={colors.onPrimary} />
             <Text className="text-button text-on-primary">{t.petDone.goHome(petName)}</Text>

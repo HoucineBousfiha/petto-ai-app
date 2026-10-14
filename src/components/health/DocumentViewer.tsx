@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useApi } from "@/hooks/use-api";
 import { getT, useT } from "@/i18n";
 import { useTheme } from "@/theme";
+import { ALL_ORIENTATIONS } from "@/theme/layout";
 
 type Viewing = { url: string; name: string } | null;
 
@@ -60,6 +61,7 @@ function DocumentViewerModal({ viewing, onClose }: { viewing: Viewing; onClose: 
       onRequestClose={onClose}
       onShow={() => setLoaded(false)}
       presentationStyle="fullScreen"
+      supportedOrientations={ALL_ORIENTATIONS}
     >
       {/* The page on black in both themes, like a photo viewer. */}
       <SafeAreaView className="flex-1 bg-photo-backdrop" edges={["top", "bottom"]}>

@@ -21,6 +21,7 @@ import { pickActivePet, useActivePet, useSwitchPet } from "@/hooks/use-active-pe
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN, CONTENT_COLUMN_STYLE } from "@/theme/layout";
 import { queueCareAction, queueSnooze, useCareActions, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -626,11 +627,11 @@ export default function HomeScreen() {
     : [];
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <TabTransitionView tabName="index">
       <SafeAreaView className="flex-1" edges={["top"]}>
         {/* Top Bar: pinned, the list scrolls beneath it */}
-        <View className="flex-row items-center justify-between px-5 pb-[6px] pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-[6px] pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.home.openMenu}
@@ -744,7 +745,7 @@ export default function HomeScreen() {
         <Animated.ScrollView
           ref={scrollRef}
           className="flex-1"
-          contentContainerStyle={{ paddingTop: 8, paddingBottom: ADD_BUTTON_BOTTOM + 90 }}
+          contentContainerStyle={[CONTENT_COLUMN_STYLE, { paddingTop: 8, paddingBottom: ADD_BUTTON_BOTTOM + 90 }]}
           showsVerticalScrollIndicator={false}
           onScroll={scrollHandler}
           scrollEventThrottle={16}

@@ -3,13 +3,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Dimensions,
   Keyboard,
   LayoutAnimation,
   Modal,
   Platform,
   Pressable,
   View,
+  useWindowDimensions,
   type KeyboardEvent,
 } from "react-native";
 import Animated, {
@@ -27,14 +27,10 @@ import {
 import { ToastViewport } from "@/components/Toast";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
+import { ALL_ORIENTATIONS, CONTENT_COLUMN } from "@/theme/layout";
 
-const SCREEN_HEIGHT = Dimensions.get("window").height;
 const DISMISS_THRESHOLD = 120;
 const VELOCITY_THRESHOLD = 500;
-// An expandable sheet rests at this height and opens up to leave this gap at the top,
-// the same gap a full-screen sheet leaves.
-const EXPANDABLE_RESTING_HEIGHT = SCREEN_HEIGHT * 0.55;
-const EXPANDED_TOP_GAP = SCREEN_HEIGHT * 0.08;
 const SNAP_SPRING = { damping: 28, stiffness: 280, mass: 0.8 };
 // What a short sheet keeps between its last button and the keyboard.
 const KEYBOARD_GAP = 16;
@@ -89,22 +85,28 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { backdrop } = useTheme();
   const t = useT();
+  // The window's height, which changes as an iPad turns.
+  const { height: screenHeight } = useWindowDimensions();
+  // An expandable sheet rests at this height and opens up to leave this gap at the top,
+  // the same gap a full-screen sheet leaves.
+  const restingHeight = screenHeight * 0.55;
+  const expandedTopGap = screenHeight * 0.08;
   const [showModal, setShowModal] = useState(false);
-  const translateY = useSharedValue(SCREEN_HEIGHT);
+  const translateY = useSharedValue(screenHeight);
   const backdropOpacity = useSharedValue(0);
   const isClosing = useRef(false);
 
   // Expandable sheets only.
-  const sheetHeight = useSharedValue(EXPANDABLE_RESTING_HEIGHT);
+  const sheetHeight = useSharedValue(restingHeight);
   const dragStartHeight = useSharedValue(0);
   // The window's height shrinks if Android resizes it for the keyboard;
   // whatever the keyboard still covers is padded away.
-  const windowHeight = useSharedValue(SCREEN_HEIGHT);
-  const [layoutHeight, setLayoutHeight] = useState(SCREEN_HEIGHT);
+  const windowHeight = useSharedValue(screenHeight);
+  const [layoutHeight, setLayoutHeight] = useState(screenHeight);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const keyboardOverlap = Math.max(0, keyboardHeight - (SCREEN_HEIGHT - layoutHeight));
+  const keyboardOverlap = Math.max(0, keyboardHeight - (screenHeight - layoutHeight));
   // A full-screen sheet keeps its top where it was when Android shrinks the window.
-  const fullScreenHeight = SCREEN_HEIGHT * 0.92 - (keyboardHeight - keyboardOverlap);
+  const fullScreenHeight = screenHeight * 0.92 - (keyboardHeight - keyboardOverlap);
 
   const onClosed = useCallback(() => {
     setShowModal(false);
@@ -130,7 +132,7 @@ export function BottomSheet({
     isClosing.current = true;
     backdropOpacity.value = withTiming(0, { duration: 200 });
     translateY.value = withTiming(
-      SCREEN_HEIGHT,
+      screenHeight,
       { duration: 300 },
       (finished) => {
         "worklet";
@@ -139,21 +141,21 @@ export function BottomSheet({
         }
       },
     );
-  }, [translateY, backdropOpacity, onClosed]);
+  }, [translateY, backdropOpacity, onClosed, screenHeight]);
 
   useEffect(() => {
     if (visible && !showModal && !isClosing.current) {
       // A keyboard left up for the screen behind would cover the new sheet.
       // Dismissed before the sheet's content mounts, so an autoFocus field in it still works.
       Keyboard.dismiss();
-      translateY.value = SCREEN_HEIGHT;
+      translateY.value = screenHeight;
       backdropOpacity.value = 0;
-      sheetHeight.value = EXPANDABLE_RESTING_HEIGHT;
+      sheetHeight.value = restingHeight;
       setShowModal(true);
     } else if (!visible && showModal && !isClosing.current) {
       animateClose();
     }
-  }, [visible, showModal, translateY, backdropOpacity, sheetHeight, animateClose]);
+  }, [visible, showModal, translateY, backdropOpacity, sheetHeight, animateClose, screenHeight, restingHeight]);
 
   useEffect(() => {
     if (showModal && !isClosing.current) {
@@ -167,7 +169,7 @@ export function BottomSheet({
       "worklet";
       const ty = Math.max(0, event.translationY);
       translateY.value = ty;
-      backdropOpacity.value = 1 - ty / SCREEN_HEIGHT;
+      backdropOpacity.value = 1 - ty / screenHeight;
     })
     .onEnd((event) => {
       "worklet";
@@ -178,7 +180,7 @@ export function BottomSheet({
         runOnJS(markClosing)();
         backdropOpacity.value = withTiming(0, { duration: 200 });
         translateY.value = withTiming(
-          SCREEN_HEIGHT,
+          screenHeight,
           { duration: 300 },
           (finished) => {
             "worklet";
@@ -206,7 +208,7 @@ export function BottomSheet({
       if (early) moveWithKeyboard(e);
       setKeyboardHeight(e.endCoordinates.height);
       if (expandable) {
-        sheetHeight.value = withSpring(windowHeight.value - EXPANDED_TOP_GAP, SNAP_SPRING);
+        sheetHeight.value = withSpring(windowHeight.value - expandedTopGap, SNAP_SPRING);
       }
     });
     const hidden = Keyboard.addListener(early ? "keyboardWillHide" : "keyboardDidHide", (e) => {
@@ -218,19 +220,19 @@ export function BottomSheet({
       hidden.remove();
       setKeyboardHeight(0);
     };
-  }, [expandable, showModal, sheetHeight, windowHeight]);
+  }, [expandable, showModal, sheetHeight, windowHeight, expandedTopGap]);
 
   // Above its resting height a drag resizes the sheet; below it, the sheet
   // slides down as a short sheet does, and far enough dismisses it.
   const expandPan = Gesture.Pan()
     .onStart(() => {
       "worklet";
-      dragStartHeight.value = Math.min(sheetHeight.value, windowHeight.value - EXPANDED_TOP_GAP);
+      dragStartHeight.value = Math.min(sheetHeight.value, windowHeight.value - expandedTopGap);
     })
     .onUpdate((event) => {
       "worklet";
-      const expanded = windowHeight.value - EXPANDED_TOP_GAP;
-      const resting = Math.min(EXPANDABLE_RESTING_HEIGHT, expanded);
+      const expanded = windowHeight.value - expandedTopGap;
+      const resting = Math.min(restingHeight, expanded);
       const next = dragStartHeight.value - event.translationY;
       if (next >= resting) {
         sheetHeight.value = Math.min(next, expanded);
@@ -238,7 +240,7 @@ export function BottomSheet({
       } else {
         sheetHeight.value = resting;
         translateY.value = resting - next;
-        backdropOpacity.value = 1 - translateY.value / SCREEN_HEIGHT;
+        backdropOpacity.value = 1 - translateY.value / screenHeight;
       }
     })
     .onEnd((event) => {
@@ -249,7 +251,7 @@ export function BottomSheet({
       ) {
         runOnJS(markClosing)();
         backdropOpacity.value = withTiming(0, { duration: 200 });
-        translateY.value = withTiming(SCREEN_HEIGHT, { duration: 300 }, (finished) => {
+        translateY.value = withTiming(screenHeight, { duration: 300 }, (finished) => {
           "worklet";
           if (finished) runOnJS(onClosed)();
         });
@@ -257,8 +259,8 @@ export function BottomSheet({
       }
       translateY.value = withSpring(0, SNAP_SPRING);
       backdropOpacity.value = withTiming(1, { duration: 200 });
-      const expanded = windowHeight.value - EXPANDED_TOP_GAP;
-      const resting = Math.min(EXPANDABLE_RESTING_HEIGHT, expanded);
+      const expanded = windowHeight.value - expandedTopGap;
+      const resting = Math.min(restingHeight, expanded);
       let target: number;
       if (event.velocityY < -VELOCITY_THRESHOLD) target = expanded;
       else if (event.velocityY > VELOCITY_THRESHOLD) target = resting;
@@ -271,7 +273,7 @@ export function BottomSheet({
   }));
 
   const expandableHeightStyle = useAnimatedStyle(() => ({
-    height: Math.min(sheetHeight.value, windowHeight.value - EXPANDED_TOP_GAP),
+    height: Math.min(sheetHeight.value, windowHeight.value - expandedTopGap),
   }));
 
   const backdropAnimStyle = useAnimatedStyle(() => ({
@@ -286,6 +288,7 @@ export function BottomSheet({
       transparent
       animationType="none"
       statusBarTranslucent
+      supportedOrientations={ALL_ORIENTATIONS}
       onRequestClose={animateClose}
       onShow={animateOpen}
     >
@@ -314,7 +317,7 @@ export function BottomSheet({
 
           {expandable && !fullScreen ? (
             <Animated.View
-              className={`overflow-hidden rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-card"}`}
+              className={`${CONTENT_COLUMN} overflow-hidden rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-card"}`}
               style={[sheetStyle, expandableHeightStyle]}
             >
               <GestureDetector gesture={expandPan}>
@@ -332,7 +335,7 @@ export function BottomSheet({
             </Animated.View>
           ) : fullScreen ? (
             <Animated.View
-              className="overflow-hidden rounded-t-3xl bg-background"
+              className={`${CONTENT_COLUMN} overflow-hidden rounded-t-3xl bg-background`}
               style={[sheetStyle, { height: fullScreenHeight }]}
             >
               <GestureDetector gesture={panGesture}>
@@ -349,7 +352,7 @@ export function BottomSheet({
           ) : (
             <GestureDetector gesture={panGesture}>
               <Animated.View
-                className={`rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-card"}`}
+                className={`${CONTENT_COLUMN} rounded-t-3xl ${surface === "cream" ? "bg-background" : "bg-card"}`}
                 style={[
                   sheetStyle,
                   { paddingBottom: keyboardOverlap ? keyboardOverlap + KEYBOARD_GAP : 32 },

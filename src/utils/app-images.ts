@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Dimensions, PixelRatio } from "react-native";
+import { Dimensions, PixelRatio, Platform } from "react-native";
 import type { CareType } from "@/server/care/types";
 import manifest from "./app-images.json";
 import { AVATAR_TYPES, type PetAvatarType } from "./pet-avatar";
@@ -61,10 +61,16 @@ const NAMES = Object.keys(manifest.images) as AppImageName[];
 const SCREEN = Dimensions.get("screen");
 const SCALE = PixelRatio.get();
 
+// An iPad turns, so a picture covering its screen must cover it either way up;
+// a phone stays upright.
+const COVER = Platform.OS === "ios" && Platform.isPad
+  ? { width: Math.max(SCREEN.width, SCREEN.height), height: Math.max(SCREEN.width, SCREEN.height) }
+  : SCREEN;
+
 function requestWidth(image: { width: number; height: number }, shown: number | "screen"): number {
   // Covering a tall screen can take more than the screen's width.
   const points =
-    shown === "screen" ? Math.max(SCREEN.width, SCREEN.height * (image.width / image.height)) : shown;
+    shown === "screen" ? Math.max(COVER.width, COVER.height * (image.width / image.height)) : shown;
   // In steps of 100px so similar phones share one CDN copy, never past the original.
   return Math.min(image.width, Math.ceil((points * SCALE) / 100) * 100);
 }

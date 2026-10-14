@@ -16,6 +16,7 @@ import { useCareSuggestions, useCareActions } from "@/hooks/use-care";
 import { useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 export default function RoutineSetupScreen() {
   const { colors } = useTheme();
@@ -130,11 +131,12 @@ export default function RoutineSetupScreen() {
   }
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <ScrollView
           className="flex-1"
+          contentContainerClassName={CONTENT_COLUMN}
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}
         >
@@ -201,7 +203,7 @@ export default function RoutineSetupScreen() {
         </ScrollView>
 
         {/* Bottom actions */}
-        <View className="px-5 pb-6">
+        <View className={`px-5 pb-6 ${CONTENT_COLUMN}`}>
           <PrimaryButton
             label={t.routineSetup.addSelected(selected.size)}
             onPress={handleAddSelected}

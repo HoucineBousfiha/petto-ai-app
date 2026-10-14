@@ -43,11 +43,11 @@ import {
 import {
   Alert,
   BackHandler,
-  Dimensions,
   Image,
   Pressable,
   ScrollView,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Text } from "@/components/Text";
 import Animated, {
@@ -63,8 +63,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { displayNameOf } from "@/utils/user-name";
 import { requireOnline } from "@/offline/require-online";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.82, 340);
+/** The drawer's width in a window this wide: most of a phone, at most 340 on an iPad. */
+const drawerWidthFor = (windowWidth: number) => Math.min(windowWidth * 0.82, 340);
 const ANIM_DURATION = 280;
 // From app.json, so the footer can't drift from the shipped version.
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
@@ -216,6 +216,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
   const [openCount, setOpenCount] = useState(0);
   const [reportIssueVisible, setReportIssueVisible] = useState(false);
   const progress = useSharedValue(0);
+  const drawerWidth = drawerWidthFor(useWindowDimensions().width);
   const { colors } = useTheme();
   const t = useT();
 
@@ -246,13 +247,13 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
   // The drawer comes in from the start edge: the left, or the right in Arabic.
   const drawerStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: -DRAWER_WIDTH * (1 - progress.value) * READING_DIRECTION },
+      { translateX: -drawerWidth * (1 - progress.value) * READING_DIRECTION },
     ],
   }));
 
   const contentStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: DRAWER_WIDTH * progress.value * READING_DIRECTION },
+      { translateX: drawerWidth * progress.value * READING_DIRECTION },
       { scale: 1 - 0.04 * progress.value },
     ],
     borderRadius: 24 * progress.value,
@@ -278,7 +279,7 @@ export function MenuSheet({ children }: { children: React.ReactNode }) {
               top: 0,
               bottom: 0,
               left: 0,
-              width: DRAWER_WIDTH,
+              width: drawerWidth,
               backgroundColor: colors.drawer,
             },
           ]}

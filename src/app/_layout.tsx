@@ -10,8 +10,11 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import * as Sentry from "@sentry/react-native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import WindowControls from "../../modules/window-controls";
+import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { PettoLoader } from "@/components/PettoLoader";
 import { PlusSheets } from "@/components/plus/PlusSheets";
 import { ToastViewport } from "@/components/Toast";
@@ -32,16 +35,14 @@ showNotificationsInForeground();
 // The splash stays up until the saved appearance and language are applied, so
 // a dark-mode user never sees the app flash light first, nor a French speaker
 // English. It stays up through a restart that flips the layout direction.
-// It also waits, briefly, for the first screen's pictures, so they're there on
-// its first frame instead of popping in after it.
+// Then the launch animation plays over it (AnimatedSplash, which hides the
+// native splash), and lifts once the first screen's pictures are there, so
+// they don't pop in after it.
 void SplashScreen.preventAutoHideAsync();
-void Promise.all([
-  restoreAppearancePreference(),
-  restoreLanguagePreference(),
-  prefetchAppImages(1500),
-]).then(([, restarting]) => {
-  if (!restarting) SplashScreen.hide();
-});
+const launchCanStart = Promise.all([restoreAppearancePreference(), restoreLanguagePreference()]).then(
+  ([, restarting]) => !restarting,
+);
+const firstScreenImages = prefetchAppImages(1500);
 
 Sentry.init({
   dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
@@ -109,16 +110,42 @@ function PushNotifications() {
   return null;
 }
 
-/** The status bar and the root view's background follow the app's colour scheme. */
+/**
+ * The status bar and the root view's background follow the app's colour
+ * scheme, and screens keep clear of the iPad's window controls.
+ */
 function SystemChrome() {
   const { isDark, colors } = useTheme();
+  const { width, height } = useWindowDimensions();
 
   // Shows behind the app whenever nothing covers it: keyboard, rotation, modals.
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.backgroundWarm);
   }, [colors.backgroundWarm]);
 
+  // The controls show while the iPad app is in a resizable window, so they're
+  // measured again whenever the window changes size, once it has settled.
+  useEffect(() => {
+    WindowControls?.keepClear();
+    const frame = requestAnimationFrame(() => WindowControls?.keepClear());
+    return () => cancelAnimationFrame(frame);
+  }, [width, height]);
+
   return <StatusBar style={isDark ? "light" : "dark"} />;
+}
+
+/** The launch animation; it leaves once Clerk knows who's signed in and the first screen can show. */
+function LaunchSplash() {
+  const { isLoaded } = useAuth();
+  const [canStart, setCanStart] = useState(false);
+  const [imagesReady, setImagesReady] = useState(false);
+
+  useEffect(() => {
+    void launchCanStart.then(setCanStart);
+    void firstScreenImages.then(() => setImagesReady(true));
+  }, []);
+
+  return <AnimatedSplash canStart={canStart} appReady={isLoaded && imagesReady} />;
 }
 
 function RootNavigation() {
@@ -193,6 +220,7 @@ function RootLayout() {
               <RootNavigation />
             </ActivePetProvider>
           </UserDataProvider>
+          <LaunchSplash />
         </ClerkProvider>
         {/* Over every screen; an open sheet shows toasts in its own (see ToastViewport). */}
         <ToastViewport />

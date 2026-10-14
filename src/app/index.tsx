@@ -16,6 +16,7 @@ import { PettoLoader } from "@/components/PettoLoader";
 import { useOpenWebsitePage } from "@/hooks/use-open-website";
 import { useT } from "@/i18n";
 import { useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 type SSOStrategy = "oauth_google" | "oauth_apple";
 
@@ -65,7 +66,8 @@ export default function Index() {
   }
 
   return (
-    <ScreenBackground>
+    // The photo covers the whole window; the logo and buttons keep to the column.
+    <ScreenBackground fullWidth>
       <AppImage name="auth-screen-bg" className="absolute inset-0 h-full w-full" />
       {/* Dark mode dims the bright photo: most at the top, under the light
           status bar, and at the bottom, under the buttons. */}
@@ -79,7 +81,7 @@ export default function Index() {
         />
       )}
 
-      <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+      <SafeAreaView className={`flex-1 ${CONTENT_COLUMN}`} edges={["top", "bottom"]}>
         <View
           className="items-center -mt-2"
           style={{

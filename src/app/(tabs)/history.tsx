@@ -28,6 +28,7 @@ import {
 } from "@/hooks/use-care";
 import { getT, useT, type Messages } from "@/i18n";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN, CONTENT_COLUMN_STYLE } from "@/theme/layout";
 import { toast } from "@/utils/toast";
 
 function toCardStatus(status: string): CareActivityStatus {
@@ -153,11 +154,11 @@ export default function HistoryScreen() {
   const rangeLabel = range ? formatRange(range, t) : "";
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <TabTransitionView tabName="history">
         <SafeAreaView className="flex-1" edges={["top"]}>
           {/* Header */}
-          <View className="flex-row items-center justify-between px-5 pb-4 pt-3">
+          <View className={`flex-row items-center justify-between px-5 pb-4 pt-3 ${CONTENT_COLUMN}`}>
             <Text className="text-h1 font-bold text-text-primary">{t.history.title}</Text>
             <Pressable
               accessibilityRole="button"
@@ -183,7 +184,7 @@ export default function HistoryScreen() {
             <Animated.View
               entering={FadeIn.duration(160)}
               exiting={FadeOut.duration(120)}
-              className="flex-row px-5 pb-1"
+              className={`flex-row px-5 pb-1 ${CONTENT_COLUMN}`}
             >
               <Pressable
                 accessibilityRole="button"
@@ -206,14 +207,14 @@ export default function HistoryScreen() {
           {loading ? (
             <PettoLoader inline />
           ) : error && !online ? (
-            <View className="flex-1 items-center justify-center px-8">
+            <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
               <Ionicons name="cloud-offline-outline" size={48} color={colors.tipIcon} />
               <Text className="mt-4 text-center text-body text-text-secondary">
                 {t.offline.historyOffline}
               </Text>
             </View>
           ) : error ? (
-            <View className="flex-1 items-center justify-center px-8">
+            <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
               <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
               <Text className="mt-4 text-h2 font-semibold text-text-primary">
                 {t.common.somethingWentWrong}
@@ -227,7 +228,7 @@ export default function HistoryScreen() {
               </Pressable>
             </View>
           ) : !hasLogs && range ? (
-            <View className="flex-1 items-center justify-center px-8">
+            <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
               <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
                 <Ionicons name="calendar-outline" size={40} color={colors.primary} />
               </View>
@@ -251,7 +252,7 @@ export default function HistoryScreen() {
               </Pressable>
             </View>
           ) : !hasLogs ? (
-            <View className="flex-1 items-center justify-center px-8">
+            <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
               <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-light">
                 <Ionicons name="time-outline" size={40} color={colors.primary} />
               </View>
@@ -267,7 +268,7 @@ export default function HistoryScreen() {
               className="flex-1"
               data={rows}
               keyExtractor={(row) => row.key}
-              contentContainerStyle={{ paddingBottom: 100 }}
+              contentContainerStyle={[CONTENT_COLUMN_STYLE, { paddingBottom: 100 }]}
               showsVerticalScrollIndicator={false}
               // The next page loads as the owner nears the end of this one.
               onEndReached={hasMore && !moreFailed ? () => void loadMore() : undefined}

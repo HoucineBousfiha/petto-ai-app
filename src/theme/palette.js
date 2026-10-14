@@ -38,6 +38,9 @@ const light = {
   // Surfaces, back to front
   drawer: "#f8f3ec", // the side menu, behind the app
   backgroundWarm: "#FDF5EF", // screens
+  // The launch splash: the colour its video decodes to (BT.709), shared by the
+  // native splash in app.json so the hand-off has no step. Follows the device.
+  splash: "#FCF2EC",
   background: "#fefaf5", // sheets, and cream controls on screens
   card: "#FFFFFF", // cards and raised controls
   surface: "#F6F4EE", // neutral fills, e.g. an unselected avatar
@@ -105,6 +108,7 @@ const dark = {
 
   drawer: "#0E0B09",
   backgroundWarm: "#13100E",
+  splash: "#110F0B", // see light
   background: "#1B1714",
   card: "#221C19",
   surface: "#2A2420",

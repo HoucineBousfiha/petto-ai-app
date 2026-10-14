@@ -445,7 +445,8 @@ export default function ReviewScreen() {
   const editing = editingItem ? health[editingItem] : null;
 
   return (
-    <ScreenBackground>
+    // The form scrolls from the window's edges; PetProfileReview keeps its parts to the column.
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
         <KeyboardAvoidingView
           className="flex-1 pt-2"

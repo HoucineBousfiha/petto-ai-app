@@ -21,6 +21,7 @@ import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { MESSAGES } from "@/i18n/messages";
 import { LANGUAGES } from "@/server/language";
 import { getThemeColors, useTheme, type ColorSchemeName } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import {
   setAppearancePreference,
   useAppearancePreference,
@@ -59,9 +60,9 @@ export default function SettingsScreen() {
       : t.settings.staysFixed(preference === "dark");
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top"]}>
-        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-3 pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             hitSlop={5}
             accessibilityRole="button"
@@ -79,7 +80,7 @@ export default function SettingsScreen() {
 
         <ScrollView
           className="flex-1"
-          contentContainerClassName="px-5 pt-1"
+          contentContainerClassName={`px-5 pt-1 ${CONTENT_COLUMN}`}
           contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           showsVerticalScrollIndicator={false}
         >

@@ -1,5 +1,6 @@
-// Pushes the app's own pictures (assets/app-images) to ImageKit and writes
-// src/utils/app-images.json, the manifest the app loads them from.
+// Pushes the app's own pictures (assets/app-images) and videos
+// (assets/app-videos) to ImageKit and writes src/utils/app-images.json, the
+// manifest the app loads them from.
 //
 //   npm run images:upload
 //
@@ -20,8 +21,10 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const SOURCE_DIR = "assets/app-images";
+const VIDEO_DIR = "assets/app-videos";
 const MANIFEST = "src/utils/app-images.json";
 const FOLDER = "/app-images";
+const VIDEO_FOLDER = "/app-videos";
 const AVATAR_FOLDER = "/pets-avatar";
 const CARE_FOLDER = "/care-activities-illustrations";
 const UPLOAD_URL = "https://upload.imagekit.io/api/v1/files/upload";
@@ -33,6 +36,7 @@ const TRIMMED_PLACEHOLDER_TRANSFORM = "tr:t-true:w-32,q-50,f-webp";
 // Pet avatars are served trimmed to their medallion, past any soft shadow.
 const AVATAR_PLACEHOLDER_TRANSFORM = "tr:t-90:w-32,q-50,f-webp";
 const IMAGE_TYPES = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+const VIDEO_TYPES = { ".mp4": "video/mp4" };
 
 const { IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT } = process.env;
 if (!IMAGEKIT_PRIVATE_KEY || !IMAGEKIT_URL_ENDPOINT) {
@@ -50,11 +54,11 @@ async function readManifest() {
   }
 }
 
-async function upload(bytes, type, fileName) {
+async function upload(bytes, type, fileName, folder = FOLDER) {
   const form = new FormData();
   form.append("file", new Blob([bytes], { type }), fileName);
   form.append("fileName", fileName);
-  form.append("folder", FOLDER);
+  form.append("folder", folder);
   form.append("useUniqueFileName", "false");
   form.append("overwriteFile", "true");
 
@@ -108,6 +112,31 @@ for (const file of files) {
   console.log(`  uploaded   ${name}  ${uploaded.width}×${uploaded.height}  ${(bytes.length / 1024).toFixed(0)} KB`);
 }
 
+// Videos are played as encoded (no ImageKit re-encoding), named after their
+// content like the pictures, and downloaded once by the app to play from disk.
+const videoFiles = await readdir(VIDEO_DIR)
+  .then((all) => all.filter((file) => VIDEO_TYPES[path.extname(file).toLowerCase()]).sort())
+  .catch(() => []);
+
+const videos = {};
+for (const file of videoFiles) {
+  const ext = path.extname(file).toLowerCase();
+  const name = path.basename(file, path.extname(file));
+  const bytes = await readFile(path.join(VIDEO_DIR, file));
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
+
+  const known = manifest.videos?.[name];
+  if (sameEndpoint && known?.hash === hash) {
+    videos[name] = known;
+    console.log(`  unchanged  video ${name}`);
+    continue;
+  }
+
+  const uploaded = await upload(bytes, VIDEO_TYPES[ext], `${name}_${hash}${ext}`, VIDEO_FOLDER);
+  videos[name] = { path: uploaded.filePath, hash, bytes: bytes.length };
+  console.log(`  uploaded   video ${name}  ${(bytes.length / 1024).toFixed(0)} KB`);
+}
+
 /**
  * A folder managed on ImageKit, one picture per key, named after it:
  * "Guinea Pig.png" → "guinea-pig", the form the app looks it up in.
@@ -145,8 +174,8 @@ const careIllustrations = await listManaged(
   TRIMMED_PLACEHOLDER_TRANSFORM,
 );
 
-await writeFile(MANIFEST, `${JSON.stringify({ endpoint, images, petAvatars, careIllustrations }, null, 2)}\n`);
+await writeFile(MANIFEST, `${JSON.stringify({ endpoint, images, videos, petAvatars, careIllustrations }, null, 2)}\n`);
 console.log(
-  `\n${files.length} pictures, ${Object.keys(petAvatars).length} pet avatars and ` +
+  `\n${files.length} pictures, ${videoFiles.length} videos, ${Object.keys(petAvatars).length} pet avatars and ` +
     `${Object.keys(careIllustrations).length} care illustrations in ${MANIFEST}`,
 );

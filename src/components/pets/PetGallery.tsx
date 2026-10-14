@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Dimensions, Pressable, View } from "react-native";
 import { Text } from "@/components/Text";
 import Animated, {
@@ -21,6 +21,7 @@ import type { Pet } from "@/hooks/use-pets";
 import { useT } from "@/i18n";
 import { offsetFromStart } from "@/i18n/direction";
 import { ON_PHOTO, useTheme, withAlpha } from "@/theme";
+import { CONTENT_MAX_WIDTH, useContentWidth } from "@/theme/layout";
 import { PET_PORTRAITS, usePetArt } from "@/theme/pet-art";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
 import { formatPetDetails } from "@/utils/pet-details";
@@ -29,15 +30,21 @@ import { formatPetDetails } from "@/utils/pet-details";
 // ending with a card to add another. Side cards sit a little smaller and
 // fainter, so the centred pet is the one the panel below is about.
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CARD_WIDTH = Math.min(Math.round(SCREEN_WIDTH * 0.72), 320);
+// The carousel spans the content column: the screen on a phone, less on an iPad.
+const CARD_WIDTH = Math.min(
+  Math.round(Math.min(Dimensions.get("window").width, CONTENT_MAX_WIDTH) * 0.72),
+  320,
+);
 const CARD_HEIGHT = Math.round(CARD_WIDTH * 1.22);
 const CARD_GAP = 14;
 /** One swipe moves the carousel this far. */
 const STEP = CARD_WIDTH + CARD_GAP;
-/** Centres the focused card, leaving its neighbours peeking in. */
-const SIDE_INSET = (SCREEN_WIDTH - CARD_WIDTH) / 2 - CARD_GAP / 2;
 const CARD_RADIUS = 32;
+
+/** Centres the focused card in a carousel `viewport` wide, leaving its neighbours peeking in. */
+function sideInset(viewport: number) {
+  return (viewport - CARD_WIDTH) / 2 - CARD_GAP / 2;
+}
 
 /** Where card `index` sits as the carousel scrolls: right of centre, centred, left. */
 function rangeFor(index: number) {
@@ -52,17 +59,18 @@ function maxScroll(cardCount: number) {
 
 /**
  * Scrolls the carousel so card `index` of `cardCount` (the add card included)
- * is centred.
+ * is centred. `viewport` is the carousel's width: useContentWidth().
  */
 export function scrollToCard(
   ref: AnimatedRef<Animated.ScrollView>,
   index: number,
   cardCount: number,
+  viewport: number,
   animated = true,
 ) {
   // The content is the cards plus an inset either side that adds up to one
-  // screen less one card, so the viewport-less width is the last card's offset.
-  const x = offsetFromStart(index * STEP, maxScroll(cardCount) + SCREEN_WIDTH, SCREEN_WIDTH);
+  // viewport less one card, so the viewport-less width is the last card's offset.
+  const x = offsetFromStart(index * STEP, maxScroll(cardCount) + viewport, viewport);
   ref.current?.scrollTo({ x, animated });
 }
 
@@ -95,6 +103,15 @@ export function PetCarousel({
 }) {
   const placed = useRef(false);
   const cardCount = pets.length + 1;
+  const viewport = useContentWidth();
+
+  // A resized window (iPad multitasking) keeps the same card centred.
+  const placedViewport = useRef(viewport);
+  useEffect(() => {
+    if (!placed.current || placedViewport.current === viewport) return;
+    placedViewport.current = viewport;
+    scrollToCard(scrollRef, focusedIndex, cardCount, viewport, false);
+  }, [viewport, scrollRef, focusedIndex, cardCount]);
 
   // Measured from the first card, which is at the right in Arabic.
   const onScroll = useAnimatedScrollHandler((event) => {
@@ -114,7 +131,7 @@ export function PetCarousel({
   // A tapped side card comes to the centre; a centred one opens.
   const pressCard = (index: number, open: () => void) => {
     if (index === focusedIndex) open();
-    else scrollToCard(scrollRef, index, cardCount);
+    else scrollToCard(scrollRef, index, cardCount, viewport);
   };
 
   return (
@@ -128,11 +145,11 @@ export function PetCarousel({
       onScroll={onScroll}
       scrollEventThrottle={16}
       // Room for the cards' shadow.
-      contentContainerStyle={{ paddingHorizontal: SIDE_INSET, paddingTop: 8, paddingBottom: 24 }}
+      contentContainerStyle={{ paddingHorizontal: sideInset(viewport), paddingTop: 8, paddingBottom: 24 }}
       onLayout={() => {
         if (placed.current) return;
         placed.current = true;
-        scrollToCard(scrollRef, initialIndex, cardCount, false);
+        scrollToCard(scrollRef, initialIndex, cardCount, viewport, false);
         scrollX.set(initialIndex * STEP);
       }}
     >

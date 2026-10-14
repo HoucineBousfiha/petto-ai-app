@@ -1,14 +1,14 @@
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Dimensions,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Text } from "@/components/Text";
 import { AppImage } from "@/components/AppImage";
@@ -16,14 +16,13 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, offsetFromStart } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import Animated, {
   useAnimatedStyle,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { AppImageName } from "@/utils/app-images";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 type Step = {
   id: keyof Messages["onboarding"]["steps"];
@@ -41,8 +40,11 @@ const STEPS: Step[] = [
   { id: "ready", showLogo: false, image: "onboarding-ready" },
 ];
 
-/** The pager's full width, for measuring its offset from the first page. */
-const PAGES_WIDTH = STEPS.length * SCREEN_WIDTH;
+/**
+ * Wider than this for its height (an iPad, most of all turned sideways), a
+ * page crops its photo past the photo's own fade under the text, so it adds one.
+ */
+const WIDE_PAGE = 0.75;
 
 function Dot({ active }: { active: boolean }) {
   const { colors } = useTheme();
@@ -69,16 +71,18 @@ function Dot({ active }: { active: boolean }) {
 
 function OnboardingPage({
   step,
+  pageWidth,
   pageHeight,
 }: {
   step: Step;
+  pageWidth: number;
   pageHeight: number;
 }) {
   const { colors, isDark } = useTheme();
   const t = useT();
   const copy = t.onboarding.steps[step.id];
   return (
-    <View style={{ width: SCREEN_WIDTH, height: pageHeight }}>
+    <View style={{ width: pageWidth, height: pageHeight }}>
       <AppImage
         name={step.image}
         className="absolute h-full w-full"
@@ -92,6 +96,15 @@ function OnboardingPage({
           className="absolute inset-0"
           style={{
             experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.backgroundWarm, 0.35)} 0%, ${withAlpha(colors.backgroundWarm, 0.2)} 40%, ${colors.backgroundWarm} 82%)`,
+          }}
+        />
+      )}
+      {!isDark && pageWidth / pageHeight > WIDE_PAGE && (
+        <View
+          pointerEvents="none"
+          className="absolute inset-0"
+          style={{
+            experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(colors.backgroundWarm, 0)} 45%, ${withAlpha(colors.backgroundWarm, 0.9)} 78%, ${colors.backgroundWarm} 92%)`,
           }}
         />
       )}
@@ -122,6 +135,7 @@ function OnboardingPage({
       <View style={{ flex: 1 }} />
 
       <View
+        className={CONTENT_COLUMN}
         style={{
           paddingHorizontal: 28,
           paddingTop: 24,
@@ -155,13 +169,25 @@ export default function OnboardingScreen() {
   const { complete } = useOnboarding();
   const { colors } = useTheme();
   const t = useT();
+  // Each page fills the window, which an iPad can turn or resize.
+  const { width: pageWidth } = useWindowDimensions();
+  /** The pager's full width, for measuring its offset from the first page. */
+  const pagesWidth = STEPS.length * pageWidth;
 
   const currentIndexRef = useRef(0);
 
+  // When the pages change width, the pager stays on the page it was on.
+  useEffect(() => {
+    scrollViewRef.current?.scrollTo({
+      x: offsetFromStart(currentIndexRef.current * pageWidth, pagesWidth, pageWidth),
+      animated: false,
+    });
+  }, [pageWidth, pagesWidth, pageHeight]);
+
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const x = offsetFromStart(e.nativeEvent.contentOffset.x, PAGES_WIDTH, SCREEN_WIDTH);
-      const index = Math.round(x / SCREEN_WIDTH);
+      const x = offsetFromStart(e.nativeEvent.contentOffset.x, pagesWidth, pageWidth);
+      const index = Math.round(x / pageWidth);
       if (
         index !== currentIndexRef.current &&
         index >= 0 &&
@@ -171,7 +197,7 @@ export default function OnboardingScreen() {
         setCurrentIndex(index);
       }
     },
-    [],
+    [pageWidth, pagesWidth],
   );
 
   const handleComplete = useCallback(async () => {
@@ -185,19 +211,20 @@ export default function OnboardingScreen() {
     if (currentIndex < STEPS.length - 1) {
       const nextIndex = currentIndex + 1;
       scrollViewRef.current?.scrollTo({
-        x: offsetFromStart(nextIndex * SCREEN_WIDTH, PAGES_WIDTH, SCREEN_WIDTH),
+        x: offsetFromStart(nextIndex * pageWidth, pagesWidth, pageWidth),
         animated: true,
       });
     } else {
       handleComplete();
     }
-  }, [currentIndex, handleComplete]);
+  }, [currentIndex, handleComplete, pageWidth, pagesWidth]);
 
   const isLastStep = currentIndex === STEPS.length - 1;
   const buttonLabel = t.onboarding.steps[STEPS[currentIndex].id].button;
 
   return (
-    <ScreenBackground>
+    // The photos fill the window; the words and buttons keep to the column.
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["bottom"]}>
         <View
           className="flex-1"
@@ -218,6 +245,7 @@ export default function OnboardingScreen() {
                 <OnboardingPage
                   key={step.id}
                   step={step}
+                  pageWidth={pageWidth}
                   pageHeight={pageHeight}
                 />
               ))}
@@ -225,7 +253,7 @@ export default function OnboardingScreen() {
           )}
         </View>
 
-        <View className="px-7 pb-2 pt-2">
+        <View className={`px-7 pb-2 pt-2 ${CONTENT_COLUMN}`}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={buttonLabel}

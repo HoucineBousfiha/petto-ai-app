@@ -26,6 +26,7 @@ import { unregisterDevice } from "@/hooks/use-push-notifications";
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { getUserImageUrl } from "@/utils/imagekit";
 import { displayNameOf } from "@/utils/user-name";
 import { requireOnline } from "@/offline/require-online";
@@ -85,10 +86,10 @@ export default function ProfileScreen() {
     : null;
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top"]}>
         {/* Header */}
-        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-3 pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             hitSlop={5}
             accessibilityRole="button"
@@ -106,7 +107,7 @@ export default function ProfileScreen() {
 
         <ScrollView
           className="flex-1"
-          contentContainerClassName="px-5 pt-1"
+          contentContainerClassName={`px-5 pt-1 ${CONTENT_COLUMN}`}
           contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
           showsVerticalScrollIndicator={false}
         >

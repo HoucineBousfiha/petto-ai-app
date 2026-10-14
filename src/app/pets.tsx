@@ -36,6 +36,7 @@ import { setPetsViewMode, usePetsViewMode, type PetsViewMode } from "@/hooks/use
 import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN, useContentWidth } from "@/theme/layout";
 import { useCanAddPet } from "@/hooks/use-entitlement";
 import { toast } from "@/utils/toast";
 
@@ -68,6 +69,7 @@ export default function MyPetsScreen() {
 
   const scrollX = useSharedValue(0);
   const carouselRef = useAnimatedRef<Animated.ScrollView>();
+  const carouselWidth = useContentWidth();
   const [focusedIndex, setFocusedIndex] = useState(0);
 
   // The pet Home shows: the one picked there, or else the newest.
@@ -81,10 +83,10 @@ export default function MyPetsScreen() {
   const previousCount = useRef(count);
   useEffect(() => {
     if (previousCount.current > 0 && count > previousCount.current) {
-      scrollToCard(carouselRef, count - 1, count + 1);
+      scrollToCard(carouselRef, count - 1, count + 1, carouselWidth);
     }
     previousCount.current = count;
-  }, [count, carouselRef]);
+  }, [count, carouselRef, carouselWidth]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -134,13 +136,13 @@ export default function MyPetsScreen() {
     }
     const target = index === count - 1 ? index - 1 : index;
     if (target < index) {
-      scrollToCard(carouselRef, target, count + 1);
+      scrollToCard(carouselRef, target, count + 1, carouselWidth);
       setTimeout(() => void deletePet(pet), CARD_SLIDE_MS);
       return;
     }
     void deletePet(pet);
     // Keeps the card centred where the scroll offset counts from the left (Android, Arabic).
-    requestAnimationFrame(() => scrollToCard(carouselRef, target, count));
+    requestAnimationFrame(() => scrollToCard(carouselRef, target, count, carouselWidth));
   };
 
   const confirmDelete = (pet: Pet) => {
@@ -163,9 +165,9 @@ export default function MyPetsScreen() {
   };
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top"]}>
-        <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-2 pt-3 ${CONTENT_COLUMN}`}>
           {/* Both sides share a width, so the title stays centred. */}
           <View className="w-[76px] items-start">
             <Pressable
@@ -196,7 +198,7 @@ export default function MyPetsScreen() {
         {loading ? (
           <PettoLoader inline />
         ) : error === "offline" && count === 0 ? (
-          <View className="flex-1 items-center justify-center px-8">
+          <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
             <Ionicons name="cloud-offline-outline" size={48} color={colors.tipIcon} />
             <Text className="mt-4 text-h2 font-semibold text-text-primary">
               {t.offline.noPetsTitle}
@@ -206,7 +208,7 @@ export default function MyPetsScreen() {
             </Text>
           </View>
         ) : error && count === 0 ? (
-          <View className="flex-1 items-center justify-center px-8">
+          <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
             <Ionicons name="alert-circle-outline" size={48} color={colors.error} />
             <Text className="mt-4 text-h2 font-semibold text-text-primary">
               {t.pets.loadFailed}
@@ -218,6 +220,7 @@ export default function MyPetsScreen() {
         ) : (
           <ScrollView
             className="flex-1"
+            contentContainerClassName={CONTENT_COLUMN}
             contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}
             showsVerticalScrollIndicator={false}
             refreshControl={

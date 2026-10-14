@@ -10,8 +10,15 @@
     "ios": {
       "icon": "./assets/images/app-icon.png",
       "bundleIdentifier": "com.houcinebousfiha.petto",
+      "supportsTablet": true,
       "infoPlist": {
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
       }
     },
     "android": {
@@ -41,9 +48,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#AC694D",
-          "image": "./assets/images/splash-logo.png",
-          "imageWidth": 260
+          "backgroundColor": "#FCF2EC",
+          "image": "./assets/images/splash-blank.png",
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#110F0B",
+            "image": "./assets/images/splash-blank.png"
+          }
         }
       ],
       [
@@ -100,7 +111,8 @@
           "speechRecognitionPermission": "PETTO turns what you say into text to describe your pet."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

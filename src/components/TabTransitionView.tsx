@@ -8,9 +8,11 @@ import Animated, {
 } from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
 import { READING_DIRECTION } from "@/i18n/direction";
+import { CONTENT_MAX_WIDTH } from "@/theme/layout";
 
 const TAB_ORDER = ["index", "history", "assistant", "profile"];
-const SLIDE_DISTANCE = Dimensions.get("window").width * 0.25;
+// A quarter of the content's width: on an iPad, of its column rather than the screen.
+const SLIDE_DISTANCE = Math.min(Dimensions.get("window").width, CONTENT_MAX_WIDTH) * 0.25;
 
 let lastTabIndex = 0;
 let initialized = false;

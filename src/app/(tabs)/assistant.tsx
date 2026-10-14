@@ -40,6 +40,7 @@ import { requireOnline } from "@/offline/require-online";
 import { useT } from "@/i18n";
 import type { AssistantMessage } from "@/server/assistant/types";
 import { useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 // The composer sits just above the tab bar. On Android the screen runs under
 // the custom bar's rounded top edge; on iOS it runs under the whole bar.
@@ -288,40 +289,39 @@ export default function AssistantScreen() {
   const empty = chat.messages.length === 0;
 
   return (
-    <ScreenBackground pattern="doodles">
+    <ScreenBackground pattern="doodles" fullWidth>
       <TabTransitionView tabName="assistant">
         <KeyboardAvoidingView
           className="flex-1"
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           {/* Above the messages, so its fade falls over them; it runs up under the status bar. */}
-          <View
-            className="z-10 flex-row items-center px-5 pb-1"
-            style={{ paddingTop: insets.top + 8 }}
-          >
+          <View className="z-10" style={{ paddingTop: insets.top + 8 }}>
             <EdgeFade edge="top" />
-            {/* text-left is the reading edge: React Native swaps it to the right in Arabic. */}
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              // A long name shrinks the title a little before it's cut short.
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
-              className="flex-1 text-left text-h1 font-bold text-text-primary"
-            >
-              {t.assistant.title(name)}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.common.moreOptions}
-              accessibilityState={{ expanded: menuOpen }}
-              onPress={toggleMenu}
-              hitSlop={6}
-              // The dots line up with the end of the messages, not the button's edge.
-              className="-mr-2 ml-2 h-10 w-10 items-center justify-center rounded-full active:opacity-60"
-            >
-              <Ionicons name="ellipsis-vertical" size={22} color={colors.textPrimary} />
-            </Pressable>
+            <View className={`flex-row items-center px-5 pb-1 ${CONTENT_COLUMN}`}>
+              {/* text-left is the reading edge: React Native swaps it to the right in Arabic. */}
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                // A long name shrinks the title a little before it's cut short.
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                className="flex-1 text-left text-h1 font-bold text-text-primary"
+              >
+                {t.assistant.title(name)}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.common.moreOptions}
+                accessibilityState={{ expanded: menuOpen }}
+                onPress={toggleMenu}
+                hitSlop={6}
+                // The dots line up with the end of the messages, not the button's edge.
+                className="-mr-2 ml-2 h-10 w-10 items-center justify-center rounded-full active:opacity-60"
+              >
+                <Ionicons name="ellipsis-vertical" size={22} color={colors.textPrimary} />
+              </Pressable>
+            </View>
           </View>
 
           {/* Over the header's fade while the menu dims the conversation. */}
@@ -329,7 +329,7 @@ export default function AssistantScreen() {
             <ScrollView
               ref={scrollRef}
               className="flex-1"
-              contentContainerClassName="gap-3.5 px-5"
+              contentContainerClassName={`gap-3.5 px-5 ${CONTENT_COLUMN}`}
               // Clear of both fades when scrolled to either end.
               contentContainerStyle={{
                 paddingTop: EDGE_FADE,
@@ -391,37 +391,39 @@ export default function AssistantScreen() {
           </View>
 
           <View
-            className="px-5 pt-2"
+            className="pt-2"
             style={{
               paddingBottom:
                 Platform.OS === "ios" && keyboardShown ? KEYBOARD_GAP : COMPOSER_BOTTOM,
             }}
           >
             <EdgeFade edge="bottom" />
-            <ChatComposer petName={name} onSend={sendAndFollow} waiting={waiting || limitReached} />
-            {online && limitReached && usage?.plan === "free" ? (
-              // Free's messages for today are used: a calm way to more, never an error.
-              <Pressable
-                accessibilityRole="button"
-                accessibilityHint={t.plus.seePlus}
-                onPress={() => openPaywall("assistantMessagesPerDay")}
-                className="mt-1 min-h-[44px] justify-center active:opacity-70"
-              >
-                <Text className="text-center text-caption font-semibold text-primary">
-                  {t.plus.assistantLimitNote(PLAN_LIMITS.plus.assistantMessagesPerDay)}
+            <View className={`px-5 ${CONTENT_COLUMN}`}>
+              <ChatComposer petName={name} onSend={sendAndFollow} waiting={waiting || limitReached} />
+              {online && limitReached && usage?.plan === "free" ? (
+                // Free's messages for today are used: a calm way to more, never an error.
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint={t.plus.seePlus}
+                  onPress={() => openPaywall("assistantMessagesPerDay")}
+                  className="mt-1 min-h-[44px] justify-center active:opacity-70"
+                >
+                  <Text className="text-center text-caption font-semibold text-primary">
+                    {t.plus.assistantLimitNote(PLAN_LIMITS.plus.assistantMessagesPerDay)}
+                  </Text>
+                </Pressable>
+              ) : (
+                <Text
+                  className={`mt-2.5 text-center text-caption ${limitReached ? "font-semibold text-primary" : "text-text-secondary"}`}
+                >
+                  {!online
+                    ? t.offline.assistantOffline
+                    : limitReached
+                      ? t.assistant.limitNote
+                      : t.assistant.disclaimer}
                 </Text>
-              </Pressable>
-            ) : (
-              <Text
-                className={`mt-2.5 text-center text-caption ${limitReached ? "font-semibold text-primary" : "text-text-secondary"}`}
-              >
-                {!online
-                  ? t.offline.assistantOffline
-                  : limitReached
-                    ? t.assistant.limitNote
-                    : t.assistant.disclaimer}
-              </Text>
-            )}
+              )}
+            </View>
           </View>
         </KeyboardAvoidingView>
       </TabTransitionView>

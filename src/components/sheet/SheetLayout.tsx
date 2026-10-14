@@ -5,6 +5,7 @@ import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 
 export type SheetIconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -29,7 +30,8 @@ export function SheetHeader({
 }) {
   const t = useT();
   return (
-    <View className="flex-row items-center px-3 pb-2">
+    // Kept to the content column, like SheetFooter, for a sheet's layout used as a screen.
+    <View className={`flex-row items-center px-3 pb-2 ${CONTENT_COLUMN}`}>
       <View className="w-10">
         {onBack && <HeaderIconButton icon={BACK_CHEVRON} label={t.common.back} onPress={onBack} />}
       </View>
@@ -138,7 +140,8 @@ export function SheetCard({
  * shorter sheets, which already pad their own bottom edge.
  */
 export function SheetFooter({ children, compact }: { children: ReactNode; compact?: boolean }) {
+  // Kept to the content column, so on a screen (not a sheet) an iPad doesn't stretch its buttons.
   return (
-    <View className={`flex-row gap-2.5 px-4 pt-3 ${compact ? "pb-1" : "pb-6"}`}>{children}</View>
+    <View className={`flex-row gap-2.5 px-4 pt-3 ${compact ? "pb-1" : "pb-6"} ${CONTENT_COLUMN}`}>{children}</View>
   );
 }

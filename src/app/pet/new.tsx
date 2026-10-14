@@ -22,6 +22,7 @@ import { useVoiceDescription, type VoiceDescription } from "@/hooks/use-voice-de
 import { useT, type Messages } from "@/i18n";
 import { BACK_CHEVRON, FORWARD_ARROW, IS_RTL, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN, CONTENT_MAX_WIDTH } from "@/theme/layout";
 import { petAvatarFor } from "@/utils/app-images";
 import {
   ACTIVITY_OPTIONS,
@@ -44,6 +45,7 @@ import {
   Pressable,
   ScrollView,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import Animated, {
@@ -114,6 +116,7 @@ function cleanWeight(value: string): string | null {
 export default function NewPetScreen() {
   const { colors, isDark } = useTheme();
   const t = useT();
+  const wideWindow = useWindowDimensions().width > CONTENT_MAX_WIDTH;
   const [activeTab, setActiveTab] = useState("describe");
   const [description, setDescription] = useState("");
   const [fields, setFields] = useState<PetFields>(EMPTY_FIELDS);
@@ -145,7 +148,8 @@ export default function NewPetScreen() {
   }, []);
 
   return (
-    <ScreenBackground>
+    // The hero spans the window; the header, tabs and forms keep to the column.
+    <ScreenBackground fullWidth>
 
       {/* Hero image — absolutely positioned behind header + tabs, only on describe */}
       {activeTab === "describe" && (
@@ -154,7 +158,13 @@ export default function NewPetScreen() {
           className="absolute left-0 right-0 top-0"
           style={[{ zIndex: 0 }, heroStyle]}
         >
-          <AppImage name="add-pet-bg" style={{ width: "100%", height: 480 }} />
+          <AppImage
+            name="add-pet-bg"
+            style={{ width: "100%", height: 480 }}
+            // Wider than a phone, the picture is cropped deeper; this keeps the
+            // animals above the description cards, as on a phone.
+            contentPosition={wideWindow ? { top: "60%", left: "50%" } : undefined}
+          />
           {/* Dark mode dims the bright sky, most under the title and tabs. */}
           {isDark && (
             <View
@@ -182,7 +192,7 @@ export default function NewPetScreen() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           {/* Header */}
-          <View className="flex-row items-center px-5 pb-4 pt-2">
+          <View className={`flex-row items-center px-5 pb-4 pt-2 ${CONTENT_COLUMN}`}>
             <Pressable
               hitSlop={5}
               accessibilityRole="button"
@@ -206,7 +216,7 @@ export default function NewPetScreen() {
           </View>
 
           {/* Tab Switcher */}
-          <View className="px-5 pb-0" style={{ zIndex: 20, position: 'relative' }}>
+          <View className={`px-5 pb-0 ${CONTENT_COLUMN}`} style={{ zIndex: 20, position: 'relative' }}>
             <TabSwitcher
               tabs={TABS.map((tab) => ({ ...tab, label: t.addPet.tabs[tab.key] }))}
               activeTab={activeTab}
@@ -298,6 +308,7 @@ function DescribeTab({
     {/* Scrolls once the keyboard leaves too little room above the button. */}
     <ScrollView
       className="flex-1"
+      contentContainerClassName={CONTENT_COLUMN}
       contentContainerStyle={{ paddingBottom: 24, paddingTop: keyboardShown ? 16 : 200 }}
       showsVerticalScrollIndicator={false}
       alwaysBounceVertical={false}
@@ -317,7 +328,7 @@ function DescribeTab({
     </ScrollView>
 
       {/* Continue button */}
-      <View className="px-5 pb-10">
+      <View className={`px-5 pb-10 ${CONTENT_COLUMN}`}>
         {documents.uploading && <WaitingForUploads />}
         <Pressable
           accessibilityRole="button"
@@ -650,7 +661,8 @@ function FormTab({
       <StepIndicator currentStep={currentStep} onStepPress={setCurrentStep} />
 
       <FormScrollView
-        className="flex-1 px-5"
+        className="flex-1"
+        contentContainerClassName={`px-5 ${CONTENT_COLUMN}`}
         contentContainerStyle={{ paddingBottom: 24, paddingTop: 8 }}
         showsVerticalScrollIndicator={false}
       >
@@ -1238,13 +1250,13 @@ function FormTab({
 
       {/* The last step waits for documents still uploading. */}
       {currentStep === totalSteps && documents.uploading && (
-        <View className="px-5">
+        <View className={`px-5 ${CONTENT_COLUMN}`}>
           <WaitingForUploads />
         </View>
       )}
       {/* Bottom buttons — row-reverse keeps Next pinned to the right edge */}
       <Animated.View
-        className="flex-row-reverse gap-3 px-5 pb-10"
+        className={`flex-row-reverse gap-3 px-5 pb-10 ${CONTENT_COLUMN}`}
         layout={LinearTransition.duration(200)}
       >
         <Animated.View

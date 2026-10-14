@@ -28,6 +28,7 @@ import { getT, useT } from "@/i18n";
 import { BACK_CHEVRON } from "@/i18n/direction";
 import type { HealthEntryInput, HealthKind } from "@/server/health/types";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { latestDoseIds } from "@/utils/health-status";
 import { requireOnline } from "@/offline/require-online";
 import { PlusBadge } from "@/components/plus/PlusBadge";
@@ -50,9 +51,9 @@ export default function HealthRecordsScreen() {
   const report = useHealthReport(pet);
 
   return (
-    <ScreenBackground>
+    <ScreenBackground fullWidth>
       <SafeAreaView className="flex-1" edges={["top"]}>
-        <View className="flex-row items-center justify-between px-5 pb-3 pt-3">
+        <View className={`flex-row items-center justify-between px-5 pb-3 pt-3 ${CONTENT_COLUMN}`}>
           <Pressable
             hitSlop={3}
             accessibilityRole="button"
@@ -102,7 +103,7 @@ export default function HealthRecordsScreen() {
         </View>
 
         {petsLoading && !pet ? (
-          <View className="px-5 pt-2">
+          <View className={`px-5 pt-2 ${CONTENT_COLUMN}`}>
             <CareActivitySkeleton count={4} variant="home" />
           </View>
         ) : pet ? (
@@ -245,7 +246,7 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
 
   if (health.loading) {
     return (
-      <View className="px-5 pt-2">
+      <View className={`px-5 pt-2 ${CONTENT_COLUMN}`}>
         <CareActivitySkeleton count={4} variant="home" />
       </View>
     );
@@ -354,6 +355,7 @@ function PetHealthRecord({ pet }: { pet: Pet }) {
     <>
       <ScrollView
         className="flex-1"
+        contentContainerClassName={CONTENT_COLUMN}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 14 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -761,7 +763,7 @@ function EmptyState({
 }) {
   const { colors } = useTheme();
   return (
-    <View className="flex-1 items-center justify-center px-8">
+    <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
       <Ionicons name={icon} size={48} color={colors.textMuted} />
       <Text className="mt-4 text-center text-h2 font-semibold text-text-primary">{title}</Text>
       {body ? <Text className="mt-2 text-center text-body text-text-secondary">{body}</Text> : null}

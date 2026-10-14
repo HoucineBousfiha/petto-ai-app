@@ -20,6 +20,7 @@ import { BACK_CHEVRON } from "@/i18n/direction";
 import { PLAN_LIMITS, type BillingPeriod, type LimitName } from "@/server/plan/limits";
 import type { EntitlementView } from "@/server/plan/types";
 import { ON_PHOTO, useTheme, withAlpha } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import type { AppImageName } from "@/utils/app-images";
 import { setPaywallOpen } from "@/utils/paywall";
 import type { PlusPriceView } from "@/utils/plus-prices";
@@ -75,7 +76,8 @@ export default function PlusScreen() {
 
   const { state } = purchase;
   return (
-    <ScreenBackground>
+    // The photos span the window; the offer keeps to the column.
+    <ScreenBackground fullWidth>
       {state.step === "idle" || state.step === "submitting" ? (
         // A new link to this page (e.g. ?step=plans) starts it again on that screen.
         <Offer key={stepParam ?? "why"} reason={reason} purchase={purchase} initialStep={stepParam === "plans" ? "plans" : "why"} />
@@ -195,7 +197,7 @@ function PhotoPage({
               experimental_backgroundImage: `linear-gradient(to bottom, ${withAlpha(bg, 0)} 0%, ${withAlpha(bg, 0.85)} 65%, ${bg} 100%)`,
             }}
           />
-          {children}
+          <View className={CONTENT_COLUMN}>{children}</View>
         </View>
       </ScrollView>
 
@@ -690,9 +692,9 @@ function Outcome({
 
   return (
     <View className="flex-1" style={{ paddingTop: topInset }}>
-      <View className="flex-1 justify-center px-5">{body}</View>
+      <View className={`flex-1 justify-center px-5 ${CONTENT_COLUMN}`}>{body}</View>
       {footer ? (
-        <View className="flex-row gap-2.5 px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
+        <View className={`flex-row gap-2.5 px-5 pt-3 ${CONTENT_COLUMN}`} style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
           {footer}
         </View>
       ) : null}
@@ -758,7 +760,7 @@ function WelcomeToPlus({ view }: { view: EntitlementView }) {
       ) : null}
 
       <View className="flex-1" />
-      <View className="px-6" style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
+      <View className={`px-6 ${CONTENT_COLUMN}`} style={{ paddingBottom: Math.max(insets.bottom, 12) + 4 }}>
         <Text accessibilityRole="header" className="text-center text-h1 font-bold text-text-primary" maxFontSizeMultiplier={1.2}>
           {done.title}
         </Text>

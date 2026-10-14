@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeInUp, FadeOut, FadeOutUp } from "react-native-rea
 import { useT } from "@/i18n";
 import type { AssistantUsage } from "@/server/assistant/types";
 import { useTheme } from "@/theme";
+import { CONTENT_COLUMN } from "@/theme/layout";
 import { AssistantUsageCard } from "./AssistantUsageCard";
 
 /**
@@ -55,7 +56,7 @@ export function AssistantMenu({
       <Animated.View
         entering={FadeInUp.duration(200)}
         exiting={FadeOutUp.duration(160)}
-        className="gap-3 px-5 pt-2"
+        className={`gap-3 px-5 pt-2 ${CONTENT_COLUMN}`}
       >
         <AssistantUsageCard usage={usage} />
         {canClear && (
