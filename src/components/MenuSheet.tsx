@@ -106,8 +106,6 @@ type MenuItem = {
   /** Runs once the menu has slid away, e.g. opening the store to rate PETTO. */
   action?: () => void;
   showsUnreadCount?: boolean;
-  /** Dimmed with a "Coming soon" badge, and can't be tapped. */
-  comingSoon?: boolean;
 };
 
 type MenuSection = {
@@ -499,7 +497,7 @@ function DrawerBody({
                       ? "99+"
                       : String(unreadCount)
                     : undefined;
-                const { href, sheet, website, action, comingSoon, icon: ItemIcon } = item;
+                const { href, sheet, website, action, icon: ItemIcon } = item;
                 const tone = iconToneColors(item.tone, colors);
                 const label = t.menu[item.label];
                 return (
@@ -507,15 +505,7 @@ function DrawerBody({
                     {idx > 0 && <View className="ml-[60px] h-px bg-card-line" />}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={
-                        comingSoon
-                          ? t.common.withComingSoon(label)
-                          : trailing
-                            ? t.menu.unreadLabel(label, trailing)
-                            : label
-                      }
-                      accessibilityState={{ disabled: !!comingSoon }}
-                      disabled={comingSoon}
+                      accessibilityLabel={trailing ? t.menu.unreadLabel(label, trailing) : label}
                       onPress={
                         href
                           ? () => handleItemPress(href)
@@ -530,14 +520,12 @@ function DrawerBody({
                       className="flex-row items-center px-4 py-3.5 active:opacity-80"
                     >
                       <View
-                        className={`h-9 w-9 items-center justify-center rounded-full ${
-                          comingSoon ? "opacity-50" : ""
-                        }`}
+                        className="h-9 w-9 items-center justify-center rounded-full"
                         style={{ backgroundColor: tone.bg }}
                       >
                         <ItemIcon size={20} color={tone.fg} />
                       </View>
-                      <View className={`ml-3 flex-1 ${comingSoon ? "opacity-50" : ""}`}>
+                      <View className="ml-3 flex-1">
                         <Text className="text-body font-medium text-text-primary">{label}</Text>
                         {item.description ? (
                           <Text
@@ -555,19 +543,7 @@ function DrawerBody({
                           </Text>
                         </View>
                       ) : null}
-                      {comingSoon ? (
-                        <View className="rounded-full border border-tint-line bg-tint px-2.5 py-1">
-                          <Text className="text-[11px] font-semibold leading-[14px] text-primary">
-                            {t.common.comingSoon}
-                          </Text>
-                        </View>
-                      ) : (
-                        <Ionicons
-                          name={FORWARD_CHEVRON}
-                          size={18}
-                          color={colors.textMuted}
-                        />
-                      )}
+                      <Ionicons name={FORWARD_CHEVRON} size={18} color={colors.textMuted} />
                     </Pressable>
                   </View>
                 );

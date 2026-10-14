@@ -140,14 +140,7 @@ export default function SettingsScreen() {
             <PlusRow />
           </View>
 
-          <SectionLabel>{t.settings.preferences}</SectionLabel>
-          <View
-            className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
-            style={shadows.card}
-          >
-            <SettingsRow icon="ruler" label={t.settings.units} comingSoon />
-            <OnTimeRemindersRow />
-          </View>
+          <OnTimeRemindersSection />
 
           <SectionLabel>{t.settings.about}</SectionLabel>
           <View
@@ -167,8 +160,8 @@ export default function SettingsScreen() {
  * late, so this offers the system switch. Gone once it's on (checked again when
  * the owner comes back from the system settings).
  */
-function OnTimeRemindersRow() {
-  const { colors } = useTheme();
+function OnTimeRemindersSection() {
+  const { colors, shadows } = useTheme();
   const t = useT();
   const [onTime, setOnTime] = useState(remindersRingOnTime);
 
@@ -181,21 +174,29 @@ function OnTimeRemindersRow() {
 
   if (onTime) return null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t.common.labelValue(t.reminders.onTimeLabel, t.reminders.onTimeAllow)}
-      accessibilityHint={t.reminders.exactBody}
-      onPress={openExactReminderSettings}
-      className="flex-row items-center border-t border-line py-3 active:opacity-70"
-    >
-      <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
-        <MaterialCommunityIcons name="alarm" size={18} color={colors.primary} />
+    <>
+      <SectionLabel>{t.settings.preferences}</SectionLabel>
+      <View
+        className="rounded-[20px] border border-card-line bg-card px-3.5 py-1"
+        style={shadows.card}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.common.labelValue(t.reminders.onTimeLabel, t.reminders.onTimeAllow)}
+          accessibilityHint={t.reminders.exactBody}
+          onPress={openExactReminderSettings}
+          className="flex-row items-center py-3 active:opacity-70"
+        >
+          <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
+            <MaterialCommunityIcons name="alarm" size={18} color={colors.primary} />
+          </View>
+          <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
+            {t.reminders.onTimeLabel}
+          </Text>
+          <Text className="text-body font-semibold text-primary">{t.reminders.onTimeAllow}</Text>
+        </Pressable>
       </View>
-      <Text className="ml-3 flex-1 text-body font-medium text-text-primary">
-        {t.reminders.onTimeLabel}
-      </Text>
-      <Text className="text-body font-semibold text-primary">{t.reminders.onTimeAllow}</Text>
-    </Pressable>
+    </>
   );
 }
 
@@ -381,51 +382,21 @@ function PlusRow() {
   );
 }
 
-/** A setting and its value; "Coming soon" ones are dimmed and can't be tapped. */
-function SettingsRow({
-  icon,
-  label,
-  value,
-  comingSoon,
-}: {
-  icon: SheetIconName;
-  label: string;
-  value?: string;
-  comingSoon?: boolean;
-}) {
+/** A setting and its value. */
+function SettingsRow({ icon, label, value }: { icon: SheetIconName; label: string; value: string }) {
   const { colors } = useTheme();
   const t = useT();
   return (
     <View
       accessible
-      accessibilityLabel={
-        comingSoon ? t.common.withComingSoon(label) : t.common.labelValue(label, value ?? "")
-      }
+      accessibilityLabel={t.common.labelValue(label, value)}
       className="flex-row items-center py-3"
     >
-      <View
-        className={`h-9 w-9 items-center justify-center rounded-full bg-tint ${
-          comingSoon ? "opacity-50" : ""
-        }`}
-      >
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-tint">
         <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
       </View>
-      <Text
-        className={`ml-3 flex-1 text-body font-medium text-text-primary ${
-          comingSoon ? "opacity-50" : ""
-        }`}
-      >
-        {label}
-      </Text>
-      {comingSoon ? (
-        <View className="rounded-full border border-tint-line bg-tint px-2.5 py-1">
-          <Text className="text-[11px] font-semibold leading-[14px] text-primary">
-            {t.common.comingSoon}
-          </Text>
-        </View>
-      ) : (
-        <Text className="text-body text-text-secondary">{value}</Text>
-      )}
+      <Text className="ml-3 flex-1 text-body font-medium text-text-primary">{label}</Text>
+      <Text className="text-body text-text-secondary">{value}</Text>
     </View>
   );
 }
