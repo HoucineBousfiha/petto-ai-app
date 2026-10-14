@@ -11,6 +11,11 @@
       "icon": "./assets/images/app-icon.png",
       "bundleIdentifier": "com.houcinebousfiha.petto",
       "supportsTablet": true,
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.houcinebousfiha.petto"
+        ]
+      },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "UISupportedInterfaceOrientations~ipad": [

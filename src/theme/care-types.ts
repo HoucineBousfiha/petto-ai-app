@@ -29,6 +29,11 @@ const WASHES = {
   dark: Object.fromEntries(Object.entries(WASH).map(([type, wash]) => [type, wash.dark])),
 } as Record<"light" | "dark", Record<CareType, string>>;
 
+/** A care type's wash in both schemes, for code outside React (the home screen widgets). */
+export function careTypeWashes(type: CareType): { light: string; dark: string } {
+  return WASH[type];
+}
+
 /** Every care type's wash, e.g. for the New Activity type grid's tiles. */
 export function useCareTypeWashes(): Record<CareType, string> {
   const { isDark } = useTheme();

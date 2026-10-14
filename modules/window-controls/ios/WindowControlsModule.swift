@@ -10,7 +10,8 @@ public class WindowControlsModule: Module {
   public func definition() -> ModuleDefinition {
     Name("WindowControls")
 
-    Function("keepClear") {
+    // Async: in SDK 57 only async functions can be sent to the main queue, where UIKit runs.
+    AsyncFunction("keepClear") {
       guard #available(iOS 26.0, *) else { return }
       for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
         for window in scene.windows {

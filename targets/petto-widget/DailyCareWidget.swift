@@ -1,0 +1,170 @@
+import SwiftUI
+import WidgetKit
+
+/**
+ * The day's checklist for the pet on show in the app: medium (three
+ * activities) and large (six), each ticked off where it stands.
+ */
+struct DailyCareWidget: Widget {
+  let kind = "PettoDailyCare"
+
+  var body: some WidgetConfiguration {
+    let snapshot = WidgetStore.snapshot()
+    return StaticConfiguration(kind: kind, provider: CareProvider()) { entry in
+      AppearanceScope(snapshot: entry.day.snapshot) {
+        DailyCareView(day: entry.day)
+      }
+    }
+    .configurationDisplayName(snapshot?.strings.dailyName ?? FallbackStrings.device.dailyName)
+    .description(snapshot?.strings.dailyDescription ?? FallbackStrings.device.dailyDescription)
+    .supportedFamilies([.systemMedium, .systemLarge])
+  }
+}
+
+struct DailyCareView: View {
+  let day: CareDay
+  @Environment(\.widgetFamily) private var family
+  @Environment(\.colorScheme) private var scheme
+
+  private var large: Bool { family == .systemLarge }
+
+  var body: some View {
+    let theme = WidgetTheme(day.snapshot, scheme)
+    if let snapshot = day.snapshot, isSignedOut(day) {
+      SignInView(snapshot: snapshot, theme: theme)
+        .widgetURL(WidgetLinks.url(snapshot.links.home))
+        .widgetBackground { SignInBackdrop(snapshot: snapshot, theme: theme, family: family) }
+    } else {
+      Group {
+        if case .ready = day.kind, let snapshot = day.snapshot {
+          ready(snapshot, theme)
+        } else {
+          MessageView(day: day, theme: theme, compact: false)
+        }
+      }
+      .widgetURL(WidgetLinks.url(day.snapshot?.links.home))
+      .widgetBackground { theme.background }
+    }
+  }
+
+  @ViewBuilder
+  private func ready(_ snapshot: WidgetSnapshot, _ theme: WidgetTheme) -> some View {
+    let strings = snapshot.strings
+    let rows = Array(day.rows.prefix(large ? 6 : 3))
+    VStack(alignment: .leading, spacing: large ? 10 : 8) {
+      HStack(spacing: 10) {
+        PetAvatar(snapshot: snapshot, size: large ? 40 : 32, theme: theme)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(snapshot.pet?.name ?? "")
+            .font(.system(.headline, design: .rounded))
+            .foregroundStyle(theme.textPrimary)
+            .lineLimit(1)
+          Text(subtitle(strings))
+            .font(.system(.caption, design: .rounded))
+            .foregroundStyle(theme.textSecondary)
+            .lineLimit(1)
+        }
+        Spacer(minLength: 4)
+        IconLink(
+          url: WidgetLinks.url(snapshot.links.pets), systemName: "arrow.left.arrow.right",
+          label: strings.switchPet, theme: theme)
+        IconLink(
+          url: WidgetLinks.url(snapshot.links.assistant), systemName: "sparkles",
+          label: strings.openAssistant, theme: theme)
+      }
+
+      if large, day.total > 0 {
+        VStack(alignment: .leading, spacing: 5) {
+          if let progress = day.progress {
+            Text(progress)
+              .font(.system(.caption, design: .rounded).weight(.medium))
+              .foregroundStyle(theme.textSecondary)
+          }
+          ProgressBar(fraction: Double(day.done) / Double(day.total), theme: theme)
+        }
+      }
+
+      if rows.isEmpty {
+        Spacer(minLength: 0)
+        Text(strings.nothingToday)
+          .font(.system(.subheadline, design: .rounded))
+          .foregroundStyle(theme.textSecondary)
+          .frame(maxWidth: .infinity, alignment: .center)
+        Spacer(minLength: 0)
+      } else {
+        VStack(alignment: .leading, spacing: large ? 8 : 5) {
+          ForEach(rows) { row in
+            CareRowView(row: row, snapshot: snapshot, theme: theme, twoLines: large)
+          }
+        }
+        Spacer(minLength: 0)
+      }
+    }
+  }
+
+  /** The day's count, or that ticks are waiting to sync; "Today's care" with nothing to count. */
+  private func subtitle(_ strings: WidgetSnapshot.Strings) -> String {
+    if day.anyPending { return strings.waitingToSync }
+    if day.total > 0, day.done == day.total { return strings.allDone }
+    return day.progress ?? strings.todaysCare
+  }
+}
+
+struct CareRowView: View {
+  let row: CareRow
+  let snapshot: WidgetSnapshot
+  let theme: WidgetTheme
+  let twoLines: Bool
+
+  var body: some View {
+    HStack(spacing: 10) {
+      CheckControl(
+        row: row, size: twoLines ? 24 : 22, theme: theme,
+        fallback: WidgetLinks.task(snapshot, row.item))
+      linked {
+        HStack(spacing: 8) {
+          CareTile(item: row.item, size: twoLines ? 30 : 24)
+          if twoLines {
+            VStack(alignment: .leading, spacing: 1) {
+              title
+              time
+            }
+          } else {
+            title
+            Spacer(minLength: 4)
+            time
+          }
+          Spacer(minLength: 0)
+        }
+      }
+    }
+    // The tick stays its own control for VoiceOver, beside the activity's link.
+    .accessibilityElement(children: .contain)
+  }
+
+  private var title: some View {
+    Text(row.item.title)
+      .font(.system(.subheadline, design: .rounded).weight(.semibold))
+      .foregroundStyle(row.isOpen ? theme.textPrimary : theme.textSecondary)
+      .strikethrough(row.isSkipped)
+      .lineLimit(1)
+  }
+
+  private var time: some View {
+    Text(twoLines ? dueLabel(row, snapshot.strings) : row.row.label)
+      .font(.system(.caption, design: .rounded))
+      .foregroundStyle(row.isOverdue ? theme.danger : theme.textSecondary)
+      .lineLimit(1)
+      // Clocks read left to right, also in Arabic.
+      .environment(\.layoutDirection, .leftToRight)
+  }
+
+  @ViewBuilder
+  private func linked<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    if let url = WidgetLinks.task(snapshot, row.item) {
+      Link(destination: url) { content() }
+    } else {
+      content()
+    }
+  }
+}

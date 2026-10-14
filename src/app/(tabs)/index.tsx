@@ -18,6 +18,7 @@ import { PettoLoader } from "@/components/PettoLoader";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { requireOnline } from "@/offline/require-online";
 import { pickActivePet, useActivePet, useSwitchPet } from "@/hooks/use-active-pet";
+import { clearPetSwitcherRequest, usePetSwitcherRequest } from "@/hooks/use-pet-switcher-request";
 import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
@@ -169,7 +170,14 @@ export default function HomeScreen() {
   const { isCompleted: onboardingCompleted, complete: completeOnboarding } = useOnboarding();
   const { activePetId, setActivePetId } = useActivePet();
   const switchPet = useSwitchPet(pets);
-  const [sheetVisible, setSheetVisible] = useState(false);
+  const [switcherTapped, setSwitcherTapped] = useState(false);
+  // A widget's Switch pet button opens the same switcher as the top bar's.
+  const petSwitcherRequest = usePetSwitcherRequest();
+  const sheetVisible = switcherTapped || (petSwitcherRequest !== null && !loading && pets.length > 0);
+  const closeSwitcher = useCallback(() => {
+    setSwitcherTapped(false);
+    clearPetSwitcherRequest();
+  }, []);
   const { openMenu } = useMenu();
   const { colors, scheme } = useTheme();
   const t = useT();
@@ -381,14 +389,14 @@ export default function HomeScreen() {
   const [deletedKeys, setDeletedKeys] = useState<Set<string>>(new Set());
 
   const handlePetSwitcherPress = useCallback(() => {
-    setSheetVisible(true);
+    setSwitcherTapped(true);
   }, []);
 
   const handleSelectPet = useCallback((petId: string) => {
     switchPet(petId);
     setSelectedDate(toDateStr(new Date()));
-    setSheetVisible(false);
-  }, [switchPet, setSelectedDate]);
+    closeSwitcher();
+  }, [switchPet, setSelectedDate, closeSwitcher]);
 
   // Done and Skip show at once and go through the device's queue, so they work
   // offline and reach the server once, whenever there's a connection.
@@ -1304,13 +1312,13 @@ export default function HomeScreen() {
       {/* Pet Switcher Bottom Sheet */}
       <BottomSheet
         visible={sheetVisible}
-        onClose={() => setSheetVisible(false)}
+        onClose={closeSwitcher}
         surface="cream"
       >
         <SheetHeader
           title={t.home.yourPets}
           subtitle={t.home.chooseWho}
-          onClose={() => setSheetVisible(false)}
+          onClose={closeSwitcher}
         />
         <View className="gap-2.5 px-4 pt-1">
           {pets.map((pet) => {
@@ -1351,7 +1359,7 @@ export default function HomeScreen() {
             title={t.home.addNewPet}
             onPress={() => {
               if (!requireOnline()) return;
-              setSheetVisible(false);
+              closeSwitcher();
               const closedAt = Date.now();
               // Checked against the owner's plan before Add a pet opens: past it, Free sees Plus.
               void canAddPet(pets.length, { afterSheet: true }).then((fits) => {

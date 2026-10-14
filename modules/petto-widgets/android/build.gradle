@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.houcinebousfiha.petto'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.pettowidgets"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // A tick on a widget takes the activity's waiting reminders off (NotificationsService).
+  // The app ships expo-notifications itself: built from source, or (SDK 57's default) prebuilt.
+  if (findProject(':expo-notifications') != null) {
+    compileOnly project(':expo-notifications')
+  } else {
+    compileOnly 'host.exp.exponent:expo.modules.notifications:+'
+  }
+}

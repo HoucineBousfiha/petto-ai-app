@@ -1942,6 +1942,39 @@ export const en = {
   },
 
   /** Emails PETTO sends (Resend), in the owner's app language. Server-side only. */
+  /**
+   * The home screen and lock screen widgets. The app words everything here and
+   * hands it to the native widgets; the picker's names and `setUp` are also
+   * copied into the Android widget's strings.xml (a test keeps them the same).
+   */
+  widget: {
+    dailyName: "Daily care",
+    dailyDescription: "Your pet's care for today. Tick tasks off as you go.",
+    nextName: "Next care",
+    nextDescription: "What your pet needs next, at a glance.",
+    /** Before the app has opened once, or after an update it hasn't seen yet. */
+    setUp: "Open PETTO to set up this widget.",
+    todaysCare: "Today's care",
+    next: "Next",
+    waitingToSync: "Waiting to sync",
+    nothingToday: "Nothing planned for today",
+    markDone: (title: string) => `Mark ${title} as done`,
+    done: (title: string) => `${title}, done`,
+    doneWaiting: (title: string) => `${title}, done, waiting to sync`,
+    skipped: (title: string) => `${title}, skipped`,
+    switchPet: "Switch pet",
+    openAssistant: "Ask the assistant",
+    openHome: "Open PETTO",
+    signedOut: "Sign in to PETTO to see your pet's day.",
+    /** The signed-out widget, over the sign-in screen's photo. */
+    signInTitle: "Your pet's day, at a glance",
+    signInBody: "Sign in to see today's care and tick it off right here.",
+    signInAction: "Sign in",
+    noPet: "Add a pet in PETTO to see their day here.",
+    notLoaded: (pet: string) => `Open PETTO to load ${pet}'s day.`,
+    stale: (pet: string) => `Open PETTO to bring ${pet}'s day up to date.`,
+  },
+
   emails: {
     hello: (name: string | null) => (name ? `Hi ${name},` : "Hi,"),
     tagline: "Know what your pet needs today",

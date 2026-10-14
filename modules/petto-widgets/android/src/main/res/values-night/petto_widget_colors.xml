@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets' colours until the app has written its own: src/theme/palette.js (dark). A test keeps them the same. -->
+<resources>
+  <color name="petto_widget_background">#1B1714</color>
+  <color name="petto_widget_text_primary">#F2ECE6</color>
+  <color name="petto_widget_text_secondary">#ADA39A</color>
+  <color name="petto_widget_primary">#BF7558</color>
+  <color name="petto_widget_track">#3A322D</color>
+  <color name="petto_widget_outline">#4D433D</color>
+</resources>

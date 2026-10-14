@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's words and the set-up message (en), from `widget` in
+     src/i18n/messages/en.ts: everything else the widgets say comes from the
+     app, in its language. A test keeps these the same. -->
+<resources>
+  <string name="petto_widget_daily_name">Daily care</string>
+  <string name="petto_widget_daily_description">Your pet\'s care for today. Tick tasks off as you go.</string>
+  <string name="petto_widget_next_name">Next care</string>
+  <string name="petto_widget_next_description">What your pet needs next, at a glance.</string>
+  <string name="petto_widget_set_up">Open PETTO to set up this widget.</string>
+</resources>
