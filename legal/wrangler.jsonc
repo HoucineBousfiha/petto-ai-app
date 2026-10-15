@@ -2,9 +2,17 @@
 // Workers as static files: there's no Worker script, so it runs on the free plan.
 // Deploy from this folder with `npx wrangler deploy` (see README.md).
 {
-  // Served at https://www.petto.workers.dev ("petto" is the account's workers.dev subdomain).
+  // Served at https://pettoai.app and https://www.pettoai.app, in the PETTO email's Cloudflare
+  // account, which also holds the domain (moved there 2026-10-15 from the personal account,
+  // where it was www.petto.workers.dev). No workers.dev address.
   "name": "www",
   "compatibility_date": "2026-10-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "pettoai.app", "custom_domain": true },
+    { "pattern": "www.pettoai.app", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./public",
     // /privacy/ serves public/privacy/index.html; /privacy redirects there.

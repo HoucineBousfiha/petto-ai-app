@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.petto.workers.dev">Website</a> ·
+  <a href="https://pettoai.app">Website</a> ·
   <a href="#-how-it-works">How it works</a> ·
   <a href="#-features">Features</a> ·
   <a href="#-architecture">Architecture</a> ·
@@ -365,5 +365,5 @@ The living build tracker, with every phase, decision and what's still owed, is *
 <p align="center">
   <img src="https://ik.imagekit.io/girsbj64l/tr:w-120/app-images/app-logo_fa755bf5b8.png" width="48" alt="PETTO" /><br/>
   <sub>Made with care for pets and the people who look after them.</sub><br/>
-  <sub><a href="https://www.petto.workers.dev">www.petto.workers.dev</a> · <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a></sub>
+  <sub><a href="https://pettoai.app">pettoai.app</a> · <a href="mailto:petto.ai.contact@gmail.com">petto.ai.contact@gmail.com</a></sub>
 </p>

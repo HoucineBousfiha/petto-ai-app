@@ -4,7 +4,7 @@ import { getLanguage } from "@/i18n";
 import { useTheme } from "@/theme";
 
 /** PETTO's website, built from legal/ in this repo. */
-const WEBSITE_URL = "https://www.petto.workers.dev";
+const WEBSITE_URL = "https://pettoai.app";
 
 export type WebsitePage = "terms" | "privacy" | "help" | "contact" | "about";
 

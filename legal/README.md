@@ -1,6 +1,6 @@
 # PETTO website
 
-The landing page and the legal pages, in plain HTML and CSS, served by Cloudflare Workers as static files (free plan, no Worker script). Live at <https://www.petto.workers.dev>.
+The landing page and the legal pages, in plain HTML and CSS, served by Cloudflare Workers as static files (free plan, no Worker script). Live at <https://pettoai.app> (also <https://www.pettoai.app>), in the PETTO email's Cloudflare account.
 
 ```
 public/
@@ -35,7 +35,7 @@ npx wrangler login      # once
 npx wrangler deploy     # from this folder
 ```
 
-It goes live at <https://www.petto.workers.dev> (the Worker is named `www`; `petto` is the account's workers.dev subdomain). Add a custom domain under the Worker's **Settings → Domains & Routes** in the Cloudflare dashboard. To deploy on every push instead, connect the repo under **Workers & Pages → Create → Import a repository** and set the root directory to `legal`.
+It goes live at <https://pettoai.app> and <https://www.pettoai.app>, set as custom domains in `wrangler.jsonc` (`routes`). Log Wrangler in to the **PETTO email's** Cloudflare account, which owns the domain (`npx wrangler whoami` shows which one). To deploy on every push instead, connect the repo under **Workers & Pages → Create → Import a repository** and set the root directory to `legal`.
 
 ## Editing
 
