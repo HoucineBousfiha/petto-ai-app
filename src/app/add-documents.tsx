@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppImage } from "@/components/AppImage";
+import { LoadingDots } from "@/components/LoadingDots";
 import { PettoLoader } from "@/components/PettoLoader";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { ScreenBackground } from "@/components/ScreenBackground";
@@ -209,10 +211,11 @@ function AddDocumentsFlow({ pet }: { pet: Pet }) {
   if (intakeId && !proposal && !failed) {
     return (
       <View className={`flex-1 items-center justify-center px-8 ${CONTENT_COLUMN}`}>
-        <PettoLoader inline />
-        <Text accessibilityLiveRegion="polite" className="mt-4 text-center text-body text-text-secondary">
+        <AppImage name="processing-documents" contentFit="contain" style={{ width: 280, height: 224 }} />
+        <Text accessibilityLiveRegion="polite" className="mt-6 text-center text-body text-text-secondary">
           {readingStep(view, t)}
         </Text>
+        <LoadingDots className="mt-6" />
       </View>
     );
   }

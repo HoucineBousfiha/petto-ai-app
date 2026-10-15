@@ -1,12 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { AppImage } from "@/components/AppImage";
+import { LoadingDots } from "@/components/LoadingDots";
 import { PetProfileReview, type ReviewFields } from "@/components/PetProfileReview";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Alert,
-  Animated,
-  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -58,9 +57,6 @@ const EMPTY_FIELDS: PetFields = {
   aiSummary: "",
 };
 
-const DOT_COUNT = 3;
-const DOT_CYCLE_MS = 600;
-
 /** What the loading screen says it's doing, from the intake's real progress. */
 function loadingStep(view: IntakeView | null, source: "describe" | "form", t: Messages): string {
   const copy = t.healthRecords.loading;
@@ -76,28 +72,6 @@ function loadingStep(view: IntakeView | null, source: "describe" | "form", t: Me
 function AiLoadingScreen({ step, onCancel }: { step: string; onCancel: () => void }) {
   const { colors } = useTheme();
   const t = useT();
-  const [dotAnims] = useState(() =>
-    Array.from({ length: DOT_COUNT }, () => new Animated.Value(0)),
-  );
-
-  useEffect(() => {
-    let current = 0;
-    const advance = () => {
-      dotAnims.forEach((anim, i) => {
-        Animated.timing(anim, {
-          toValue: i === current ? 1 : 0,
-          duration: 300,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: false,
-        }).start();
-      });
-      current = (current + 1) % DOT_COUNT;
-    };
-    advance();
-    const interval = setInterval(advance, DOT_CYCLE_MS);
-    return () => clearInterval(interval);
-  }, [dotAnims]);
-
   return (
     <ScreenBackground>
       <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
@@ -122,30 +96,7 @@ function AiLoadingScreen({ step, onCancel }: { step: string; onCancel: () => voi
           >
             {step}
           </Text>
-          <View className="mt-8 flex-row items-center gap-3">
-            {dotAnims.map((anim, i) => {
-              const scale = anim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [1, 1.4],
-              });
-              const bgColor = anim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [colors.primaryLight, colors.primary],
-              });
-              return (
-                <Animated.View
-                  key={i}
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: 5,
-                    backgroundColor: bgColor,
-                    transform: [{ scale }],
-                  }}
-                />
-              );
-            })}
-          </View>
+          <LoadingDots className="mt-8" />
         </View>
         <View className="items-center pb-6">
           <Pressable

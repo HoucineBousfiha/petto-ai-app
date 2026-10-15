@@ -34,6 +34,7 @@ const SHOWN_WIDTH: Record<AppImageName, number | "screen"> = {
   "onboarding-reminders": "screen",
   "onboarding-welcome": "screen",
   "pet-done-decoration": 300,
+  "processing-documents": 280,
   "petto-plus-bg-img": "screen",
   "petto-plus-main-bg-img": "screen",
   "screen-bg-shapes": "screen",
