@@ -188,6 +188,13 @@ export const proposeDocumentReminders = inngest.createFunction(
 
 // ─── The intake ─────────────────────────────────────────────────────────
 
+/** An intake's columns once it's ready for review, with what its model calls cost. */
+function readyColumns(intakeId: string, calls: ModelCall[]) {
+  const totalCostUsd = Math.round(calls.reduce((sum, c) => sum + c.costUsd, 0) * 1_000_000) / 1_000_000;
+  console.log(`[inngest:pet-intake] ${intakeId} ready: ${calls.length} model calls, $${totalCostUsd.toFixed(4)}`);
+  return { status: "ready" as const, usage: { calls, totalCostUsd } };
+}
+
 /**
  * One shared job for both Add a pet tabs: reads the documents, reads the
  * description (Describe) or takes the typed answers (Form), merges them under
@@ -374,10 +381,19 @@ export const petIntake = inngest.createFunction(
           })),
         descriptionFailed,
       };
-      await db.update(petIntakes).set({ proposal, updatedAt: new Date() }).where(eq(petIntakes.id, intakeId));
-      return { failed: false as const, health: health.length };
+      // With no dates to propose reminders from (most Describe intakes), it's
+      // ready now: a separate "ready" step would cost one more round trip.
+      const ready = health.length === 0 ? readyColumns(intakeId, calls) : null;
+      await db
+        .update(petIntakes)
+        .set({ proposal, ...ready, updatedAt: new Date() })
+        .where(eq(petIntakes.id, intakeId));
+      return { failed: false as const, health: health.length, costUsd: ready?.usage.totalCostUsd ?? null };
     });
     if (merged.failed) return { intakeId, status: "failed" };
+    if (merged.costUsd !== null) {
+      return { intakeId, status: "ready", modelCalls: calls.length, costUsd: merged.costUsd };
+    }
 
     // 4. Reminders from the documents' dates.
     if (merged.health > 0) {
@@ -390,15 +406,9 @@ export const petIntake = inngest.createFunction(
 
     // 5. Ready for review, with what it cost.
     const cost = await step.run("ready", async () => {
-      const totalCostUsd = Math.round(calls.reduce((sum, c) => sum + c.costUsd, 0) * 1_000_000) / 1_000_000;
-      await db
-        .update(petIntakes)
-        .set({ status: "ready", usage: { calls, totalCostUsd }, updatedAt: new Date() })
-        .where(eq(petIntakes.id, intakeId));
-      console.log(
-        `[inngest:pet-intake] ${intakeId} ready: ${calls.length} model calls, $${totalCostUsd.toFixed(4)}`,
-      );
-      return totalCostUsd;
+      const ready = readyColumns(intakeId, calls);
+      await db.update(petIntakes).set({ ...ready, updatedAt: new Date() }).where(eq(petIntakes.id, intakeId));
+      return ready.usage.totalCostUsd;
     });
 
     return { intakeId, status: "ready", modelCalls: calls.length, costUsd: cost };

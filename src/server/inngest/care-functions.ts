@@ -65,59 +65,44 @@ export const generateRoutineUnified = inngest.createFunction(
     const hasRoutinePrefs = hasRoutineAnswers(routinePreferences);
     const shouldCreatePlansDirectly = source === "description" || hasRoutinePrefs;
 
-    const pet = await step.run("load-pet", async () => {
-      const [found] = await db
-        .select()
-        .from(pets)
-        .where(and(eq(pets.id, petId), eq(pets.userId, userId)));
+    // One step for everything read before the AI: each step is a round trip
+    // from Inngest Cloud to the server, so the reads share one and run together.
+    const prepared = await step.run("prepare", async () => {
+      const [[found], existingPlans, [owner]] = await Promise.all([
+        db.select().from(pets).where(and(eq(pets.id, petId), eq(pets.userId, userId))),
+        db.select({ source: carePlans.source }).from(carePlans).where(eq(carePlans.petId, petId)),
+        db.select({ timezone: users.timezone }).from(users).where(eq(users.clerkId, userId)),
+      ]);
       if (!found) throw new Error(`Pet ${petId} not found`);
-      return found;
-    });
+      const hasAiPlans = existingPlans.some((p) => p.source === "ai" || p.source === "description" || p.source === "form");
+      if (hasAiPlans) return { skipped: true as const };
 
-    const existingPlans = await step.run("check-existing", async () => {
-      return db
-        .select({ id: carePlans.id, source: carePlans.source })
-        .from(carePlans)
-        .where(
-          and(
-            eq(carePlans.petId, petId),
-          ),
-        );
-    });
-
-    const hasAiPlans = existingPlans.some((p) => p.source === "ai" || p.source === "description" || p.source === "form");
-    if (hasAiPlans) {
-      return { success: true, petId, skipped: true, reason: "ai/form plans already exist" };
-    }
-
-    // Plan times are wall-clock times in the owner's zone, not the server's,
-    // and the pet's age is counted to the owner's today.
-    const { timezone, today } = await step.run("owner-day", async () => {
-      const [owner] = await db
-        .select({ timezone: users.timezone })
-        .from(users)
-        .where(eq(users.clerkId, userId));
-      const zone = resolveTimeZone(owner?.timezone);
-      return { timezone: zone, today: utcToZonedParts(new Date(), zone).date };
-    });
-
-    const normalized = await step.run("normalize-input", async () => {
-      return normalizePetInfo(
+      // Plan times are wall-clock times in the owner's zone, not the server's,
+      // and the pet's age is counted to the owner's today.
+      const timezone = resolveTimeZone(owner?.timezone);
+      const today = utcToZonedParts(new Date(), timezone).date;
+      const normalized = normalizePetInfo(
         {
-          name: pet.name,
-          species: pet.species,
-          breed: pet.breed,
-          birthdate: pet.birthdate,
-          weightKg: pet.weightKg,
-          activityLevel: pet.activityLevel,
-          diet: pet.diet,
-          allergies: pet.allergies,
-          notes: pet.notes,
+          name: found.name,
+          species: found.species,
+          breed: found.breed,
+          birthdate: found.birthdate,
+          weightKg: found.weightKg,
+          activityLevel: found.activityLevel,
+          diet: found.diet,
+          allergies: found.allergies,
+          notes: found.notes,
         },
         description ?? null,
         routinePreferences ?? null,
       );
+      return { skipped: false as const, pet: found, timezone, today, normalized };
     });
+
+    if (prepared.skipped) {
+      return { success: true, petId, skipped: true, reason: "ai/form plans already exist" };
+    }
+    const { pet, timezone, today, normalized } = prepared;
 
     const descriptionText = description || synthesizeDescription(normalized);
     const careFacts = {

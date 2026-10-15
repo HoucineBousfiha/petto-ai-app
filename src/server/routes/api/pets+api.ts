@@ -218,8 +218,27 @@ export const POST = withAuth(async ({ user, body }, request) => {
             // The routine's activity titles are written in it.
             language: requestLanguage(request),
             ...(confirmedIntake && intake ? { intakeId: intake.id } : {}),
+            // Sent below, so pet-created doesn't send it again.
+            ...(data.creationSource ? { routineQueued: true } : {}),
           },
         },
+        // The routine starts now rather than from pet-created: one Inngest run
+        // fewer before the owner sees it.
+        ...(data.creationSource
+          ? [
+              {
+                name: "care/routine.generate",
+                data: {
+                  petId: pet.id,
+                  userId: user.clerkId,
+                  source: data.creationSource === "ai" ? "description" : "form",
+                  description: data.originalDescription,
+                  routinePreferences: data.routinePreferences,
+                  language: requestLanguage(request),
+                },
+              },
+            ]
+          : []),
         ...(createdDefaultPlans
           ? [{ name: "care/reminders.sync", data: { petId: pet.id, userId: user.clerkId } }]
           : []),

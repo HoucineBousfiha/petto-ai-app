@@ -174,7 +174,7 @@ export const purgeIdempotencyKeys = inngest.createFunction(
 export const onPetCreated = inngest.createFunction(
   { id: "pet-created", triggers: [{ event: "pet/created" }] },
   async ({ event, step }) => {
-    const { petId, userId, name, creationSource, description, routinePreferences, language, intakeId } =
+    const { petId, userId, name, creationSource, description, routinePreferences, language, intakeId, routineQueued } =
       event.data as {
         petId: string;
         userId: string;
@@ -185,6 +185,8 @@ export const onPetCreated = inngest.createFunction(
         language?: string;
         /** The Add a pet intake the owner confirmed: its health record and documents. */
         intakeId?: string;
+        /** POST /api/pets already sent care/routine.generate (events from before it did, don't say so). */
+        routineQueued?: boolean;
       };
 
     const pet = await step.run("verify-pet", async () => {
@@ -197,7 +199,7 @@ export const onPetCreated = inngest.createFunction(
 
     if (!pet) return { petId, userId, name, verified: false };
 
-    if (creationSource) {
+    if (creationSource && !routineQueued) {
       const source = creationSource === "ai" ? "description" : "form";
       await step.sendEvent("trigger-routine-generation", {
         name: "care/routine.generate",
