@@ -5,8 +5,17 @@
 >
 > Legend: `- [ ]` not started / in progress · `- [x]` complete and verified
 >
-> Last brought in line with the code: **2026-10-14** (branch `widgets-implementation`, not yet
-> committed: home screen and lock screen widgets, Phase 14). Since 2026-10-11: toasts after the
+> Last brought in line with the code: **2026-10-15**, evening. That day: **production went
+> live** (Phase 11): the server on EAS Hosting at `https://pettoai.expo.app` as one bundle,
+> Neon over HTTP, Inngest Cloud, Clerk's production instance, the domain `pettoai.app` (website
+> and emails), RevenueCat with the App Store products, and **version 1.0, build 4 on TestFlight**
+> (native Sign in with Apple on iPhone, EAS Update). The App Store page is filled in; Apple's
+> Paid Apps agreement, a sandbox purchase and the submission are still owed
+> (`docs/app-store-release.md`). Also: the Add a pet and routine AI flows made faster (fewer
+> Inngest steps, polling; Phase 8), and an illustration while documents are read (Phase 12).
+>
+> Before that: **2026-10-14** (widgets, Phase 14, merged as PR #26, then a loading skeleton
+> while a widget switches account). Since 2026-10-11: toasts after the
 > main actions and a "New" tag on Home (PR #25), Settings and the menu trimmed (the dimmed "Units,
 > coming soon" row removed), the animated video splash, and the app full screen on iPad in every
 > orientation (Phase 10).
@@ -29,20 +38,20 @@
 | 4 | API routes | 🟢 Mostly complete |
 | 5 | Inngest jobs | 🟢 Mostly complete |
 | 6 | Client screens & Home | 🟢 Mostly complete (offline built; device test owed) |
-| 7 | Push notifications | 🟡 Android verified; iOS blocked on Apple account |
+| 7 | Push notifications | 🟡 Android verified; iOS unblocked (APNs key made with build 3), not yet walked |
 | 8 | AI (pet intake, routine, assistant) | 🟢 Built; assistant monitored in Sentry Agents; guardrail tests owed |
 | 9 | Photos & app images (ImageKit) | ✅ Complete |
 | 10 | Dark mode, languages, polish, a11y | 🟢 Dark mode + 3 languages + a11y code pass, toasts, video splash, iPad done; screen-reader and iPad walks owed |
-| 11 | Production deployment | ⬜ Not started |
+| 11 | Production deployment | 🟢 Server live, build 4 on TestFlight; Paid Apps agreement, sandbox purchase, store submission owed |
 | 12 | Health records, vet documents & PDF export | 🟢 Built; device-verified (intake, PDF, assistant health cards); iOS walk-through and dev rebuild owed |
-| 13 | Free / Plus (RevenueCat) | 🟡 Built and unit-tested on RevenueCat; migrations 0026–0027, the Test Store pass in a dev build and store accounts owed |
-| 14 | Home screen & lock screen widgets | 🟡 Built and unit-tested (uncommitted); new dev build and device walk owed |
+| 13 | Free / Plus (RevenueCat) | 🟡 Built; App Store products and RevenueCat production set up; Paid Apps agreement and a sandbox purchase owed; Google Play not started |
+| 14 | Home screen & lock screen widgets | 🟡 Merged (PR #26), in the TestFlight build; device walk owed |
 
 **Biggest gaps right now:** care engine mostly untested (only its overdue/missed rules have tests) and
-assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push untested · nothing deployed ·
-Plus (Phase 13) sold through RevenueCat in code (Test Store in development, the stores later),
-not yet run in a development build; no Apple or Google developer account yet · the widgets
-(Phase 14) and the iPad layout need a new development build and a walk on devices.
+assistant guardrail untested (the health-record, assistant-offer and pet-age logic has 134 tests) · offline built but not yet walked on a device · iOS push not yet walked (a
+reminder on a locked iPhone is the open TestFlight check) · Plus not yet bought in the App
+Store sandbox (Apple's Paid Apps agreement must be Active first) · the widgets (Phase 14) and the
+iPad layout not yet walked on devices · no Google Play account yet (Android release after iOS).
 
 ---
 
@@ -120,12 +129,13 @@ features · real-time multi-device sync
 Expo app (iOS + Android, development build required)
   │  Clerk session JWT + X-Petto-Language on every request
   ▼
-Expo Router API routes  (src/app/api/**+api.ts)
-  │   local dev: served by Metro   →   production: EAS Hosting (Phase 11)
+Expo Router API: one entry, src/app/api/[...path]+api.ts → src/server/router.ts
+  │   (handlers in src/server/routes/api/, at the path they answer)
+  │   local dev: served by Metro   →   production: EAS Hosting, https://pettoai.expo.app
   ├── verify Clerk JWT → read user row
   ├── Neon Postgres via @neondatabase/serverless (HTTP driver) + Drizzle
   ├── ImageKit (upload signature, uploads, transforms)
-  └── /api/inngest+api.ts  ← Inngest serve handler
+  └── /api/inngest  ← Inngest serve handler
           │  every Claude call runs inside an Inngest function, never in the request
           ├── Claude API (server-side key only)
           └── Expo Push API → FCM / APNs
@@ -147,6 +157,13 @@ bundle. Client-side: Clerk publishable key and API base URL only.
 **Constraints confirmed against the SDK 57 docs**
 - API routes bundle all server code into **one file** and cannot use native binaries → Neon over
   its HTTP/serverless driver, never a native `pg` build. Every server dep must be pure JS.
+- **One `+api.ts` for the whole server (2026-10-15).** Expo bundles each `+api.ts` on its own with
+  its own copy of every library: 48 of them made 58 MB, and EAS Hosting (Cloudflare Workers)
+  refused to start it. Now one 3.4 MB bundle; `router.test.ts` fails if a route file isn't in
+  the table. Never add a `+api.ts` under `src/app`.
+- **Neon over HTTP, one request per query (2026-10-15).** On Workers a connection opened in one
+  request can't be used by another, so the shared WebSocket pool failed at random once two
+  requests overlapped. The three row-locking places use `transaction()`. Don't go back to a pool.
 - API routes work with `web.output: "server"` in `app.json`.
 - Push notifications don't work in Expo Go on Android → development build from day one.
 
@@ -338,18 +355,18 @@ illustration in ImageKit (`/care-activities-illustrations`) and a wash in `src/t
 | Function | Trigger | Behavior |
 |---|---|---|
 | `sync-clerk-user` / `update-clerk-user` / `delete-clerk-user` | `clerk/user.*` | Upsert / cascade-delete the user row |
-| `pet-created` / `pet-updated` / `pet-deleted` / `pets-bulk-deleted` | `pet/*` | Pet lifecycle side effects |
+| `pet-created` / `pet-updated` / `pet-deleted` / `pets-bulk-deleted` | `pet/*` | Pet lifecycle side effects; `pet-created` sends `pet/intake.confirmed`, and `care/routine.generate` only for events without `routineQueued` (`POST /api/pets` sends the routine itself since 2026-10-15) |
 | `process-image-upload` / `process-image-delete` | `pet/image.*` | ImageKit lifecycle |
 | `parse-pet-description` | `pet/description.submitted` | Sonnet 5.5: free text → structured fields + summary |
 | `describe-pet-photo` | `pet/photo.submitted` | Sonnet 5.5: photo → type, breed, age, sex |
 | `polish-voice-description` | `pet/voice.submitted` | Sonnet 5.5: tidies an on-device speech transcript |
-| `generate-routine` | `care/routine.generate` | AI routine (description/photo pets) or rule-based suggestions (form pets) → `care_suggestions` |
+| `generate-routine` | `care/routine.generate` (sent by `POST /api/pets`) | One `prepare` step (pet, its plans, the owner's zone, read together), then the AI routine (Sonnet 5.5) or the care guide's rules if it fails: straight into `care_plans` for described pets and form pets with routine answers, else `care_suggestions` |
 | `care-plan-created` / `-updated` / `-deleted`, `occurrence-action` | `care/*` | Care lifecycle side effects |
 | `mark-missed-care` | cron `5,35 * * * *` | Writes a `missed` `care_logs` row for each occurrence past its deadline (see Activity semantics); one row per occurrence (unique index), so reruns write nothing; no push |
 | `plan-care-reminders` | care events, `care/reminders.sync`, cron `*/30 * * * *` | Finds every reminder (and heads-up) due in the next 2 h, in the plan's time zone; emits one `care/reminder.scheduled` each |
 | `deliver-care-reminder` | `care/reminder.scheduled` (cancelled on plan delete) | Sleeps until due, re-checks Neon, claims the delivery, writes the in-app notification, sends via Expo Push to every phone that hasn't scheduled it on itself (`coveredLocally`; status `local` when none needed a push), checks receipts |
 | `assistant-reply` | `assistant/message.sent` | Builds the pet's context, calls Sonnet 5.5, writes the reply + offered activities; sends the reply's agent trace to Sentry (`agent-tracing.ts`, metadata only) |
-| `pet-intake` | `pet/intake.submitted` | Shared Add a pet job for both tabs (and documents added to an existing pet, merged against its saved profile): invokes `read-pet-documents`, reads the description (Sonnet 5.5) or takes the form answers, merges (pure code), invokes `propose-document-reminders`, saves the proposal; status polled by the review |
+| `pet-intake` | `pet/intake.submitted` | Shared Add a pet job for both tabs (and documents added to an existing pet, merged against its saved profile): invokes `read-pet-documents`, reads the description (Sonnet 5.5) or takes the form answers, merges (pure code), invokes `propose-document-reminders`, saves the proposal; status polled by the review. With nothing to remind about (most Describe intakes) the `merge` step marks it ready itself |
 | `read-pet-documents` | `pet/documents.uploaded` (also invoked) | Sonnet 5.5 reads each document in its own step; one failure doesn't stop the rest |
 | `propose-document-reminders` | `pet/reminders.propose` (also invoked) | Reminder proposals from the extracted dates (pure code) |
 | `apply-pet-intake` | `pet/intake.confirmed` (sent by `pet-created`, or by the confirm route for an existing pet) | Links documents, writes confirmed health entries, writes ticked reminders as pending `care_suggestions`; then rewrites the pet's summary (Sonnet 5.5) if the confirmed profile changed a fact it rests on |
@@ -561,9 +578,15 @@ and `src/utils/assistant-limit.ts`, now removed.)
   Inngest Dev Server (`npx inngest-cli@latest dev -u http://localhost:8081/api/inngest`); Neon dev
   branch; tunnel for the Clerk webhook (`docs/local-webhooks.md`). Push setup:
   `docs/push-notifications.md`. Sentry: `docs/observability.md`.
-- **Production (Phase 11):** EAS Hosting + Inngest Cloud + Neon main + EAS Update.
+- **Production (Phase 11, live 2026-10-15):** EAS Hosting (`https://pettoai.expo.app`, free
+  plan: 100,000 requests a month, each Inngest step and each poll counts) + Inngest Cloud + Neon
+  production + Clerk production (`pettoai.app`) + EAS Update. Env in `.env.production.local`,
+  uploaded with `node scripts/push-production-env.mjs`. Release guide and how each kind of change
+  ships: `docs/app-store-release.md`.
 - **Website:** `legal/` (landing, about, help, contact, privacy, terms), live at
-  www.petto.workers.dev.
+  https://pettoai.app (the PETTO email's Cloudflare account; www.petto.workers.dev retired).
+- **Emails:** Resend from `hello@pettoai.app` (domain verified 2026-10-15); Cloudflare Email
+  Routing forwards `hello@pettoai.app` to the PETTO Gmail.
 
 ---
 
@@ -587,6 +610,8 @@ and `src/utils/assistant-limit.ts`, now removed.)
 
 - [x] `ClerkProvider` + SecureStore token cache
 - [x] Apple + Google SSO (`src/app/index.tsx`)
+- [x] Native Sign in with Apple on iPhone (Clerk's `useSignInWithApple`, 2026-10-15): the web flow
+      ended in "Sign Up Not Completed" in production; Android keeps the web flow
 - [x] Email + password: sign-up, email code verification (`EmailCodePanel`), sign-in (email or
       username), forgot password, change password from Profile
 - [x] Clerk webhook (`svix`-verified) → Inngest → upsert / cascade-delete in Neon; unknown events → 200
@@ -608,13 +633,17 @@ and `src/utils/assistant-limit.ts`, now removed.)
 - [x] Replaying `user.created` keeps one row; `user.updated` propagates
 - [x] New account shows the provisioning state briefly, never an error
 - [x] Deleting the account leaves no orphaned rows or Clerk user
-- [ ] Email sign-up → verify code → one `users` row; forgot-password flow end to end
+- [x] Production (TestFlight build 4, 2026-10-15): sign-up with email, Apple and Google each
+      reaches onboarding through the production Clerk webhook
+- [ ] Forgot-password flow end to end
 
 ## Phase 2 — Schema ✅
 
 - [x] Drizzle schema in `src/server/db/schema.ts` (18 tables, see [Data model](#data-model-neon-postgres))
 - [x] 24 migrations (0000 → 0023) applied in dev; `db:generate` / `db:migrate` / `db:studio` scripts
 - [ ] Migration 0024 (`care_logs` occurrence slot + unique index) generated, **not yet applied**
+- [x] Production database (2026-10-15): all 28 migrations (0000 → 0027) applied, 20 tables. The
+      "not yet applied" notes below are about the dev database
 - [x] Indexes on pets, plans, logs, notifications, assistant messages; unique guards on
       overrides, reminder deliveries and notifications
 - [x] Assistant tables (`assistant_messages`, `assistant_usage`) replace the planned
@@ -750,7 +779,9 @@ is the biggest gap in the project.**
 ## Phase 7 — Push notifications 🟡
 
 Code and config complete for **Android and iOS**. **Android verified 2026-10-04** on the Pixel 7
-emulator (API 37). **iOS untested** — needs a paid Apple Developer account for APNs.
+emulator (API 37). **iOS not yet walked**: the Apple Developer account is active and the push key
+was made with the first production build (2026-10-15); a reminder on a locked iPhone is the open
+TestFlight check.
 Guide: `docs/push-notifications.md`.
 
 - [x] `expo-notifications` plugin, icon, brand colour, `care-reminders` channel, `google-services.json`
@@ -789,7 +820,7 @@ Guide: `docs/push-notifications.md`.
 - [ ] Heads-up arrives early with 🔔, then the on-time reminder replaces it
 - [ ] Revoking permission degrades gracefully
 - [ ] Reminder picture shows on Android and iOS
-- [ ] iOS physical device: all of the above — **blocked on the Apple Developer account**
+- [ ] iOS physical device (TestFlight): all of the above
 
 ## Phase 8 — AI 🟢
 
@@ -823,6 +854,19 @@ Guide: `docs/push-notifications.md`.
       routine ≈ $0.005, voice ≈ $0.002, summary ≈ $0.002; ≈ $0.04 for all twelve. Every call ended
       normally (`end_turn`), well inside its token limit. The summary rewrite gave the code's age
       ("3 years, 3 months") and dropped the old "2-year-old" in all three languages
+
+- [x] Speed of Add a pet and the routine (2026-10-15). Measured on 5 test pets (dog, French cat,
+      budgie, a beagle on two medicines, an Arabic hamster), 3 runs: reading a description
+      2.0–2.8 s, the routine 4.0–5.8 s. Low effort made the routine no faster (it writes about
+      800 tokens of JSON and hardly thinks), so it stays at medium; the owner keeps Sonnet 5.5 for
+      both. Inngest Dev Server trace of a routine: the AI 5.7 s of a 6.9 s run (83%). Cut instead:
+      `POST /api/pets` sends `care/routine.generate` itself (no `pet-created` hop),
+      `generate-routine`'s four read steps are one, `pet-intake`'s `merge` marks a plain Describe
+      ready, and the app polls every second for the routine on the done screen (every 800 ms for
+      the intake). Server: `npm run deploy:server`; app: EAS Update
+- [ ] Measure the same on production (Inngest Cloud → EAS Hosting) once deployed: a `pet-intake`
+      and a `generate-routine` run's trace
+- [ ] Assistant reply: its two read steps (`read-pet-care`, `read-conversation`) could be one
 
 **Verify**
 - [ ] "What does Max need today?" names the real activities
@@ -948,6 +992,10 @@ Deliberate scope change (owner, 2026-10-08). Design: `docs/health-records-plan.m
       `apply-pet-intake` links the documents and writes the ticked entries and reminders. (Before
       this, only `read-pet-documents` worked for an existing pet; merge, review and apply were
       Add a pet only)
+- [x] Add documents' reading state shows the `processing-documents` illustration (ImageKit), the
+      live step and the pulsing dots instead of a bare spinner (2026-10-15); the dots are now
+      `LoadingDots`, shared with Add a pet's waiting screen. Not yet seen on a device (dark mode:
+      the picture's soft cream edge)
 - [ ] Device walk-through of Add documents: a contradicting birth date and sex, an empty breed
       filled, a dose already on record, the 5-per-pet limit, leaving mid-read; light, dark, Arabic
 - [ ] Summary rewrite against the real model, in all three languages
@@ -1043,9 +1091,8 @@ models unchanged.
       one per event (Resend idempotency key). `billing-email.test.ts` (13: every kind × language,
       RTL, receipts, time zones, escaping). Checked 2026-10-11: the key works and a real send
       reached Resend's test inbox; the owner's own inbox not yet (`docs/billing.md`, Emails)
-- [ ] Verify a sending domain in Resend and set `EMAIL_FROM` (a gmail.com sender can't be
-      verified; until then only the Resend account's own email receives them); rename
-      `RESEND-KEY` to `RESEND_API_KEY`; production env (Phase 11)
+- [x] Sending domain verified in Resend and `EMAIL_FROM=PETTO <hello@pettoai.app>` in production
+      (2026-10-15), also registered with Apple's private email relay
 - [x] Payment provider: **RevenueCat** (owner, 2026-10-11), for purchase, trial, renewal, cancel,
       restore, refund and expiry. Same prices, page, flow, emails; PETTO's own Plus page, not
       RevenueCat's paywall. Design, mapping, env and setup: `docs/billing.md`, RevenueCat
@@ -1079,11 +1126,13 @@ models unchanged.
       failed purchase, renewals (5 min / 1 h), restore on the same and another account, and
       cancel / uncancel / refund / grace / trial with `scripts/send-revenuecat-event.mjs`
 - [ ] **When the store accounts exist** (no code changes; `docs/billing.md`, Going live):
-  - [ ] Apple Developer Program (paid; also owed for push, Phase 7)
-  - [ ] App Store Connect: the app (`com.houcinebousfiha.petto`), a subscription group
+  - [x] Apple Developer Program (paid; also owed for push, Phase 7)
+  - [x] App Store Connect: the app (`com.houcinebousfiha.petto`), a subscription group
         "PETTO Plus", `petto_plus_monthly` ($3.99, 1 month) and `petto_plus_annual` ($29.99,
-        1 year), a 7-day free introductory offer on Annual, localizations, review screenshot
-  - [ ] RevenueCat: add the App Store app, its In-App Purchase key (.p8, key id, issuer id) and
+        1 year), a 7-day free introductory offer on Annual, localizations (2026-10-15). Owed:
+        the review screenshot of the Plus screen on each, and Apple's **Paid Apps** agreement
+        Active (bank and tax forms), or Plus shows no prices
+  - [x] RevenueCat (2026-10-15): add the App Store app, its In-App Purchase key (.p8, key id, issuer id) and
         App Store Connect API key; App Store Server Notifications V2 URL from RevenueCat pasted in
         App Store Connect (production and sandbox); attach the products to `plus` and `default`
   - [ ] App Store Small Business Program (15%)
@@ -1148,8 +1197,8 @@ models unchanged.
 
 ## Phase 14 — Home screen & lock screen widgets 🟡
 
-Built on branch `widgets-implementation` (2026-10-14), **not yet committed**. Design and rules:
-`docs/widgets.md`.
+Built on branch `widgets-implementation` (2026-10-14), merged as PR #26; then a loading skeleton
+while a widget fetches another account's day (2026-10-14). Design and rules: `docs/widgets.md`.
 
 | Widget | iOS | Android |
 |---|---|---|
@@ -1184,10 +1233,10 @@ Built on branch `widgets-implementation` (2026-10-14), **not yet committed**. De
 - [x] Tests: `snapshot.test.ts` (15), `taps.test.ts` (10), `native-copies.test.ts` (3: the native
       picker names, set-up text and fallback colours match the app's), widget link parsing;
       `npm test` 481 green (2026-10-14)
-- [ ] Commit the branch (by path; other sessions share the checkout)
-- [ ] New development build (`npx expo prebuild --clean`, then a dev build: new iOS target, App
-      Group, native module); the App Group registered for `com.houcinebousfiha.petto` and
-      `com.houcinebousfiha.petto.widget` on the Apple Developer account (release builds)
+- [x] Commit the branch (PR #26, 2026-10-14)
+- [x] In the production builds (2026-10-15): EAS made the widget's bundle ID and the App Group
+      shared by the app and the widget; build 4 is on TestFlight
+- [ ] New development build (`npx expo prebuild --clean`) for local work on the widgets
 
 **Verify**
 - [ ] `npx expo lint`, `npx tsc --noEmit` on the widget code
@@ -1201,16 +1250,44 @@ Built on branch `widgets-implementation` (2026-10-14), **not yet committed**. De
 - [ ] Light, dark (System and forced), Arabic RTL; a pet with nothing today; after 48 h unopened
 - [ ] Android after a reboot and in Doze: the next entry shows within a few minutes
 
-## Phase 11 — Production deployment ⬜
+## Phase 11 — Production deployment 🟢
 
-- [ ] Fix `npx expo export --platform web`: it fails with "window is not defined" while rendering
-      the static pages (found 2026-10-10; fails on `main` too, before the snooze work). The server
-      bundle for EAS Hosting comes from this export
-- [ ] `eas.json` with development / preview / production profiles
-- [ ] EAS Hosting deploy + production env vars
-- [ ] Inngest Cloud app + signing key
-- [ ] Neon main branch + migration run
-- [ ] Clerk production instance + real webhook URL; Apple/Google/email configured in production
+Step by step, with what's done: `docs/app-store-release.md`. The production services are on the
+PETTO email (Neon, Inngest, Clerk, Cloudflare, Resend, Google Cloud).
+
+- [x] Fix `npx expo export --platform web` (2026-10-15): reminder pictures, the network check and
+      the splash video no longer do device-only work at import. The server bundle comes from it
+- [x] `eas.json` with development / preview / production profiles, each reading its EAS
+      environment; builds on Node 24.21.0 (Node 22's npm 10 read the lock file differently)
+- [x] EAS Hosting deploy + production env vars (2026-10-15): `https://pettoai.expo.app`
+      (`pettoai`; `petto` was taken), the address in `app.json`'s `expo-router` origin; 21
+      variables via `scripts/push-production-env.mjs`, which refuses the development-only ones;
+      `deploy:server` leaves the source maps out (22 MB, over the 15 MB limit); `/api/health` 200
+- [x] One server bundle for EAS Hosting and Neon over HTTP (see [Architecture](#architecture))
+- [x] Inngest Cloud app (Production) synced to `/api/inngest`, keys in the env
+- [x] Neon production database: 28 migrations, 20 tables (2026-10-15)
+- [x] Clerk production instance on `pettoai.app` (CNAMEs verified), Apple (Services ID, key),
+      Google (own OAuth client, published) and email; iOS app and `petto://sso-callback`
+      allowed; production webhook to `/api/webhooks/clerk`
+- [x] Domain `pettoai.app` (Cloudflare Registrar, auto-renew on): website, Clerk, emails
+- [x] EAS Update: `expo-updates`, `runtimeVersion` from the app version, one channel per build
+      profile. JavaScript-only fixes ship without a review; native changes need a new version
+- [x] iOS production builds: build 3, then build 4 (native Sign in with Apple, EAS Update),
+      submitted to App Store Connect app `6822980735`, on TestFlight (internal testing)
+- [x] App Store page (2026-10-15): name "PETTO: AI Pet Care", subtitle, description and keywords
+      in English, French and Arabic (`docs/app-store-listing.md`, `scripts/check-listing.mjs`),
+      iPhone and iPad screenshots (`docs/screenshot-demo-data.md`), support and privacy URLs,
+      App Privacy answers, age 13+, App Review information with a demo account
+- [ ] TestFlight walk: a reminder on a locked iPhone; a sandbox purchase and Restore; dark mode
+      and Arabic (sign-up with email, Apple and Google and adding a pet by description and photo
+      done)
+- [ ] Apple's Paid Apps agreement Active (legal entity address, W-8BEN, EU trader status), then
+      the App Store Small Business Program
+- [ ] Before submitting: the subscriptions' review screenshot, both added to version 1.0; Clerk
+      Device Trust off in production (or the demo account checked on a fresh device); the build
+      chosen; Add for Review
+- [ ] Deploy the 2026-10-15 speed changes (`npm run deploy:server`) and publish the app's
+      polling and illustration changes with EAS Update (owner's go-ahead)
 - [x] Sentry moved to the `imhcndev` org on 2026-10-15 (new DSN in the app and both env files,
       new org token). Source maps via EAS: `SENTRY_AUTH_TOKEN` is an EAS secret in "production"
 - [x] Sentry alert rules for `alert` = `reminders` / `ai` / `api` / `billing`, each also filtered on
@@ -1220,13 +1297,14 @@ Built on branch `widgets-implementation` (2026-10-14), **not yet committed**. De
 - [ ] The Slow API
       alert (needs Sentry's Tracing, not on the current plan); consider lowering the app's
       `tracesSampleRate` from 1.0
-- [ ] APNs key (paid Apple Developer account) + Android FCM via EAS
+- [x] APNs key, made by EAS with the first iOS production build
+- [ ] Android: FCM via EAS, Google Play Console, an Android production build
 - [ ] Measure cold-start latency on first Home load
-- [ ] Store listings (privacy policy and terms URLs from the website)
-- [ ] Mock purchases disabled in production: `ENABLE_MOCK_PURCHASES` unset in the production
-      server env, and `POST /api/billing/mock/subscribe` answers 404 on the deployed server
-      (Phase 13). (`config.ts` refuses the mock with `APP_ENV=production` anyway.)
-- [ ] Billing production env (`docs/billing.md`, Configuration): server `APP_ENV=production`,
+- [x] Store listing on the App Store (above); Google Play's later
+- [ ] Mock purchases disabled in production: `ENABLE_MOCK_PURCHASES` is unset (the upload script
+      refuses it); still to check that `POST /api/billing/mock/subscribe` answers 404 on the
+      deployed server (Phase 13). (`config.ts` refuses the mock with `APP_ENV=production` anyway.)
+- [x] Billing production env, iOS (2026-10-15; Android key later) (`docs/billing.md`, Configuration): server `APP_ENV=production`,
       `BILLING_PROVIDER=revenuecat`, `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_PROJECT_ID`,
       `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_ALLOW_SANDBOX=true` while in App Review; EAS
       production profile with `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` and
@@ -1304,7 +1382,8 @@ Then on **both** an iOS and an Android build:
    reply's tokens and cost (first one $0.0145, mostly a cache write that later messages reuse).
 3. **Guardrail reliability** — the vet-friend persona explains symptoms, which sits close to
    diagnosis. Needs adversarial tests in all three languages.
-4. **iOS push untested** — needs the paid Apple Developer account (APNs) before any iOS release.
+4. **iOS push not yet walked** — the account and APNs key exist (2026-10-15); a reminder on a
+   locked iPhone from TestFlight is the check before submitting.
 5. ~~**Time zone null** for owners who decline notifications~~ — closed 2026-10-10: saved for every
    signed-in owner (`PATCH /api/me`, Phase 1).
 6. **Offline is built but not yet walked on a device.** The queue, account clearing and the
@@ -1316,7 +1395,10 @@ Then on **both** an iOS and an Android build:
    app sends one item at a time, so only a server-side retry could do this.
 7. **React Compiler + Reanimated 4** — watch for interaction bugs.
 8. **Cold starts** on EAS Hosting could make the first Home load feel slow.
-9. **Polling for AI results** — fine at low volume; watch request counts once deployed.
+9. **Polling for AI results** — fine at low volume; watch request counts once deployed. EAS
+   Hosting's free plan allows 100,000 requests a month, and each Inngest step and each poll is
+   one (the 2026-10-15 speed work cut a few steps per new pet, and polls a little more often in
+   the first seconds). Watch expo.dev → Usage.
 10. **Handwriting** — the eval's handwritten note was synthetic (a handwriting font) and read
     perfectly; real vet handwriting will be harder. Every low-confidence item is flagged and
     unticked, but measure on real papers before launch.
