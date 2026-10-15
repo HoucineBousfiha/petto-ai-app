@@ -5,14 +5,17 @@
   },
   "build": {
     "development": {
+      "node": "24.21.0",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
+      "node": "24.21.0",
       "distribution": "internal",
       "environment": "preview"
     },
     "production": {
+      "node": "24.21.0",
       "autoIncrement": true,
       "environment": "production"
     }
