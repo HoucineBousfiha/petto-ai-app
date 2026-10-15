@@ -288,6 +288,8 @@ what the app is.
 
 ## Optional: emails from your domain (Resend)
 
+Done 2026-10-15: Resend account on the PETTO email, `pettoai.app` verified (DKIM, `send`/`rsend`, one merged SPF on the root: `v=spf1 include:_spf.mx.cloudflare.net include:send.pettoai.app ~all`, DMARC `p=none`), `EMAIL_FROM=PETTO <hello@pettoai.app>`, `send.pettoai.app` and `hello@pettoai.app` registered with Apple. Cloudflare Email Routing forwards `hello@pettoai.app` to the PETTO Gmail. Keep a single `v=spf1` record on the root.
+
 Until this is done, Plus welcome and receipt emails aren't sent; nothing else depends on it.
 https://resend.com → **Domains → Add Domain** → add the DNS records it shows → once **Verified**,
 set `EMAIL_FROM=PETTO <hello@pettoai.app>` in `.env.production.local`, upload, and deploy.
