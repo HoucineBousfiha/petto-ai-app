@@ -217,7 +217,7 @@ RevenueCat: it's one more source of normalized events.
 | `src/server/billing/config.ts` | `BILLING_PROVIDER` (`revenuecat`, the default, or `mock`), production detection, sandbox setting. Reported to the app as `provider` in the entitlement |
 | `src/server/billing/ids.ts` | The entitlement, offering and product ids, for the app and the server (one place) |
 | `src/server/billing/revenuecat-provider.ts` | Webhook body → normalized events (pure, `revenuecat-provider.test.ts`) |
-| `src/app/api/webhooks/revenuecat+api.ts` | Checks `Authorization`, translates, `emitBillingEvent` each, answers 200 |
+| `src/server/routes/api/webhooks/revenuecat+api.ts` | Checks `Authorization`, translates, `emitBillingEvent` each, answers 200 |
 | `src/server/billing/revenuecat-sync.ts` | REST API v2 read of the owner's subscriptions → one `synced` event (`revenuecat-sync.test.ts`) |
 | `POST /api/billing/sync` → `sync-billing-customer` | After a purchase or restore: records a pending request (so "Activating Plus…" shows at once) and has Inngest read RevenueCat |
 | `src/billing/purchases.ts` (app) | The SDK: configure, `logIn`/`logOut`, offerings, purchase, restore, `managementURL` |

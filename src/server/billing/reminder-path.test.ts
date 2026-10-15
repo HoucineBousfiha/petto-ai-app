@@ -19,12 +19,12 @@ const REMINDER_PATH = [
   "src/hooks/use-local-reminders.ts",
   "src/notifications/reminder-actions.ts", // Snooze from a reminder
   "src/offline/care-queue.ts", // queued Done/Skip/Snooze
-  "src/app/api/care/occurrences/action+api.ts",
-  "src/app/api/care/occurrences+api.ts",
-  "src/app/api/care/plans+api.ts",
-  "src/app/api/care/plans/[id]+api.ts",
-  "src/app/api/care/logs+api.ts",
-  "src/app/api/push-tokens/local-reminders+api.ts",
+  "src/server/routes/api/care/occurrences/action+api.ts",
+  "src/server/routes/api/care/occurrences+api.ts",
+  "src/server/routes/api/care/plans+api.ts",
+  "src/server/routes/api/care/plans/[id]+api.ts",
+  "src/server/routes/api/care/logs+api.ts",
+  "src/server/routes/api/push-tokens/local-reminders+api.ts",
 ];
 
 /** Where the plan lives: none of it may be reached from the reminder path. */
@@ -33,8 +33,8 @@ const FORBIDDEN = [
   "src/server/billing/",
   "src/server/caps.ts",
   "src/billing/",
-  "src/app/api/billing/",
-  "src/app/api/webhooks/revenuecat+api.ts",
+  "src/server/routes/api/billing/",
+  "src/server/routes/api/webhooks/revenuecat+api.ts",
   "src/hooks/use-plus-offer.ts",
   "src/utils/plus-prices.ts",
   "src/hooks/use-entitlement.ts",

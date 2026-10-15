@@ -3,7 +3,7 @@
 // every change with a webhook; this turns one webhook body into the
 // provider-neutral events (events.ts) that the apply-billing-event job
 // applies. Pure, so every event type is tested (revenuecat-provider.test.ts).
-// The webhook route is src/app/api/webhooks/revenuecat+api.ts; the mapping is
+// The webhook route is src/server/routes/api/webhooks/revenuecat+api.ts; the mapping is
 // written out in docs/billing.md.
 
 import type { BillingPeriod } from "../plan/limits";

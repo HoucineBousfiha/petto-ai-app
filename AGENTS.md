@@ -19,6 +19,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 - **Neon** is Postgres — never connect to it or hold its credentials from client-side app code. Access it only through a server-side layer (Expo Router API routes, or a separate backend service); the RN app talks to that layer over HTTP, never directly to the database.
 - **Inngest** functions (background jobs, scheduled/cron tasks, event-driven workflows) live in that same server-side layer, not in client code. Docs: https://www.inngest.com/docs
 - Check for an existing backend/API directory before assuming where server code goes — this stack is newly committed and the layout isn't settled yet.
+- **API routes live in `src/server/routes/api/`**, at the path they answer (`pets/[id]+api.ts` is `/api/pets/[id]`), and each one is listed in `src/server/router.ts`. The only Expo Router API file is `src/app/api/[...path]+api.ts`, which hands every request to that table. Never add a `+api.ts` under `src/app`: Expo bundles each one separately with its own copy of every library, and 48 of them (58 MB) were too big for EAS Hosting to start. `router.test.ts` fails if a route file isn't in the table.
 
 ## Expo has changed — do not trust your training data
 

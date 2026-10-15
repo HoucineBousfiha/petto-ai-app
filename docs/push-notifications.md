@@ -419,9 +419,9 @@ Still to do once you have a paid Apple Developer Program membership:
 | Android channel ID, tap payload | `src/server/notifications/care-reminder-payload.ts` |
 | Expo Push API client, error hints | `src/server/notifications/expo-push.ts` |
 | Inngest functions | `src/server/inngest/reminder-functions.ts` |
-| Device registration endpoint | `src/app/api/push-tokens+api.ts` |
+| Device registration endpoint | `src/server/routes/api/push-tokens+api.ts` |
 | App-side registration, prompt, tap handling | `src/hooks/use-push-notifications.ts`, `src/utils/push-notifications.ts` |
-| Notification history: screen, app-side store, API | `src/app/notifications.tsx`, `src/hooks/use-notifications.ts`, `src/app/api/notifications+api.ts`, `src/app/api/notifications/[id]+api.ts` |
+| Notification history: screen, app-side store, API | `src/app/notifications.tsx`, `src/hooks/use-notifications.ts`, `src/server/routes/api/notifications+api.ts`, `src/server/routes/api/notifications/[id]+api.ts` |
 
 Events:
 

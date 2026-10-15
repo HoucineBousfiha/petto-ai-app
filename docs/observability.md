@@ -1,6 +1,6 @@
 # Observability (Sentry)
 
-The app and the server report to the same Sentry project: `hcn-jf / petto-ai-app`.
+The app and the server report to the same Sentry project: `imhcndev / petto-ai-app`.
 
 ## What reaches Sentry
 
@@ -33,7 +33,7 @@ module: `src/server/report-error.ts`, `src/server/tracing.ts`):
 | A push Expo refused, or a receipt error from FCM/APNs | `deliver-care-reminder`; an uninstalled app (`DeviceNotRegistered`) isn't reported | `reminders` |
 | A document the AI couldn't read, a description it couldn't read, a summary rewrite that failed | Inside the intake jobs; the job itself carries on | `ai` |
 | An API route that answered 500 (or 502 for an unreadable AI answer) | `withAuth` in `src/server/http.ts`, with the route and the owner's id | `api` |
-| The Clerk webhook failing (secret missing, event not queued) | `src/app/api/webhooks/clerk+api.ts` | `api` |
+| The Clerk webhook failing (secret missing, event not queued) | `src/server/routes/api/webhooks/clerk+api.ts` | `api` |
 | A sample of API requests as transactions: route, duration, status | `withAuth`, sent after the response | (performance) |
 
 Which job belongs to which group is in `src/server/alert-group.ts`. A new job is reported
