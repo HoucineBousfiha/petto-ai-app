@@ -205,21 +205,23 @@ Later, after any server code change: `npm run deploy:server`. No new build or re
 
 ## Step 9 — Build, TestFlight, and test on your iPhone
 
-0. [ ] `npx expo lint && npx tsc --noEmit && npm test` all pass, and every change for the build is
-       committed. On 2026-10-15 the typecheck failed: ImageKit's `/pets-avatar` holds 20 files
-       named `cropped_circle_image-(1)…(20).png` that `images:upload` listed as pet types.
-       Remove or rename them in ImageKit, then run `npm run images:upload` again.
-1. [ ] `npx eas-cli@latest build --platform ios --profile production`. Log in with your Apple ID
+0. [x] `npx tsc --noEmit` and `npm test` (486) pass, and every change for the build is committed
+       (2026-10-15; the 20 duplicate `cropped_circle_image` avatars were deleted from ImageKit).
+       `npx expo lint` still reports 6 older errors (React Compiler rules) in
+       `DatePickerSheet.tsx`, `TabTransitionView.tsx`, `use-api.ts` and `use-care.ts`; they
+       don't stop the build, but fix them before a later release.
+1. [x] `npx eas-cli@latest build --platform ios --profile production`. Log in with your Apple ID
        when asked, and answer **yes** to creating the certificate, the profiles (app, widget and
        notification service: three bundle IDs; app and widget share the App Group) and the **push
        notifications key**. It takes 20–40 minutes.
-2. [ ] `npx eas-cli@latest submit --platform ios --latest` → choose the PETTO app from step 6.
+       Done 2026-10-15 (build 3; the first failed in `npm ci` until `eas.json` pinned Node 24.21.0).
+2. [x] `npx eas-cli@latest submit --platform ios --latest` → choose the PETTO app from step 6.
        After 10–30 minutes it appears in App Store Connect → **TestFlight**.
-3. [ ] TestFlight → **Internal Testing** → add yourself → install it with the TestFlight app.
+3. [x] TestFlight → **Internal Testing** → add yourself → install it with the TestFlight app.
 4. [ ] Walk through it:
-       - [ ] Sign up with email, Apple and Google: each reaches onboarding (stuck on "Setting up
+       - [x] Sign up with email, Apple and Google: each reaches onboarding (stuck on "Setting up
              your account" = the Clerk webhook or Inngest isn't connected).
-       - [ ] Add a pet by description and by photo; the AI answers.
+       - [x] Add a pet by description and by photo; the AI answers.
        - [ ] An activity a few minutes ahead, phone locked: the reminder arrives.
        - [ ] Plus shows App Store prices. Buy with a **sandbox tester** (App Store Connect →
              Users and Access → **Sandbox** → +; on the iPhone: Settings → App Store → Sandbox
@@ -268,8 +270,19 @@ App Store Connect → PETTO → **1.0 Prepare for Submission**:
 - [ ] Keep `REVENUECAT_ALLOW_SANDBOX=true`: reviewers buy in the sandbox.
 - [ ] Approved → **Release this version**.
 
-**A later update:** raise `version` in `app.json` (e.g. `1.0.1`), then build, submit, add the build
-to a new version in App Store Connect, and submit it.
+## After launch: shipping changes
+
+| What changed | How it reaches people | Apple review |
+|---|---|---|
+| Server code (`src/server/`) | `npm run deploy:server` | No |
+| App JavaScript only (screens, text, translations, logic) | `npx eas-cli@latest update --channel production --environment production --message "…"`: phones download it the next time PETTO opens and use it from the launch after | No |
+| Anything native (a new library with native code, `app.json` plugins or permissions, the widgets, the Expo SDK) | Raise `version` in `app.json` (e.g. `1.0.1`), then build, submit, add the build to a new version in App Store Connect, and submit it | Yes |
+
+`runtimeVersion` follows the app's `version`, so an update only reaches builds with the same
+version. That's why a native change always needs a new `version`: an update made for 1.0.1
+can never reach a 1.0.0 build that lacks its native code. Test an update on the `preview`
+channel first when you can. Apple allows updates that fix and improve, not ones that change
+what the app is.
 
 ## Optional: emails from your domain (Resend)
 

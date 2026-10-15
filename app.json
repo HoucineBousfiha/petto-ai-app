@@ -135,6 +135,12 @@
         "projectId": "10852b08-064f-4403-b9ca-bdfd92d40083"
       }
     },
-    "owner": "houcine-expo"
+    "owner": "houcine-expo",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/10852b08-064f-4403-b9ca-bdfd92d40083"
+    }
   }
 }

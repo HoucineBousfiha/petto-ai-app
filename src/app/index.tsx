@@ -1,10 +1,12 @@
 import { useAuth, useSSO } from "@clerk/expo";
+import { useSignInWithApple } from "@clerk/expo/apple";
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Platform,
   Pressable,
   View,
 } from "react-native";
@@ -23,6 +25,7 @@ type SSOStrategy = "oauth_google" | "oauth_apple";
 export default function Index() {
   const { isLoaded, isSignedIn } = useAuth();
   const { startSSOFlow } = useSSO();
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
   const { colors, isDark } = useTheme();
   const t = useT();
   const openWebsitePage = useOpenWebsitePage();
@@ -34,9 +37,12 @@ export default function Index() {
     async (strategy: SSOStrategy) => {
       setLoadingStrategy(strategy);
       try {
-        const { createdSessionId, setActive, signUp } = await startSSOFlow({
-          strategy,
-        });
+        // On iPhone, Apple's own sheet (Face ID) instead of Apple's web page,
+        // which needs the web Services ID and failed with "Sign Up Not Completed".
+        const { createdSessionId, setActive, signUp } =
+          strategy === "oauth_apple" && Platform.OS === "ios"
+            ? await startAppleAuthenticationFlow()
+            : await startSSOFlow({ strategy });
         if (createdSessionId && setActive) {
           await setActive({ session: createdSessionId });
         } else if (signUp?.status === "missing_requirements") {
@@ -54,7 +60,7 @@ export default function Index() {
         setLoadingStrategy(null);
       }
     },
-    [startSSOFlow],
+    [startSSOFlow, startAppleAuthenticationFlow],
   );
 
   if (!isLoaded) {
