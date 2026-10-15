@@ -187,3 +187,34 @@ PETTO ليس طبيبًا بيطريًا. يقدّم المساعد إرشادا
 
 شروط الاستخدام: https://pettoai.app/ar/terms/
 سياسة الخصوصية: https://pettoai.app/ar/privacy/
+
+---
+
+## App Privacy (App Store Connect → App Privacy)
+
+From the privacy policy (`legal/public/privacy`, section 3) and the app's SDKs (Clerk, RevenueCat,
+Sentry with session replay, ImageKit, Expo notifications). Update both together.
+
+- **Privacy Policy URL:** https://pettoai.app/privacy/
+- **Do you or your third-party partners collect data from this app?** Yes.
+- For **every** type below: purpose **App Functionality** only, **Linked to the user: Yes**,
+  **Used for tracking: No**.
+
+| Apple category | Data type | What it is in PETTO |
+|---|---|---|
+| Contact Info | Name | From Apple or Google sign-in, or set in the app; on issue reports and diagnostics |
+| Contact Info | Email Address | Sign-in, codes, subscription receipts, issue reports, diagnostics |
+| Identifiers | User ID | Clerk account ID (also RevenueCat's and Sentry's user) |
+| Identifiers | Device ID | The push notification token |
+| Purchases | Purchase History | PETTO Plus plan, status and payments (via RevenueCat) |
+| User Content | Photos or Videos | Pet photos, photos sent to the assistant, vet documents as photos |
+| User Content | Customer Support | Report App Issue: message and screenshot |
+| User Content | Other User Content | Pet profiles and descriptions, care routines and logs, health records, vet documents, assistant conversations |
+| Usage Data | Product Interaction | Sentry's record of recent steps and session replays (text and images hidden) |
+| Diagnostics | Crash Data | Sentry crash reports |
+| Diagnostics | Performance Data | Sentry performance measurements |
+| Diagnostics | Other Diagnostic Data | Device model, OS, app version, error details |
+
+Not collected: location (only the time zone name), contacts, health and fitness (pet health
+isn't the owner's health), financial info (Apple takes the payment), audio (dictation
+sends only text), browsing or search history, advertising data, sensitive info.
