@@ -2,7 +2,7 @@
 // transaction per event. Only the apply-billing-event job writes through it.
 
 import { eq, sql } from "drizzle-orm";
-import { db } from "../db";
+import { transaction as dbTransaction } from "../db";
 import { billingEvents, ownerEntitlements } from "../db/schema";
 import type { BillingStore } from "./apply";
 import type { EntitlementRecord } from "./events";
@@ -13,7 +13,7 @@ function toDate(value: Date | string | null): Date | null {
 
 export const neonBillingStore: BillingStore = {
   transaction: (run) =>
-    db.transaction((tx) =>
+    dbTransaction((tx) =>
       run({
         async loadEntitlement(userId) {
           // A row to lock even for a first event, so two events for one owner apply one after the other.

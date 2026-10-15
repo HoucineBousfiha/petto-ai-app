@@ -16,7 +16,7 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
-import { db } from "@/server/db";
+import { db, transaction } from "@/server/db";
 import {
   careLogs,
   careOccurrenceOverrides,
@@ -468,7 +468,7 @@ async function main() {
 
   const seeded = DEMO_PETS.map((demo, i) => buildPet(demo, demoIds[i], ctx));
 
-  await db.transaction(async (tx) => {
+  await transaction(async (tx) => {
     // A re-run starts over; deleting a pet deletes its activities, history and notifications.
     await tx.delete(pets).where(ownDemoPets);
     for (const pet of seeded) {
@@ -493,5 +493,4 @@ main()
   .catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : err);
     process.exitCode = 1;
-  })
-  .finally(() => db.$client.end());
+  });

@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/server/db";
+import { transaction } from "@/server/db";
 import { assistantMessages } from "@/server/db/schema";
 import { messageIdFrom, toAssistantMessage } from "@/server/assistant/messages";
 import type { OfferedActivity } from "@/server/assistant/types";
@@ -29,7 +29,7 @@ async function changeActivities(
   messageId: string,
   change: (activity: OfferedActivity) => Change | null,
 ) {
-  return db.transaction(async (tx) => {
+  return transaction(async (tx) => {
     const [row] = await tx
       .select()
       .from(assistantMessages)
