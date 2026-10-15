@@ -266,6 +266,7 @@ export default function AssistantScreen() {
           <OfferedActivities
             activities={message.activities}
             petName={name}
+            animateIn={chat.revealed.has(message.id)}
             onAnswer={async (ids, action) => {
               if (requireOnline()) await chat.answerActivities(message.id, ids, action);
             }}

@@ -36,7 +36,8 @@ export type OwnerMessageDraft = {
 /**
  * A pet's chat with the assistant. Sending returns at once with a pending
  * reply (the typing indicator) that's polled until the assistant has written it.
- * `fresh` holds replies that arrived while the chat was open, to type out.
+ * `fresh` holds replies that arrived while the chat was open, to type out;
+ * `revealed` those that have since finished typing, whose cards animate in.
  */
 export function useAssistantChat(petId: string | null) {
   const { apiFetch } = useApi();
@@ -47,6 +48,7 @@ export function useAssistantChat(petId: string | null) {
   const [loading, setLoading] = useState(!!petId && !conversations.has(petId));
   const [error, setError] = useState(false);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   const petIdRef = useRef(petId);
   const [shownPetId, setShownPetId] = useState(petId);
 
@@ -57,6 +59,7 @@ export function useAssistantChat(petId: string | null) {
     setLoading(!!petId && !conversations.has(petId));
     setError(false);
     setFresh(new Set());
+    setRevealed(new Set());
   }
   useEffect(() => {
     petIdRef.current = petId;
@@ -336,7 +339,8 @@ export function useAssistantChat(petId: string | null) {
       next.delete(id);
       return next;
     });
+    setRevealed((s) => (s.has(id) ? s : new Set(s).add(id)));
   }, []);
 
-  return { messages, loading, error, fresh, markShown, send, retry, answerActivities, answerHealthEntries, clear, reload: load };
+  return { messages, loading, error, fresh, revealed, markShown, send, retry, answerActivities, answerHealthEntries, clear, reload: load };
 }
