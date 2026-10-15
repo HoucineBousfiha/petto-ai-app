@@ -47,3 +47,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Raw simulator captures for the App Store screenshots (large; the finished images live in App Store Connect)
+screenshots/raw/
