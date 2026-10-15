@@ -50,14 +50,17 @@ function firstTime(plan: CarePlanData): string {
   return [...plan.timesOfDay].sort()[0] ?? "24:00";
 }
 
-/** Between polls for the routine: quick at first, since it usually lands within seconds. */
+/**
+ * Between polls for the routine: every second while it usually lands (5 to 10
+ * seconds after the pet), so it shows within a second of being written, then
+ * easing off. Gives up after about a minute, as before.
+ */
 function pollDelay(attempt: number): number {
-  if (attempt < 3) return 800;
-  if (attempt < 6) return 1500;
-  if (attempt < 10) return 2500;
+  if (attempt < 12) return 1000;
+  if (attempt < 18) return 2000;
   return 4000;
 }
-const MAX_POLLS = 20;
+const MAX_POLLS = 26;
 
 /** How long the portrait waits for the pet's profile before it shows what it has. */
 const PORTRAIT_WAIT_MS = 1500;

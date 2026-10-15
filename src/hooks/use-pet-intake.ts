@@ -13,9 +13,9 @@ export type IntakeView = {
   proposal: IntakeProposal | null;
 };
 
-/** Quick at first (most intakes land in seconds), then easing off. */
+/** Quick at first (most intakes land 3 to 6 seconds in), then easing off. */
 function pollDelay(attempt: number): number {
-  if (attempt < 5) return 1200;
+  if (attempt < 8) return 800;
   if (attempt < 20) return 2000;
   return 3500;
 }
