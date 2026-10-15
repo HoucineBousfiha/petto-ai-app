@@ -215,6 +215,7 @@ Later, after any server code change: `npm run deploy:server`. No new build or re
        notification service: three bundle IDs; app and widget share the App Group) and the **push
        notifications key**. It takes 20–40 minutes.
        Done 2026-10-15 (build 3; the first failed in `npm ci` until `eas.json` pinned Node 24.21.0).
+       Build 4 (2026-10-15) adds native Sign in with Apple and EAS Update; all sign-ins work.
 2. [x] `npx eas-cli@latest submit --platform ios --latest` → choose the PETTO app from step 6.
        After 10–30 minutes it appears in App Store Connect → **TestFlight**.
 3. [x] TestFlight → **Internal Testing** → add yourself → install it with the TestFlight app.
@@ -235,9 +236,10 @@ Later, after any server code change: `npm run deploy:server`. No new build or re
 
 App Store Connect → PETTO → **1.0 Prepare for Submission**:
 
-- [ ] **Screenshots:** iPhone **6.9"** (1320 × 2868) and, since PETTO runs on iPad, **iPad 13"**
+- [x] **Screenshots:** iPhone **6.9"** (1320 × 2868) and, since PETTO runs on iPad, **iPad 13"**
       (2064 × 2752).
-- [ ] **Text:** subtitle (30 characters), description, keywords (100 characters). At the end of
+      Done 2026-10-15: iPhone "Dynamic Island" large 1290 × 2796 and medium 1206 × 2622 (1284 × 2778 is refused there), iPad 13" 2064 × 2752, 5 each (`screenshots/`).
+- [x] **Text:** subtitle (30 characters), description, keywords (100 characters). At the end of
       the description: links to your Terms and Privacy pages (required for subscriptions).
       - Name **PETTO: AI Pet Care** (store only; under the icon it stays PETTO, since the home
         screen cuts names after about 12 characters).
@@ -247,14 +249,14 @@ App Store Connect → PETTO → **1.0 Prepare for Submission**:
         health, vaccine, diary, walk, grooming, medication.
       - French and Arabic versions of the name and subtitle (App Store Connect → the
         localization menu at the top right of the version page).
-- [ ] **Support URL** `https://pettoai.app/help/`, **Privacy Policy URL** `https://pettoai.app/privacy/`,
+- [x] **Support URL** `https://pettoai.app/help/`, **Privacy Policy URL** `https://pettoai.app/privacy/`,
       **Marketing URL** (optional) `https://pettoai.app/`.
-- [ ] **App Privacy:** contact info (email, name), user content (photos, pet details,
+- [x] **App Privacy:** contact info (email, name), user content (photos, pet details,
       documents, chat), user ID, purchases, crash and diagnostics data (Sentry). Linked to
       the user, not used for tracking.
-- [ ] **Age rating** (4+), **category** Lifestyle, **price** Free.
+- [x] **Age rating** **13+** (the Terms set 13 as the minimum age; Apple wants them to match), **category** Lifestyle / Productivity, **price** Free.
 - [ ] **In-App Purchases and Subscriptions:** add both subscriptions to this version.
-- [ ] **App Review Information:** a demo account (email and password, made in the TestFlight
+- [x] **App Review Information:** a demo account (email and password, made in the TestFlight
       app, with a pet added) and the note: "Plus can be bought with a sandbox account. Account
       deletion: the menu → Privacy Center → Delete account (also on the Account screen)."
       **Clerk Device Trust is on** (Configure → User & authentication → Password): a password
