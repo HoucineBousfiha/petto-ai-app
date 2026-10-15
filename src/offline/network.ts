@@ -1,6 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import type * as NetworkModule from "expo-network";
 import { useSyncExternalStore } from "react";
+import { Platform } from "react-native";
 
 /**
  * expo-network, or null in a build made before it was added (an older dev
@@ -31,9 +32,12 @@ function isOnline(state: NetworkModule.NetworkState): boolean {
 
 let started = false;
 
-/** Starts following the network. Called once, at startup. */
+/**
+ * Starts following the network. Called once, at startup. Not on web: there is
+ * no web app, and the web export that builds the server has no window.
+ */
 export function startNetworkTracking() {
-  if (started || !Network) return;
+  if (started || !Network || Platform.OS === "web") return;
   started = true;
   const network = Network;
   onlineManager.setEventListener((setOnline) => {

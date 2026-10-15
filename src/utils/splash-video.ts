@@ -16,7 +16,13 @@ const VIDEOS: Record<ColorSchemeName, SplashVideo> = {
   dark: manifest.videos["splash-dark"],
 };
 
-const DIRECTORY = new Directory(Paths.document, "splash");
+// Made on first use: the web export (EAS Hosting's server bundle) loads this
+// file too, and there a Directory can't be made.
+let directory: Directory | null = null;
+function splashDirectory(): Directory {
+  directory ??= new Directory(Paths.document, "splash");
+  return directory;
+}
 
 /**
  * The device's appearance at launch, read before the saved in-app choice is
@@ -32,7 +38,7 @@ function remoteUrl(video: SplashVideo): string {
 }
 
 function localFile(scheme: ColorSchemeName): File {
-  return new File(DIRECTORY, `${scheme}_${VIDEOS[scheme].hash}.mp4`);
+  return new File(splashDirectory(), `${scheme}_${VIDEOS[scheme].hash}.mp4`);
 }
 
 function isComplete(file: File, video: SplashVideo): boolean {
@@ -45,8 +51,13 @@ function isComplete(file: File, video: SplashVideo): boolean {
 
 /** The video to play: the copy on the phone when there is one, else ImageKit's. */
 export function splashVideoUri(scheme: ColorSchemeName): string {
-  const file = localFile(scheme);
-  return isComplete(file, VIDEOS[scheme]) ? file.uri : remoteUrl(VIDEOS[scheme]);
+  try {
+    const file = localFile(scheme);
+    if (isComplete(file, VIDEOS[scheme])) return file.uri;
+  } catch {
+    // No file system (the web export that builds the server): stream it.
+  }
+  return remoteUrl(VIDEOS[scheme]);
 }
 
 let caching: Promise<void> | null = null;
@@ -59,7 +70,8 @@ let caching: Promise<void> | null = null;
 export function cacheSplashVideos(): Promise<void> {
   caching ??= (async () => {
     try {
-      DIRECTORY.create({ intermediates: true, idempotent: true });
+      const folder = splashDirectory();
+      folder.create({ intermediates: true, idempotent: true });
       const keep = new Set<string>();
       for (const scheme of ["light", "dark"] as const) {
         const video = VIDEOS[scheme];
@@ -71,7 +83,7 @@ export function cacheSplashVideos(): Promise<void> {
         // launch never finds half a video.
         const partialName = `${scheme}_${video.hash}.part`;
         try {
-          const partial = new File(DIRECTORY, partialName);
+          const partial = new File(folder, partialName);
           await File.downloadFileAsync(remoteUrl(video), partial, { idempotent: true });
           if (isComplete(partial, video)) {
             if (file.exists) file.delete();
@@ -81,7 +93,7 @@ export function cacheSplashVideos(): Promise<void> {
           // Offline or interrupted: the next launch streams it and tries again.
         }
       }
-      for (const entry of DIRECTORY.list()) {
+      for (const entry of folder.list()) {
         if (!keep.has(entry.uri)) entry.delete();
       }
     } catch {

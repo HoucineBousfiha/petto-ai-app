@@ -10,7 +10,13 @@ import { reminderPictureUrl } from "@/server/notifications/pet-picture";
 
 type Attachment = Notifications.NotificationContentAttachmentIos;
 
-const DIRECTORY = new Directory(Paths.cache, "reminder-pictures");
+// Made on first use: the web export (EAS Hosting's server bundle) loads this
+// file too, and there a Directory can't be made.
+let directory: Directory | null = null;
+function picturesDirectory(): Directory {
+  directory ??= new Directory(Paths.cache, "reminder-pictures");
+  return directory;
+}
 
 /** Short, file-name-safe and stable for a URL: a new photo gets a new file. */
 function hash(text: string): string {
@@ -35,9 +41,10 @@ export async function cacheReminderPictures(pets: PetPictureSource[]): Promise<M
   const files = new Map<string, File>();
   if (Platform.OS !== "ios") return files;
   try {
-    DIRECTORY.create({ intermediates: true, idempotent: true });
+    const folder = picturesDirectory();
+    folder.create({ intermediates: true, idempotent: true });
     for (const url of new Set(pets.map(reminderPictureUrl))) {
-      const file = new File(DIRECTORY, `${hash(url)}.${extensionOf(url)}`);
+      const file = new File(folder, `${hash(url)}.${extensionOf(url)}`);
       try {
         if (!file.exists) await File.downloadFileAsync(url, file, { idempotent: true });
         files.set(url, file);
@@ -46,7 +53,7 @@ export async function cacheReminderPictures(pets: PetPictureSource[]): Promise<M
       }
     }
     const keep = new Set([...files.values()].map((f) => f.uri));
-    for (const entry of DIRECTORY.list()) {
+    for (const entry of folder.list()) {
       if (entry instanceof File && !keep.has(entry.uri)) entry.delete();
     }
   } catch {
@@ -60,7 +67,7 @@ export function reminderAttachment(picture: File | undefined): Attachment[] {
   if (!picture) return [];
   try {
     // Left in the folder only if iOS doesn't take it; the next sync removes it.
-    const copy = new File(DIRECTORY, `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}-${picture.name}`);
+    const copy = new File(picturesDirectory(), `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}-${picture.name}`);
     picture.copySync(copy);
     return [{ identifier: "pet-picture", url: copy.uri, type: null }];
   } catch {

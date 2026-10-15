@@ -46,7 +46,7 @@ const launchCanStart = Promise.all([restoreAppearancePreference(), restoreLangua
 const firstScreenImages = prefetchAppImages(1500);
 
 Sentry.init({
-  dsn: "https://566ba1be5a264331180fd7646636ef21@o4511897418203136.ingest.us.sentry.io/4512160622968832",
+  dsn: "https://38226a4bb89c1fa9a0462f7184aa8ca0@o4512257440350208.ingest.us.sentry.io/4512257460338688",
   sendDefaultPii: true,
   tracesSampleRate: 1.0,
   // Session Replay: every session in development, to test it; a tenth of them

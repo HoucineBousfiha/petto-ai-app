@@ -1127,8 +1127,8 @@ models unchanged.
       `identify_failed`, `plans_unavailable`, `not_confirmed`, `not_applied`; a closed sheet, Ask
       to Buy and no connection aren't sent. In development builds the Test Store's "Failed
       purchase" is sent as `test_store_failure` to try the alert (`docs/observability.md`)
-- [ ] Sentry alert rule for `alert: billing` (written up in `docs/observability.md`, rule 4; not
-      yet created in Sentry), then try it with the Test Store's failed purchase
+- [x] Sentry alert rule for `alert: billing` (`docs/observability.md`, rule 4), created 2026-10-15
+- [ ] Try the billing alert with the Test Store's failed purchase
 
 **Verify**
 - [x] `npm test` green (449, 2026-10-11 evening; 366 before RevenueCat) · `npx tsc --noEmit` (only the pre-existing `pet-art.ts`
@@ -1211,11 +1211,13 @@ Built on branch `widgets-implementation` (2026-10-14), **not yet committed**. De
 - [ ] Inngest Cloud app + signing key
 - [ ] Neon main branch + migration run
 - [ ] Clerk production instance + real webhook URL; Apple/Google/email configured in production
-- [ ] Sentry source maps via EAS (`SENTRY_AUTH_TOKEN` as an EAS secret; see `docs/observability.md`)
-- [x] Sentry alert rules for `alert` = `reminders` / `ai` / `api` (production; new issue, escalates,
-      regresses), created 2026-10-10 (`docs/observability.md`). `SENTRY_DSN` set locally; a test job
-      failure reached Sentry as PETTO-AI-APP-1P with its tags (environment `development`)
-- [ ] `SENTRY_DSN` and `SENTRY_ENVIRONMENT=production` in the production server env; the Slow API
+- [x] Sentry moved to the `imhcndev` org on 2026-10-15 (new DSN in the app and both env files,
+      new org token). Source maps via EAS: `SENTRY_AUTH_TOKEN` is an EAS secret in "production"
+- [x] Sentry alert rules for `alert` = `reminders` / `ai` / `api` / `billing`, each also filtered on
+      tag `environment` = `production` (new issue, escalates, regresses), recreated in `imhcndev`
+      2026-10-15 (`docs/observability.md`). A test event to the new DSN was accepted
+- [x] `SENTRY_DSN` and `SENTRY_ENVIRONMENT=production` in EAS "production" (2026-10-15)
+- [ ] The Slow API
       alert (needs Sentry's Tracing, not on the current plan); consider lowering the app's
       `tracesSampleRate` from 1.0
 - [ ] APNs key (paid Apple Developer account) + Android FCM via EAS

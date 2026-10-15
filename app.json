@@ -12,6 +12,9 @@
       "bundleIdentifier": "com.houcinebousfiha.petto",
       "appleTeamId": "PTSLRDC539",
       "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.houcinebousfiha.petto"
@@ -49,7 +52,10 @@
     },
     "plugins": [
       [
-        "expo-router"
+        "expo-router",
+        {
+          "origin": "https://pettoai.expo.app"
+        }
       ],
       [
         "expo-splash-screen",
@@ -67,7 +73,7 @@
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",
-          "organization": "hcn-jf",
+          "organization": "imhcndev",
           "project": "petto-ai-app"
         }
       ],
