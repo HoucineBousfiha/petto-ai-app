@@ -255,7 +255,9 @@ App Store Connect → PETTO → **1.0 Prepare for Submission**:
       documents, chat), user ID, purchases, crash and diagnostics data (Sentry). Linked to
       the user, not used for tracking.
 - [x] **Age rating** **13+** (the Terms set 13 as the minimum age; Apple wants them to match), **category** Lifestyle / Productivity, **price** Free.
-- [ ] **In-App Purchases and Subscriptions:** add both subscriptions to this version.
+- [x] **In-App Purchases and Subscriptions:** done through the **Draft Submission** (2026-10-16):
+      both subscriptions and the PETTO Plus group (its Display Name in EN/FR/AR, "Use App Name")
+      are in it. The version joins the same draft at submission (Add for Review).
 - [x] **App Review Information:** a demo account (email and password, made in the TestFlight
       app, with a pet added) and the note: "Plus can be bought with a sandbox account. Account
       deletion: the menu → Privacy Center → Delete account (also on the Account screen)."
@@ -263,7 +265,7 @@ App Store Connect → PETTO → **1.0 Prepare for Submission**:
       sign-in from a new device asks for a code sent to the account's email, which the reviewer
       can't read. Before submitting, turn it off in the **Production** instance, or check that
       the demo account signs in on a fresh device without a code.
-- [ ] **Build:** the one from step 9.
+- [x] **Build:** 1.0.0 (4) attached (with EAS Updates published on 2026-10-15).
 
 ## Step 11 — Submit
 
