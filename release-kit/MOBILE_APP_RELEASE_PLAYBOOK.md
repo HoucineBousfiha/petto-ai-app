@@ -256,7 +256,12 @@ Account-level: see 2.1. If this is the first app, do it all now; it takes days.
        - Family Sharing off (it can't be turned off later).
        - Intro offer (free trial): **⊕ next to Subscription Prices → Create Introductory
          Offer** → all countries, start today, **No End Date**, Free, duration.
-       - Don't "Add for Review" on its own: the **first** subscriptions go with version 1.0.
+       - The **group** needs its own **Display Name and Description** (Create → each language,
+         "Use App Name"): it's what users see in their subscription settings. Without it the
+         draft says "must be submitted with its subscription group".
+       - The **first** subscriptions go with version 1.0: each product and the group →
+         **Add for Review** → the same **Draft Submission** (nothing is sent yet). The draft
+         shows "add an app version" until the version joins it at submission time.
        - Status "Missing Metadata" until the **review screenshot** is added (4.13).
 3. [ ] App Information: the app's Apple ID (number) → `eas.json` `submit.production.ios.ascAppId`.
 
@@ -415,8 +420,8 @@ a redeploy; app results go into the build.
 8. [ ] **App Review Information**: a demo account already filled with realistic data;
        contact details; notes (where things are, how to reach the paywall, where account
        deletion is, that purchases work in sandbox).
-9. [ ] Version page: **build**, then **In-App Purchases and Subscriptions** (add the products),
-       **Manually release** (you choose the launch moment). Save.
+9. [ ] Version page: **build**, **Manually release** (you choose the launch moment). Save.
+       (Subscriptions join through the Draft Submission, see 4.6, not a section on this page.)
 
 ### 4.14 Purchase test, submit, release
 
@@ -430,15 +435,63 @@ a redeploy; app results go into the build.
        fix it (a note, text, or a new build) and reply.
 5. [ ] Approved → **Release This Version** → live within hours.
 
-### 4.15 After launch
+### 4.15 After launch: shipping new features and fixes
 
-| What changed | How it reaches users | Review |
-|---|---|---|
-| Server code | `npm run deploy:server` (+ Inngest re-sync if functions changed) | No |
-| App JavaScript / ImageKit pictures | EAS Update to `production` | No |
-| Anything native (library with native code, `app.json` plugins/permissions, extensions, SDK) | Raise `version`, build, submit, new App Store version | Yes |
+When the owner adds features to a live app, first decide **which kind of change** it is.
+Then do only that kind's steps.
 
-Watch: Sentry, Inngest runs, EAS Hosting usage (free plan request quota), RevenueCat.
+| What changed | How it reaches users | App Store Connect | Review |
+|---|---|---|---|
+| **Server only** (`src/server/`: API, AI prompts, jobs, emails) | `npm run deploy:server`; if Inngest functions changed: `curl -X PUT https://<server>/api/inngest` | Nothing | No |
+| **App JavaScript only** (screens, texts, design, logic, ImageKit pictures) | `EXPO_NO_DOTENV=1 npx eas-cli@latest update --channel production --environment production --platform ios --message "…"`. Users get it after opening the app twice | Nothing | No |
+| **Native or big features** (a library with native code, `app.json` plugins or permissions, extensions/widgets, the Expo SDK, or a feature that changes what the app is) | New version: raise `version` in `app.json` (`1.0.0` → `1.1.0`), build with `--auto-submit`, test on TestFlight | New version (below) | Yes |
+
+Rules for EAS Update: only fixes and improvements (Apple doesn't allow updates that change the
+app's purpose). An update reaches only builds with the same `version` (`runtimeVersion` =
+app version), so native changes **must** go in a new version.
+
+#### A new App Store version: what to update
+
+**Always, every new version:**
+1. `app.json` → `version` (the build number increases by itself).
+2. Build and submit: `npx eas-cli@latest build --platform ios --profile production --auto-submit`.
+3. TestFlight test of the new features (and a quick check that sign-in, the main flow and the
+   purchase still work).
+4. App Store Connect → **+** next to "iOS App" → the new version number.
+5. **"What's New in This Version"** in **every** language (the only text required each time).
+6. Choose the new **build**.
+7. **Add for Review → Submit**. When approved, **Release** (manual release recommended).
+
+**Only if the new features affect it:**
+
+| If the new features… | Also update |
+|---|---|
+| Change how the app looks, or add a benefit worth selling | Screenshots (all sizes, all languages), description, promotional text, keywords |
+| Collect a **new kind of data** (location, contacts, health…) or use a new SDK that does | **App Privacy** label in App Store Connect **and** the privacy policy on the website |
+| Need a new permission (camera, microphone, location, notifications…) | A clear usage text in `app.json` (it's native, so a new version) |
+| Need explaining, or need content in the demo account to be testable | **App Review notes**, the demo account's data |
+| Add or change subscriptions / in-app purchases | Create them (display names per language, review screenshot) → **Add for Review** into the same draft as the version |
+| Change who the app is for (e.g. chat between users, user-generated content, web access) | **Age rating** questionnaire, and the Terms if needed |
+| Add a new server route or job | Deploy the server **before** the app version that calls it goes live |
+| Add a new environment variable | Add it to `.env.production.local`, run `node scripts/push-production-env.mjs`, then redeploy / rebuild |
+
+**Never redone for a new version:** Apple membership setup, bank, tax form, legal address,
+agreements, DSA, the app record, the domain, Clerk, Neon, Inngest, RevenueCat apps, Resend.
+
+#### Yearly and occasional upkeep (account-level, not per version)
+
+| Item | When |
+|---|---|
+| Apple Developer membership ($99) | Every year: keep auto-renew on. If it lapses, every app leaves the store |
+| Paid Apps agreement | Every year: accept the new terms when App Store Connect shows the banner |
+| W-8BEN tax form | About every 3 years, when Apple asks |
+| Domain | Every year: keep auto-renew on (sign-in and emails depend on it) |
+| Bank account / legal address | Only if they change (a bank change locks Business edits for 24 h) |
+| API keys | Rotate any key that was pasted somewhere it shouldn't be |
+
+**Watch after every release:** Sentry (new crashes and errors, environment production),
+Inngest runs (failed jobs), EAS Hosting usage (free plan request quota), RevenueCat
+(purchases and webhook deliveries), App Store Connect ratings and reviews.
 
 ---
 

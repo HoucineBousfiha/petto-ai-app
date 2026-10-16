@@ -39,6 +39,17 @@ the app, and ask me before anything that deploys, builds, submits, uploads secre
 costs money.
 ```
 
+## When the app is live and you add features: the prompt to paste
+
+```
+This app is live on the App Store. I've added new features/fixes and want to ship them.
+Read docs/release-kit/MOBILE_APP_RELEASE_PLAYBOOK.md, section 4.15 ("After launch").
+Look at what changed since the last release (git log and the diff), tell me which kind of
+change each part is (server only / app JavaScript only / native or big feature), and guide
+me through exactly what to run and what to update in App Store Connect, one step at a time.
+Ask me before deploying, publishing an update, building or submitting.
+```
+
 ## Keep it alive
 
 After each release, update the playbook with what changed or went wrong (a new Apple
