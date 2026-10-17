@@ -230,7 +230,11 @@ Later, after any server code change: `npm run deploy:server`. No new build or re
              your account" = the Clerk webhook or Inngest isn't connected).
        - [x] Add a pet by description and by photo; the AI answers.
        - [ ] An activity a few minutes ahead, phone locked: the reminder arrives.
-       - [ ] Plus shows App Store prices. Buy with a **sandbox tester** (App Store Connect →
+       - [x] Plus purchase works (2026-10-17, TestFlight, Annual trial → "Welcome to Plus"; the
+             "free trial started" email arrived from PETTO to an Apple Hide-My-Email address).
+             It only worked once Pricing and Availability were set (Free, 175 countries).
+             Still to check: Plus unlocks a 2nd pet, and Restore after reinstalling.
+         Plus shows App Store prices. Buy with a **sandbox tester** (App Store Connect →
              Users and Access → **Sandbox** → +; on the iPhone: Settings → App Store → Sandbox
              Account) → Plus activates. Restore works.
              Before this, Apple must be able to load the products: the **Paid Apps** agreement

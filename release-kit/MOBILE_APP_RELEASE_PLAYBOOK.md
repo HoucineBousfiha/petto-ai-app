@@ -432,25 +432,48 @@ a redeploy; app results go into the build.
 
 ### 4.14 Purchase test, submit, release
 
-1. [ ] Wait for the **Paid Apps agreement → Active**. Before that, the store returns no
-       products and the reviewer would see an empty paywall (rejection).
-   ⚠️ Even with Paid Apps **Active**, StoreKit can return **no products** for up to ~24 h
-   (RevenueCat: "None of the products … could be fetched from App Store Connect"; the
-   paywall shows fallback prices and the buy button fails at once). Before waiting, check
-   in order with screenshots: RevenueCat products (IDs, entitlement, status), each
-   subscription (Ready to Submit/for Review, availability, a **price in the phone's
-   App Store country**), the group's display name, agreements/bank/tax Active, App ID has
-   In-App Purchase, the iPhone (no Screen Time purchase restriction; App Store country).
-   TestFlight purchases use the phone's **own** Apple Account in sandbox mode; the
-   Developer sandbox tester is for development builds. If all is right, wait, then
-   contact Apple Developer Support after 24–48 h.
-2. [ ] Sandbox tester (Users and Access → Sandbox, a new email), sign in on the iPhone
-       (Settings → App Store → Sandbox Account), buy, check the entitlement turns on and
-       the subscription email arrives, restore after reinstalling.
-3. [ ] Keep the server's sandbox flag on during review (reviewers buy in sandbox).
-4. [ ] **Add for Review → Submit.** Review usually takes 1–3 days. A rejection says why:
-       fix it (a note, text, or a new build) and reply.
-5. [ ] Approved → **Release This Version** → live within hours.
+**Before the purchase test, these must ALL be true, or StoreKit returns no products.** On
+PETTO the test failed for half a day with everything else correct; it worked minutes after
+the app's pricing and availability were set (the last item below).
+
+| # | Where | Must show |
+|---|---|---|
+| 1 | App Store Connect → Business | **Paid Apps Agreement: Active**, bank **Active**, tax forms **Active** |
+| 2 | Monetization → Subscriptions → the group | Each product **Ready to Submit / Ready for Review**; the group's **Display Name** filled in for every language |
+| 3 | Each subscription | Availability **all countries**; a **price in the tester's App Store country** (unfold "Current Pricing" and find it); review screenshot added |
+| 4 | RevenueCat → Product catalog | The App Store products with the exact IDs, attached to the entitlement and the offering's packages |
+| 5 | developer.apple.com → Identifiers → the app's ID | **In-App Purchase** ticked (it's on by default) |
+| 6 | **Monetization → Pricing and Availability** | **A price** (Free is a price: Add Pricing → $0.00) **and availability in all countries** ("Available on App Release"). ⚠️ The one that blocked PETTO |
+
+Then:
+
+1. [ ] Close the app fully, open it, buy the yearly plan in the **TestFlight** app.
+       - TestFlight purchases use the phone's **own Apple Account** in sandbox mode; nothing is
+         charged. The **Sandbox tester** (Users and Access → Sandbox, a new email that isn't an
+         Apple ID; sign in under Settings → Developer → Sandbox Apple Account) is for
+         development builds; set it up anyway, it costs nothing.
+       - Apple's sheet appears ("[Environment: Sandbox]") → confirm → the app's success screen.
+       - In sandbox, subscription periods are shortened (a 1-week trial lasts minutes to a day):
+         the dates in the app and the email are short on purpose.
+2. [ ] **If it fails** ("isn't active yet", or the buy button fails at once): the paywall can
+       still show prices (the app's fallback list), so the prices prove nothing. Read Sentry:
+       `plans_unavailable` with RevenueCat's "None of the products … could be fetched from
+       App Store Connect" means StoreKit got no products → go through the table above in
+       order, with screenshots, and fix what's missing. Also check the iPhone: Screen Time →
+       Content & Privacy Restrictions must not block purchases; Settings → [name] → Media &
+       Purchases → View Account → Country/Region. If everything is right, give Apple up to
+       24 h after Paid Apps turned Active, then contact Apple Developer Support.
+3. [ ] After a successful purchase, check:
+       - the paid features unlock (e.g. a limit goes up);
+       - the subscription email arrives (also to an Apple "Hide My Email" address, from the
+         app's domain, in the inbox, reply-to the app's email);
+       - **Restore** works: delete the app, reinstall from TestFlight, sign in, Restore.
+4. [ ] Keep the server's sandbox flag on during review (reviewers buy in sandbox).
+5. [ ] **Submit**: version page → **Add for Review** → the existing **Draft Submission** (with
+       the subscriptions and the group) → it lists the version too → **Submit for Review**.
+       Review usually takes 1–3 days. A rejection says why: fix it (a note, text, or a new
+       build) and reply.
+6. [ ] Approved → **Release This Version** → live within hours.
 
 ### 4.15 After launch: shipping new features and fixes
 
