@@ -281,7 +281,7 @@ App Store Connect → PETTO → **1.0 Prepare for Submission**:
 
 ## Step 11 — Submit
 
-- [ ] **Add for Review → Submit.** Review takes 1–3 days. A rejection says exactly why in App
+- [x] **Add for Review → Submit.** Submitted 2026-10-17 (version 1.0, build 4, both subscriptions and the group); status "Waiting for Review". Review takes 1–3 days. A rejection says exactly why in App
       Review; fix it, build and submit again if the app changed, and reply.
 - [ ] Keep `REVENUECAT_ALLOW_SANDBOX=true`: reviewers buy in the sandbox.
 - [ ] Approved → **Release this version**.
