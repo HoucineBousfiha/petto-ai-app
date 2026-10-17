@@ -268,8 +268,9 @@ Account-level: see 2.1. If this is the first app, do it all now; it takes days.
        United States → **Free ($0.00)** (or the app's price); **Set Up Availability** → all
        countries (status "Available on App Release"). Untick **Apple Silicon Mac** and
        **Apple Vision Pro** availability unless the app was tested there (they're ticked by
-       default). Without availability the app exists in no storefront, and its in-app
-       products may not load in TestFlight either.
+       default). Without availability the app exists in no storefront and **its in-app
+       products don't load in TestFlight**: on PETTO the sandbox purchase failed for half a
+       day with everything else correct, and worked minutes after availability was set.
 
 ### 4.7 Subscriptions (RevenueCat, shared account)
 
