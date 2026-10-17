@@ -7,6 +7,7 @@ PETTO's first release.
 |---|---|
 | `MOBILE_APP_RELEASE_PLAYBOOK.md` | The step-by-step guide the agent follows (one-time setup, dev → prod, build, store page, review, after launch, Android placeholder, performance prompt) |
 | `.env.template` | Every environment variable of the usual stack, empty and explained. Start of every new project |
+| `PAYWALL_SUBSCRIPTIONS_PLAYBOOK.md` | How to build the Free/paid plan with RevenueCat: the screens, every scenario (cancel, re-subscribe, restore, refund…), the server design and the tests |
 | `scripts/push-production-env.mjs` | Uploads `.env.production.local` to EAS "production" with the right visibility; skips placeholders, refuses dev-only names |
 
 ## At the start of a new app
@@ -48,6 +49,15 @@ Look at what changed since the last release (git log and the diff), tell me whic
 change each part is (server only / app JavaScript only / native or big feature), and guide
 me through exactly what to run and what to update in App Store Connect, one step at a time.
 Ask me before deploying, publishing an update, building or submitting.
+```
+
+## When you want to add a paid plan: the prompt to paste
+
+```
+I want to add a Free and a paid plan ("Plus") to this app, sold with RevenueCat on the App
+Store and Google Play. Read docs/release-kit/PAYWALL_SUBSCRIPTIONS_PLAYBOOK.md and follow it.
+Start by proposing the limits table and prices for this app (section 2), and wait for my
+approval before writing code. Explain simply; English isn't my first language.
 ```
 
 ## Keep it alive
