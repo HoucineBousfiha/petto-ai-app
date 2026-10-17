@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -17,6 +17,7 @@ import { TabTransitionView } from "@/components/TabTransitionView";
 import { PettoLoader } from "@/components/PettoLoader";
 import { ActionRow, SheetHeader } from "@/components/sheet";
 import { usePets } from "@/hooks/use-pets";
+import { useScrollToTopOnTabPress } from "@/hooks/use-scroll-to-top-on-tab-press";
 import { useIsOnline } from "@/offline/network";
 import { requireOnline } from "@/offline/require-online";
 import { pickActivePet, useActivePet } from "@/hooks/use-active-pet";
@@ -105,6 +106,10 @@ export default function HistoryScreen() {
   const t = useT();
 
   const currentPet = pickActivePet(pets, activePetId);
+
+  // Tapping History again while it's open glides the list back to the top.
+  const listRef = useRef<FlatList<HistoryRow>>(null);
+  useScrollToTopOnTabPress(listRef);
 
   // null shows all history; a range shows only the days picked in the calendar.
   const [range, setRange] = useState<DateRange | null>(null);
@@ -265,6 +270,7 @@ export default function HistoryScreen() {
             </View>
           ) : (
             <FlatList
+              ref={listRef}
               className="flex-1"
               data={rows}
               keyExtractor={(row) => row.key}

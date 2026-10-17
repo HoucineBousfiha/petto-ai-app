@@ -29,6 +29,7 @@ import { useLaunchSplashGone } from "@/hooks/use-launch-splash";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useOnboarding } from "@/hooks/use-onboarding";
 import { usePets, type Pet } from "@/hooks/use-pets";
+import { useScrollToTopOnTabPress } from "@/hooks/use-scroll-to-top-on-tab-press";
 import { snoozeChoices } from "@/server/care/snooze";
 import type { CareType, ClassifiedOccurrence, ComputedOccurrence } from "@/server/care/types";
 import { getPetImageUrl } from "@/utils/imagekit";
@@ -298,6 +299,8 @@ export default function HomeScreen() {
 
   // Scrolls just enough to bring a card out from under the top bar or the Add button.
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  // Tapping Home again while it's open glides the list back to the top.
+  useScrollToTopOnTabPress(scrollRef);
   const listViewportRef = useRef<View>(null);
   const scrollIntoView = useCallback(
     (row: View) => {
