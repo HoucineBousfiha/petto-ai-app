@@ -62,12 +62,15 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { takeNewActivities } from "@/utils/new-activities";
+import { takeSwipeHint } from "@/utils/swipe-hint";
 import { toast } from "@/utils/toast";
 
 // The floating button sits just above the tab bar. On Android the screen runs
@@ -388,6 +391,22 @@ export default function HomeScreen() {
     }, []),
   );
   const isNewPlan = (planId: string) => newPlan?.id === planId || addedElsewhere.has(planId);
+
+  // Just back from creating a pet: the first activity card peeks open once, to
+  // show it slides. Each request is a new token; the first row to see it claims it.
+  const hintClaimed = useRef(0);
+  const claimSwipeHint = useCallback((token: number) => {
+    if (hintClaimed.current === token) return false;
+    hintClaimed.current = token;
+    return true;
+  }, []);
+  const [hintToken, setHintToken] = useState(0);
+  const swipeHint = useMemo<SwipeHint>(() => ({ token: hintToken, claim: claimSwipeHint }), [hintToken, claimSwipeHint]);
+  useFocusEffect(
+    useCallback(() => {
+      if (takeSwipeHint()) setHintToken((n) => n + 1);
+    }, []),
+  );
 
   // Deleted occurrences leave the list straight away, before the server confirms.
   const [deletedKeys, setDeletedKeys] = useState<Set<string>>(new Set());
@@ -1115,6 +1134,7 @@ export default function HomeScreen() {
                     >
                       <OccurrenceRow
                         occurrence={occ}
+                        swipeHint={swipeHint}
                         isNew={isNewPlan(occ.planId)}
                         todayStr={todayStr}
                         variant="overdue"
@@ -1224,6 +1244,7 @@ export default function HomeScreen() {
                               >
                                 <OccurrenceRow
                                   occurrence={occ}
+                                  swipeHint={swipeHint}
                                   isNew={isNewPlan(occ.planId)}
                                   variant="today"
                                   onComplete={() => handleComplete(occ)}
@@ -1267,6 +1288,7 @@ export default function HomeScreen() {
                           >
                             <OccurrenceRow
                               occurrence={occ}
+                              swipeHint={swipeHint}
                               isNew={isNewPlan(occ.planId)}
                               variant="today"
                               onComplete={() => handleComplete(occ)}
@@ -1637,6 +1659,15 @@ const SWIPE_ACTION_GAP = 8;
 // Three actions, with a gap before each, so the first sits clear of the card.
 const SWIPE_OPEN = 3 * (SWIPE_ACTION_WIDTH + SWIPE_ACTION_GAP);
 
+/** Home's one-time swipe hint after a pet is created (see OccurrenceRow). */
+type SwipeHint = { token: number; claim: (token: number) => boolean };
+// Far enough to uncover the first action and a bit of the next, not all three.
+const HINT_PEEK = SWIPE_ACTION_WIDTH * 1.5 + SWIPE_ACTION_GAP * 2;
+// Lets Home settle (and a "New" glow finish) before the card moves.
+const HINT_DELAY_MS = 700;
+const HINT_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const HINT_EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
+
 /**
  * Snooze in an activity's sheet: "Remind me again a little later", then 15 min,
  * 30 min, 1 hour or 3 hours. Only for an activity due within the hour or
@@ -1733,6 +1764,7 @@ function OccurrenceRow({
   onEdit,
   onRowPress,
   isNew = false,
+  swipeHint,
 }: {
   occurrence: ComputedOccurrence;
   /** Shows the day too when the occurrence is from another day. */
@@ -1744,6 +1776,8 @@ function OccurrenceRow({
   onRowPress: () => void;
   /** Just added: its card is tagged "New". */
   isNew?: boolean;
+  /** After a pet is created, the first card shows once that it slides. */
+  swipeHint?: SwipeHint;
 }) {
   "use no memo";
   const t = useT();
@@ -1791,6 +1825,25 @@ function OccurrenceRow({
   const actionsStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, -translateX.get() / 60)),
   }));
+
+  // The swipe hint: the first card that isn't done slides part way open, holds,
+  // and settles back. A swipe during it takes over (set() cancels the animation).
+  // With Reduce Motion it's skipped: the movement is all it has to say.
+  const reduceMotion = useReducedMotion();
+  const hintToken = swipeHint?.token ?? 0;
+  useEffect(() => {
+    if (!swipeHint || hintToken === 0 || acted || !swipeHint.claim(hintToken)) return;
+    if (reduceMotion) return;
+    translateX.set(
+      withDelay(
+        HINT_DELAY_MS,
+        withSequence(
+          withTiming(-HINT_PEEK, { duration: 320, easing: HINT_EASE_OUT }),
+          withDelay(450, withTiming(0, { duration: 360, easing: HINT_EASE_IN_OUT })),
+        ),
+      ),
+    );
+  }, [swipeHint, hintToken, acted, reduceMotion, translateX]);
 
   return (
     <View className="mb-2.5">

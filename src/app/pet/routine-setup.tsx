@@ -17,6 +17,7 @@ import { useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW } from "@/i18n/direction";
 import { useTheme } from "@/theme";
 import { CONTENT_COLUMN } from "@/theme/layout";
+import { requestSwipeHint } from "@/utils/swipe-hint";
 
 export default function RoutineSetupScreen() {
   const { colors } = useTheme();
@@ -92,6 +93,7 @@ export default function RoutineSetupScreen() {
     }
     // This screen can be the only one in its stack, with nothing to dismiss.
     if (router.canDismiss()) router.dismissAll();
+    requestSwipeHint();
     router.replace("/(tabs)");
   }, [petId, dismissSuggestions]);
 

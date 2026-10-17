@@ -22,6 +22,7 @@ import { describeRepeat } from "@/utils/care-repeat";
 import { formatDay } from "@/components/health/format";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
 import { formatPetAge, formatPetDetails, translateValue } from "@/utils/pet-details";
+import { requestSwipeHint } from "@/utils/swipe-hint";
 
 /** The portrait, and the two soft rings of the pet's colour around it. */
 const PORTRAIT = 132;
@@ -403,6 +404,7 @@ export default function PetCreatedDoneScreen() {
             onPress={() => {
               // The Done screen can be the only one in its stack, with nothing to dismiss.
               if (router.canDismiss()) router.dismissAll();
+              requestSwipeHint();
               router.replace("/(tabs)");
             }}
             className={`h-[56px] flex-row items-center justify-center gap-[8px] rounded-full bg-primary active:opacity-80 ${CONTENT_COLUMN}`}
