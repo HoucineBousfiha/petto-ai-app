@@ -260,6 +260,8 @@ App Store Connect → PETTO → **1.0 Prepare for Submission**:
 - [x] **App Privacy:** contact info (email, name), user content (photos, pet details,
       documents, chat), user ID, purchases, crash and diagnostics data (Sentry). Linked to
       the user, not used for tracking.
+- [x] **Pricing and Availability** (2026-10-17): Free in 175 countries, "Available on App
+      Release"; Apple Silicon Mac and Vision Pro availability turned off (never tested there).
 - [x] **Age rating** **13+** (the Terms set 13 as the minimum age; Apple wants them to match), **category** Lifestyle / Productivity, **price** Free.
 - [x] **In-App Purchases and Subscriptions:** done through the **Draft Submission** (2026-10-16):
       both subscriptions and the PETTO Plus group (its Display Name in EN/FR/AR, "Use App Name")

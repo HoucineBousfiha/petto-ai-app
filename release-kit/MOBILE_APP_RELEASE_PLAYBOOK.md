@@ -264,6 +264,12 @@ Account-level: see 2.1. If this is the first app, do it all now; it takes days.
          shows "add an app version" until the version joins it at submission time.
        - Status "Missing Metadata" until the **review screenshot** is added (4.13).
 3. [ ] App Information: the app's Apple ID (number) → `eas.json` `submit.production.ios.ascAppId`.
+4. [ ] **Pricing and Availability** (easy to miss, and required): **Add Pricing** → base
+       United States → **Free ($0.00)** (or the app's price); **Set Up Availability** → all
+       countries (status "Available on App Release"). Untick **Apple Silicon Mac** and
+       **Apple Vision Pro** availability unless the app was tested there (they're ticked by
+       default). Without availability the app exists in no storefront, and its in-app
+       products may not load in TestFlight either.
 
 ### 4.7 Subscriptions (RevenueCat, shared account)
 
