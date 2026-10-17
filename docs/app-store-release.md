@@ -216,6 +216,12 @@ Later, after any server code change: `npm run deploy:server`. No new build or re
        notifications key**. It takes 20–40 minutes.
        Done 2026-10-15 (build 3; the first failed in `npm ci` until `eas.json` pinned Node 24.21.0).
        Build 4 (2026-10-15) adds native Sign in with Apple and EAS Update; all sign-ins work.
+       EAS Updates on build 4 (channel `production`, runtime 1.0.0), JavaScript only, no new build:
+       - 2026-10-15: faster pet setup (polling); illustration while documents are read;
+         assistant reminder cards rise in.
+       - 2026-10-17: tapping the current tab scrolls back to the top.
+       Before submitting, these are already in what reviewers get (the app loads the latest
+       update on its second launch).
 2. [x] `npx eas-cli@latest submit --platform ios --latest` → choose the PETTO app from step 6.
        After 10–30 minutes it appears in App Store Connect → **TestFlight**.
 3. [x] TestFlight → **Internal Testing** → add yourself → install it with the TestFlight app.
