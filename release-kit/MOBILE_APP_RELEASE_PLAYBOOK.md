@@ -427,6 +427,16 @@ a redeploy; app results go into the build.
 
 1. [ ] Wait for the **Paid Apps agreement → Active**. Before that, the store returns no
        products and the reviewer would see an empty paywall (rejection).
+   ⚠️ Even with Paid Apps **Active**, StoreKit can return **no products** for up to ~24 h
+   (RevenueCat: "None of the products … could be fetched from App Store Connect"; the
+   paywall shows fallback prices and the buy button fails at once). Before waiting, check
+   in order with screenshots: RevenueCat products (IDs, entitlement, status), each
+   subscription (Ready to Submit/for Review, availability, a **price in the phone's
+   App Store country**), the group's display name, agreements/bank/tax Active, App ID has
+   In-App Purchase, the iPhone (no Screen Time purchase restriction; App Store country).
+   TestFlight purchases use the phone's **own** Apple Account in sandbox mode; the
+   Developer sandbox tester is for development builds. If all is right, wait, then
+   contact Apple Developer Support after 24–48 h.
 2. [ ] Sandbox tester (Users and Access → Sandbox, a new email), sign in on the iPhone
        (Settings → App Store → Sandbox Account), buy, check the entitlement turns on and
        the subscription email arrives, restore after reinstalling.
