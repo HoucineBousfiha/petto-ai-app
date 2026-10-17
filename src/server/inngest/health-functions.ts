@@ -201,6 +201,22 @@ function readyColumns(intakeId: string, calls: ModelCall[]) {
  * the conflict rules, proposes reminders, and saves the proposal for the
  * review screen, which polls GET /api/pets/intake/:id.
  */
+/**
+ * A new pet's intake is ready for review: its starter routine is written now
+ * (draft-intake-routine), while the owner reviews, rather than after Create.
+ * Sent from inside the step that marks it ready, saving a round trip; a
+ * repeat of that step sends it again, which the job's idempotency ignores.
+ * A failed send only means the routine is written after Create, as before.
+ */
+async function startRoutineDraft(intakeId: string, source: IntakeSource) {
+  if (source === "documents") return;
+  try {
+    await inngest.send({ name: "pet/intake.ready", data: { intakeId } });
+  } catch (err) {
+    console.error(`[inngest:pet-intake] Couldn't start the routine draft for ${intakeId}:`, err);
+  }
+}
+
 export const petIntake = inngest.createFunction(
   {
     id: "pet-intake",
@@ -388,6 +404,7 @@ export const petIntake = inngest.createFunction(
         .update(petIntakes)
         .set({ proposal, ...ready, updatedAt: new Date() })
         .where(eq(petIntakes.id, intakeId));
+      if (ready) await startRoutineDraft(intakeId, intake.source);
       return { failed: false as const, health: health.length, costUsd: ready?.usage.totalCostUsd ?? null };
     });
     if (merged.failed) return { intakeId, status: "failed" };
@@ -408,6 +425,7 @@ export const petIntake = inngest.createFunction(
     const cost = await step.run("ready", async () => {
       const ready = readyColumns(intakeId, calls);
       await db.update(petIntakes).set({ ...ready, updatedAt: new Date() }).where(eq(petIntakes.id, intakeId));
+      await startRoutineDraft(intakeId, intake.source);
       return ready.usage.totalCostUsd;
     });
 

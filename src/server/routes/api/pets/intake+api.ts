@@ -32,12 +32,14 @@ export const POST = withAuth(async ({ user, body }, request) => {
     // A new pet past the owner's plan is refused before any AI job runs.
     await requirePetRoom(user.clerkId);
     const language = requestLanguage(request);
+    const timeZone = resolveTimeZone(data.timezone, user.timezone);
     const intake = await submitIntake({
       userId: user.clerkId,
       source: data.source,
       language,
-      timeZone: resolveTimeZone(data.timezone, user.timezone),
+      timeZone,
       input: {
+        timezone: timeZone,
         description: data.source === "describe" ? data.description : undefined,
         fields: data.source === "form" ? data.fields : undefined,
         routinePreferences: data.routinePreferences,

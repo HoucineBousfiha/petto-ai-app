@@ -1,7 +1,7 @@
 import { eq, and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { pets, carePlans, users } from "@/server/db/schema";
+import { pets, carePlans, petIntakes, users } from "@/server/db/schema";
 import {
   withAuth,
   validateBody,
@@ -18,6 +18,8 @@ import { inngest } from "@/server/inngest/client";
 import { generateSuggestions } from "@/server/care/suggestion-rules";
 import { defaultRemindBefore } from "@/server/care/remind-before";
 import { hasRoutineAnswers } from "@/server/care/normalize";
+import { draftPlansFor, routinePrompt } from "@/server/care/routine-request";
+import { rowsFromAi, saveStarterPlans, saveStarterSuggestions } from "@/server/care/starter-routine";
 import {
   addDaysToDate,
   isValidTimeZone,
@@ -159,12 +161,51 @@ export const POST = withAuth(async ({ user, body }, request) => {
     const willAiReplacePlans =
       data.creationSource === "ai" || hasRoutineAnswers(data.routinePreferences);
     let createdDefaultPlans = false;
+    const tz = resolveTimeZone(data.timezone, user.timezone);
+    const today = utcToZonedParts(new Date(), tz).date;
+    const language = requestLanguage(request);
+
+    // The routine written while the owner reviewed (draft-intake-routine),
+    // saved now when it was written for the pet as created: the done screen
+    // then shows it at once. Otherwise generate-routine writes it, below.
+    let routineSaved = false;
+    let savedDraftPlans = false;
+    if (data.creationSource && confirmedIntake && intake) {
+      try {
+        const [row] = await db
+          .select({ draft: petIntakes.routineDraft })
+          .from(petIntakes)
+          .where(eq(petIntakes.id, intake.id));
+        const plans = draftPlansFor(
+          row?.draft,
+          routinePrompt(pet, data.originalDescription, data.routinePreferences, today),
+          language,
+        );
+        if (plans) {
+          const rows = rowsFromAi(plans);
+          if (willAiReplacePlans) {
+            const { savedPlans } = await saveStarterPlans({
+              petId: pet.id,
+              userId: user.clerkId,
+              timezone: tz,
+              today,
+              rows,
+              source: data.creationSource === "ai" ? "description" : "form",
+            });
+            savedDraftPlans = savedPlans.length > 0;
+          } else {
+            await saveStarterSuggestions({ petId: pet.id, userId: user.clerkId, today, rows, fromAi: true });
+          }
+          routineSaved = true;
+        }
+      } catch (e) {
+        console.error("[pets] Couldn't save the drafted routine; generate-routine writes it:", e);
+      }
+    }
 
     if (data.creationSource && !willAiReplacePlans) {
       // The core of the care guide's routine for this pet, so it has a plan at
       // once; the AI's fuller one is offered next (routine-setup).
-      const tz = resolveTimeZone(data.timezone, user.timezone);
-      const today = utcToZonedParts(new Date(), tz).date;
       const suggestions = generateSuggestions(
         {
           species: data.species ?? null,
@@ -177,7 +218,7 @@ export const POST = withAuth(async ({ user, body }, request) => {
           notes: data.notes ?? null,
         },
         today,
-        requestLanguage(request),
+        language,
       );
       const preselected = suggestions.filter((s) => s.isPreselected);
       if (preselected.length > 0) {
@@ -216,15 +257,15 @@ export const POST = withAuth(async ({ user, body }, request) => {
             description: data.originalDescription,
             routinePreferences: data.routinePreferences,
             // The routine's activity titles are written in it.
-            language: requestLanguage(request),
+            language,
             ...(confirmedIntake && intake ? { intakeId: intake.id } : {}),
             // Sent below, so pet-created doesn't send it again.
             ...(data.creationSource ? { routineQueued: true } : {}),
           },
         },
         // The routine starts now rather than from pet-created: one Inngest run
-        // fewer before the owner sees it.
-        ...(data.creationSource
+        // fewer before the owner sees it. Not needed when the draft was saved.
+        ...(data.creationSource && !routineSaved
           ? [
               {
                 name: "care/routine.generate",
@@ -234,12 +275,12 @@ export const POST = withAuth(async ({ user, body }, request) => {
                   source: data.creationSource === "ai" ? "description" : "form",
                   description: data.originalDescription,
                   routinePreferences: data.routinePreferences,
-                  language: requestLanguage(request),
+                  language,
                 },
               },
             ]
           : []),
-        ...(createdDefaultPlans
+        ...(createdDefaultPlans || savedDraftPlans
           ? [{ name: "care/reminders.sync", data: { petId: pet.id, userId: user.clerkId } }]
           : []),
       ]);

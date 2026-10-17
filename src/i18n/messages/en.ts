@@ -1827,11 +1827,11 @@ export const en = {
       notIncluded: "Not included",
       compare: {
         pets: "Pets",
-        assistant: "Assistant messages a day",
-        documents: "Vet documents per pet",
+        assistant: "Messages a day",
+        documents: "Documents per pet",
         reads: "Documents read a day",
-        pdf: "Health record as a PDF",
-        care: "Care plans and reminders",
+        pdf: "PDF health record",
+        care: "Care & reminders",
       },
       /** For screen readers, one row of the comparison. */
       compareRow: (feature: string, free: string, plus: string) => `${feature}: Free, ${free}. Plus, ${plus}.`,

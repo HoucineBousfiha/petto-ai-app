@@ -267,20 +267,12 @@ function WhyPlus({
   const t = useT();
   const copy = t.plus.paywall;
   const screen = t.plus.screen;
-  const benefits = copy.benefits;
   const { colors, shadows } = useTheme();
   const reasonText = !reason
     ? null
     : reason === "healthReportExport"
       ? copy.reasons.healthReportExport()
       : copy.reasons[reason](FREE[reason], PLUS[reason]);
-
-  const rows: { icon: SheetIconName; title: string; detail: string }[] = [
-    { icon: "paw", title: benefits.pets(PLUS.pets), detail: benefits.petsDetail(FREE.pets) },
-    { icon: "chat-processing-outline", title: benefits.assistant(PLUS.assistantMessagesPerDay), detail: benefits.assistantDetail(FREE.assistantMessagesPerDay) },
-    { icon: "file-document-multiple-outline", title: benefits.documents(PLUS.documentsPerPet), detail: benefits.documentsDetail(PLUS.documentReadsPerDay) },
-    { icon: "file-pdf-box", title: benefits.pdf, detail: benefits.pdfDetail },
-  ];
 
   return (
     <PhotoPage
@@ -311,34 +303,82 @@ function WhyPlus({
         </View>
       ) : null}
 
-      <View className="mt-3 rounded-[22px] border border-card-line bg-card px-4 py-0.5" style={shadows.card}>
-        {rows.map((row, i) => (
-          <View key={row.title} accessible className={`flex-row items-center py-[5px] ${i > 0 ? "border-t border-card-line" : ""}`}>
-            <View className="h-8 w-8 items-center justify-center rounded-full bg-accent-tint">
-              <MaterialCommunityIcons name={row.icon} size={17} color={colors.accentText} />
-            </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-body font-semibold text-text-primary" maxFontSizeMultiplier={1.3}>
-                {row.title}
-              </Text>
-              <Text numberOfLines={1} className="text-[12px] leading-[16px] text-text-secondary" maxFontSizeMultiplier={1.3}>
-                {row.detail}
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      <View className="mt-2.5 flex-row items-center justify-center gap-1.5">
-        <Ionicons name="heart" size={14} color={colors.success} />
-        <Text className="text-caption text-text-secondary">{screen.careStaysFree}</Text>
-      </View>
+      <CompareTable />
 
       <View className="mt-3">
         <StepDots current={1} />
       </View>
       <PrimaryButton label={t.plus.flow.continue} className="mt-2.5" onPress={onContinue} />
     </PhotoPage>
+  );
+}
+
+/** How wide each plan's column is in the comparison. */
+const PLAN_COLUMN = "w-[64px]";
+
+/**
+ * Free and Plus side by side: a short label per row, then a number or a tick
+ * in each plan's column. The Plus column is tinted so it reads as the one to have.
+ */
+function CompareTable() {
+  const t = useT();
+  const screen = t.plus.screen;
+  const { colors, shadows } = useTheme();
+  const rows: { icon: SheetIconName; label: string; free: number | boolean; plus: number | boolean }[] = [
+    { icon: "paw", label: screen.compare.pets, free: FREE.pets, plus: PLUS.pets },
+    { icon: "chat-processing-outline", label: screen.compare.assistant, free: FREE.assistantMessagesPerDay, plus: PLUS.assistantMessagesPerDay },
+    { icon: "file-document-multiple-outline", label: screen.compare.documents, free: FREE.documentsPerPet, plus: PLUS.documentsPerPet },
+    { icon: "file-pdf-box", label: screen.compare.pdf, free: FREE.healthReportExport, plus: PLUS.healthReportExport },
+    // Never limited: here so the owner sees the free plan keeps caring for their pet.
+    { icon: "bell-ring-outline", label: screen.compare.care, free: true, plus: true },
+  ];
+  const spoken = (value: number | boolean) =>
+    typeof value === "number" ? String(value) : value ? screen.included : screen.notIncluded;
+
+  const cell = (value: number | boolean, plus: boolean) => (
+    <View className={`${PLAN_COLUMN} items-center`}>
+      {typeof value === "number" ? (
+        <Text className={`text-[17px] font-bold ${plus ? "text-primary" : "text-text-secondary"}`} maxFontSizeMultiplier={1.2}>
+          {value}
+        </Text>
+      ) : value ? (
+        <Ionicons name="checkmark-circle" size={20} color={plus ? colors.primary : colors.success} />
+      ) : (
+        <Ionicons name="close" size={18} color={colors.textMuted} />
+      )}
+    </View>
+  );
+
+  return (
+    <View className="mt-3 overflow-hidden rounded-[22px] border border-card-line bg-card pl-4" style={shadows.card}>
+      {/* The Plus column's tint, behind its header and every row. */}
+      <View pointerEvents="none" className={`absolute bottom-0 right-0 top-0 bg-tint ${PLAN_COLUMN}`} />
+
+      <View className="flex-row items-center py-2" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View className="flex-1" />
+        <Text className={`${PLAN_COLUMN} text-center text-caption font-semibold text-text-secondary`}>{screen.free}</Text>
+        <View className={`${PLAN_COLUMN} flex-row items-center justify-center gap-1`}>
+          <Ionicons name="sparkles" size={12} color={colors.primary} />
+          <Text className="text-caption font-bold text-primary">{screen.plus}</Text>
+        </View>
+      </View>
+
+      {rows.map((row) => (
+        <View
+          key={row.label}
+          accessible
+          accessibilityLabel={screen.compareRow(row.label, spoken(row.free), spoken(row.plus))}
+          className="min-h-[40px] flex-row items-center border-t border-card-line"
+        >
+          <MaterialCommunityIcons name={row.icon} size={18} color={colors.accentText} />
+          <Text numberOfLines={1} className="ms-2.5 flex-1 text-body font-medium text-text-primary" maxFontSizeMultiplier={1.2}>
+            {row.label}
+          </Text>
+          {cell(row.free, false)}
+          {cell(row.plus, true)}
+        </View>
+      ))}
+    </View>
   );
 }
 

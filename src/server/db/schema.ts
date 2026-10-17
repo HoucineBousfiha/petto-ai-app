@@ -8,6 +8,7 @@ import type {
   IntakeUsage,
 } from "../health/types";
 import type { AgeEstimate } from "../../utils/pet-age";
+import type { RoutineDraft } from "../care/routine-request";
 import {
   boolean,
   index,
@@ -420,6 +421,8 @@ export const petIntakes = pgTable(
     proposal: jsonb("proposal").$type<IntakeProposal>(),
     // What the owner kept and edited on the review screen.
     confirmation: jsonb("confirmation").$type<IntakeConfirmation>(),
+    // The starter routine written during the review (draft-intake-routine), for Create to save at once.
+    routineDraft: jsonb("routine_draft").$type<RoutineDraft>(),
     // Tokens and estimated cost of every model call for this intake.
     usage: jsonb("usage").$type<IntakeUsage>(),
     errorCode: text("error_code"),

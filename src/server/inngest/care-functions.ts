@@ -6,37 +6,20 @@ import {
   carePlans,
   careLogs,
   careOccurrenceOverrides,
-  careSuggestions,
+  petIntakes,
   users,
 } from "../db/schema";
 import { generateRoutine } from "../ai/generate-routine";
 import { generateSuggestions } from "../care/suggestion-rules";
-import { careGuideFor } from "../care/species-care";
-import { normalizePetInfo, synthesizeDescription, hasRoutineAnswers } from "../care/normalize";
+import { hasRoutineAnswers } from "../care/normalize";
+import { draftPlansFor, petFromProposal, routinePrompt, type RoutineDraft } from "../care/routine-request";
+import { rowsFromAi, saveStarterPlans, saveStarterSuggestions, type StarterRow } from "../care/starter-routine";
 import type { RoutinePreferences, PlanSource } from "../care/normalize";
-import { addDaysToDate, resolveTimeZone, utcToZonedParts, zonedTimeToUtc } from "../care/timezone";
+import { resolveTimeZone, utcToZonedParts, zonedTimeToUtc } from "../care/timezone";
 import { findMissedOccurrences, slotKey, sweepWindow } from "../care/missed";
 import { scheduledInstant } from "../care/snooze";
-import { defaultRemindBefore } from "../care/remind-before";
-import type { CarePlan, CareType } from "../care/types";
+import type { CarePlan } from "../care/types";
 import { DEFAULT_LANGUAGE, toLanguage } from "../language";
-
-type RoutineRepeat = {
-  type: "once" | "daily" | "weekdays" | "interval";
-  weekdays?: number[];
-  intervalDays?: number;
-};
-
-/** One activity of a starter routine, from the AI or from the care guide's rules. */
-type StarterRow = {
-  type: CareType;
-  title: string;
-  timesOfDay: string[];
-  repeatRule: RoutineRepeat;
-  startInDays: number;
-  isPreselected: boolean;
-  extraDetails: Record<string, string> | null;
-};
 
 export const generateRoutineUnified = inngest.createFunction(
   {
@@ -68,10 +51,11 @@ export const generateRoutineUnified = inngest.createFunction(
     // One step for everything read before the AI: each step is a round trip
     // from Inngest Cloud to the server, so the reads share one and run together.
     const prepared = await step.run("prepare", async () => {
-      const [[found], existingPlans, [owner]] = await Promise.all([
+      const [[found], existingPlans, [owner], [intake]] = await Promise.all([
         db.select().from(pets).where(and(eq(pets.id, petId), eq(pets.userId, userId))),
         db.select({ source: carePlans.source }).from(carePlans).where(eq(carePlans.petId, petId)),
         db.select({ timezone: users.timezone }).from(users).where(eq(users.clerkId, userId)),
+        db.select({ draft: petIntakes.routineDraft }).from(petIntakes).where(eq(petIntakes.petId, petId)).limit(1),
       ]);
       if (!found) throw new Error(`Pet ${petId} not found`);
       const hasAiPlans = existingPlans.some((p) => p.source === "ai" || p.source === "description" || p.source === "form");
@@ -81,30 +65,31 @@ export const generateRoutineUnified = inngest.createFunction(
       // and the pet's age is counted to the owner's today.
       const timezone = resolveTimeZone(owner?.timezone);
       const today = utcToZonedParts(new Date(), timezone).date;
-      const normalized = normalizePetInfo(
-        {
-          name: found.name,
-          species: found.species,
-          breed: found.breed,
-          birthdate: found.birthdate,
-          weightKg: found.weightKg,
-          activityLevel: found.activityLevel,
-          diet: found.diet,
-          allergies: found.allergies,
-          notes: found.notes,
-        },
-        description ?? null,
-        routinePreferences ?? null,
-      );
-      return { skipped: false as const, pet: found, timezone, today, normalized };
+      const prompt = routinePrompt(found, description, routinePreferences, today);
+      // The routine written during the review, when it landed after Create.
+      const drafted = draftPlansFor(intake?.draft, prompt, language);
+      return { skipped: false as const, pet: found, timezone, today, prompt, drafted };
     });
 
     if (prepared.skipped) {
       return { success: true, petId, skipped: true, reason: "ai/form plans already exist" };
     }
-    const { pet, timezone, today, normalized } = prepared;
+    const { pet, timezone, today, prompt, drafted } = prepared;
 
-    const descriptionText = description || synthesizeDescription(normalized);
+    let generatedPlans: Awaited<ReturnType<typeof generateRoutine>> | null = drafted;
+    let usedFallback = false;
+
+    if (!generatedPlans) {
+      try {
+        generatedPlans = await step.run("call-ai", () => generateRoutine(prompt, language));
+      } catch (err) {
+        console.error(`[inngest:generate-routine] AI failed for pet ${petId}:`, err);
+        usedFallback = true;
+      }
+    }
+
+    // The AI's routine, else the care guide's for this pet.
+    const fromAi = !!generatedPlans && generatedPlans.length > 0;
     const careFacts = {
       species: pet.species,
       breed: pet.breed,
@@ -113,31 +98,8 @@ export const generateRoutineUnified = inngest.createFunction(
       weightKg: pet.weightKg ? parseFloat(pet.weightKg) || null : null,
       activityLevel: pet.activityLevel,
     };
-
-    let generatedPlans: Awaited<ReturnType<typeof generateRoutine>> | null = null;
-    let usedFallback = false;
-
-    try {
-      generatedPlans = await step.run("call-ai", async () => {
-        return generateRoutine(normalized, descriptionText, careGuideFor(careFacts, today), language);
-      });
-    } catch (err) {
-      console.error(`[inngest:generate-routine] AI failed for pet ${petId}:`, err);
-      usedFallback = true;
-    }
-
-    // The AI's routine, else the care guide's for this pet.
-    const fromAi = !!generatedPlans && generatedPlans.length > 0;
     const routine: StarterRow[] = fromAi
-      ? generatedPlans!.map((p) => ({
-          type: p.type,
-          title: p.title,
-          timesOfDay: [...new Set(p.timesOfDay)].sort(),
-          repeatRule: p.repeatRule,
-          startInDays: p.startInDays ?? 0,
-          isPreselected: p.essential ?? true,
-          extraDetails: p.extraDetails ?? null,
-        }))
+      ? rowsFromAi(generatedPlans!)
       : generateSuggestions({ ...careFacts, diet: pet.diet, notes: pet.notes }, today, language).map((s) => ({
           ...s,
           extraDetails: null,
@@ -147,35 +109,9 @@ export const generateRoutineUnified = inngest.createFunction(
       // The AI's routine is the pet's plan; from the rules, its core part.
       const toCreate = fromAi ? routine : routine.filter((r) => r.isPreselected);
 
-      const { savedPlans, replaced } = await step.run("persist-plans", async () => {
-        if (toCreate.length === 0) return { savedPlans: [], replaced: [] };
-
-        const replaced = await db
-          .delete(carePlans)
-          .where(and(eq(carePlans.petId, petId), eq(carePlans.source, "default")))
-          .returning({ id: carePlans.id, title: carePlans.title });
-
-        const savedPlans = await db
-          .insert(carePlans)
-          .values(
-            toCreate.map((p) => ({
-              petId,
-              userId,
-              type: p.type,
-              title: p.title,
-              timesOfDay: p.timesOfDay,
-              timezone,
-              repeatRule: p.repeatRule,
-              startDate: addDaysToDate(today, p.startInDays),
-              extraDetails: p.extraDetails,
-              remindBeforeMinutes: defaultRemindBefore(p.type, p.repeatRule),
-              source: fromAi ? (source as string) : "default",
-              isActive: true,
-            })),
-          )
-          .returning({ id: carePlans.id, title: carePlans.title, type: carePlans.type });
-        return { savedPlans, replaced };
-      });
+      const { savedPlans, replaced } = await step.run("persist-plans", () =>
+        saveStarterPlans({ petId, userId, timezone, today, rows: toCreate, source: fromAi ? source : "default" }),
+      );
 
       if (replaced.length > 0) {
         // Cancels the reminders already planned for the stand-in routine.
@@ -200,35 +136,16 @@ export const generateRoutineUnified = inngest.createFunction(
         petId,
         source,
         usedFallback,
+        usedDraft: !!drafted,
         plansCreated: savedPlans.length,
         plans: savedPlans,
       };
     }
 
     // From the form without routine answers: the owner picks from the routine.
-    const savedSuggestions = await step.run("persist-suggestions", async () => {
-      if (routine.length === 0) return [];
-      return db
-        .insert(careSuggestions)
-        .values(
-          routine.map((p) => ({
-            petId,
-            userId,
-            type: p.type,
-            title: p.title,
-            suggestedTime: p.timesOfDay[0],
-            timesOfDay: p.timesOfDay,
-            repeatRule: p.repeatRule,
-            extraDetails: p.extraDetails,
-            isPreselected: p.isPreselected,
-            // Null starts it the day the owner accepts it.
-            startDate: p.startInDays > 0 ? addDaysToDate(today, p.startInDays) : null,
-            source: fromAi ? ("ai" as const) : ("rules" as const),
-            status: "pending" as const,
-          })),
-        )
-        .returning({ id: careSuggestions.id, title: careSuggestions.title });
-    });
+    const savedSuggestions = await step.run("persist-suggestions", () =>
+      saveStarterSuggestions({ petId, userId, today, rows: routine, fromAi }),
+    );
 
     return {
       success: true,
@@ -237,6 +154,48 @@ export const generateRoutineUnified = inngest.createFunction(
       usedFallback,
       suggestionsCreated: savedSuggestions.length,
     };
+  },
+);
+
+/**
+ * Writes the starter routine while the owner is still on the review screen,
+ * from the intake's proposal, and keeps it on the intake. If the owner creates
+ * the pet as proposed, POST /api/pets saves it at once, so the done screen
+ * shows the activities straight away instead of waiting for generate-routine.
+ * If they changed something the routine depends on, or tap Create before it's
+ * written, generate-routine writes it as before.
+ */
+export const draftIntakeRoutine = inngest.createFunction(
+  {
+    id: "draft-intake-routine",
+    triggers: [{ event: "pet/intake.ready" }],
+    retries: 1,
+    idempotency: "event.data.intakeId",
+  },
+  async ({ event, step }) => {
+    const { intakeId } = event.data as { intakeId: string };
+    // One step: the AI call is the whole job, and every step is a round trip.
+    return step.run("draft", async () => {
+      const [intake] = await db.select().from(petIntakes).where(eq(petIntakes.id, intakeId));
+      // Too late (the pet was created) or nothing to draft for.
+      if (!intake?.proposal || intake.status !== "ready" || intake.source === "documents") {
+        return { intakeId, skipped: true };
+      }
+      const [owner] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.clerkId, intake.userId));
+      const today = utcToZonedParts(new Date(), resolveTimeZone(intake.input.timezone, owner?.timezone)).date;
+      const language = toLanguage(intake.language) ?? DEFAULT_LANGUAGE;
+      const values = Object.fromEntries(Object.entries(intake.proposal.profile).map(([key, field]) => [key, field.value]));
+      const prompt = routinePrompt(
+        petFromProposal(values),
+        intake.source === "describe" ? intake.input.description : undefined,
+        intake.input.routinePreferences as RoutinePreferences | undefined,
+        today,
+      );
+      const plans = await generateRoutine(prompt, language);
+      const draft: RoutineDraft = { prompt, language, plans };
+      await db.update(petIntakes).set({ routineDraft: draft }).where(eq(petIntakes.id, intakeId));
+      return { intakeId, plans: plans.length };
+    });
   },
 );
 

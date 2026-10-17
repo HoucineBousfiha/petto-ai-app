@@ -1,0 +1,1 @@
+ALTER TABLE "pet_intakes" ADD COLUMN "routine_draft" jsonb;

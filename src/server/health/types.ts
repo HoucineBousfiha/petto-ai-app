@@ -270,6 +270,8 @@ export type IntakeInput = {
   routinePreferences?: Record<string, unknown>;
   photoUrl?: string;
   documentIds: string[];
+  /** The owner's zone when they sent it: the routine drafted during the review counts days in it. */
+  timezone?: string;
 };
 
 /** Where an item came from on a document. */

@@ -18,6 +18,7 @@ const AI_JOBS = new Set([
   "describe-pet-photo",
   "polish-voice-description",
   "generate-routine",
+  "draft-intake-routine",
   "assistant-reply",
   "read-pet-documents",
   "pet-intake",

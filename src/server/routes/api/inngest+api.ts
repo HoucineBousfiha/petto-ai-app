@@ -17,6 +17,7 @@ import {
 } from "@/server/inngest/functions";
 import {
   generateRoutineUnified,
+  draftIntakeRoutine,
   onCarePlanCreated,
   onCarePlanUpdated,
   onCarePlanDeleted,
@@ -60,6 +61,7 @@ const handler = serve({
     processImageUpload,
     processImageDelete,
     generateRoutineUnified,
+  draftIntakeRoutine,
     onCarePlanCreated,
     onCarePlanUpdated,
     onCarePlanDeleted,

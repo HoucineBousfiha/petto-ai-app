@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { anthropic, MODEL_ID } from "./client";
-import type { NormalizedPetInfo } from "../care/normalize";
 import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, type Language } from "../language";
 
 const carePlanItemSchema = z.object({
@@ -76,27 +75,6 @@ Language:
 - Keep the JSON keys, the "type" values and the "repeatRule" values exactly as specified, in English.`;
 }
 
-function buildUserMessage(info: NormalizedPetInfo, description: string, careGuide: string): string {
-  const detailLines: string[] = [];
-  if (info.breed) detailLines.push(`- breed: ${info.breed}`);
-  if (info.age) detailLines.push(`- age: ${info.age}`);
-  if (info.weightKg) detailLines.push(`- weight: ${info.weightKg} kg`);
-  if (info.activityLevel) detailLines.push(`- activityLevel: ${info.activityLevel}`);
-  if (info.diet) detailLines.push(`- diet: ${info.diet}`);
-  if (info.allergies) detailLines.push(`- allergies: ${info.allergies}`);
-  if (info.medicalNotes) detailLines.push(`- notes: ${info.medicalNotes}`);
-
-  return `Pet name: ${info.name}
-Species: ${info.species || "unknown"}
-${detailLines.length > 0 ? `Known details:\n${detailLines.join("\n")}\n` : ""}
-What the owner told us:
-"${description}"
-
-${careGuide}
-
-Write ${info.name}'s starter care routine.`;
-}
-
 function normalizeTimesOfDay(plans: Record<string, unknown>[]): Record<string, unknown>[] {
   for (const plan of plans) {
     if (Array.isArray(plan.timesOfDay)) {
@@ -136,18 +114,11 @@ function dropUnusableRepeats(plans: Record<string, unknown>[]): Record<string, u
 }
 
 /**
- * The pet's starter routine. `careGuide` is its page from PETTO's care guide
- * (careGuideFor in src/server/care/species-care.ts), which the routine is
- * built from wherever the owner said nothing.
+ * The pet's starter routine. `prompt` is routinePrompt's message for the pet
+ * (src/server/care/routine-request.ts): its details and its page from PETTO's
+ * care guide, which the routine is built from wherever the owner said nothing.
  */
-export async function generateRoutine(
-  info: NormalizedPetInfo,
-  description: string,
-  careGuide: string,
-  language: Language = DEFAULT_LANGUAGE,
-): Promise<GeneratedPlan[]> {
-  const userMessage = buildUserMessage(info, description, careGuide);
-
+export async function generateRoutine(prompt: string, language: Language = DEFAULT_LANGUAGE): Promise<GeneratedPlan[]> {
   const response = await anthropic.beta.messages.create({
     model: MODEL_ID,
     // Room for its thinking; medium effort, since it sets feeding and medicine times.
@@ -157,7 +128,7 @@ export async function generateRoutine(
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     system: SYSTEM_PROMPT + languageRules(language),
-    messages: [{ role: "user", content: userMessage }],
+    messages: [{ role: "user", content: prompt }],
   });
 
   const textBlock = response.content.find((b) => b.type === "text");

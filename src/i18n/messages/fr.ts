@@ -1759,10 +1759,10 @@ export const fr: Messages = {
       notIncluded: "Non inclus",
       compare: {
         pets: "Animaux",
-        assistant: "Messages à l'assistant par jour",
-        documents: "Documents vétérinaires par animal",
+        assistant: "Messages par jour",
+        documents: "Documents par animal",
         reads: "Documents lus par jour",
-        pdf: "Carnet de santé en PDF",
+        pdf: "Carnet de santé PDF",
         care: "Soins et rappels",
       },
       compareRow: (feature: string, free: string, plus: string) => `${feature} : Gratuit, ${free}. Plus, ${plus}.`,
