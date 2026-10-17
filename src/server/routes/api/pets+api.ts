@@ -288,7 +288,9 @@ export const POST = withAuth(async ({ user, body }, request) => {
       console.error("[pets] Failed to send Inngest event:", e);
     }
 
-    return jsonResponse(responseBody, 201);
+    // Whether the routine is already saved (drafted during the review), so the
+    // app knows not to wait for it. Left out of a replay, which then waits briefly.
+    return jsonResponse({ ...responseBody, routineReady: routineSaved }, 201);
   } catch (err) {
     return handleApiError(err);
   }

@@ -22,6 +22,7 @@ import { describeRepeat } from "@/utils/care-repeat";
 import { formatDay } from "@/components/health/format";
 import { getBlurPlaceholder, getPetImageUrl } from "@/utils/imagekit";
 import { formatPetAge, formatPetDetails, translateValue } from "@/utils/pet-details";
+import { clearRoutinePending } from "@/utils/routine-pending";
 import { requestSwipeHint } from "@/utils/swipe-hint";
 
 /** The portrait, and the two soft rings of the pet's colour around it. */
@@ -195,6 +196,10 @@ export default function PetCreatedDoneScreen() {
       clearTimeout(timer);
     };
   }, [petId, hasGeneratedRoutine, routineIsGenerated, refetchPlans]);
+  // Landed (or given up on): Home has nothing more to wait for.
+  useEffect(() => {
+    if (petId && (hasGeneratedRoutine || gaveUp)) clearRoutinePending(petId);
+  }, [petId, hasGeneratedRoutine, gaveUp]);
 
   // The activity that comes round first gets an "Up next" tag. Occurrences
   // fetched before a generated routine landed are empty: fetch them again.

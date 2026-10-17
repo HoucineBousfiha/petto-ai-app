@@ -23,7 +23,7 @@ import { getT, useT, type Messages } from "@/i18n";
 import { FORWARD_ARROW, READING_DIRECTION } from "@/i18n/direction";
 import { useTheme, withAlpha } from "@/theme";
 import { CONTENT_COLUMN, CONTENT_COLUMN_STYLE } from "@/theme/layout";
-import { queueCareAction, queueSnooze, useCareActions, useOccurrences } from "@/hooks/use-care";
+import { queueCareAction, queueSnooze, useCareActions, useCarePlans, useOccurrences } from "@/hooks/use-care";
 import { clearCareFocus, useCareFocus } from "@/hooks/use-care-focus";
 import { useLaunchSplashGone } from "@/hooks/use-launch-splash";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -71,6 +71,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { takeNewActivities } from "@/utils/new-activities";
 import { takeSwipeHint } from "@/utils/swipe-hint";
+import { clearRoutinePending, useRoutinePending } from "@/utils/routine-pending";
 import { toast } from "@/utils/toast";
 
 // The floating button sits just above the tab bar. On Android the screen runs
@@ -78,6 +79,8 @@ import { toast } from "@/utils/toast";
 const ADD_BUTTON_BOTTOM = Platform.OS === "android" ? ANDROID_TAB_BAR_RADIUS + 16 : 90;
 
 // The pet switcher in the top bar: the pet on show, then the others, SWITCHER_GAP apart.
+/** How often Home looks for a new pet's routine while it's being written. */
+const ROUTINE_POLL_MS = 1500;
 const SWITCHER_ACTIVE_SIZE = 38;
 const SWITCHER_OTHER_SIZE = 30;
 const SWITCHER_GAP = 4;
@@ -330,6 +333,25 @@ export default function HomeScreen() {
     unavailable: careUnavailable,
     refetch: refetchCare,
   } = useOccurrences(currentPet?.id ?? null);
+
+  // A pet just created whose routine is still being written: keep looking for
+  // it, then load its day. Its plans are only fetched while waiting.
+  const routinePending = useRoutinePending(currentPet?.id ?? null);
+  const { plans: watchedPlans, refetch: refetchWatchedPlans } = useCarePlans(
+    routinePending ? (currentPet?.id ?? null) : null,
+  );
+  const routineLanded = watchedPlans.some((p) => p.isActive && p.source !== "suggestion");
+  useEffect(() => {
+    const petId = currentPet?.id;
+    if (!routinePending || !petId) return;
+    if (routineLanded) {
+      clearRoutinePending(petId);
+      void refetchCare();
+      return;
+    }
+    const timer = setInterval(() => void refetchWatchedPlans(), ROUTINE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [routinePending, routineLanded, currentPet?.id, refetchWatchedPlans, refetchCare]);
 
   const { deleteOccurrence } = useCareActions();
   const { unreadCount } = useNotifications();
@@ -651,6 +673,8 @@ export default function HomeScreen() {
   const totalToday = visibleToday.length;
   const hasNoCarePlans =
     today.length === 0 && overdue.length === 0 && upcoming.length === 0 && !careLoading && !careUnavailable;
+  // Not empty, just not here yet: the skeleton stays until the routine lands.
+  const waitingForRoutine = routinePending && hasNoCarePlans;
 
   const groupedByPeriod: Record<TimePeriod, typeof visibleToday> = {
     morning: [],
@@ -1075,6 +1099,13 @@ export default function HomeScreen() {
           {careLoading ? (
             <View className="px-5 pt-5">
               <CareActivitySkeleton count={4} variant="home" />
+            </View>
+          ) : waitingForRoutine ? (
+            <View className="px-5 pt-5" accessible accessibilityLabel={t.petDone.settingUp(currentPet.name)}>
+              <CareActivitySkeleton count={4} variant="home" />
+              <Text className="mt-2 text-center text-caption text-text-secondary">
+                {t.petDone.settingUp(currentPet.name)}
+              </Text>
             </View>
           ) : careUnavailable ? (
             /* Offline, and this pet's day was never loaded on this device */

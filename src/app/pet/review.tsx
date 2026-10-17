@@ -40,6 +40,7 @@ import {
 } from "@/components/health/IntakeReview";
 import { TipCard } from "@/components/sheet";
 import type { IntakeProposal, ProfileField } from "@/server/health/types";
+import { markRoutinePending } from "@/utils/routine-pending";
 
 type PetFields = ReviewFields & { aiSummary: string };
 
@@ -277,10 +278,12 @@ export default function ReviewScreen() {
       invalidatePetsCache();
       if (petId) setActivePetId(petId);
 
+      const hasRoutinePrefs = !!parsedRoutinePrefs && Object.keys(parsedRoutinePrefs).length > 0;
+      // A routine still being written: Home shows it's on its way until it lands.
+      if (petId && (fromAi || hasRoutinePrefs) && !result.routineReady) markRoutinePending(petId);
+
       // The reminders the owner ticked become care activities on the server
       // (apply-pet-intake), linked to their health record entries.
-
-      const hasRoutinePrefs = !!parsedRoutinePrefs && Object.keys(parsedRoutinePrefs).length > 0;
 
       if (!fromAi && !hasRoutinePrefs) {
         router.replace({
