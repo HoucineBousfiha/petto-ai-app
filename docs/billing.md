@@ -34,6 +34,88 @@ the reminder path and fails if any of it reaches the plan or billing code.
 free count is refused, and the assistant, documents and PDF drop to the free limits.
 Deleting is always allowed. Pets are never archived or locked.
 
+## Every paywall case, in plain words
+
+What the owner sees and what happens, from opening the paywall to the end of a subscription.
+The rest of this file explains how it's built.
+
+### How the paywall opens
+
+| Trigger | What the owner sees first |
+|---|---|
+| Adding a **2nd pet** on Free | "The free plan holds 1 pet. With Plus, add up to 5." |
+| The **6th assistant message** of the day | "That's today's 5 free messages. Plus gives you 25 a day." |
+| A **4th vet document** for a pet | "The free plan keeps 3 documents per pet…" |
+| The **6th document read** today | "The free plan reads 5 documents a day…" |
+| **Export the health record as PDF** | "Sharing the health record as a PDF is part of Plus." |
+| Menu → **PETTO Plus**, Account → "See what Plus adds", the assistant's Plus card | No reason line, straight to the comparison |
+
+The **server** decides the limits (`plan_limit`, see Refusals the app understands); the app
+only opens the paywall when the server says a limit was reached.
+
+### The two screens
+
+**Screen 1, "Free vs Plus":** the comparison table and "Care plans and reminders stay free,
+always" → **Continue** (or ✕).
+
+**Screen 2, "Choose your plan":**
+- **Yearly**: $29.99, "Best value", "Save 37%", "Just $2.50 a month", **7 days free** if the
+  owner never had a trial.
+- **Monthly**: $3.99.
+- A timeline (today / when the trial ends / anytime).
+- **Start free trial** (yearly with a trial) or **Subscribe**.
+- Under the button: the price sentence, **Terms**, **Privacy**, **Restore**.
+
+Prices come from the **store**, in the owner's currency. If they can't load, the dollar list
+prices show and the button answers "Something got in the way".
+
+### After tapping the button
+
+| Case | The owner sees |
+|---|---|
+| Closes the store sheet | Back on screen 2, nothing changed |
+| Pays or starts the trial | "Activating Plus…" → **"Welcome to Plus"** (trial end or renewal date) → Continue |
+| Server slower than 30 s | "Taking longer than usual" + **Check again** (Sentry: "Plus purchase not confirmed by the server") |
+| Payment waiting (Ask to Buy, bank) | "Taking longer than usual" |
+| No internet | "Plus isn't active yet. Check your connection. Nothing was charged." |
+| Store error | "Plus isn't active yet. Something got in the way. Nothing was charged." |
+| Server never applied it | "We couldn't activate Plus this time. Nothing was charged." (Sentry) |
+
+### During the subscription
+
+| Case | Result | Email |
+|---|---|---|
+| **Trial started** | Plus for 7 days, nothing paid | "Your free trial has started" |
+| **Trial ends** (not cancelled) | Store charges $29.99, Plus continues | Renewal receipt |
+| **Monthly / yearly renewal** | Charged, Plus continues | Renewal receipt |
+| **Cancel** (Account → Manage subscription → store) | **Keeps Plus until the end date**, no refund | "Cancelled: Plus until…" |
+| **Cancel during the trial** | Plus until the trial's end, **never charged** | "Cancelled" |
+| **Re-subscribe before the end** | Same subscription continues, **no extra charge** | none |
+| **Period ends after cancelling** | **Free again, nothing deleted**; only adding past the free limits is refused | "Plus has ended" |
+| **Subscribe again after it ended** | Charged at once, **no second free trial** | "Welcome back" |
+| **Switch monthly ↔ yearly** (in the store) | An upgrade applies now; a downgrade at the next renewal | none |
+| **Card problem** | Plus continues during the store's grace period; ends if never fixed | none |
+| **Store refund** | Free immediately | "Plus has ended" |
+
+### Restore and accounts
+
+| Case | Result |
+|---|---|
+| **Restore** (new phone, reinstall) | Asks the store what this Apple ID / Google account paid for → "Your Plus is active until…" |
+| **Restore, nothing bought** | "There's no Plus subscription on this account. If you bought one with another account, sign in with it." |
+| **Restore on another PETTO account** | Plus **moves** to the new account; the old one becomes Free (one subscription, one account) |
+| **Sign out, switch account** | Each account sees only **its own** plan |
+| **Delete account** | Data deleted; the **store subscription must be cancelled in the store** (an app can't) |
+
+### The account screen ("Your plan")
+
+- **Free:** "1 pet and 5 assistant messages a day", **See what Plus adds**, **Restore purchases**.
+- **Plus:** "Plus, yearly / monthly", "Free trial until…" / "Renews on…" / "Plus until…
+  (cancelled)", **Manage subscription** (the store's page), **Restore purchases**.
+
+**Always, whatever the plan:** care plans, reminders, snooze, Done/Skip, History and health
+records are free, and nothing is deleted when Plus ends.
+
 ## How a plan changes
 
 ```
