@@ -254,6 +254,11 @@ Account-level: see 2.1. If this is the first app, do it all now; it takes days.
          prices), **display name and description per language** (35 / 55 chars).
        - **Purchase Options:** The App Store only, multiseat **Not Allowed**.
        - Family Sharing off (it can't be turned off later).
+       - **Image (Optional)**, the promotional image: **leave it empty** unless you will promote
+         the subscriptions on the App Store. If you add them, **each subscription needs its own
+         unique image** (1024 × 1024): the same picture on two products is rejected under
+         Guideline 2.3.2 (PETTO's first review, Oct 2026). Not to be confused with the review
+         screenshot, which may be the same for every product.
        - Intro offer (free trial): **⊕ next to Subscription Prices → Create Introductory
          Offer** → all countries, start today, **No End Date**, Free, duration.
        - The **group** needs its own **Display Name and Description** (Create → each language,
