@@ -22,6 +22,7 @@ Contact: petto.ai.contact@gmail.com
 | 2026-10-15 | Domain `pettoai.app` registered | Cloudflare Registrar |
 | 2026-10-15 | First TestFlight build | EAS build 1.0.0 (3), then (4) |
 | 2026-10-17 | 137 commits over 20 days of development | `git log` |
+| 2026-11-06 | PETTO 1.0 approved and released on the App Store | App Store Connect, submission 44d64638…; https://apps.apple.com/app/id6822980735 |
 
 ## What is ours
 
