@@ -2699,3 +2699,38 @@ mark.fill mark.fill {
     color: var(--text-primary);
   }
 }
+
+/* ---------- Google Play: not out yet ---------- */
+
+/* The badge shows blurred under a "coming soon" pill; it isn't a link until the Android app ships. */
+.badge-soon {
+  position: relative;
+  display: block;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: default;
+}
+
+.badge-soon img {
+  filter: blur(3px) grayscale(0.4);
+  opacity: 0.55;
+}
+
+.badge-soon-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
